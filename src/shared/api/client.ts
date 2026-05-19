@@ -22,7 +22,7 @@ async function refreshToken(): Promise<string> {
  * Use este cliente para todas as chamadas a rotas protegidas da API.
  *
  * @example
- * const data = await api("/api/proxy/v1/appointments").then(r => r.json());
+ * const data = await api("/api/proxy/api/v1/appointments").then(r => r.json());
  */
 export async function api(
   input: string,
