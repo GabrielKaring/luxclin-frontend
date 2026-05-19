@@ -10,7 +10,7 @@ interface ActionResult {
 
 export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/auth/login`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/api/v1/auth/login`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -29,7 +29,7 @@ export async function signUpAction(
   data: Omit<RegisterSchema, "confirmPassword">
 ): Promise<ActionResult> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/auth/register`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/api/v1/auth/register`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -45,7 +45,7 @@ export async function signUpAction(
 }
 
 export async function signOutAction(): Promise<void> {
-  await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/auth/logout`, {
+  await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/api/v1/auth/logout`, {
     method: "POST",
   });
 
