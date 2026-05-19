@@ -1,14 +1,4 @@
-import { betterAuth } from "better-auth";
-
-export const auth = betterAuth({
-  secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.NEXTAUTH_URL ?? "http://localhost:3000",
-  session: {
-    expiresIn: 60 * 60 * 24 * 7, // 7 dias
-    updateAge: 60 * 60 * 24,      // renova a cada 24h
-    cookieCache: {
-      enabled: true,
-      maxAge: 5 * 60,
-    },
-  },
-});
+// Placeholder — better-auth requer adapter de banco para funcionar no servidor.
+// A autenticação atual usa Laravel Passport via /api/proxy/auth/*.
+// Configure o adapter (ex: @better-auth/drizzle) antes de habilitar.
+export const auth = null;
