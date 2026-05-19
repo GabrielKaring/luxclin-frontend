@@ -14,7 +14,7 @@ export function Hero() {
       </p>
       <div className="mt-10 flex gap-4">
         <Button asChild size="lg">
-          <Link href="/registro">Começar gratuitamente</Link>
+          <Link href="/register">Começar gratuitamente</Link>
         </Button>
         <Button variant="outline" size="lg" asChild>
           <Link href="/login">Já tenho conta</Link>
