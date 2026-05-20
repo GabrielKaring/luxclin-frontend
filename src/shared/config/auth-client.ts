@@ -10,7 +10,11 @@ export const authClient = isBrowser
     })
   : null;
 
-export const signIn = authClient?.signIn ?? null;
-export const signUp = authClient?.signUp ?? null;
-export const signOut = authClient?.signOut ?? null;
+const authUnavailable = () => {
+  throw new Error("authClient indisponivel no servidor.");
+};
+
+export const signIn = authClient?.signIn ?? authUnavailable;
+export const signUp = authClient?.signUp ?? authUnavailable;
+export const signOut = authClient?.signOut ?? authUnavailable;
 export const useSession = authClient?.useSession ?? (() => ({ data: null, isPending: false }));

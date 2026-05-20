@@ -98,7 +98,7 @@ export function UsuariosTable() {
                 <td className="px-4 py-3 font-medium">{user.name}</td>
                 <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
                 <td className="px-4 py-3">
-                  {ROLE_LABELS[(user.roles[0] as UsuarioRole) ?? "professional"]}
+                  {getRoleLabel(user.roles?.[0])}
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge user={user} />
@@ -192,4 +192,16 @@ function StatusBadge({ user }: { user: Usuario }) {
       Ativo
     </span>
   );
+}
+
+function getRoleLabel(role?: string) {
+  if (!role) {
+    return ROLE_LABELS.professional;
+  }
+
+  if (role in ROLE_LABELS) {
+    return ROLE_LABELS[role as UsuarioRole];
+  }
+
+  return role;
 }

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { type SessionData, sessionOptions } from "@/shared/lib/session";
 import type { LoginSchema, RegisterSchema } from "../schemas";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 interface ActionResult {
   success: boolean;
@@ -25,7 +25,11 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   }
 
   const json = await response.json();
-  const { access_token, refresh_token } = json.data;
+  const { access_token, refresh_token } = json?.data ?? json;
+
+  if (!access_token || !refresh_token) {
+    return { success: false, message: "Resposta de autenticação inválida." };
+  }
 
   const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
   session.accessToken = access_token;

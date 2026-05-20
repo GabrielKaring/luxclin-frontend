@@ -1,9 +1,9 @@
 import { unsealData } from "iron-session";
 import { type NextRequest, NextResponse } from "next/server";
-import type { SessionData } from "@/shared/lib/session";
+import { type SessionData, sessionOptions } from "@/shared/lib/session";
 
 const PUBLIC_PATHS = ["/login", "/register", "/set-password"];
-const COOKIE_NAME = "luxclin_session";
+const COOKIE_NAME = sessionOptions.cookieName;
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
   if (sealed) {
     try {
       const data = await unsealData<SessionData>(sealed, {
-        password: process.env.SESSION_SECRET as string,
+        password: sessionOptions.password,
       });
       isAuthenticated = !!data.accessToken;
     } catch {
@@ -35,5 +35,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

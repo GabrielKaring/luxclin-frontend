@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { type SessionData, sessionOptions } from "@/shared/lib/session";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export async function POST() {
   const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
@@ -24,7 +24,14 @@ export async function POST() {
   }
 
   const json = await response.json();
-  session.accessToken = json.data.access_token;
+  const { access_token } = json?.data ?? json;
+
+  if (!access_token) {
+    session.destroy();
+    return NextResponse.json({ error: "Resposta de autenticação inválida." }, { status: 502 });
+  }
+
+  session.accessToken = access_token;
   await session.save();
 
   return NextResponse.json({ ok: true });
