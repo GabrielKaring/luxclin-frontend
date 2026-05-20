@@ -19,7 +19,7 @@ export function UsersTable() {
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
 
   const { data, isLoading, isError } = useUsers(debouncedSearch, page);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
