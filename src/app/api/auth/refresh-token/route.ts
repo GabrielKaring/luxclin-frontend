@@ -1,38 +1,39 @@
-import { getIronSession } from "iron-session";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { type SessionData, sessionOptions } from "@/shared/lib/session";
+import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export async function POST() {
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+  const store = await cookies();
+  const refreshToken = store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
-  if (!session.refreshToken) {
+  if (!refreshToken) {
     return NextResponse.json({ error: "Sem refresh token." }, { status: 401 });
   }
 
   const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: session.refreshToken }),
+    body: JSON.stringify({ refresh_token: refreshToken }),
   });
 
   if (!response.ok) {
-    session.destroy();
-    return NextResponse.json({ error: "Sessão expirada." }, { status: 401 });
+    const res = NextResponse.json({ error: "Sessão expirada." }, { status: 401 });
+    res.cookies.delete(COOKIE_NAMES.ACCESS_TOKEN);
+    res.cookies.delete(COOKIE_NAMES.REFRESH_TOKEN);
+    return res;
   }
 
   const json = await response.json();
-  const { access_token } = json?.data ?? json;
+  const { access_token, refresh_token } = json?.data ?? json;
 
-  if (!access_token) {
-    session.destroy();
+  if (!access_token || !refresh_token) {
     return NextResponse.json({ error: "Resposta de autenticação inválida." }, { status: 502 });
   }
 
-  session.accessToken = access_token;
-  await session.save();
-
-  return NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(COOKIE_NAMES.ACCESS_TOKEN, access_token, cookieOptions);
+  res.cookies.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
+  return res;
 }
