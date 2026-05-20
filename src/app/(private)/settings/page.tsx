@@ -1,4 +1,4 @@
-import { UsuariosTable } from "@/features/users/components/UsuariosTable";
+import { UsersTable } from "@/features/users/components/UsersTable";
 
 export default function ConfiguracoesPage() {
   return (
@@ -15,7 +15,7 @@ export default function ConfiguracoesPage() {
             Convide, edite e desative colaboradores da clínica.
           </p>
         </div>
-        <UsuariosTable />
+        <UsersTable />
       </section>
     </div>
   );

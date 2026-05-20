@@ -2,23 +2,23 @@
 
 import { useRef, useState } from "react";
 import { Button, Input } from "@/shared/ui";
-import { ROLE_LABELS, type UsuarioRole, type Usuario } from "@/shared/types/user";
-import { useUsuarios } from "../hooks/useUsuarios";
+import { ROLE_LABELS, type UserRole, type User } from "@/shared/types/user";
+import { useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
-import { CreateUsuarioModal, EditUsuarioModal } from "./UsuarioModal";
+import { CreateUserModal, EditUserModal } from "./UserModal";
 import { ConfirmDeactivateDialog } from "./ConfirmDeactivateDialog";
 
-export function UsuariosTable() {
+export function UsersTable() {
   const { data: meData } = useMe();
   const currentUserId = meData?.data.id ?? "";
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
-  const [selectedUser, setSelectedUser] = useState<Usuario | null>(null);
-  const [deactivateTarget, setDeactivateTarget] = useState<Usuario | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
 
-  const { data, isLoading, isError } = useUsuarios(debouncedSearch, page);
+  const { data, isLoading, isError } = useUsers(debouncedSearch, page);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -36,7 +36,7 @@ export function UsuariosTable() {
     setModalMode("create");
   }
 
-  function openEdit(user: Usuario) {
+  function openEdit(user: User) {
     setSelectedUser(user);
     setModalMode("edit");
   }
@@ -158,13 +158,13 @@ export function UsuariosTable() {
       )}
 
       {/* Modals */}
-      {modalMode === "create" && <CreateUsuarioModal onClose={closeModal} />}
+      {modalMode === "create" && <CreateUserModal onClose={closeModal} />}
       {modalMode === "edit" && selectedUser && (
-        <EditUsuarioModal usuario={selectedUser} onClose={closeModal} />
+        <EditUserModal user={selectedUser} onClose={closeModal} />
       )}
       {deactivateTarget && (
         <ConfirmDeactivateDialog
-          usuario={deactivateTarget}
+          user={deactivateTarget}
           onClose={() => setDeactivateTarget(null)}
         />
       )}
@@ -172,7 +172,7 @@ export function UsuariosTable() {
   );
 }
 
-function StatusBadge({ user }: { user: Usuario }) {
+function StatusBadge({ user }: { user: User }) {
   if (user.pending_activation) {
     return (
       <span className="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
@@ -200,7 +200,7 @@ function getRoleLabel(role?: string) {
   }
 
   if (role in ROLE_LABELS) {
-    return ROLE_LABELS[role as UsuarioRole];
+    return ROLE_LABELS[role as UserRole];
   }
 
   return role;

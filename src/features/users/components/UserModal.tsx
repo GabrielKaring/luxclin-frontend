@@ -5,34 +5,34 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button, Input, Label } from "@/shared/ui";
-import { ROLE_LABELS, type UsuarioRole, type Usuario } from "@/shared/types/user";
+import { ROLE_LABELS, type UserRole, type User } from "@/shared/types/user";
 import {
-  createUsuarioSchema,
-  updateUsuarioSchema,
-  type CreateUsuarioSchema,
-  type UpdateUsuarioSchema,
+  createUserSchema,
+  updateUserSchema,
+  type CreateUserSchema,
+  type UpdateUserSchema,
 } from "../schemas";
-import { useCreateUsuario, useUpdateUsuario } from "../hooks/useUsuarios";
+import { useCreateUser, useUpdateUser } from "../hooks/useUsers";
 
-const ROLES: UsuarioRole[] = ["admin", "professional", "receptionist"];
+const ROLES: UserRole[] = ["admin", "professional", "receptionist"];
 
 interface CreateModalProps {
   onClose: () => void;
 }
 
 interface EditModalProps {
-  usuario: Usuario;
+  user: User;
   onClose: () => void;
 }
 
-export function CreateUsuarioModal({ onClose }: CreateModalProps) {
-  const createMutation = useCreateUsuario();
-  const form = useForm<CreateUsuarioSchema>({
-    resolver: zodResolver(createUsuarioSchema),
+export function CreateUserModal({ onClose }: CreateModalProps) {
+  const createMutation = useCreateUser();
+  const form = useForm<CreateUserSchema>({
+    resolver: zodResolver(createUserSchema),
     defaultValues: { name: "", email: "", role: "professional" },
   });
 
-  async function onSubmit(data: CreateUsuarioSchema) {
+  async function onSubmit(data: CreateUserSchema) {
     try {
       await createMutation.mutateAsync(data);
       toast.success("Convite enviado com sucesso.");
@@ -97,20 +97,20 @@ export function CreateUsuarioModal({ onClose }: CreateModalProps) {
   );
 }
 
-export function EditUsuarioModal({ usuario, onClose }: EditModalProps) {
-  const updateMutation = useUpdateUsuario();
-  const form = useForm<UpdateUsuarioSchema>({
-    resolver: zodResolver(updateUsuarioSchema),
+export function EditUserModal({ user, onClose }: EditModalProps) {
+  const updateMutation = useUpdateUser();
+  const form = useForm<UpdateUserSchema>({
+    resolver: zodResolver(updateUserSchema),
     defaultValues: {
-      name: usuario.name,
-      role: (usuario.roles[0] as UsuarioRole) ?? "professional",
-      is_active: usuario.is_active,
+      name: user.name,
+      role: (user.roles[0] as UserRole) ?? "professional",
+      is_active: user.is_active,
     },
   });
 
-  async function onSubmit(data: UpdateUsuarioSchema) {
+  async function onSubmit(data: UpdateUserSchema) {
     try {
-      await updateMutation.mutateAsync({ id: usuario.id, data });
+      await updateMutation.mutateAsync({ id: user.id, data });
       toast.success("Usuário atualizado com sucesso.");
       onClose();
     } catch (err) {
@@ -139,7 +139,7 @@ export function EditUsuarioModal({ usuario, onClose }: EditModalProps) {
               <Input
                 id="edit-email"
                 type="email"
-                value={usuario.email}
+                value={user.email}
                 readOnly
                 disabled
                 className="opacity-60 cursor-not-allowed"

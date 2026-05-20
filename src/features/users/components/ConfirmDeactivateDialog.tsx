@@ -3,29 +3,28 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui";
-import type { Usuario } from "@/shared/types/user";
-import type { UsuarioRole } from "@/shared/types/user";
-import { useUpdateUsuario } from "../hooks/useUsuarios";
+import type { User, UserRole } from "@/shared/types/user";
+import { useUpdateUser } from "../hooks/useUsers";
 
 interface Props {
-  usuario: Usuario;
+  user: User;
   onClose: () => void;
 }
 
-export function ConfirmDeactivateDialog({ usuario, onClose }: Props) {
-  const updateMutation = useUpdateUsuario();
+export function ConfirmDeactivateDialog({ user, onClose }: Props) {
+  const updateMutation = useUpdateUser();
 
   async function handleConfirm() {
     try {
       await updateMutation.mutateAsync({
-        id: usuario.id,
+        id: user.id,
         data: {
-          name: usuario.name,
-          role: (usuario.roles[0] as UsuarioRole) ?? "professional",
+          name: user.name,
+          role: (user.roles[0] as UserRole) ?? "professional",
           is_active: false,
         },
       });
-      toast.success(`${usuario.name} foi desativado.`);
+      toast.success(`${user.name} foi desativado.`);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao desativar usuário.");
@@ -42,7 +41,7 @@ export function ConfirmDeactivateDialog({ usuario, onClose }: Props) {
           </Dialog.Title>
           <Dialog.Description className="text-sm text-muted-foreground mb-6">
             Tem certeza que deseja desativar{" "}
-            <strong className="text-foreground">{usuario.name}</strong>? O
+            <strong className="text-foreground">{user.name}</strong>? O
             usuário não conseguirá mais fazer login, mas seus dados históricos
             serão preservados.
           </Dialog.Description>

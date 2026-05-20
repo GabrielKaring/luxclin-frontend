@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const pacienteSchema = z.object({
+export const patientSchema = z.object({
   name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
   email: z.string().email("E-mail inválido").optional().or(z.literal("")),
   phone: z.string().optional(),
@@ -9,4 +9,4 @@ export const pacienteSchema = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export type PacienteSchema = z.infer<typeof pacienteSchema>;
+export type PatientSchema = z.infer<typeof patientSchema>;

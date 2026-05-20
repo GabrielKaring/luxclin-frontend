@@ -4,9 +4,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/shared/api";
 import type { Appointment } from "@/shared/types/appointment";
-import type { AgendamentoSchema } from "../schemas";
+import type { AppointmentSchema } from "../schemas";
 
-export function useAgendamentos() {
+export function useAppointments() {
   return useQuery<Appointment[]>({
     queryKey: ["appointments"],
     queryFn: async () => {
@@ -17,11 +17,11 @@ export function useAgendamentos() {
   });
 }
 
-export function useCreateAgendamento() {
+export function useCreateAppointment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: AgendamentoSchema) => {
+    mutationFn: async (data: AppointmentSchema) => {
       const response = await api("/api/proxy/api/v1/appointments", {
         method: "POST",
         body: JSON.stringify(data),

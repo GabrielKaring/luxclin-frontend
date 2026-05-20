@@ -2,11 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import type { Usuario } from "@/shared/types/user";
-import type { CreateUsuarioSchema, UpdateUsuarioSchema } from "../schemas";
+import type { User } from "@/shared/types/user";
+import type { CreateUserSchema, UpdateUserSchema } from "../schemas";
 
-interface PaginatedUsuarios {
-  data: Usuario[];
+interface PaginatedUsers {
+  data: User[];
   meta: {
     current_page: number;
     last_page: number;
@@ -15,11 +15,11 @@ interface PaginatedUsuarios {
   };
 }
 
-export function useUsuarios(search?: string, page = 1) {
+export function useUsers(search?: string, page = 1) {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("search", search);
 
-  return useQuery<PaginatedUsuarios>({
+  return useQuery<PaginatedUsers>({
     queryKey: ["users", search, page],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/users?${params}`);
@@ -29,11 +29,11 @@ export function useUsuarios(search?: string, page = 1) {
   });
 }
 
-export function useCreateUsuario() {
+export function useCreateUser() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: CreateUsuarioSchema) => {
+    mutationFn: async (data: CreateUserSchema) => {
       const response = await api("/api/proxy/api/v1/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -49,7 +49,7 @@ export function useCreateUsuario() {
   });
 }
 
-export function useUpdateUsuario() {
+export function useUpdateUser() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -58,7 +58,7 @@ export function useUpdateUsuario() {
       data,
     }: {
       id: string;
-      data: UpdateUsuarioSchema;
+      data: UpdateUserSchema;
     }) => {
       const response = await api(`/api/proxy/api/v1/users/${id}`, {
         method: "PUT",

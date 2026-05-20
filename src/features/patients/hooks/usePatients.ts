@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import type { Patient } from "@/shared/types/patient";
 
-export function usePacientes() {
+export function usePatients() {
   return useQuery<Patient[]>({
     queryKey: ["patients"],
     queryFn: async () => {

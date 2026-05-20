@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const createUsuarioSchema = z.object({
+export const createUserSchema = z.object({
   name: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
   email: z.string().email("E-mail inválido"),
   role: z.enum(["admin", "professional", "receptionist"], {
@@ -8,7 +8,7 @@ export const createUsuarioSchema = z.object({
   }),
 });
 
-export const updateUsuarioSchema = z.object({
+export const updateUserSchema = z.object({
   name: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
   role: z.enum(["admin", "professional", "receptionist"], {
     errorMap: () => ({ message: "Selecione um papel válido" }),
@@ -16,5 +16,5 @@ export const updateUsuarioSchema = z.object({
   is_active: z.boolean(),
 });
 
-export type CreateUsuarioSchema = z.infer<typeof createUsuarioSchema>;
-export type UpdateUsuarioSchema = z.infer<typeof updateUsuarioSchema>;
+export type CreateUserSchema = z.infer<typeof createUserSchema>;
+export type UpdateUserSchema = z.infer<typeof updateUserSchema>;

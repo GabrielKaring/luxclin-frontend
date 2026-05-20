@@ -1,4 +1,4 @@
-export interface Usuario {
+export interface User {
   id: string;
   name: string;
   email: string;
@@ -10,9 +10,9 @@ export interface Usuario {
   created_at: string;
 }
 
-export type UsuarioRole = "admin" | "professional" | "receptionist";
+export type UserRole = "admin" | "professional" | "receptionist";
 
-export const ROLE_LABELS: Record<UsuarioRole, string> = {
+export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Administrador",
   professional: "Profissional",
   receptionist: "Recepcionista",
