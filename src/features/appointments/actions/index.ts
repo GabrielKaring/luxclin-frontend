@@ -1,17 +1,17 @@
 "use server";
 
-import type { AgendamentoSchema } from "../schemas";
+import type { AppointmentSchema } from "../schemas";
 
 interface ActionResult {
   success: boolean;
   message?: string;
 }
 
-export async function createAgendamentoAction(
-  data: AgendamentoSchema
+export async function createAppointmentAction(
+  data: AppointmentSchema
 ): Promise<ActionResult> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/v1/appointments`,
+    `${process.env.NEXT_PUBLIC_APP_URL}/api/proxy/api/v1/appointments`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

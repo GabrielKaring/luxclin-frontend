@@ -1,6 +1,10 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -18,15 +22,37 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@/shared/*": ["./src/shared/*"],
-      "@/shared/ui": ["./src/shared/ui"],
-      "@/shared/api": ["./src/shared/api"],
-      "@/shared/stores": ["./src/shared/stores"],
-      "@/features/*": ["./src/features/*"],
-      "@/app/*": ["./src/app/*"]
-    }
+      "@/*": [
+        "./src/*"
+      ],
+      "@/shared/*": [
+        "./src/shared/*"
+      ],
+      "@/shared/ui": [
+        "./src/shared/ui"
+      ],
+      "@/shared/api": [
+        "./src/shared/api"
+      ],
+      "@/shared/stores": [
+        "./src/shared/stores"
+      ],
+      "@/features/*": [
+        "./src/features/*"
+      ],
+      "@/app/*": [
+        "./src/app/*"
+      ]
+    },
+    "target": "ES2017"
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

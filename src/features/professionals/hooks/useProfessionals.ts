@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 
-interface Profissional {
+interface Professional {
   id: string;
   name: string;
   email: string;
@@ -11,11 +11,11 @@ interface Profissional {
   commission_percentage: number;
 }
 
-export function useProfissionais() {
-  return useQuery<Profissional[]>({
-    queryKey: ["profissionais"],
+export function useProfessionals() {
+  return useQuery<Professional[]>({
+    queryKey: ["professionals"],
     queryFn: async () => {
-      const response = await api("/api/proxy/v1/professionals");
+      const response = await api("/api/proxy/api/v1/professionals");
       if (!response.ok) throw new Error("Erro ao carregar profissionais.");
       return response.json();
     },

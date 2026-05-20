@@ -4,22 +4,22 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import type { Transaction, Commission } from "@/shared/types/financial";
 
-export function useTransacoes() {
+export function useTransactions() {
   return useQuery<Transaction[]>({
-    queryKey: ["transacoes"],
+    queryKey: ["transactions"],
     queryFn: async () => {
-      const response = await api("/api/proxy/v1/transactions");
+      const response = await api("/api/proxy/api/v1/transactions");
       if (!response.ok) throw new Error("Erro ao carregar transações.");
       return response.json();
     },
   });
 }
 
-export function useComissoes() {
+export function useCommissions() {
   return useQuery<Commission[]>({
-    queryKey: ["comissoes"],
+    queryKey: ["commissions"],
     queryFn: async () => {
-      const response = await api("/api/proxy/v1/commissions");
+      const response = await api("/api/proxy/api/v1/commissions");
       if (!response.ok) throw new Error("Erro ao carregar comissões.");
       return response.json();
     },

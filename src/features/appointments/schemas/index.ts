@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const agendamentoSchema = z.object({
+export const appointmentSchema = z.object({
   patient_id: z.string().uuid("Selecione um paciente"),
   professional_id: z.string().uuid("Selecione um profissional"),
   room_id: z.string().uuid().optional(),
@@ -10,4 +10,4 @@ export const agendamentoSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
-export type AgendamentoSchema = z.infer<typeof agendamentoSchema>;
+export type AppointmentSchema = z.infer<typeof appointmentSchema>;
