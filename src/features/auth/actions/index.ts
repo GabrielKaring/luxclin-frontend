@@ -1,9 +1,8 @@
 "use server";
 
-import { getIronSession } from "iron-session";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { type SessionData, sessionOptions } from "@/shared/lib/session";
+import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 import type { LoginSchema, RegisterSchema } from "../schemas";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -31,10 +30,9 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
     return { success: false, message: "Resposta de autenticação inválida." };
   }
 
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
-  session.accessToken = access_token;
-  session.refreshToken = refresh_token;
-  await session.save();
+  const store = await cookies();
+  store.set(COOKIE_NAMES.ACCESS_TOKEN, access_token, cookieOptions);
+  store.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
 
   redirect("/dashboard");
 }
@@ -56,16 +54,18 @@ export async function signUpAction(
 }
 
 export async function signOutAction(): Promise<void> {
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+  const store = await cookies();
+  const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
 
-  if (session.accessToken) {
+  if (accessToken) {
     await fetch(`${API_URL}/api/v1/auth/logout`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     }).catch(() => {});
   }
 
-  session.destroy();
+  store.delete(COOKIE_NAMES.ACCESS_TOKEN);
+  store.delete(COOKIE_NAMES.REFRESH_TOKEN);
 
   redirect("/login");
 }

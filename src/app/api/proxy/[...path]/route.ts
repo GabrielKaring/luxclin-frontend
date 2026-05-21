@@ -1,7 +1,6 @@
-import { getIronSession } from "iron-session";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { type SessionData, sessionOptions } from "@/shared/lib/session";
+import { COOKIE_NAMES } from "@/shared/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -10,15 +9,16 @@ async function handler(
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
-  const targetUrl = `${API_URL}/${path.join("/")}`;
+  const targetUrl = `${API_URL}/${path.join("/")}${req.nextUrl.search}`;
 
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+  const store = await cookies();
+  const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
 
   const headers = new Headers(req.headers);
   headers.delete("host");
 
-  if (session.accessToken) {
-    headers.set("Authorization", `Bearer ${session.accessToken}`);
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
   const response = await fetch(targetUrl, {

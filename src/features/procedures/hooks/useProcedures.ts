@@ -1,0 +1,70 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "@/shared/api";
+import type { PaginatedProcedures } from "@/shared/types/procedure";
+import type { CreateProcedureSchema } from "../schemas";
+
+export function useProcedures(search?: string, page = 1) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (search) params.set("search", search);
+
+  return useQuery<PaginatedProcedures>({
+    queryKey: ["procedures", search, page],
+    queryFn: async () => {
+      const response = await api(`/api/proxy/api/v1/procedures?${params}`);
+      if (!response.ok) throw new Error("Erro ao carregar procedimentos.");
+      return response.json();
+    },
+  });
+}
+
+export function useCreateProcedure() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CreateProcedureSchema) => {
+      const payload = {
+        ...data,
+        description: data.description || null,
+      };
+      const response = await api("/api/proxy/api/v1/procedures", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message ?? "Erro ao criar procedimento.");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      toast.success("Procedimento criado com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useDeactivateProcedure() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/procedures/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message ?? "Erro ao inativar procedimento.");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      toast.success("Procedimento inativado com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
