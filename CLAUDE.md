@@ -108,7 +108,52 @@ Never call the backend URL directly from the client.
 
 ## UI Components
 
-- Use primitives from `shared/ui/primitives/` (button, card, input, label, separator)
+Always import from the barrel `@/shared/ui` — never directly from `@/shared/ui/primitives/*`.
+
+### shadcn/ui base primitives
+
+| Import | Description |
+|---|---|
+| `Button` | Primary action button — variant `default` renders with `#A83A52` (Rose Quartz) |
+| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Container card |
+| `Input` | Text input |
+| `Label` | Form label |
+| `Separator` | Horizontal/vertical divider |
+| `Avatar`, `AvatarImage`, `AvatarFallback` | Radix avatar |
+| `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Slide-over panel |
+
+### Luxclin Design System primitives
+
+Use these instead of building ad-hoc components. They enforce the visual language defined in `docs/SPEC_design-system-base.md`.
+
+| Import | Description |
+|---|---|
+| `LuxBadge` | Semantic badge — variants: `primary`, `success`, `warning`, `danger`, `info`, `neutral`. Supports `dot` prop. |
+| `LuxStatusBadge` | Maps `AppointmentStatus` (`confirmed`, `pending`, `cancelled`, `done`, `inprogress`) to `LuxBadge` |
+| `LuxStatCard` | KPI card with `label`, `value`, optional `delta` (directional arrow) and `sub` label |
+| `LuxPageHeader` | Page heading: `title`, optional `subtitle`, and `actions` slot (right-aligned) |
+| `LuxAppointmentCard` | Appointment row card with left-border color by status, patient/service/professional/room |
+| `LuxConflictBanner` | Warning banner for resource conflicts — `onResolve` and `onDismiss` callbacks |
+| `LuxEmptyState` | Centered empty state with icon, title, message and action slot |
+| `LuxAvatar` | Avatar with initials fallback — sizes: `sm`, `md`, `lg`, `xl`. Use `AVATAR_COLORS` for consistent list coloring |
+| `LuxDrawer` | Right-side drawer (30vw, min 340px, max 600px) wrapping shadcn Sheet — use for all form drawers |
+
+### Design tokens (Tailwind v4 `@theme`)
+
+Defined in `src/app/globals.css`. Use these Tailwind classes directly — do not hardcode hex values.
+
+```
+Primary (Rose Quartz): bg-primary-{50,100,200,400,600,800,900}  → main: #A83A52
+Neutral (Warm Slate):  bg-neutral-{50,100,200,400,600,800,900}
+Accent (Sage):         bg-accent-{50,100,200,400,600,800,900}
+Semantic:              bg-success-bg/fg/border  bg-warning-bg/fg/border
+                       bg-danger-bg/fg/border   bg-info-bg/fg/border
+Typography:            .text-display  .text-h1  .text-h2  .text-h3
+                       .text-body-sm  .text-caption  .lux-num
+```
+
+### Other conventions
+
 - For icons use `lucide-react`
-- Toasts via `sonner`
+- Toasts via `sonner` — `toast.success()` / `toast.error()`
 - Theme (light/dark) via `next-themes`; toggle is in `shared/ui/components/ThemeToggle/`
