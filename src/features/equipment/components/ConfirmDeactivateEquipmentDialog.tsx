@@ -14,8 +14,12 @@ export function ConfirmDeactivateEquipmentDialog({ equipment, onClose }: Props) 
   const deactivate = useDeactivateEquipment();
 
   async function handleConfirm() {
-    await deactivate.mutateAsync(equipment.id);
-    onClose();
+    try {
+      await deactivate.mutateAsync(equipment.id);
+      onClose();
+    } catch {
+      // Error already handled by mutation onError/toast; prevents unhandled rejection.
+    }
   }
 
   return (

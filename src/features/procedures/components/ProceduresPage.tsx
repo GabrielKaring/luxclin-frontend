@@ -141,8 +141,12 @@ function ConfirmDeactivateProcedureDialog({
   const deactivate = useDeactivateProcedure();
 
   async function handleConfirm() {
-    await deactivate.mutateAsync(procedure.id);
-    onClose();
+    try {
+      await deactivate.mutateAsync(procedure.id);
+      onClose();
+    } catch {
+      // Error already handled by mutation onError/toast; prevents unhandled rejection.
+    }
   }
 
   return (

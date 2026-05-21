@@ -56,7 +56,7 @@ src/
 - `features/<slice>` may import from `shared` only — never from other feature slices
 - `shared` must not import from `features` or `app`
 - Do not create cross-feature imports; extract shared logic to `shared/` instead
-- Feature components should only have a maximum of 220 writes.
+- Feature components should have a maximum of 220 lines of code.
 
 ## Naming Conventions (mandatory)
 

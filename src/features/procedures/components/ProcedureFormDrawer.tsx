@@ -28,8 +28,12 @@ export function ProcedureFormDrawer({ onClose }: Props) {
   });
 
   async function onSubmit(data: CreateProcedureSchema) {
-    await createProcedure.mutateAsync(data);
-    onClose();
+    try {
+      await createProcedure.mutateAsync(data);
+      onClose();
+    } catch {
+      // Error already handled by mutation onError/toast; keeps drawer open on failure.
+    }
   }
 
   return (

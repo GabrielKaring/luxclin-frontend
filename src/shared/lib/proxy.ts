@@ -44,8 +44,9 @@ async function tryRefreshToken(
   refreshToken: string
 ): Promise<{ access_token: string; refresh_token: string } | null> {
   try {
+    const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/refresh`,
+      `${API_URL}/api/v1/auth/refresh`,
       {
         method: "POST",
         headers: {
@@ -129,7 +130,7 @@ async function handleUnauthenticated(
     const newTokens = await tryRefreshToken(refreshToken);
 
     if (newTokens) {
-      const response = NextResponse.next();
+      const response = NextResponse.redirect(request.url);
       setAuthCookies(response, newTokens);
       return response;
     }

@@ -35,12 +35,16 @@ export function EquipmentFormDrawer({ equipment, onClose }: Props) {
   });
 
   async function onSubmit(data: CreateEquipmentSchema | UpdateEquipmentSchema) {
-    if (isEditing) {
-      await updateEquipment.mutateAsync({ id: equipment.id, data });
-    } else {
-      await createEquipment.mutateAsync(data as CreateEquipmentSchema);
+    try {
+      if (isEditing) {
+        await updateEquipment.mutateAsync({ id: equipment.id, data });
+      } else {
+        await createEquipment.mutateAsync(data as CreateEquipmentSchema);
+      }
+      onClose();
+    } catch {
+      // Error already handled by mutation onError/toast; keeps drawer open on failure.
     }
-    onClose();
   }
 
   const isPending = createEquipment.isPending || updateEquipment.isPending;

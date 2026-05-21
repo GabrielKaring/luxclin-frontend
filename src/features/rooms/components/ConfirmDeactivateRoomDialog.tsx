@@ -14,8 +14,12 @@ export function ConfirmDeactivateRoomDialog({ room, onClose }: Props) {
   const deactivate = useDeactivateRoom();
 
   async function handleConfirm() {
-    await deactivate.mutateAsync(room.id);
-    onClose();
+    try {
+      await deactivate.mutateAsync(room.id);
+      onClose();
+    } catch {
+      // Error already handled by mutation onError/toast; prevents unhandled rejection.
+    }
   }
 
   return (

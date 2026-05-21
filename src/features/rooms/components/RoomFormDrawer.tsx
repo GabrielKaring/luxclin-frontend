@@ -32,12 +32,16 @@ export function RoomFormDrawer({ room, onClose }: Props) {
   });
 
   async function onSubmit(data: CreateRoomSchema | UpdateRoomSchema) {
-    if (isEditing) {
-      await updateRoom.mutateAsync({ id: room.id, data });
-    } else {
-      await createRoom.mutateAsync(data as CreateRoomSchema);
+    try {
+      if (isEditing) {
+        await updateRoom.mutateAsync({ id: room.id, data });
+      } else {
+        await createRoom.mutateAsync(data as CreateRoomSchema);
+      }
+      onClose();
+    } catch {
+      // Error already handled by mutation onError/toast; keeps drawer open on failure.
     }
-    onClose();
   }
 
   const isPending = createRoom.isPending || updateRoom.isPending;

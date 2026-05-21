@@ -9,7 +9,7 @@ async function handler(
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
-  const targetUrl = `${API_URL}/${path.join("/")}`;
+  const targetUrl = `${API_URL}/${path.join("/")}${req.nextUrl.search}`;
 
   const store = await cookies();
   const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;

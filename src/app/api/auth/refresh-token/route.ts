@@ -32,7 +32,7 @@ export async function POST() {
     return NextResponse.json({ error: "Resposta de autenticação inválida." }, { status: 502 });
   }
 
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, data: { access_token, refresh_token } });
   res.cookies.set(COOKIE_NAMES.ACCESS_TOKEN, access_token, cookieOptions);
   res.cookies.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
   return res;
