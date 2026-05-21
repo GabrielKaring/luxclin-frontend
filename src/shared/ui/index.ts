@@ -1,7 +1,7 @@
 // Barrel export do design system — SEMPRE importe de @/shared/ui
 // NUNCA importe diretamente de @/shared/ui/primitives/*
 
-// Primitivos (shadcn/ui)
+// Primitivos base (shadcn/ui)
 export { Button, buttonVariants } from "./primitives/button";
 export type { ButtonProps } from "./primitives/button";
 export {
@@ -16,6 +16,32 @@ export { Input } from "./primitives/input";
 export type { InputProps } from "./primitives/input";
 export { Label } from "./primitives/label";
 export { Separator } from "./primitives/separator";
+export { Avatar, AvatarImage, AvatarFallback } from "./primitives/avatar";
+export {
+  Sheet,
+  SheetPortal,
+  SheetOverlay,
+  SheetTrigger,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetFooter,
+  SheetTitle,
+  SheetDescription,
+} from "./primitives/sheet";
+
+// Primitivos Luxclin (Design System)
+export { LuxBadge } from "./primitives/lux-badge";
+export type { LuxBadgeVariant } from "./primitives/lux-badge";
+export { LuxStatusBadge } from "./primitives/lux-status-badge";
+export type { AppointmentStatus } from "./primitives/lux-status-badge";
+export { LuxStatCard } from "./primitives/lux-stat-card";
+export { LuxPageHeader } from "./primitives/lux-page-header";
+export { LuxAppointmentCard } from "./primitives/lux-appointment-card";
+export { LuxConflictBanner } from "./primitives/lux-conflict-banner";
+export { LuxEmptyState } from "./primitives/lux-empty-state";
+export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
+export { LuxDrawer } from "./primitives/lux-drawer";
 
 // Componentes do sistema
 export { ThemeToggle } from "./components/ThemeToggle";
