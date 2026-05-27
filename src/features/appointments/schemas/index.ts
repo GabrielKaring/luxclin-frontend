@@ -11,3 +11,15 @@ export const appointmentSchema = z.object({
 });
 
 export type AppointmentSchema = z.infer<typeof appointmentSchema>;
+
+export const novoAgendamentoSchema = z.object({
+  pacienteId:      z.string().min(1, "Selecione um paciente"),
+  procedimentoId:  z.string().min(1, "Selecione um procedimento"),
+  data:            z.string().min(1, "Informe a data"),
+  horario:         z.string().min(1, "Informe o horário"),
+  profissionalId:  z.string().min(1, "Selecione um profissional"),
+  salaId:          z.string().optional(),
+  observacoes:     z.string().max(1000).optional(),
+});
+
+export type NovoAgendamento = z.infer<typeof novoAgendamentoSchema>;
