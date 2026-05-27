@@ -13,7 +13,6 @@ export {
   CardContent,
 } from "./primitives/card";
 export { Input } from "./primitives/input";
-export type { InputProps } from "./primitives/input";
 export { Label } from "./primitives/label";
 export { Separator } from "./primitives/separator";
 export { Avatar, AvatarImage, AvatarFallback } from "./primitives/avatar";
@@ -29,6 +28,17 @@ export {
   SheetTitle,
   SheetDescription,
 } from "./primitives/sheet";
+export {
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectLabel,
+  SelectItem,
+  SelectSeparator,
+} from "./primitives/select";
+export { Textarea } from "./primitives/textarea";
 
 // Primitivos Luxclin (Design System)
 export { LuxBadge } from "./primitives/lux-badge";
@@ -49,3 +59,6 @@ export { ThemeToggle } from "./components/ThemeToggle";
 // Layouts
 export { AppLayout } from "./layout/AppLayout";
 export { PublicLayout } from "./layout/PublicLayout";
+export { Sidebar } from "./layout/AppLayout/Sidebar";
+export { TopBar } from "./layout/AppLayout/TopBar";
+export { NavLink } from "./layout/AppLayout/NavLink";
