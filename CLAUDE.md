@@ -121,6 +121,8 @@ Always import from the barrel `@/shared/ui` — never directly from `@/shared/ui
 | `Separator` | Horizontal/vertical divider |
 | `Avatar`, `AvatarImage`, `AvatarFallback` | Radix avatar |
 | `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Slide-over panel |
+| `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, `SelectValue`, `SelectLabel` | Radix select dropdown |
+| `Textarea` | Multi-line text input |
 
 ### Luxclin Design System primitives
 
@@ -152,8 +154,29 @@ Typography:            .text-display  .text-h1  .text-h2  .text-h3
                        .text-body-sm  .text-caption  .lux-num
 ```
 
+### AppShell layout components
+
+These live in `shared/ui/layout/AppLayout/` and are exported via `@/shared/ui`.
+
+| Import | Description |
+|---|---|
+| `AppLayout` | Composes `Sidebar + TopBar + main` — use in `app/(private)/layout.tsx` |
+| `Sidebar` | 240px left nav with logo, nav groups and user footer. Props: `counts`, `user`, `onLogout` |
+| `TopBar` | 56px top bar with search, HelpCircle, Bell, user avatar. Props: `user` |
+| `NavLink` | Active-aware nav link with `bg-primary-50` highlight and left-bar indicator |
+
+Navigation groups are defined in `shared/ui/layout/AppLayout/nav-config.ts` (`NAV` constant).
+
+### Feature form drawers
+
+| Import | Feature | Description |
+|---|---|---|
+| `NovoAgendamentoDrawer` | `features/appointments/components/` | Appointment creation form with RHF + Zod |
+| `NovoPacienteDrawer` | `features/patients/components/` | Patient creation form with CPF/phone validation |
+
 ### Other conventions
 
 - For icons use `lucide-react`
 - Toasts via `sonner` — `toast.success()` / `toast.error()`
 - Theme (light/dark) via `next-themes`; toggle is in `shared/ui/components/ThemeToggle/`
+- If a component can be used like a primitive, consider build like a primitive
