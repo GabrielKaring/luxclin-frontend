@@ -67,8 +67,7 @@
   --color-ring:                  #D4687E;
 
   /* ===== Tipografia ===== */
-  --font-sans: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* --font-sans e --font-mono são definidos pelo next/font via className no <html> do RootLayout */
 
   /* ===== Radius ===== */
   --radius-sm: 6px;
@@ -94,8 +93,8 @@
 
   body {
     font-family: var(--font-sans);
-    color: var(--color-neutral-800);
-    background: #fff;
+    color: var(--color-foreground);
+    background-color: var(--color-background);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11", "ss01";

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/shared/providers";
-import { Toaster } from "sonner";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -35,7 +34,6 @@ export default function RootLayout({
     >
       <body className="antialiased">
         <Providers>{children}</Providers>
-        <Toaster richColors position="bottom-right" />
       </body>
     </html>
   );

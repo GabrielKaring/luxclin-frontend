@@ -126,7 +126,7 @@ Always import from the barrel `@/shared/ui` — never directly from `@/shared/ui
 
 ### Luxclin Design System primitives
 
-Use these instead of building ad-hoc components. They enforce the visual language defined in `docs/SPEC_design-system-base.md`.
+Use these instead of building ad-hoc components. They enforce the visual language do Design System Luxclin.
 
 | Import | Description |
 |---|---|
@@ -180,3 +180,4 @@ Navigation groups are defined in `shared/ui/layout/AppLayout/nav-config.ts` (`NA
 - Toasts via `sonner` — `toast.success()` / `toast.error()`
 - Theme (light/dark) via `next-themes`; toggle is in `shared/ui/components/ThemeToggle/`
 - If a component can be used like a primitive, consider build like a primitive
+- Always remove console.log before commits

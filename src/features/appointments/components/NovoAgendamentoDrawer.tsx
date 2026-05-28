@@ -34,8 +34,7 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
     resolver: zodResolver(novoAgendamentoSchema),
   });
 
-  function onSubmit(data: NovoAgendamento) {
-    console.log("Novo agendamento:", data);
+  function onSubmit(_data: NovoAgendamento) {
     toast.success("Agendamento confirmado com sucesso!");
     reset();
     onOpenChange(false);
@@ -88,7 +87,7 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
             <SelectValue placeholder="Selecione o procedimento" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="placeholder">Nenhum procedimento cadastrado</SelectItem>
+            <SelectItem value="" disabled>Nenhum procedimento cadastrado</SelectItem>
           </SelectContent>
         </Select>
         {errors.procedimentoId && (
@@ -122,7 +121,7 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
             <SelectValue placeholder="Selecione o profissional" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="placeholder">Nenhum profissional cadastrado</SelectItem>
+            <SelectItem value="" disabled>Nenhum profissional cadastrado</SelectItem>
           </SelectContent>
         </Select>
         {errors.profissionalId && (

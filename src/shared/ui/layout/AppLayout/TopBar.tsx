@@ -26,10 +26,18 @@ export function TopBar({ user }: TopBarProps) {
       </div>
 
       <div className="ml-auto flex items-center gap-1">
-        <button className="flex size-8 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 transition-colors">
+        <button
+          type="button"
+          aria-label="Ajuda"
+          className="flex size-8 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 transition-colors"
+        >
           <HelpCircle className="size-4" />
         </button>
-        <button className="flex size-8 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 transition-colors">
+        <button
+          type="button"
+          aria-label="Notificações"
+          className="flex size-8 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 transition-colors"
+        >
           <Bell className="size-4" />
         </button>
 

@@ -34,8 +34,7 @@ export function NovoPacienteDrawer({ open, onOpenChange }: NovoPacienteDrawerPro
     resolver: zodResolver(novoPacienteSchema),
   });
 
-  function onSubmit(data: NovoPaciente) {
-    console.log("Novo paciente:", data);
+  function onSubmit(_data: NovoPaciente) {
     toast.success("Paciente cadastrado com sucesso!");
     reset();
     onOpenChange(false);
