@@ -43,15 +43,17 @@ export { Textarea } from "./primitives/textarea";
 // Primitivos Luxclin (Design System)
 export { LuxBadge } from "./primitives/lux-badge";
 export type { LuxBadgeVariant } from "./primitives/lux-badge";
-export { LuxStatusBadge } from "./primitives/lux-status-badge";
-export type { AppointmentStatus } from "./primitives/lux-status-badge";
 export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxPageHeader } from "./primitives/lux-page-header";
-export { LuxAppointmentCard } from "./primitives/lux-appointment-card";
-export { LuxConflictBanner } from "./primitives/lux-conflict-banner";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
-export { LuxDrawer } from "./primitives/lux-drawer";
+
+// Componentes do Design System Luxclin
+export { LuxStatusBadge } from "./components/StatusBadge";
+export type { AppointmentStatus } from "./components/StatusBadge";
+export { LuxAppointmentCard } from "./components/AppointmentCard";
+export { LuxConflictBanner } from "./components/ConflictBanner";
+export { LuxDrawer } from "./components/Drawer";
 
 // Componentes do sistema
 export { ThemeToggle } from "./components/ThemeToggle";

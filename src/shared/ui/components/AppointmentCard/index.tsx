@@ -1,6 +1,6 @@
 import { UserCheck, DoorOpen } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import { LuxStatusBadge, type AppointmentStatus } from "./lux-status-badge";
+import { LuxStatusBadge, type AppointmentStatus } from "../StatusBadge";
 
 interface LuxAppointmentCardProps {
   time: string;
@@ -14,11 +14,11 @@ interface LuxAppointmentCardProps {
 }
 
 const borderColors: Record<AppointmentStatus, string> = {
-  confirmed:  "border-l-accent-600",
-  pending:    "border-l-warning-border",
-  inprogress: "border-l-primary-600",
-  cancelled:  "border-l-danger-border",
-  done:       "border-l-neutral-400",
+  scheduled:   "border-l-warning-border",
+  confirmed:   "border-l-accent-600",
+  in_progress: "border-l-primary-600",
+  completed:   "border-l-neutral-400",
+  cancelled:   "border-l-danger-border",
 };
 
 export function LuxAppointmentCard({

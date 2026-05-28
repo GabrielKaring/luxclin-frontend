@@ -58,7 +58,6 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
         </>
       }
     >
-      {/* SMS info banner */}
       <div className="flex items-start gap-2.5 rounded-md border border-info-border bg-info-bg px-3 py-2.5">
         <Info className="size-4 text-info-fg mt-0.5 shrink-0" />
         <p className="text-xs text-info-fg leading-relaxed">
@@ -66,23 +65,21 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
         </p>
       </div>
 
-      {/* Paciente */}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="pacienteId">Paciente *</Label>
+        <Label htmlFor="patient_id">Paciente *</Label>
         <Input
-          id="pacienteId"
+          id="patient_id"
           placeholder="Buscar paciente por nome ou CPF..."
-          {...register("pacienteId")}
+          {...register("patient_id")}
         />
-        {errors.pacienteId && (
-          <p className="text-xs text-danger-fg">{errors.pacienteId.message}</p>
+        {errors.patient_id && (
+          <p className="text-xs text-danger-fg">{errors.patient_id.message}</p>
         )}
       </div>
 
-      {/* Procedimento */}
       <div className="flex flex-col gap-1.5">
         <Label>Procedimento *</Label>
-        <Select onValueChange={(v) => setValue("procedimentoId", v)}>
+        <Select onValueChange={(v) => setValue("procedure_id", v)}>
           <SelectTrigger>
             <SelectValue placeholder="Selecione o procedimento" />
           </SelectTrigger>
@@ -90,33 +87,31 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
             <SelectItem value="" disabled>Nenhum procedimento cadastrado</SelectItem>
           </SelectContent>
         </Select>
-        {errors.procedimentoId && (
-          <p className="text-xs text-danger-fg">{errors.procedimentoId.message}</p>
+        {errors.procedure_id && (
+          <p className="text-xs text-danger-fg">{errors.procedure_id.message}</p>
         )}
       </div>
 
-      {/* Data e Horário */}
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="data">Data *</Label>
-          <Input id="data" type="date" {...register("data")} />
-          {errors.data && (
-            <p className="text-xs text-danger-fg">{errors.data.message}</p>
+          <Label htmlFor="date">Data *</Label>
+          <Input id="date" type="date" {...register("date")} />
+          {errors.date && (
+            <p className="text-xs text-danger-fg">{errors.date.message}</p>
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="horario">Horário *</Label>
-          <Input id="horario" type="time" {...register("horario")} />
-          {errors.horario && (
-            <p className="text-xs text-danger-fg">{errors.horario.message}</p>
+          <Label htmlFor="time">Horário *</Label>
+          <Input id="time" type="time" {...register("time")} />
+          {errors.time && (
+            <p className="text-xs text-danger-fg">{errors.time.message}</p>
           )}
         </div>
       </div>
 
-      {/* Profissional */}
       <div className="flex flex-col gap-1.5">
         <Label>Profissional *</Label>
-        <Select onValueChange={(v) => setValue("profissionalId", v)}>
+        <Select onValueChange={(v) => setValue("professional_id", v)}>
           <SelectTrigger>
             <SelectValue placeholder="Selecione o profissional" />
           </SelectTrigger>
@@ -124,15 +119,14 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
             <SelectItem value="" disabled>Nenhum profissional cadastrado</SelectItem>
           </SelectContent>
         </Select>
-        {errors.profissionalId && (
-          <p className="text-xs text-danger-fg">{errors.profissionalId.message}</p>
+        {errors.professional_id && (
+          <p className="text-xs text-danger-fg">{errors.professional_id.message}</p>
         )}
       </div>
 
-      {/* Sala */}
       <div className="flex flex-col gap-1.5">
         <Label>Sala</Label>
-        <Select onValueChange={(v) => setValue("salaId", v)}>
+        <Select onValueChange={(v) => setValue("room_id", v)}>
           <SelectTrigger>
             <SelectValue placeholder="Atribuir automaticamente" />
           </SelectTrigger>
@@ -142,14 +136,13 @@ export function NovoAgendamentoDrawer({ open, onOpenChange }: NovoAgendamentoDra
         </Select>
       </div>
 
-      {/* Observações */}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="observacoes">Observações</Label>
+        <Label htmlFor="notes">Observações</Label>
         <Textarea
-          id="observacoes"
+          id="notes"
           placeholder="Informações adicionais sobre o agendamento..."
           rows={3}
-          {...register("observacoes")}
+          {...register("notes")}
         />
       </div>
     </LuxDrawer>

@@ -7,7 +7,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@/shared/ui/primitives/sheet";
+} from "../../primitives/sheet";
 import { cn } from "@/shared/lib/utils";
 
 interface LuxDrawerProps {
