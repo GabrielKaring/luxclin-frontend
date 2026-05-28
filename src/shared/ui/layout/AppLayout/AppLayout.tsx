@@ -1,13 +1,20 @@
-// Componente de layout da área privada (autenticada)
-// Inclui Sidebar + Header dinâmicos por role
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+interface AppLayoutProps {
+  children: React.ReactNode;
+  counts?: Record<string, number>;
+  user?: { name: string; role: string; avatarSrc?: string };
+  onLogout?: () => void;
+}
+
+export function AppLayout({ children, counts, user, onLogout }: AppLayoutProps) {
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* <Sidebar /> */}
-      <div className="flex flex-1 flex-col">
-        {/* <Header /> */}
-        <main className="flex-1 p-6">{children}</main>
+    <div className="flex h-screen overflow-hidden bg-neutral-50">
+      <Sidebar counts={counts} user={user} onLogout={onLogout} />
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <TopBar user={user} />
+        <main className="flex-1 overflow-auto p-6 px-7">{children}</main>
       </div>
     </div>
   );

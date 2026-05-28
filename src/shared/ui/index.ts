@@ -1,7 +1,7 @@
 // Barrel export do design system — SEMPRE importe de @/shared/ui
 // NUNCA importe diretamente de @/shared/ui/primitives/*
 
-// Primitivos (shadcn/ui)
+// Primitivos base (shadcn/ui)
 export { Button, buttonVariants } from "./primitives/button";
 export type { ButtonProps } from "./primitives/button";
 export {
@@ -13,9 +13,47 @@ export {
   CardContent,
 } from "./primitives/card";
 export { Input } from "./primitives/input";
-export type { InputProps } from "./primitives/input";
 export { Label } from "./primitives/label";
 export { Separator } from "./primitives/separator";
+export { Avatar, AvatarImage, AvatarFallback } from "./primitives/avatar";
+export {
+  Sheet,
+  SheetPortal,
+  SheetOverlay,
+  SheetTrigger,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetFooter,
+  SheetTitle,
+  SheetDescription,
+} from "./primitives/sheet";
+export {
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectLabel,
+  SelectItem,
+  SelectSeparator,
+} from "./primitives/select";
+export { Textarea } from "./primitives/textarea";
+
+// Primitivos Luxclin (Design System)
+export { LuxBadge } from "./primitives/lux-badge";
+export type { LuxBadgeVariant } from "./primitives/lux-badge";
+export { LuxStatCard } from "./primitives/lux-stat-card";
+export { LuxPageHeader } from "./primitives/lux-page-header";
+export { LuxEmptyState } from "./primitives/lux-empty-state";
+export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
+
+// Componentes do Design System Luxclin
+export { LuxStatusBadge } from "./components/StatusBadge";
+export type { AppointmentStatus } from "./components/StatusBadge";
+export { LuxAppointmentCard } from "./components/AppointmentCard";
+export { LuxConflictBanner } from "./components/ConflictBanner";
+export { LuxDrawer } from "./components/Drawer";
 
 // Componentes do sistema
 export { ThemeToggle } from "./components/ThemeToggle";
@@ -23,3 +61,6 @@ export { ThemeToggle } from "./components/ThemeToggle";
 // Layouts
 export { AppLayout } from "./layout/AppLayout";
 export { PublicLayout } from "./layout/PublicLayout";
+export { Sidebar } from "./layout/AppLayout/Sidebar";
+export { TopBar } from "./layout/AppLayout/TopBar";
+export { NavLink } from "./layout/AppLayout/NavLink";
