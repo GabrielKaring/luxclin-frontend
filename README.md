@@ -1,114 +1,124 @@
-# Luxclin – Frontend
+# Luxclin — Frontend
 
-Frontend da plataforma SaaS B2B **Luxclin**, desenvolvida para modernizar a gestão operacional de clínicas estéticas de pequeno e médio porte.
+Interface web do **Luxclin**, um sistema de gestão operacional para clínicas de estética de pequeno e médio porte. O frontend oferece a experiência de uso dos módulos de agendamento, financeiro e prontuário digital, consumindo a API do backend.
 
-## Tecnologias
+> Projeto de portfólio — Universidade Católica de Santa Catarina (2026).
 
-| Camada | Tecnologia |
-|---|---|
-| Framework | Next.js 15 (App Router) |
-| Linguagem | TypeScript (strict) |
-| Estilização | Tailwind CSS v4 |
-| Componentes | shadcn/ui + Radix UI |
-| Autenticação | Better-auth |
-| Estado servidor | TanStack Query v5 |
-| Estado UI | Zustand v5 |
-| Formulários | React Hook Form + Zod |
-| Gerenciador | pnpm |
+---
 
-## Pré-requisitos
+## Funcionalidades
 
-- Node.js 20+
-- pnpm 9+
+- **Agenda visual:** marcação de atendimentos com checagem de profissional, sala e equipamento.
+- **Painel financeiro:** visualização de comissões, repasses e fechamento por período.
+- **Prontuário digital:** linha do tempo do cliente com fotos de antes/depois e anotações por sessão.
+- **Design System próprio:** componentes reutilizáveis para consistência visual e responsividade.
+
+---
+
+## Stack
+
+- **Framework:** Next.js (React)
+- **Linguagem:** TypeScript
+- **Estilização:** Tailwind CSS
+- **Gerenciador de pacotes:** npm / yarn / pnpm
+
+---
 
 ## Como rodar localmente
 
+### Pré-requisitos
+- Node.js (versão LTS recomendada)
+- npm, yarn ou pnpm
+- Backend do Luxclin em execução (para consumir a API)
+
+### Passos
+
 ```bash
-# 1. Clone o repositório
-git clone <url-do-repositorio>
-cd luxclin-frontend
+# 1. Clonar o repositório
+git clone https://github.com/<usuario>/<repo-frontend>.git
+cd <repo-frontend>
 
-# 2. Instale as dependências
-pnpm install
+# 2. Instalar dependências
+npm install
 
-# 3. Configure as variáveis de ambiente
+# 3. Configurar variáveis de ambiente
 cp .env.example .env.local
-# Edite .env.local com suas configurações
 
-# 4. Suba o servidor de desenvolvimento
-pnpm dev
+# 4. Rodar o servidor de desenvolvimento
+npm run dev
 ```
 
-A aplicação estará disponível em `http://localhost:3000`.
+A aplicação ficará disponível em `http://localhost:3000`.
 
-## Arquitetura
+---
 
-O projeto segue o padrão **Feature-Sliced Design (FSD)** com três camadas principais dentro de `src/`:
+## Variáveis de ambiente
 
-```
-src/
-├── app/            # Rotas, layouts e API Routes (Next.js App Router)
-│   ├── (public)/   # Área pública (landing, login, registro)
-│   └── (private)/  # Área privada (requer autenticação)
-├── features/       # Módulos de negócio independentes
-│   ├── auth/
-│   ├── agendamentos/
-│   ├── pacientes/
-│   ├── financeiro/
-│   ├── profissionais/
-│   ├── dashboard/
-│   └── landing/
-└── shared/         # Código reutilizável sem dependência de negócio
-    ├── api/        # Cliente HTTP com refresh token automático
-    ├── config/     # Configuração de auth
-    ├── lib/        # Utilitários (formatadores, cn)
-    ├── providers/  # Providers globais (TanStack, Theme, Sonner)
-    ├── stores/     # Estado UI com Zustand
-    ├── types/      # Tipos globais TypeScript
-    └── ui/         # Design system (shadcn/ui + barrel exports)
+Crie um arquivo `.env.local` na raiz com, por exemplo:
+
+```env
+# URL base da API do backend
+NEXT_PUBLIC_API_URL=http://localhost/api
 ```
 
-### Regras de importação
+> Variáveis expostas ao navegador devem ter o prefixo `NEXT_PUBLIC_`.
 
-- **app/** pode importar de `@/shared/ui`, `@/features/*/components`
-- **features/** pode importar de `@/shared/*`, **nunca** entre features
-- **shared/** importa apenas de bibliotecas externas
-
-### Cliente HTTP
-
-**Sempre** use o `api()` de `@/shared/api` para chamadas protegidas — ele gerencia o refresh token automaticamente:
-
-```typescript
-import { api } from "@/shared/api";
-
-const response = await api("/api/proxy/v1/appointments");
-```
-
-### Componentes UI
-
-**Sempre** importe de `@/shared/ui` (barrel export), nunca dos primitivos diretamente:
-
-```typescript
-// ✅ Correto
-import { Button, Card, CardContent } from "@/shared/ui";
-
-// ❌ Errado
-import { Button } from "@/shared/ui/primitives/button";
-```
+---
 
 ## Scripts disponíveis
 
-| Comando | Descrição |
-|---|---|
-| `pnpm dev` | Servidor de desenvolvimento com Turbopack |
-| `pnpm build` | Build de produção |
-| `pnpm start` | Inicia servidor de produção |
-| `pnpm lint` | Executa ESLint |
+```bash
+npm run dev      # Ambiente de desenvolvimento
+npm run build    # Build de produção
+npm run start    # Servir o build de produção
+npm run lint     # Análise estática (ESLint)
+```
 
-## Fluxo de contribuição (Git Flow)
+---
 
-1. Crie uma branch a partir de `develop`: `git checkout -b feat/nome-da-feature`
-2. Faça seus commits com mensagens descritivas em português
-3. Abra um Pull Request para `develop`
-4. O merge só é liberado após aprovação de code review e CI passando
-5. Commits diretos em `main` e `develop` são bloqueados
+## Estrutura do repositório
+
+```
+.
+├── src/
+│   ├── app/         # Rotas e páginas (App Router)
+│   ├── components/  # Componentes reutilizáveis (Design System)
+│   ├── lib/         # Helpers, clientes de API, hooks
+│   └── styles/      # Estilos globais / Tailwind
+├── public/          # Assets estáticos
+├── .env.example
+└── package.json
+```
+
+> Ajuste a estrutura acima conforme a organização real do repositório.
+
+---
+
+## Integração com o backend
+
+O frontend consome a API do backend do Luxclin (Laravel). Garanta que:
+
+1. O backend esteja rodando e acessível.
+2. A variável `NEXT_PUBLIC_API_URL` aponte para o endereço correto da API.
+3. As credenciais/tokens de autenticação estejam configurados conforme o fluxo de login.
+
+---
+
+## Contribuição
+
+1. Crie uma branch a partir da `main` (`git checkout -b feature/minha-feature`).
+2. Faça commits claros e objetivos.
+3. Rode `npm run lint` e `npm run build` antes de abrir o Pull Request.
+
+---
+
+## Licença
+
+Uso acadêmico
+
+---
+
+## Autor
+
+**Gabriel Henrique Karing** — gabriel.karing@catolicasc.edu.br
+Portfólio Católica SC — 2026
