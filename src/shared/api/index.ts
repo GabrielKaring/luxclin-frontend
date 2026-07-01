@@ -1,2 +1,5 @@
+// Barrel client-safe do módulo de API.
+// `serverApi` NÃO é reexportado aqui: ele importa `next/headers` (server-only)
+// e, se exposto neste barrel, é arrastado para dentro de client components,
+// quebrando o build. Server Components devem importar de "@/shared/api/server".
 export { api } from "./client";
-export { serverApi } from "./server";
