@@ -7,7 +7,6 @@ import { MedicalRecordButton } from "@/features/medical-records/components/Medic
 import { RecordFormDrawer } from "@/features/medical-records/components/RecordFormDrawer";
 import { PatientTimeline } from "@/features/medical-records/components/PatientTimeline";
 import { CompareModal } from "@/features/medical-records/components/CompareModal";
-import { usePatientTimeline } from "@/features/medical-records/hooks/useMedicalRecords";
 
 export default function MedicalRecordsPage() {
   const params = useParams<{ patientId: string }>();
@@ -18,8 +17,6 @@ export default function MedicalRecordsPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
-
-  const { data: entries } = usePatientTimeline(patientId);
 
   return (
     <div className="flex flex-col gap-5 p-6">
@@ -39,7 +36,7 @@ export default function MedicalRecordsPage() {
         <RecordFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} appointmentId={appointmentId} />
       )}
 
-      <CompareModal open={compareOpen} onOpenChange={setCompareOpen} entries={entries ?? []} />
+      <CompareModal open={compareOpen} onOpenChange={setCompareOpen} patientId={patientId} />
     </div>
   );
 }

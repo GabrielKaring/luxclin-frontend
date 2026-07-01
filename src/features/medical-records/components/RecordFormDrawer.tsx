@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Lock, Plus, Save, X } from "lucide-react";
+import { CheckCircle2, Info, Lock, Plus, Save, X } from "lucide-react";
 import {
   Button,
   Input,
@@ -20,6 +20,7 @@ import {
 } from "../schemas";
 import { useCreateRecord, useFinalizeRecord } from "../hooks/useMedicalRecords";
 import { PhotoUploader } from "./PhotoUploader";
+import { AddendumSection } from "./AddendumSection";
 
 interface RecordFormDrawerProps {
   open: boolean;
@@ -32,6 +33,12 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
   const [recordId, setRecordId] = useState<string | null>(record?.id ?? null);
   const [productInput, setProductInput] = useState("");
   const finalized = record?.status === "finalized";
+
+  // Sem endpoint de atualização de rascunho no backend: uma vez criado, os
+  // campos de texto ficam bloqueados para não perder edições silenciosamente.
+  // O caminho para complementar é finalizar e adicionar um adendo (CA05).
+  const savedDraft = Boolean(recordId) && !finalized;
+  const locked = finalized || savedDraft;
 
   const createRecord = useCreateRecord(appointmentId);
   const finalizeRecord = useFinalizeRecord();
@@ -99,9 +106,19 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
         </div>
       )}
 
+      {savedDraft && (
+        <div className="flex items-start gap-2 rounded-md border border-info-border bg-info-bg px-3 py-2">
+          <Info className="size-4 shrink-0 text-info-fg" />
+          <span className="text-caption text-info-fg">
+            Rascunho salvo. Os campos ficam bloqueados; você ainda pode anexar fotos. Para
+            complementar o texto, finalize e adicione um adendo.
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="notes">Evolução clínica *</Label>
-        <Textarea id="notes" rows={4} disabled={finalized} placeholder="Descreva a evolução da sessão..." {...register("notes")} />
+        <Textarea id="notes" rows={4} disabled={locked} placeholder="Descreva a evolução da sessão..." {...register("notes")} />
         {errors.notes && <p className="text-xs text-danger-fg">{errors.notes.message}</p>}
       </div>
 
@@ -109,7 +126,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
         <Label>Observações de pele</Label>
         <div className="flex flex-wrap gap-1.5">
           {SKIN_OBSERVATION_OPTIONS.map((option) => (
-            <button key={option} type="button" disabled={finalized} onClick={() => toggleObservation(option)}>
+            <button key={option} type="button" disabled={locked} onClick={() => toggleObservation(option)}>
               <LuxBadge variant={observations.includes(option) ? "primary" : "neutral"}>{option}</LuxBadge>
             </button>
           ))}
@@ -122,7 +139,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
           <Input
             id="product"
             value={productInput}
-            disabled={finalized}
+            disabled={locked}
             placeholder="Digite e pressione Enter"
             onChange={(event) => setProductInput(event.target.value)}
             onKeyDown={(event) => {
@@ -132,7 +149,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
               }
             }}
           />
-          <Button type="button" variant="secondary" size="sm" disabled={finalized} onClick={addProduct}>
+          <Button type="button" variant="secondary" size="sm" disabled={locked} onClick={addProduct}>
             <Plus className="size-4" />
           </Button>
         </div>
@@ -141,7 +158,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
             {products.map((product, index) => (
               <span key={product} className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2 py-0.5 text-caption text-accent-800">
                 {product}
-                {!finalized && (
+                {!locked && (
                   <button type="button" onClick={() => setValue("applied_products", products.filter((_, i) => i !== index))}>
                     <X className="size-3" />
                   </button>
@@ -157,6 +174,10 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
           <PhotoUploader appointmentId={appointmentId} recordId={recordId} type="before" disabled={finalized} />
           <PhotoUploader appointmentId={appointmentId} recordId={recordId} type="after" disabled={finalized} />
         </div>
+      )}
+
+      {finalized && recordId && (
+        <AddendumSection recordId={recordId} addenda={record?.addenda ?? []} />
       )}
     </LuxDrawer>
   );

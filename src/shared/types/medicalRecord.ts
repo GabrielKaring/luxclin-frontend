@@ -40,7 +40,7 @@ export interface TimelineEntry {
   date: string;
   procedure_name: string | null;
   professional_name: string | null;
-  notes_summary: string;
+  notes_summary: string | null;
   status: MedicalRecordStatus;
   photos: RecordPhoto[];
 }

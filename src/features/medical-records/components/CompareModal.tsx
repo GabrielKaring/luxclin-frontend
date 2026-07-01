@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useState } from "react";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -10,58 +13,35 @@ import {
   SelectValue,
 } from "@/shared/ui";
 import type { PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
+import { usePatientTimeline } from "../hooks/useMedicalRecords";
 
 interface CompareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  entries: TimelineEntry[];
+  patientId: string;
 }
 
-export function CompareModal({ open, onOpenChange, entries }: CompareModalProps) {
+export function CompareModal({ open, onOpenChange, patientId }: CompareModalProps) {
+  const { data: entries = [] } = usePatientTimeline(patientId);
   const [beforeId, setBeforeId] = useState<string>("");
   const [afterId, setAfterId] = useState<string>("");
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onOpenChange(false);
-    }
-    if (open) document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onOpenChange]);
-
-  if (!open) return null;
 
   const beforePhoto = photoFor(entries, beforeId, "before");
   const afterPhoto = photoFor(entries, afterId, "after");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => onOpenChange(false)}>
-      <div className="w-full max-w-3xl rounded-xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-h3 font-semibold">Comparar evolução</h2>
-          <button type="button" onClick={() => onOpenChange(false)} aria-label="Fechar">
-            <X className="size-5 text-neutral-500" />
-          </button>
-        </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Comparar evolução</DialogTitle>
+        </DialogHeader>
 
         <div className="grid grid-cols-2 gap-4">
-          <ComparePane
-            label="Antes"
-            value={beforeId}
-            onChange={setBeforeId}
-            entries={entries}
-            photoUrl={beforePhoto}
-          />
-          <ComparePane
-            label="Depois"
-            value={afterId}
-            onChange={setAfterId}
-            entries={entries}
-            photoUrl={afterPhoto}
-          />
+          <ComparePane label="Antes" value={beforeId} onChange={setBeforeId} entries={entries} photoUrl={beforePhoto} />
+          <ComparePane label="Depois" value={afterId} onChange={setAfterId} entries={entries} photoUrl={afterPhoto} />
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

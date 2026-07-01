@@ -29,6 +29,17 @@ export {
   SheetDescription,
 } from "./primitives/sheet";
 export {
+  Dialog,
+  DialogTrigger,
+  DialogPortal,
+  DialogClose,
+  DialogOverlay,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "./primitives/dialog";
+export {
   Select,
   SelectGroup,
   SelectValue,

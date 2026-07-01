@@ -18,6 +18,14 @@ async function refreshToken(): Promise<string> {
 }
 
 /**
+ * Renova a sessão (refresh token). Exposto para fluxos que não passam pelo
+ * `api()` — ex.: upload via XMLHttpRequest, que precisa de barra de progresso.
+ */
+export async function refreshSession(): Promise<void> {
+  await refreshToken();
+}
+
+/**
  * Cliente HTTP com refresh token automático e transparente.
  * Use este cliente para todas as chamadas a rotas protegidas da API.
  *

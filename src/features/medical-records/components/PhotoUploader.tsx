@@ -19,6 +19,7 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
+  const [compressing, setCompressing] = useState(false);
   const upload = useUploadPhotos();
 
   useEffect(() => {
@@ -35,12 +36,26 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
 
   function handleUpload() {
     if (files.length === 0) return;
+    setCompressing(true);
     setProgress(0);
     upload.mutate(
-      { appointmentId, recordId, files, type, onProgress: setProgress },
+      {
+        appointmentId,
+        recordId,
+        files,
+        type,
+        onProgress: (percent) => {
+          // A primeira notificação de progresso marca o fim da compressão.
+          setCompressing(false);
+          setProgress(percent);
+        },
+      },
       {
         onSuccess: () => setFiles([]),
-        onSettled: () => setProgress(null),
+        onSettled: () => {
+          setProgress(null);
+          setCompressing(false);
+        },
       },
     );
   }
@@ -89,7 +104,11 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
         </div>
       )}
 
-      {progress !== null && (
+      {compressing && (
+        <p className="text-caption text-neutral-500">Comprimindo imagens…</p>
+      )}
+
+      {progress !== null && !compressing && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
           <div className="h-full bg-primary-600 transition-all" style={{ width: `${progress}%` }} />
         </div>

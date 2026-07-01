@@ -17,8 +17,10 @@ export async function compressImage(file: File): Promise<File> {
     return file;
   }
 
+  let bitmap: ImageBitmap | undefined;
+
   try {
-    const bitmap = await createImageBitmap(file);
+    bitmap = await createImageBitmap(file);
     const scale = Math.min(MAX_DIMENSION / bitmap.width, MAX_DIMENSION / bitmap.height, 1);
     const width = Math.round(bitmap.width * scale);
     const height = Math.round(bitmap.height * scale);
@@ -45,6 +47,9 @@ export async function compressImage(file: File): Promise<File> {
     return new File([blob], name, { type: "image/jpeg" });
   } catch {
     return file;
+  } finally {
+    // Libera o bitmap decodificado (evita picos de memória em lotes grandes).
+    bitmap?.close();
   }
 }
 

@@ -1,3 +1,4 @@
+import { refreshSession } from "@/shared/api/client";
 import type { PhotoType } from "@/shared/types/medicalRecord";
 import { compressImage } from "./compressImage";
 
@@ -13,6 +14,9 @@ interface UploadArgs {
  * Comprime (RN02) e envia as fotos via multipart através do proxy BFF.
  * Usa XMLHttpRequest para reportar o progresso real de upload (CA03).
  * O token é injetado pelo proxy; nunca acessamos o storage diretamente (RN01).
+ *
+ * Em 401 (token expirado), renova a sessão e reenvia uma vez — reaproveitando
+ * o mesmo refresh transparente do `api()`.
  */
 export async function uploadPhotos({
   appointmentId,
@@ -29,7 +33,11 @@ export async function uploadPhotos({
 
   const url = `/api/proxy/api/v1/appointments/${appointmentId}/records/${recordId}/photos`;
 
-  await new Promise<void>((resolve, reject) => {
+  await send(url, form, onProgress);
+}
+
+function send(url: string, form: FormData, onProgress?: (percent: number) => void, retry = true): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.withCredentials = true;
@@ -45,6 +53,15 @@ export async function uploadPhotos({
         resolve();
         return;
       }
+
+      // Token expirado: renova a sessão e reenvia uma única vez.
+      if (xhr.status === 401 && retry) {
+        refreshSession()
+          .then(() => send(url, form, onProgress, false))
+          .then(resolve, reject);
+        return;
+      }
+
       reject(new Error(parseError(xhr.responseText)));
     };
 
