@@ -4,26 +4,17 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarPlus } from "lucide-react";
+import { LuxConflictBanner, LuxDrawer, Button, Input, Label, Textarea } from "@/shared/ui";
 import {
-  LuxConflictBanner,
-  LuxDrawer,
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
-} from "@/shared/ui";
-import { usePatients } from "@/features/patients/hooks/usePatients";
-import { useProcedures } from "@/features/procedures/hooks/useProcedures";
-import { useProfessionals } from "@/features/professionals/hooks/useProfessionals";
-import { useAllRooms } from "@/features/rooms/hooks/useRooms";
+  usePatientOptions,
+  useProcedureOptions,
+  useProfessionalOptions,
+  useRoomOptions,
+} from "@/shared/api/lookups";
 import { novoAgendamentoSchema, type NovoAgendamento } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
 import { AppointmentConflictError, conflictLabel } from "../lib/errors";
+import { ControlledSelect } from "./ControlledSelect";
 
 interface NovoAgendamentoDrawerProps {
   open: boolean;
@@ -35,13 +26,14 @@ interface NovoAgendamentoDrawerProps {
 export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgendamentoDrawerProps) {
   const [conflict, setConflict] = useState<string | null>(null);
 
-  const { data: patients } = usePatients();
-  const { data: procedures } = useProcedures();
-  const { data: professionals } = useProfessionals();
-  const { data: rooms } = useAllRooms();
+  const { data: patients } = usePatientOptions();
+  const { data: procedures } = useProcedureOptions();
+  const { data: professionals } = useProfessionalOptions();
+  const { data: rooms } = useRoomOptions();
   const createAppointment = useCreateAppointment();
 
   const {
+    control,
     register,
     handleSubmit,
     setValue,
@@ -92,36 +84,26 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
       }
     >
       {conflict && (
-        <LuxConflictBanner
-          title="Conflito de recurso"
-          message={conflict}
-          onDismiss={() => setConflict(null)}
-        />
+        <LuxConflictBanner title="Conflito de recurso" message={conflict} onDismiss={() => setConflict(null)} />
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Paciente *</Label>
-        <Select onValueChange={(v) => setValue("patient_id", v)}>
-          <SelectTrigger><SelectValue placeholder="Selecione o paciente" /></SelectTrigger>
-          <SelectContent>
-            {patients?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {errors.patient_id && <p className="text-xs text-danger-fg">{errors.patient_id.message}</p>}
-      </div>
+      <ControlledSelect
+        control={control}
+        name="patient_id"
+        label="Paciente *"
+        placeholder="Selecione o paciente"
+        options={(patients ?? []).map((p) => ({ value: p.id, label: p.name }))}
+        error={errors.patient_id?.message}
+      />
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Procedimento *</Label>
-        <Select onValueChange={(v) => setValue("procedure_id", v)}>
-          <SelectTrigger><SelectValue placeholder="Selecione o procedimento" /></SelectTrigger>
-          <SelectContent>
-            {procedures?.data.map((p) => (
-              <SelectItem key={p.id} value={p.id}>{p.name} ({p.duration_minutes}min)</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.procedure_id && <p className="text-xs text-danger-fg">{errors.procedure_id.message}</p>}
-      </div>
+      <ControlledSelect
+        control={control}
+        name="procedure_id"
+        label="Procedimento *"
+        placeholder="Selecione o procedimento"
+        options={(procedures ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.duration_minutes}min)` }))}
+        error={errors.procedure_id?.message}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
@@ -136,27 +118,23 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Profissional *</Label>
-        <Select onValueChange={(v) => setValue("professional_id", v)}>
-          <SelectTrigger><SelectValue placeholder="Selecione o profissional" /></SelectTrigger>
-          <SelectContent>
-            {professionals?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {errors.professional_id && <p className="text-xs text-danger-fg">{errors.professional_id.message}</p>}
-      </div>
+      <ControlledSelect
+        control={control}
+        name="professional_id"
+        label="Profissional *"
+        placeholder="Selecione o profissional"
+        options={(professionals ?? []).map((p) => ({ value: p.id, label: p.name }))}
+        error={errors.professional_id?.message}
+      />
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Sala *</Label>
-        <Select onValueChange={(v) => setValue("room_id", v)}>
-          <SelectTrigger><SelectValue placeholder="Selecione a sala" /></SelectTrigger>
-          <SelectContent>
-            {rooms?.data.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {errors.room_id && <p className="text-xs text-danger-fg">{errors.room_id.message}</p>}
-      </div>
+      <ControlledSelect
+        control={control}
+        name="room_id"
+        label="Sala *"
+        placeholder="Selecione a sala"
+        options={(rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
+        error={errors.room_id?.message}
+      />
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="notes">Observações</Label>

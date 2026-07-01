@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { Button, LuxPageHeader } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { useProfessionals } from "@/features/professionals/hooks/useProfessionals";
+import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "../hooks/useAppointments";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
@@ -21,7 +21,7 @@ export function AgendaView() {
   const [prefill, setPrefill] = useState<Prefill | undefined>();
   const [selected, setSelected] = useState<Appointment | null>(null);
 
-  const { data: professionals = [] } = useProfessionals();
+  const { data: professionals = [] } = useProfessionalOptions();
   const { data: appointments = [], isLoading } = useAgenda(date, professionalId);
 
   const columns = useMemo(

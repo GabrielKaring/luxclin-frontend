@@ -86,19 +86,29 @@ export function AgendaGrid({
                 const cell = appointments.filter(
                   (a) => a.professional_id === p.id && hourOf(a.scheduled_at) === hour,
                 );
+                const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
+
+                // Célula vazia é o próprio botão de criação; célula com
+                // agendamentos é um container (evita <button> aninhado).
+                if (cell.length === 0) {
+                  return (
+                    <button
+                      key={p.id + hour}
+                      aria-label="Criar agendamento neste horário"
+                      onClick={() =>
+                        onSelectSlot({ date, time: `${String(hour).padStart(2, "0")}:00`, professionalId: p.id })
+                      }
+                      className={cn(cellClass, "text-left hover:bg-neutral-50/60")}
+                    />
+                  );
+                }
+
                 return (
-                  <button
-                    key={p.id + hour}
-                    onClick={() =>
-                      cell.length === 0 &&
-                      onSelectSlot({ date, time: `${String(hour).padStart(2, "0")}:00`, professionalId: p.id })
-                    }
-                    className="min-h-14 space-y-1 border-b border-l border-neutral-100 p-1 text-left align-top hover:bg-neutral-50/60"
-                  >
+                  <div key={p.id + hour} className={cn(cellClass, "space-y-1")}>
                     {cell.map((a) => (
                       <GridBlock key={a.id} appointment={a} onClick={() => onSelectAppointment(a)} />
                     ))}
-                  </button>
+                  </div>
                 );
               })}
             </div>
