@@ -105,11 +105,13 @@ export function ClientsPage() {
         />
       )}
 
-      <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-100 bg-card">
-        {data?.data.map((client, index) => (
-          <ClientRow key={client.id} client={client} colorIndex={index} />
-        ))}
-      </ul>
+      {data && data.data.length > 0 && (
+        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-100 bg-card">
+          {data.data.map((client, index) => (
+            <ClientRow key={client.id} client={client} colorIndex={index} />
+          ))}
+        </ul>
+      )}
 
       {data && data.meta.last_page > 1 && (
         <div className="flex items-center justify-between text-sm text-neutral-500">

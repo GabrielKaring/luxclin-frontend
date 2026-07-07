@@ -5,6 +5,10 @@ export const metadata = { title: "Cliente · LuxClin" };
 
 const PRIVILEGED_ROLES = ["admin", "owner"];
 
+interface MeResponse {
+  data: { roles?: string[] };
+}
+
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
@@ -13,8 +17,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   try {
     const res = await serverApi("api/v1/me");
     if (res.ok) {
-      const { data } = await res.json();
-      canDeactivate = (data.roles ?? []).some((role: string) => PRIVILEGED_ROLES.includes(role));
+      const { data }: MeResponse = await res.json();
+      canDeactivate = (data.roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role));
     }
   } catch {
     // sessão inválida — o middleware tratará o redirecionamento
