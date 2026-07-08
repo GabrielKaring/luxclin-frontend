@@ -1,6 +1,5 @@
 import type { Appointment } from "@/shared/types/appointment";
 
-/** Shape retornado pelo backend (AppointmentResource). */
 export interface ApiAppointment {
   id: string;
   status: string;
@@ -19,10 +18,6 @@ export interface ApiAppointment {
   created_at: string;
 }
 
-/**
- * Converte o status do backend para o domínio visual do Design System.
- * O backend usa `pending` como estado inicial e `no_show` para faltas.
- */
 function mapStatus(status: string): Appointment["status"] {
   switch (status) {
     case "pending":

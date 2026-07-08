@@ -6,14 +6,6 @@ import type { Patient } from "@/shared/types/patient";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
-/**
- * Hooks de consulta de dados de referência compartilhados entre features
- * (pacientes, profissionais, procedimentos, salas). Vivem em `shared/` para
- * que qualquer feature (ex.: agendamentos) os consuma sem violar o FSD com
- * imports cross-feature. As query keys coincidem com as das features donas,
- * de modo que o cache do TanStack Query é reaproveitado.
- */
-
 export interface ProfessionalOption {
   id: string;
   name: string;

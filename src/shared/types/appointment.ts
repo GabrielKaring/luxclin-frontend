@@ -12,7 +12,6 @@ export interface Appointment {
   created_at: string;
   updated_at: string;
 
-  // Rótulos desnormalizados para exibição na grade (opcionais).
   patient_name?: string;
   professional_name?: string;
   procedure_name?: string;

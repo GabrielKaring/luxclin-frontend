@@ -8,7 +8,6 @@ const STATUSES: AppointmentStatus[] = [
   "cancelled",
 ];
 
-/** CA04 — legenda de cores sempre visível acima da grade. */
 export function StatusLegend() {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white px-4 py-2.5">

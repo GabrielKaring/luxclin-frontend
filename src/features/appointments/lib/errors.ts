@@ -1,6 +1,5 @@
 export type ConflictResource = "professional" | "room" | "equipment";
 
-/** Erro lançado quando o backend responde 409 (RESOURCE_CONFLICT). */
 export class AppointmentConflictError extends Error {
   constructor(
     public readonly conflict: ConflictResource,

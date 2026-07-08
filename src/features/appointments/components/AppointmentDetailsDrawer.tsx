@@ -43,7 +43,6 @@ export function AppointmentDetailsDrawer({ appointment, open, onOpenChange }: Ap
 
   if (!appointment) return null;
 
-  // RN02 — agendamentos passados são somente leitura.
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
   const isActionable =
     !isPast && (appointment.status === "scheduled" || appointment.status === "confirmed");
