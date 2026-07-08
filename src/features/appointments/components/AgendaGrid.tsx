@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/shared/lib/utils";
-import { LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
+import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 
 interface Professional {
@@ -25,30 +25,6 @@ function hourOf(iso: string): number {
 
 function timeLabel(iso: string): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
-function GridBlock({ appointment, onClick }: { appointment: Appointment; onClick: () => void }) {
-  const border: Record<Appointment["status"], string> = {
-    scheduled: "border-l-warning-border",
-    confirmed: "border-l-accent-600",
-    in_progress: "border-l-primary-600",
-    completed: "border-l-neutral-400",
-    cancelled: "border-l-danger-border opacity-60",
-  };
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "w-full rounded border border-neutral-200 border-l-[3px] bg-white p-1.5 text-left",
-        "transition-colors hover:bg-neutral-50",
-        border[appointment.status],
-      )}
-    >
-      <div className="lux-num text-xs font-semibold">{timeLabel(appointment.scheduled_at)}</div>
-      <div className="truncate text-xs text-neutral-800">{appointment.patient_name ?? "Paciente"}</div>
-      <div className="truncate text-[11px] text-neutral-500">{appointment.procedure_name}</div>
-    </button>
-  );
 }
 
 export function AgendaGrid({
@@ -106,7 +82,14 @@ export function AgendaGrid({
                 return (
                   <div key={p.id + hour} className={cn(cellClass, "space-y-1")}>
                     {cell.map((a) => (
-                      <GridBlock key={a.id} appointment={a} onClick={() => onSelectAppointment(a)} />
+                      <LuxAppointmentBlock
+                        key={a.id}
+                        time={timeLabel(a.scheduled_at)}
+                        patient={a.patient_name ?? "Paciente"}
+                        service={a.procedure_name}
+                        status={a.status}
+                        onClick={() => onSelectAppointment(a)}
+                      />
                     ))}
                   </div>
                 );
