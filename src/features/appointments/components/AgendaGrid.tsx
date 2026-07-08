@@ -64,12 +64,11 @@ export function AgendaGrid({
                 );
                 const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
 
-                // Célula vazia é o próprio botão de criação; célula com
-                // agendamentos é um container (evita <button> aninhado).
                 if (cell.length === 0) {
                   return (
                     <button
                       key={p.id + hour}
+                      type="button"
                       aria-label="Criar agendamento neste horário"
                       onClick={() =>
                         onSelectSlot({ date, time: `${String(hour).padStart(2, "0")}:00`, professionalId: p.id })
