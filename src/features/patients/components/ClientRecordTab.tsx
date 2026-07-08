@@ -5,11 +5,6 @@ import { LuxEmptyState } from "@/shared/ui";
 import { formatDate } from "@/shared/lib/utils";
 import { useClientCompletedAppointments } from "../hooks/useClients";
 
-/**
- * RN04 – O prontuário exibe apenas procedimentos realizados (status concluído)
- * e suas datas, sem anotações clínicas. O prontuário técnico completo fica no
- * módulo de atendimento.
- */
 export function ClientRecordTab({ clientId }: { clientId: string }) {
   const { data: done, isLoading, isError } = useClientCompletedAppointments(clientId);
 

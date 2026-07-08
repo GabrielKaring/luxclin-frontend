@@ -2,8 +2,7 @@ import { z } from "zod";
 import { isValidCpf } from "@/shared/lib/cpf";
 
 const phoneRegex = /^\(\d{2}\)\s?\d{4,5}-\d{4}$/;
-
-/** Idade (anos completos) a partir de uma data ISO yyyy-mm-dd. */
+ 
 export function ageFrom(birthDate: string): number {
   const birth = new Date(birthDate);
   const today = new Date();
