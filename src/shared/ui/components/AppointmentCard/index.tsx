@@ -13,7 +13,7 @@ interface LuxAppointmentCardProps {
   onClick?: () => void;
 }
 
-const borderColors: Record<AppointmentStatus, string> = {
+export const statusBorderColors: Record<AppointmentStatus, string> = {
   scheduled:   "border-l-warning-border",
   confirmed:   "border-l-accent-600",
   in_progress: "border-l-primary-600",
@@ -31,7 +31,7 @@ export function LuxAppointmentCard({
       className={cn(
         "flex gap-3 rounded-md border border-neutral-200 border-l-[3px] bg-white p-3 px-4",
         "transition-colors hover:bg-neutral-50",
-        borderColors[status],
+        statusBorderColors[status],
         onClick && "cursor-pointer",
       )}
     >

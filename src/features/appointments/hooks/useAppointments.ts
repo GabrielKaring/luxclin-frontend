@@ -1,48 +1,106 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/shared/api";
 import type { Appointment } from "@/shared/types/appointment";
-import type { AppointmentSchema } from "../schemas";
+import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
+import { AppointmentConflictError, type ConflictResource } from "../lib/errors";
+import type { CreateAppointmentSchema } from "../schemas";
 
-export function useAppointments() {
+const AGENDA_KEY = "appointments";
+
+/** Lista a agenda de um dia, opcionalmente filtrada por profissional. */
+export function useAgenda(date: string, professionalId?: string) {
   return useQuery<Appointment[]>({
-    queryKey: ["appointments"],
+    queryKey: [AGENDA_KEY, date, professionalId ?? "all"],
     queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/appointments");
-      if (!response.ok) throw new Error("Erro ao carregar agendamentos.");
-      return response.json();
+      const params = new URLSearchParams({ date });
+      if (professionalId) params.set("professional_id", professionalId);
+
+      const response = await api(`/api/proxy/api/v1/appointments?${params}`);
+      if (!response.ok) throw new Error("Erro ao carregar a agenda.");
+
+      const body = (await response.json()) as { data: ApiAppointment[] };
+      return body.data.map(normalizeAppointment);
     },
   });
+}
+
+async function parseError(response: Response): Promise<never> {
+  const body = (await response.json().catch(() => ({}))) as {
+    message?: string;
+    conflict?: ConflictResource;
+  };
+
+  if (response.status === 409 && body.conflict) {
+    throw new AppointmentConflictError(body.conflict, body.message ?? "Conflito de recurso.");
+  }
+  throw new Error(body.message ?? "Ocorreu um erro inesperado.");
 }
 
 export function useCreateAppointment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: AppointmentSchema) => {
+    mutationFn: async (data: CreateAppointmentSchema) => {
       const response = await api("/api/proxy/api/v1/appointments", {
         method: "POST",
-        body: JSON.stringify(data),
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao criar agendamento.");
-      }
+      if (!response.ok) return parseError(response);
+
+      const body = (await response.json()) as { data: ApiAppointment };
+      return normalizeAppointment(body.data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Agendamento criado com sucesso!");
+    },
+    // Conflitos (409) são tratados inline pelo formulário; demais erros viram toast.
+    onError: (error: Error) => {
+      if (!(error instanceof AppointmentConflictError)) toast.error(error.message);
+    },
+  });
+}
+
+export function useCancelAppointment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}/cancel`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      if (!response.ok) return parseError(response);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["appointments"] });
-      toast.success("Agendamento criado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Agendamento cancelado.");
     },
-    onError: (error: Error) => {
-      if (error.message.includes("RESOURCE_CONFLICT")) {
-        toast.error("Conflito de horário detectado. Verifique sala ou equipamento.");
-      } else {
-        toast.error(error.message);
-      }
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
+export function useCheckInAppointment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}/check-in`, {
+        method: "PATCH",
+      });
+      if (!response.ok) return parseError(response);
+      return response.json();
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Atendimento iniciado.");
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 }
