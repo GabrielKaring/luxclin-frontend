@@ -2,13 +2,12 @@ import { Label } from "@/shared/ui";
 
 interface FormFieldProps {
   label: string;
-  /** id do controle associado — usado no htmlFor do Label e no aria da mensagem de erro. */
+  /** id do controle associado. */
   htmlFor: string;
   error?: string;
   children: React.ReactNode;
 }
 
-/** Campo de formulário com rótulo associado e mensagem de erro inline. */
 export function FormField({ label, htmlFor, error, children }: FormFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">

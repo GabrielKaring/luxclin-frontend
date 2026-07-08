@@ -12,7 +12,6 @@ interface MeResponse {
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  // RN02 – apenas admin/owner podem inativar clientes.
   let canDeactivate = false;
   try {
     const res = await serverApi("api/v1/me");
@@ -21,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       canDeactivate = (data.roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role));
     }
   } catch {
-    // sessão inválida — o middleware tratará o redirecionamento
+    //o middleware ja trata o redirecionamento 
   }
 
   return <ClientProfile clientId={id} canDeactivate={canDeactivate} />;

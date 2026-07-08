@@ -60,8 +60,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
     defaultValues: defaultsFrom(client),
   });
 
-  // Re-sincroniza os campos ao abrir (ou ao trocar o cliente editado) e evita
-  // que valores digitados persistam entre aberturas do drawer de criação.
+  // Re-sincroniza os campos ao abrir (ou ao trocar o cliente editado) e evita persistência de valor
   useEffect(() => {
     if (open) reset(defaultsFrom(client));
   }, [open, client, reset]);
@@ -74,7 +73,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
       await mutation.mutateAsync(data);
       onOpenChange(false);
     } catch {
-      // Erro já tratado via toast no onError da mutation; mantém o drawer aberto.
+      // Erro já tratado via toast
     }
   }
 

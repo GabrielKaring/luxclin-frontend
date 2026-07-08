@@ -5,7 +5,7 @@ import Link from "next/link";
 import * as Tabs from "@radix-ui/react-tabs";
 import { ArrowLeft, Pencil, Ban } from "lucide-react";
 import { Button, LuxAvatar, LuxBadge } from "@/shared/ui";
-import { formatDate } from "@/shared/lib/utils";
+import { cn, formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
 import { useClient } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
@@ -19,8 +19,11 @@ const GENDER_LABELS: Record<Gender, string> = {
   other: "Outro",
 };
 
-const TAB_TRIGGER =
-  "px-4 py-2 text-body-sm font-medium text-neutral-500 border-b-2 border-transparent data-[state=active]:text-primary-700 data-[state=active]:border-primary-600 transition-colors";
+const tabTrigger = cn(
+  "px-4 py-2 text-body-sm font-medium text-neutral-500",
+  "border-b-2 border-transparent transition-colors",
+  "data-[state=active]:text-primary-700 data-[state=active]:border-primary-600",
+);
 
 export function ClientProfile({
   clientId,
@@ -76,13 +79,13 @@ export function ClientProfile({
 
       <Tabs.Root defaultValue="data">
         <Tabs.List className="flex border-b border-neutral-200">
-          <Tabs.Trigger value="data" className={TAB_TRIGGER}>
+          <Tabs.Trigger value="data" className={tabTrigger}>
             Dados Cadastrais
           </Tabs.Trigger>
-          <Tabs.Trigger value="appointments" className={TAB_TRIGGER}>
+          <Tabs.Trigger value="appointments" className={tabTrigger}>
             Agendamentos
           </Tabs.Trigger>
-          <Tabs.Trigger value="record" className={TAB_TRIGGER}>
+          <Tabs.Trigger value="record" className={tabTrigger}>
             Prontuário
           </Tabs.Trigger>
         </Tabs.List>

@@ -12,7 +12,6 @@ import type {
 } from "@/shared/types/client";
 import type { ClientSchema } from "../schemas";
 
-/** Converte os dados do formulário no payload aceito pela API. */
 function toPayload(data: ClientSchema) {
   return {
     full_name: data.full_name,
@@ -27,7 +26,6 @@ function toPayload(data: ClientSchema) {
   };
 }
 
-/** Extrai a mensagem de erro padronizada da API ({ message } / 409 / 422). */
 async function extractError(response: Response, fallback: string): Promise<string> {
   const body = await response.json().catch(() => ({}));
   if (body?.code === "RESOURCE_CONFLICT") {
@@ -81,11 +79,6 @@ export function useClientAppointments(id: string, page = 1) {
   });
 }
 
-/**
- * RN04 – prontuário: todos os procedimentos concluídos, em ordem cronológica.
- * O endpoint é paginado (15/página), então percorremos todas as páginas
- * filtrando por status no backend para não perder atendimentos antigos.
- */
 export function useClientCompletedAppointments(id: string) {
   return useQuery<ClientAppointment[]>({
     queryKey: ["client-appointments", id, "completed"],
