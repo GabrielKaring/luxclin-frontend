@@ -40,3 +40,5 @@ next-env.d.ts
 /docs
 
 /DOCUMENTOS
+# Claude assisted-dev workflow state (por sessão)
+/.claude/state/
