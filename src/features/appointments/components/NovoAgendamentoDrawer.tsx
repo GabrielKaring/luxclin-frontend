@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarPlus } from "lucide-react";
 import { LuxConflictBanner, LuxDrawer, Button, Input, Label, Textarea } from "@/shared/ui";
 import {
-  usePatientOptions,
+  useClientOptions,
   useProcedureOptions,
   useProfessionalOptions,
   useRoomOptions,
@@ -26,7 +26,7 @@ interface NovoAgendamentoDrawerProps {
 export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgendamentoDrawerProps) {
   const [conflict, setConflict] = useState<string | null>(null);
 
-  const { data: patients } = usePatientOptions();
+  const { data: patients } = useClientOptions();
   const { data: procedures } = useProcedureOptions();
   const { data: professionals } = useProfessionalOptions();
   const { data: rooms } = useRoomOptions();

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Client } from "@/shared/types/client";
+import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
@@ -11,13 +11,14 @@ export interface ProfessionalOption {
   name: string;
 }
 
-export function usePatientOptions() {
+export function useClientOptions() {
   return useQuery<Client[]>({
-    queryKey: ["patients"],
+    queryKey: ["clients", "options"],
     queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/patients");
+      const response = await api("/api/proxy/api/v1/clients?active=true");
       if (!response.ok) throw new Error("Erro ao carregar pacientes.");
-      return response.json();
+      const body = (await response.json()) as PaginatedClients;
+      return body.data;
     },
   });
 }
