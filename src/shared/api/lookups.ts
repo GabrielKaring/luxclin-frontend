@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Patient } from "@/shared/types/patient";
+import type { Client } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
@@ -12,7 +12,7 @@ export interface ProfessionalOption {
 }
 
 export function usePatientOptions() {
-  return useQuery<Patient[]>({
+  return useQuery<Client[]>({
     queryKey: ["patients"],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/patients");

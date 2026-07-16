@@ -92,7 +92,7 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
         name="patient_id"
         label="Paciente *"
         placeholder="Selecione o paciente"
-        options={(patients ?? []).map((p) => ({ value: p.id, label: p.name }))}
+        options={(patients ?? []).map((p) => ({ value: p.id, label: p.full_name }))}
         error={errors.patient_id?.message}
       />
 
