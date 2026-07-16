@@ -4,12 +4,13 @@
  * para que também exibam a mensagem específica de `details` dos erros 422.
  * Pontos pendentes (verificar linhas ao aplicar):
  *   - features/appointments/hooks/useAppointments.ts  → createAppointment
- *       ATENÇÃO: o onError checa `error.message.includes("RESOURCE_CONFLICT")`.
- *       Ao migrar, preservar a detecção do código (usar `code`/status do erro,
- *       pois a mensagem passará a vir de `details`, sem o texto "RESOURCE_CONFLICT").
+ *       Nota: o onError detecta conflito via `error instanceof AppointmentConflictError`
+ *       (lançado no 409 com `body.conflict`) — a detecção não depende da mensagem,
+ *       então a migração para parseApiError não a afeta.
  *   - features/rooms/hooks/useRooms.ts                → create/update/deactivate
  *   - features/equipment/hooks/useEquipment.ts        → create/update/deactivate
  *   - features/procedures/hooks/useProcedures.ts      → create/deactivate
+ *   - features/patients/hooks/useClients.ts           → create/update
  *   - features/auth/components/SetPasswordForm.tsx    → toast.error(error.message ?? ...)
  */
 
