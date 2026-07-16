@@ -1,5 +1,5 @@
 import { AppLayout } from "@/shared/ui";
-import { serverApi } from "@/shared/api";
+import { serverApi } from "@/shared/api/server";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
 
 export default async function PrivateLayout({
