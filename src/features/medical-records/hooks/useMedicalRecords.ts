@@ -22,10 +22,24 @@ export function usePatientTimeline(patientId: string) {
     queryKey: ["timeline", patientId],
     enabled: Boolean(patientId),
     queryFn: async () => {
-      const response = await api(`/api/proxy/api/v1/clients/${patientId}/timeline`);
-      if (!response.ok) throw new Error("Erro ao carregar a linha do tempo.");
-      const json = await response.json();
-      return json.data ?? [];
+      // O endpoint é paginado (máx. 20 por página): percorre todas as páginas
+      // para não truncar o histórico nem esconder sessões antigas na comparação.
+      const entries: TimelineEntry[] = [];
+      let page = 1;
+      let lastPage = 1;
+
+      do {
+        const response = await api(
+          `/api/proxy/api/v1/clients/${patientId}/timeline?per_page=20&page=${page}`
+        );
+        if (!response.ok) throw new Error("Erro ao carregar a linha do tempo.");
+        const json = await response.json();
+        entries.push(...(json.data ?? []));
+        lastPage = json.meta?.last_page ?? page;
+        page += 1;
+      } while (page <= lastPage);
+
+      return entries;
     },
   });
 }

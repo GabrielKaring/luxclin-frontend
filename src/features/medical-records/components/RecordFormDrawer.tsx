@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Info, Lock, Plus, Save, X } from "lucide-react";
@@ -12,7 +12,7 @@ import {
   LuxDrawer,
   Textarea,
 } from "@/shared/ui";
-import type { MedicalRecord } from "@/shared/types/medicalRecord";
+import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import {
   medicalRecordSchema,
   SKIN_OBSERVATION_OPTIONS,
@@ -26,13 +26,19 @@ interface RecordFormDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   appointmentId: string;
-  record?: MedicalRecord;
+  /** Entrada da timeline do atendimento atual, quando o prontuário já existe. */
+  existingRecord?: TimelineEntry;
 }
 
-export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: RecordFormDrawerProps) {
-  const [recordId, setRecordId] = useState<string | null>(record?.id ?? null);
+export function RecordFormDrawer({ open, onOpenChange, appointmentId, existingRecord }: RecordFormDrawerProps) {
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [productInput, setProductInput] = useState("");
-  const finalized = record?.status === "finalized";
+
+  // A timeline é a fonte de verdade (invalidada a cada mutação): garante que
+  // reabrir o drawer — ou recarregar a página — reflita rascunho/finalizado
+  // reais, sem permitir um segundo registro para o mesmo atendimento.
+  const recordId = existingRecord?.id ?? createdId;
+  const finalized = existingRecord?.status === "finalized";
 
   // Sem endpoint de atualização de rascunho no backend: uma vez criado, os
   // campos de texto ficam bloqueados para não perder edições silenciosamente.
@@ -43,14 +49,27 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
   const createRecord = useCreateRecord(appointmentId);
   const finalizeRecord = useFinalizeRecord();
 
-  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<MedicalRecordSchema>({
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<MedicalRecordSchema>({
     resolver: zodResolver(medicalRecordSchema),
     defaultValues: {
-      notes: record?.notes ?? "",
-      skin_observations: record?.skin_observations ?? [],
-      applied_products: record?.applied_products ?? [],
+      notes: "",
+      skin_observations: [],
+      applied_products: [],
     },
   });
+
+  // Prontuário criado em outra sessão/reload: exibe o resumo das notas nos
+  // campos (bloqueados). Se foi criado agora (createdId), o form já tem os
+  // valores completos digitados — não sobrescreve.
+  useEffect(() => {
+    if (existingRecord && !createdId) {
+      reset({
+        notes: existingRecord.notes_summary ?? "",
+        skin_observations: [],
+        applied_products: [],
+      });
+    }
+  }, [existingRecord, createdId, reset]);
 
   const observations = watch("skin_observations");
   const products = watch("applied_products");
@@ -71,7 +90,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
   }
 
   function onSave(data: MedicalRecordSchema) {
-    createRecord.mutate(data, { onSuccess: (created) => setRecordId(created.id) });
+    createRecord.mutate(data, { onSuccess: (created) => setCreatedId(created.id) });
   }
 
   return (
@@ -177,7 +196,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, record }: 
       )}
 
       {finalized && recordId && (
-        <AddendumSection recordId={recordId} addenda={record?.addenda ?? []} />
+        <AddendumSection recordId={recordId} addenda={[]} />
       )}
     </LuxDrawer>
   );

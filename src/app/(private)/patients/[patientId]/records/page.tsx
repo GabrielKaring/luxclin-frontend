@@ -7,6 +7,7 @@ import { MedicalRecordButton } from "@/features/medical-records/components/Medic
 import { RecordFormDrawer } from "@/features/medical-records/components/RecordFormDrawer";
 import { PatientTimeline } from "@/features/medical-records/components/PatientTimeline";
 import { CompareModal } from "@/features/medical-records/components/CompareModal";
+import { usePatientTimeline } from "@/features/medical-records/hooks/useMedicalRecords";
 
 export default function MedicalRecordsPage() {
   const params = useParams<{ patientId: string }>();
@@ -17,6 +18,11 @@ export default function MedicalRecordsPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+
+  // Prontuário já criado para o atendimento atual (rascunho ou finalizado),
+  // para o drawer refletir o estado real mesmo após reload/reabertura.
+  const { data: timeline } = usePatientTimeline(patientId);
+  const existingRecord = timeline?.find((entry) => entry.appointment_id === appointmentId);
 
   return (
     <div className="flex flex-col gap-5 p-6">
@@ -33,7 +39,12 @@ export default function MedicalRecordsPage() {
       <PatientTimeline patientId={patientId} onCompare={() => setCompareOpen(true)} />
 
       {appointmentId && (
-        <RecordFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} appointmentId={appointmentId} />
+        <RecordFormDrawer
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          appointmentId={appointmentId}
+          existingRecord={existingRecord}
+        />
       )}
 
       <CompareModal open={compareOpen} onOpenChange={setCompareOpen} patientId={patientId} />

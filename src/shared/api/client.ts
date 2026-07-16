@@ -1,7 +1,6 @@
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-let isRefreshing = false;
-let refreshQueue: Array<(token: string) => void> = [];
+let refreshPromise: Promise<string> | null = null;
 
 async function refreshToken(): Promise<string> {
   const response = await fetch(`${APP_URL}/api/auth/refresh-token`, {
@@ -18,11 +17,37 @@ async function refreshToken(): Promise<string> {
 }
 
 /**
+ * Single-flight: chamadas concorrentes compartilham o mesmo refresh em
+ * andamento. Com rotação de refresh token no backend, dois refreshes
+ * simultâneos invalidariam a sessão.
+ */
+function refreshTokenOnce(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = refreshToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+async function refreshOrRedirect(): Promise<void> {
+  try {
+    await refreshTokenOnce();
+  } catch {
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
+    throw new Error("Sessão expirada.");
+  }
+}
+
+/**
  * Renova a sessão (refresh token). Exposto para fluxos que não passam pelo
  * `api()` — ex.: upload via XMLHttpRequest, que precisa de barra de progresso.
+ * Compartilha o single-flight e o redirect de sessão expirada do `api()`.
  */
 export async function refreshSession(): Promise<void> {
-  await refreshToken();
+  await refreshOrRedirect();
 }
 
 /**
@@ -43,32 +68,8 @@ export async function api(
   });
 
   if (response.status === 401 && retry) {
-    if (isRefreshing) {
-      // Aguarda o refresh em andamento
-      return new Promise((resolve) => {
-        refreshQueue.push(async () => {
-          resolve(await api(input, init, false));
-        });
-      });
-    }
-
-    isRefreshing = true;
-
-    try {
-      await refreshToken();
-      const queued = refreshQueue;
-      refreshQueue = [];
-      isRefreshing = false;
-      queued.forEach((cb) => cb(""));
-      return api(input, init, false);
-    } catch {
-      isRefreshing = false;
-      refreshQueue = [];
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
-      throw new Error("Sessão expirada.");
-    }
+    await refreshOrRedirect();
+    return api(input, init, false);
   }
 
   return response;
