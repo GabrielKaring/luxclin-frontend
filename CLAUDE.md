@@ -11,7 +11,7 @@ Next.js 15 SaaS platform for clinic management. Uses the App Router with a BFF (
 - **Data fetching**: TanStack Query v5
 - **Forms**: React Hook Form + Zod
 - **State**: Zustand (`src/shared/stores/`)
-- **Auth**: better-auth + iron-session (AES-256 encrypted cookie)
+- **Auth**: Laravel Passport tokens em cookies httpOnly (`access_token`/`refresh_token`), com refresh transparente no middleware e no cliente `api()`
 
 ## Commands
 
@@ -39,7 +39,6 @@ src/
 │       └── schemas/      # Zod schemas for this feature
 └── shared/            # Bottom layer — no imports from features or app
     ├── api/           # HTTP client (api() with auto token refresh)
-    ├── config/        # Auth config (better-auth)
     ├── lib/           # Utilities (session, cn())
     ├── providers/     # React context providers
     ├── stores/        # Zustand stores
@@ -83,7 +82,7 @@ import { api } from "@/shared/api";
 const response = await api("/api/proxy/api/v1/some-resource");
 ```
 
-The proxy at `/api/proxy/[...path]` reads the iron-session cookie and injects `Authorization: Bearer <token>` before forwarding to the backend at `NEXT_PUBLIC_API_URL`.
+The proxy at `/api/proxy/[...path]` reads the httpOnly `access_token` cookie and injects `Authorization: Bearer <token>` before forwarding to the backend at `NEXT_PUBLIC_API_URL`.
 
 Never call the backend URL directly from the client.
 
@@ -102,9 +101,10 @@ Never call the backend URL directly from the client.
 
 ## Auth & Session
 
-- Session is an AES-256 encrypted iron-session cookie (`src/shared/lib/session.ts`)
-- Middleware (`src/middleware.ts`) protects all `/(private)` routes
-- better-auth handles OAuth/email flows; tokens are stored in the session, not localStorage
+- Session = two **httpOnly cookies** (`access_token`/`refresh_token`, options in `src/shared/lib/session.ts`) holding the Laravel Passport tokens — never readable by browser JavaScript, never in localStorage
+- Login is a server action (`src/features/auth/actions/index.ts`): calls `POST /api/v1/auth/login` on the backend and sets the cookies server-side
+- Middleware (`src/middleware.ts` → `proxy()` in `src/shared/lib/proxy.ts`) protects the private route prefixes, refreshes an expired access token via `POST /api/v1/auth/refresh` when possible, and redirects to `/login` otherwise
+- The `api()` client (`src/shared/api/client.ts`) handles 401s transparently: single-flight refresh via `POST /api/auth/refresh-token`, then retries the original request once
 
 ## UI Components
 
