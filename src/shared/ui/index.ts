@@ -29,6 +29,17 @@ export {
   SheetDescription,
 } from "./primitives/sheet";
 export {
+  Dialog,
+  DialogTrigger,
+  DialogPortal,
+  DialogClose,
+  DialogOverlay,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "./primitives/dialog";
+export {
   Select,
   SelectGroup,
   SelectValue,
@@ -47,6 +58,7 @@ export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
+export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
 
 // Componentes do Design System Luxclin
 export { LuxStatusBadge } from "./components/StatusBadge";
