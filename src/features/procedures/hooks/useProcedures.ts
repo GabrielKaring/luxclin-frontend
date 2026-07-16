@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type { PaginatedProcedures } from "@/shared/types/procedure";
 import type { CreateProcedureSchema } from "../schemas";
 
@@ -36,7 +36,7 @@ export function useCreateProcedure() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao criar procedimento.");
+        throw new Error(parseApiError(error, "Erro ao criar procedimento."));
       }
       return response.json();
     },
@@ -58,7 +58,7 @@ export function useDeactivateProcedure() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao inativar procedimento.");
+        throw new Error(parseApiError(error, "Erro ao inativar procedimento."));
       }
     },
     onSuccess: () => {

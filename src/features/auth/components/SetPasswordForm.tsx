@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
+import { parseApiError } from "@/shared/api";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
 
 const schema = z
@@ -40,7 +41,7 @@ export function SetPasswordForm() {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      toast.error(error.message ?? "Link inválido ou expirado.");
+      toast.error(parseApiError(error, "Link inválido ou expirado."));
       return;
     }
 

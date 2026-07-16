@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import { onlyDigits } from "@/shared/lib/cpf";
 import type {
   Client,
@@ -31,11 +31,7 @@ async function extractError(response: Response, fallback: string): Promise<strin
   if (body?.code === "RESOURCE_CONFLICT") {
     return body.message ?? "Já existe um cliente com este CPF.";
   }
-  if (body?.code === "VALIDATION_ERROR" && body.details) {
-    const first = Object.values(body.details)[0];
-    if (Array.isArray(first) && typeof first[0] === "string") return first[0];
-  }
-  return body?.message ?? fallback;
+  return parseApiError(body, fallback);
 }
 
 export function useClients(search: string, active: boolean | null, page = 1) {

@@ -1,19 +1,3 @@
-/*
- * TODO(parseApiError): migrar os demais call sites já existentes que ainda
- * usam o padrão antigo `error.message ?? "..."` para `parseApiError(error, "...")`,
- * para que também exibam a mensagem específica de `details` dos erros 422.
- * Pontos pendentes (verificar linhas ao aplicar):
- *   - features/appointments/hooks/useAppointments.ts  → createAppointment
- *       Nota: o onError detecta conflito via `error instanceof AppointmentConflictError`
- *       (lançado no 409 com `body.conflict`) — a detecção não depende da mensagem,
- *       então a migração para parseApiError não a afeta.
- *   - features/rooms/hooks/useRooms.ts                → create/update/deactivate
- *   - features/equipment/hooks/useEquipment.ts        → create/update/deactivate
- *   - features/procedures/hooks/useProcedures.ts      → create/deactivate
- *   - features/patients/hooks/useClients.ts           → create/update
- *   - features/auth/components/SetPasswordForm.tsx    → toast.error(error.message ?? ...)
- */
-
 /**
  * Formato de erro padronizado retornado pela API.
  *
