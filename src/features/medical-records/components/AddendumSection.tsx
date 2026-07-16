@@ -11,7 +11,7 @@ interface AddendumSectionProps {
   addenda: MedicalRecord["addenda"];
 }
 
-/** CA05 — complementa um prontuário finalizado (imutável) com adendos. */
+/** Complementa um prontuário finalizado (imutável) com adendos. */
 export function AddendumSection({ recordId, addenda }: AddendumSectionProps) {
   const [notes, setNotes] = useState("");
   const addAddendum = useAddAddendum(recordId);

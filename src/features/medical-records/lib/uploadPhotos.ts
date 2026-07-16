@@ -11,9 +11,9 @@ interface UploadArgs {
 }
 
 /**
- * Comprime (RN02) e envia as fotos via multipart através do proxy BFF.
- * Usa XMLHttpRequest para reportar o progresso real de upload (CA03).
- * O token é injetado pelo proxy; nunca acessamos o storage diretamente (RN01).
+ * Comprime e envia as fotos via multipart através do proxy BFF.
+ * Usa XMLHttpRequest para reportar o progresso real de upload.
+ * O token é injetado pelo proxy; nunca acessamos o storage diretamente.
  *
  * Em 401 (token expirado), renova a sessão e reenvia uma vez — reaproveitando
  * o mesmo refresh transparente do `api()`.

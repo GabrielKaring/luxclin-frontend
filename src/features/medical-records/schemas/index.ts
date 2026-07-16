@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Formulário de evolução clínica (US-FE-004).
+ * Formulário de evolução clínica do prontuário.
  * skin_observations é um checklist; applied_products uma lista com autocomplete.
  */
 export const medicalRecordSchema = z.object({

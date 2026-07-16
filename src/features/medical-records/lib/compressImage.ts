@@ -1,5 +1,5 @@
 /**
- * Comprime uma imagem no navegador antes do upload (RN02: máx. 1MB por foto).
+ * Comprime uma imagem no navegador antes do upload (limite de 1MB por foto).
  *
  * Redimensiona para caber em `maxDimension` px e reduz a qualidade JPEG de
  * forma iterativa até atingir o alvo de tamanho. Mantém o arquivo original

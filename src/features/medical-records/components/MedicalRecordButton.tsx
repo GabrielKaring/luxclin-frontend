@@ -9,7 +9,7 @@ interface MedicalRecordButtonProps {
 }
 
 /**
- * CA01: o acesso ao prontuário só é liberado quando o atendimento está
+ * O acesso ao prontuário só é liberado quando o atendimento está
  * em andamento (in_progress) ou concluído (completed).
  */
 const ENABLED_STATUSES = ["in_progress", "completed"];

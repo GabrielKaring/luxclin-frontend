@@ -42,7 +42,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, existingRe
 
   // Sem endpoint de atualização de rascunho no backend: uma vez criado, os
   // campos de texto ficam bloqueados para não perder edições silenciosamente.
-  // O caminho para complementar é finalizar e adicionar um adendo (CA05).
+  // O caminho para complementar é finalizar e adicionar um adendo.
   const savedDraft = Boolean(recordId) && !finalized;
   const locked = finalized || savedDraft;
 
