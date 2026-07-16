@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ImagePlus, Upload, X } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/shared/ui";
+import { Button, LuxFileDropzone } from "@/shared/ui";
 import type { PhotoType } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
 
@@ -29,9 +29,8 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [files]);
 
-  function addFiles(incoming: FileList | null) {
-    if (!incoming) return;
-    const images = Array.from(incoming).filter((file) => file.type.startsWith("image/"));
+  function addFiles(incoming: File[]) {
+    const images = incoming.filter((file) => file.type.startsWith("image/"));
     if (images.length === 0) return;
     if (files.length + images.length > 10) {
       toast.warning("Máximo de 10 fotos por envio — as excedentes foram descartadas.");
@@ -71,27 +70,13 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
     <div className="flex flex-col gap-2">
       <span className="text-body-sm font-medium text-neutral-800">Fotos — {LABELS[type]}</span>
 
-      <label
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => {
-          event.preventDefault();
-          if (!disabled) addFiles(event.dataTransfer.files);
-        }}
-        className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-200 px-4 py-6 text-center ${
-          disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-primary-400"
-        }`}
-      >
-        <ImagePlus className="size-5 text-neutral-400" />
-        <span className="text-caption text-neutral-600">Arraste imagens ou clique para selecionar</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png"
-          multiple
-          disabled={disabled}
-          className="hidden"
-          onChange={(event) => addFiles(event.target.files)}
-        />
-      </label>
+      <LuxFileDropzone
+        onFiles={addFiles}
+        accept="image/jpeg,image/png"
+        multiple
+        disabled={disabled}
+        label="Arraste imagens ou clique para selecionar"
+      />
 
       {previews.length > 0 && (
         <div className="grid grid-cols-4 gap-2">
@@ -101,6 +86,7 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
               <img src={src} alt="pré-visualização" className="h-16 w-full rounded-md object-cover" />
               <button
                 type="button"
+                aria-label={`Remover foto ${index + 1}`}
                 onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
                 className="absolute -right-1.5 -top-1.5 rounded-full bg-neutral-800 p-0.5 text-white"
               >
