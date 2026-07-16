@@ -1,5 +1,5 @@
 import { ClientProfile } from "@/features/patients/components/ClientProfile";
-import { serverApi } from "@/shared/api";
+import { serverApi } from "@/shared/api/server";
 
 export const metadata = { title: "Cliente · LuxClin" };
 
