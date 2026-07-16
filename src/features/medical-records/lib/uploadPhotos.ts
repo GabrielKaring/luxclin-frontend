@@ -1,4 +1,4 @@
-import { refreshSession } from "@/shared/api/client";
+import { refreshSession } from "@/shared/api";
 import type { PhotoType } from "@/shared/types/medicalRecord";
 import { compressImage } from "./compressImage";
 
@@ -41,6 +41,8 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.withCredentials = true;
+    // Lotes de até 10 fotos de ~1MB: 2 minutos cobrem conexões lentas.
+    xhr.timeout = 120_000;
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
@@ -66,6 +68,7 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
     };
 
     xhr.onerror = () => reject(new Error("Erro de rede ao enviar as fotos."));
+    xhr.ontimeout = () => reject(new Error("Tempo esgotado ao enviar as fotos. Tente novamente."));
     xhr.send(form);
   });
 }

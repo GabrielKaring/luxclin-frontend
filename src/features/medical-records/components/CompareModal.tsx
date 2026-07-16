@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   Select,
@@ -29,11 +30,23 @@ export function CompareModal({ open, onOpenChange, patientId }: CompareModalProp
   const beforePhoto = photoFor(entries, beforeId, "before");
   const afterPhoto = photoFor(entries, afterId, "after");
 
+  // Zera as seleções ao fechar, para não reabrir apontando para sessões antigas.
+  function handleOpenChange(next: boolean) {
+    if (!next) {
+      setBeforeId("");
+      setAfterId("");
+    }
+    onOpenChange(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Comparar evolução</DialogTitle>
+          <DialogDescription>
+            Selecione duas sessões para comparar as fotos de antes e depois.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-4">

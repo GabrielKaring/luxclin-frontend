@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ImagePlus, Upload, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/shared/ui";
 import type { PhotoType } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
@@ -31,18 +32,23 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
   function addFiles(incoming: FileList | null) {
     if (!incoming) return;
     const images = Array.from(incoming).filter((file) => file.type.startsWith("image/"));
+    if (images.length === 0) return;
+    if (files.length + images.length > 10) {
+      toast.warning("Máximo de 10 fotos por envio — as excedentes foram descartadas.");
+    }
     setFiles((current) => [...current, ...images].slice(0, 10));
   }
 
   function handleUpload() {
     if (files.length === 0) return;
+    const batch = files;
     setCompressing(true);
     setProgress(0);
     upload.mutate(
       {
         appointmentId,
         recordId,
-        files,
+        files: batch,
         type,
         onProgress: (percent) => {
           // A primeira notificação de progresso marca o fim da compressão.
@@ -51,7 +57,8 @@ export function PhotoUploader({ appointmentId, recordId, type, disabled }: Photo
         },
       },
       {
-        onSuccess: () => setFiles([]),
+        // Remove apenas o lote enviado — preserva arquivos adicionados durante o upload.
+        onSuccess: () => setFiles((current) => current.filter((file) => !batch.includes(file))),
         onSettled: () => {
           setProgress(null);
           setCompressing(false);

@@ -31,6 +31,9 @@ export async function compressImage(file: File): Promise<File> {
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
+    // JPEG não tem canal alfa: sem isso, áreas transparentes de PNG viram fundo preto.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(bitmap, 0, 0, width, height);
 
     let quality = 0.9;
