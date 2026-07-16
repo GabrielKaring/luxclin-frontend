@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type { PaginatedEquipment } from "@/shared/types/equipment";
 import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateEquipmentSchema, UpdateEquipmentSchema } from "../schemas";
@@ -50,7 +50,7 @@ export function useCreateEquipment() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao criar equipamento.");
+        throw new Error(parseApiError(error, "Erro ao criar equipamento."));
       }
       return response.json();
     },
@@ -80,7 +80,7 @@ export function useUpdateEquipment() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao atualizar equipamento.");
+        throw new Error(parseApiError(error, "Erro ao atualizar equipamento."));
       }
       return response.json();
     },
@@ -102,7 +102,7 @@ export function useDeactivateEquipment() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao inativar equipamento.");
+        throw new Error(parseApiError(error, "Erro ao inativar equipamento."));
       }
     },
     onSuccess: () => {

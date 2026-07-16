@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type { Appointment } from "@/shared/types/appointment";
 import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
 import { AppointmentConflictError, type ConflictResource } from "../lib/errors";
@@ -33,10 +33,11 @@ async function parseError(response: Response): Promise<never> {
     conflict?: ConflictResource;
   };
 
+  // A detecção de conflito não depende da mensagem: usa o `conflict` do corpo.
   if (response.status === 409 && body.conflict) {
-    throw new AppointmentConflictError(body.conflict, body.message ?? "Conflito de recurso.");
+    throw new AppointmentConflictError(body.conflict, parseApiError(body, "Conflito de recurso."));
   }
-  throw new Error(body.message ?? "Ocorreu um erro inesperado.");
+  throw new Error(parseApiError(body));
 }
 
 export function useCreateAppointment() {

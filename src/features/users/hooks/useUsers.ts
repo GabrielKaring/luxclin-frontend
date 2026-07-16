@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type { User } from "@/shared/types/user";
 import type { CreateUserSchema, UpdateUserSchema } from "../schemas";
 
@@ -41,7 +41,7 @@ export function useCreateUser() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao criar usuário.");
+        throw new Error(parseApiError(error, "Erro ao criar usuário."));
       }
       return response.json();
     },
@@ -67,7 +67,7 @@ export function useUpdateUser() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao atualizar usuário.");
+        throw new Error(parseApiError(error, "Erro ao atualizar usuário."));
       }
       return response.json();
     },

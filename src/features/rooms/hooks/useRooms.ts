@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateRoomSchema, UpdateRoomSchema } from "../schemas";
 
@@ -43,7 +43,7 @@ export function useCreateRoom() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao criar sala.");
+        throw new Error(parseApiError(error, "Erro ao criar sala."));
       }
       return response.json();
     },
@@ -67,7 +67,7 @@ export function useUpdateRoom() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao atualizar sala.");
+        throw new Error(parseApiError(error, "Erro ao atualizar sala."));
       }
       return response.json();
     },
@@ -89,7 +89,7 @@ export function useDeactivateRoom() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message ?? "Erro ao inativar sala.");
+        throw new Error(parseApiError(error, "Erro ao inativar sala."));
       }
     },
     onSuccess: () => {
