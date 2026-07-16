@@ -37,7 +37,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/docs
+# docs locais ignorados, exceto a documentação de arquitetura versionada
+/docs/*
+!/docs/arquitetura
 
 /DOCUMENTOS
 # Claude assisted-dev workflow state (por sessão)
