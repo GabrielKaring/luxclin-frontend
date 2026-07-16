@@ -10,7 +10,7 @@ Frontend da plataforma SaaS B2B **Luxclin**, desenvolvida para modernizar a gest
 | Linguagem | TypeScript (strict) |
 | Estilização | Tailwind CSS v4 |
 | Componentes | shadcn/ui + Radix UI |
-| Autenticação | Better-auth |
+| Autenticação | Tokens Laravel Passport em cookies httpOnly (refresh transparente) |
 | Estado servidor | TanStack Query v5 |
 | Estado UI | Zustand v5 |
 | Formulários | React Hook Form + Zod |
