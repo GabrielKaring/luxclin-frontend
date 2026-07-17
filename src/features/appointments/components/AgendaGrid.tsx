@@ -3,6 +3,7 @@
 import { cn } from "@/shared/lib/utils";
 import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
+import { slotTime } from "../lib/datetime";
 
 interface Professional {
   id: string;
@@ -21,10 +22,6 @@ const HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08h–18h
 
 function hourOf(iso: string): number {
   return new Date(iso).getHours();
-}
-
-function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function AgendaGrid({
@@ -83,7 +80,7 @@ export function AgendaGrid({
                     {cell.map((a) => (
                       <LuxAppointmentBlock
                         key={a.id}
-                        time={timeLabel(a.scheduled_at)}
+                        time={slotTime(a.scheduled_at)}
                         patient={a.patient_name ?? "Paciente"}
                         service={a.procedure_name}
                         status={a.status}
@@ -98,7 +95,7 @@ export function AgendaGrid({
         </div>
       </div>
 
-      {/* Lista mobile — CA06 responsividade */}
+      {/* Lista mobile */}
       <div className="flex flex-col gap-2 lg:hidden">
         {appointments.length === 0 ? (
           <LuxEmptyState title="Sem agendamentos" message="Nenhum agendamento para este dia." />
@@ -108,7 +105,7 @@ export function AgendaGrid({
             .map((a) => (
               <LuxAppointmentCard
                 key={a.id}
-                time={timeLabel(a.scheduled_at)}
+                time={slotTime(a.scheduled_at)}
                 duration={`${a.duration_minutes}min`}
                 patient={a.patient_name ?? "Paciente"}
                 service={a.procedure_name ?? ""}

@@ -4,6 +4,8 @@ export class AppointmentConflictError extends Error {
   constructor(
     public readonly conflict: ConflictResource,
     message: string,
+    /** Próximos horários livres sugeridos pelo backend (ISO 8601). */
+    public readonly suggestions: string[] = [],
   ) {
     super(message);
     this.name = "AppointmentConflictError";

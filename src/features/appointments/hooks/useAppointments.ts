@@ -31,11 +31,16 @@ async function parseError(response: Response): Promise<never> {
   const body = (await response.json().catch(() => ({}))) as {
     message?: string;
     conflict?: ConflictResource;
+    suggestions?: string[];
   };
 
   // A detecção de conflito não depende da mensagem: usa o `conflict` do corpo.
   if (response.status === 409 && body.conflict) {
-    throw new AppointmentConflictError(body.conflict, parseApiError(body, "Conflito de recurso."));
+    throw new AppointmentConflictError(
+      body.conflict,
+      parseApiError(body, "Conflito de recurso."),
+      body.suggestions ?? [],
+    );
   }
   throw new Error(parseApiError(body));
 }
