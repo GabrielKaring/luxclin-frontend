@@ -14,11 +14,12 @@ interface LuxAppointmentCardProps {
 }
 
 export const statusBorderColors: Record<AppointmentStatus, string> = {
-  scheduled:   "border-l-warning-border",
+  scheduled:   "border-l-info-border",
   confirmed:   "border-l-accent-600",
   in_progress: "border-l-primary-600",
   completed:   "border-l-neutral-400",
   cancelled:   "border-l-danger-border",
+  no_show:     "border-l-warning-border",
 };
 
 export function LuxAppointmentCard({

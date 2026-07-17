@@ -4,11 +4,12 @@ import type { Appointment } from "@/shared/types/appointment";
 export type AppointmentStatus = Appointment["status"];
 
 const statusMap: Record<AppointmentStatus, { variant: LuxBadgeVariant; label: string }> = {
-  scheduled:   { variant: "warning", label: "Agendado" },
+  scheduled:   { variant: "info",    label: "Agendado" },
   confirmed:   { variant: "success", label: "Confirmado" },
   in_progress: { variant: "primary", label: "Em andamento" },
   completed:   { variant: "neutral", label: "Concluído" },
   cancelled:   { variant: "danger",  label: "Cancelado" },
+  no_show:     { variant: "warning", label: "Falta" },
 };
 
 interface LuxStatusBadgeProps {

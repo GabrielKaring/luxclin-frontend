@@ -22,12 +22,11 @@ function mapStatus(status: string): Appointment["status"] {
   switch (status) {
     case "pending":
       return "scheduled";
-    case "no_show":
-      return "cancelled";
     case "confirmed":
     case "in_progress":
     case "completed":
     case "cancelled":
+    case "no_show":
       return status;
     default:
       return "scheduled";
