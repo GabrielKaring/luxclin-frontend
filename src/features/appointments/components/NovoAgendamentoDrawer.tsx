@@ -14,7 +14,13 @@ import {
 import { novoAgendamentoSchema, type NovoAgendamento } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
 import { AppointmentConflictError, conflictLabel } from "../lib/errors";
+import { slotDate, slotTime } from "../lib/datetime";
 import { ControlledSelect } from "./ControlledSelect";
+
+interface ConflictState {
+  message: string;
+  suggestions: string[];
+}
 
 interface NovoAgendamentoDrawerProps {
   open: boolean;
@@ -24,7 +30,7 @@ interface NovoAgendamentoDrawerProps {
 }
 
 export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgendamentoDrawerProps) {
-  const [conflict, setConflict] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<ConflictState | null>(null);
 
   const { data: patients } = useClientOptions();
   const { data: procedures } = useProcedureOptions();
@@ -63,8 +69,16 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
       });
       onOpenChange(false);
     } catch (error) {
-      if (error instanceof AppointmentConflictError) setConflict(conflictLabel(error.conflict));
+      if (error instanceof AppointmentConflictError) {
+        setConflict({ message: conflictLabel(error.conflict), suggestions: error.suggestions });
+      }
     }
+  }
+
+  function applySuggestion(iso: string) {
+    setValue("date", slotDate(iso));
+    setValue("time", slotTime(iso));
+    setConflict(null);
   }
 
   return (
@@ -84,7 +98,34 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
       }
     >
       {conflict && (
-        <LuxConflictBanner title="Conflito de recurso" message={conflict} onDismiss={() => setConflict(null)} />
+        <div className="flex flex-col gap-2">
+          <LuxConflictBanner
+            title="Conflito de recurso"
+            message={conflict.message}
+            onDismiss={() => setConflict(null)}
+          />
+          {conflict.suggestions.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p id="suggestions-label" className="text-caption text-neutral-600">
+                Próximos horários livres:
+              </p>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="suggestions-label">
+                {conflict.suggestions.map((iso) => (
+                  <Button
+                    key={iso}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Selecionar horário ${slotTime(iso)}`}
+                    onClick={() => applySuggestion(iso)}
+                  >
+                    {slotTime(iso)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <ControlledSelect
