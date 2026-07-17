@@ -6,6 +6,7 @@ const STATUSES: AppointmentStatus[] = [
   "in_progress",
   "completed",
   "cancelled",
+  "no_show",
 ];
 
 export function StatusLegend() {

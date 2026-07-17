@@ -7,7 +7,7 @@ export interface Appointment {
   scheduled_at: string;
   ends_at?: string;
   duration_minutes: number;
-  status: "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled";
+  status: "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
   notes?: string;
   created_at: string;
   updated_at: string;
