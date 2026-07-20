@@ -54,7 +54,7 @@ export default async function ClientPortalLayout({
       <div className="mx-auto max-w-3xl px-4 py-8">
         <nav className="mb-6">
           <Link
-            href="/portal/privacidade"
+            href="/portal/privacy"
             className="text-body-sm font-medium text-primary-600 hover:underline"
           >
             Privacidade / Meus dados

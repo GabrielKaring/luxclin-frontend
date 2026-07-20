@@ -10,7 +10,7 @@ export default function ClientPortalHomePage() {
         </p>
       </div>
       <Link
-        href="/portal/privacidade"
+        href="/portal/privacy"
         className="inline-flex items-center rounded-md bg-primary-600 px-4 py-2 text-body-sm font-medium text-white hover:bg-primary-800"
       >
         Privacidade / Meus dados
