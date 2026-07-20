@@ -6,15 +6,22 @@ import { MedicalRecordButton } from "./MedicalRecordButton";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
 import { CompareModal } from "./CompareModal";
+import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 
 interface MedicalRecordsViewProps {
   patientId: string;
   appointmentId: string;
   appointmentStatus?: string;
+  canManageLgpd?: boolean;
 }
 
-export function MedicalRecordsView({ patientId, appointmentId, appointmentStatus }: MedicalRecordsViewProps) {
+export function MedicalRecordsView({
+  patientId,
+  appointmentId,
+  appointmentStatus,
+  canManageLgpd,
+}: MedicalRecordsViewProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -36,6 +43,8 @@ export function MedicalRecordsView({ patientId, appointmentId, appointmentStatus
       />
 
       <PatientTimeline patientId={patientId} onCompare={() => setCompareOpen(true)} />
+
+      {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}
 
       {appointmentId && (
         <RecordFormDrawer

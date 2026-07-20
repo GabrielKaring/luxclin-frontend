@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import { Button, LuxBadge, LuxEmptyState } from "@/shared/ui";
+import type {
+  PrivacyRequest,
+  PrivacyRequestStatus,
+  PrivacyRequestType,
+} from "@/shared/types/privacyRequest";
+import {
+  useExecuteAnonymize,
+  useExecuteExport,
+  usePrivacyRequests,
+} from "../hooks/usePrivacyRequests";
+import { ConfirmAnonymizeDialog } from "./ConfirmAnonymizeDialog";
+
+interface Props {
+  patientId: string;
+}
+
+const TYPE_LABELS: Record<PrivacyRequestType, string> = {
+  export: "Exportação",
+  deletion: "Exclusão",
+};
+
+const STATUS_META: Record<PrivacyRequestStatus, { label: string; variant: "warning" | "success" }> = {
+  pending: { label: "Pendente", variant: "warning" },
+  completed: { label: "Concluída", variant: "success" },
+};
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+export function PrivacyRequestsSection({ patientId }: Props) {
+  const { data, isLoading, isError } = usePrivacyRequests(patientId);
+  const exportRequest = useExecuteExport(patientId);
+  const anonymize = useExecuteAnonymize(patientId);
+  const [anonymizeTarget, setAnonymizeTarget] = useState<PrivacyRequest | null>(null);
+
+  const requests = data?.data ?? [];
+
+  return (
+    <section className="rounded-lg border border-neutral-200 bg-background">
+      <header className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4">
+        <ShieldCheck className="size-5 text-primary-600" />
+        <div>
+          <h2 className="text-h3">Solicitações LGPD</h2>
+          <p className="text-caption text-neutral-600">
+            Exportação (portabilidade) e exclusão (anonimização) solicitadas pelo titular.
+          </p>
+        </div>
+      </header>
+
+      {isLoading && <p className="px-5 py-6 text-sm text-neutral-600">Carregando solicitações...</p>}
+
+      {isError && (
+        <p className="px-5 py-6 text-sm text-danger-fg">
+          Não foi possível carregar as solicitações de privacidade.
+        </p>
+      )}
+
+      {!isLoading && !isError && requests.length === 0 && (
+        <LuxEmptyState
+          icon={<ShieldCheck className="size-6" />}
+          title="Nenhuma solicitação LGPD"
+          message="O titular ainda não registrou solicitações de exportação ou exclusão dos prontuários."
+        />
+      )}
+
+      {!isLoading && !isError && requests.length > 0 && (
+        <ul className="divide-y divide-neutral-200">
+          {requests.map((request) => {
+            const status = STATUS_META[request.status];
+            const isPending = request.status === "pending";
+            const isExporting = exportRequest.isPending && exportRequest.variables === request.id;
+
+            return (
+              <li key={request.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">{TYPE_LABELS[request.type]}</span>
+                    <LuxBadge variant={status.variant} dot>
+                      {status.label}
+                    </LuxBadge>
+                  </div>
+                  <span className="text-caption text-neutral-600">
+                    Solicitado pelo titular em {formatDate(request.created_at)}
+                    {request.executed_at && ` · Executada em ${formatDate(request.executed_at)}`}
+                  </span>
+                </div>
+
+                {isPending && request.type === "export" && (
+                  <Button
+                    size="sm"
+                    onClick={() => exportRequest.mutate(request.id)}
+                    disabled={isExporting}
+                  >
+                    {isExporting ? "Exportando..." : "Executar exportação"}
+                  </Button>
+                )}
+
+                {isPending && request.type === "deletion" && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => setAnonymizeTarget(request)}
+                    disabled={anonymize.isPending}
+                  >
+                    Executar anonimização
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {anonymizeTarget && (
+        <ConfirmAnonymizeDialog
+          isPending={anonymize.isPending}
+          onConfirm={() => anonymize.mutateAsync(anonymizeTarget.id).then(() => undefined)}
+          onClose={() => setAnonymizeTarget(null)}
+        />
+      )}
+    </section>
+  );
+}
