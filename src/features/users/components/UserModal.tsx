@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button, Input, Label } from "@/shared/ui";
-import { ROLE_LABELS, type UserRole, type User } from "@/shared/types/user";
+import { ROLE_LABELS, type StaffRole, type User } from "@/shared/types/user";
 import {
   createUserSchema,
   updateUserSchema,
@@ -14,7 +14,7 @@ import {
 } from "../schemas";
 import { useCreateUser, useUpdateUser } from "../hooks/useUsers";
 
-const ROLES: UserRole[] = ["admin", "professional", "receptionist"];
+const ROLES: StaffRole[] = ["admin", "professional", "receptionist"];
 
 interface CreateModalProps {
   onClose: () => void;
@@ -103,7 +103,7 @@ export function EditUserModal({ user, onClose }: EditModalProps) {
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
       name: user.name,
-      role: (user.roles[0] as UserRole) ?? "professional",
+      role: (user.roles[0] as StaffRole) ?? "professional",
       is_active: user.is_active,
     },
   });
