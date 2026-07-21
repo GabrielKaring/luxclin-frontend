@@ -91,7 +91,10 @@ export function PrivacyRequestsSection({ patientId }: Props) {
                   </div>
                   <span className="text-caption text-neutral-600">
                     Solicitado pelo titular em {formatDate(request.created_at)}
-                    {request.executed_at && ` · Executada em ${formatDate(request.executed_at)}`}
+                    {request.executed_at &&
+                      ` · Executada em ${formatDate(request.executed_at)}${
+                        request.executed_by_name ? ` por ${request.executed_by_name}` : ""
+                      }`}
                   </span>
                 </div>
 
