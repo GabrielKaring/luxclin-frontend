@@ -8,12 +8,12 @@ interface MeResponse {
 }
 
 interface MedicalRecordsPageProps {
-  params: Promise<{ patientId: string }>;
+  params: Promise<{ id: string }>;
   searchParams: Promise<{ appointment?: string; status?: string }>;
 }
 
 export default async function MedicalRecordsPage({ params, searchParams }: MedicalRecordsPageProps) {
-  const { patientId } = await params;
+  const { id: patientId } = await params;
   const { appointment, status } = await searchParams;
 
   let canManageLgpd = false;
