@@ -8,8 +8,13 @@ import { LuxDrawer, Button, Input, Label, Textarea } from "@/shared/ui";
 import { useClientOptions, useProcedureOptions } from "@/shared/api/lookups";
 import { newAppointmentFormSchema, type NewAppointmentForm } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
-import { useProcedureProfessionals, useProcedureRooms } from "../hooks/useProcedureLookups";
+import {
+  useAvailability,
+  useProcedureProfessionals,
+  useProcedureRooms,
+} from "../hooks/useProcedureLookups";
 import { ConflictSuggestions } from "./ConflictSuggestions";
+import { TimeSlotField } from "./TimeSlotField";
 import { AppointmentConflictError, conflictLabel } from "../lib/errors";
 import { slotDate, slotTime } from "../lib/datetime";
 import { ControlledSelect } from "./ControlledSelect";
@@ -64,6 +69,9 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
       setValue("room_id", "");
     }
   }, [rooms, roomId, setValue]);
+
+  const date = useWatch({ control, name: "date" });
+  const availabilityQuery = useAvailability(procedureId, professionalId, date);
 
   useEffect(() => {
     if (!open) return;
@@ -148,11 +156,15 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
           <Input id="date" type="date" {...register("date")} />
           {errors.date && <p className="text-xs text-danger-fg">{errors.date.message}</p>}
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="time">Horário *</Label>
-          <Input id="time" type="time" {...register("time")} />
-          {errors.time && <p className="text-xs text-danger-fg">{errors.time.message}</p>}
-        </div>
+        <TimeSlotField
+          control={control}
+          name="time"
+          error={errors.time?.message}
+          slots={availabilityQuery.data}
+          isLoading={availabilityQuery.isLoading}
+          isError={availabilityQuery.isError}
+          enabled={!!procedureId && !!professionalId && !!date}
+        />
       </div>
 
       <ControlledSelect
