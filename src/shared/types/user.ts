@@ -10,10 +10,14 @@ export interface User {
   created_at: string;
 }
 
-export type UserRole = "admin" | "professional" | "receptionist";
+export type UserRole = "admin" | "professional" | "receptionist" | "client";
+
+// Papéis de usuário de equipe, geridos na administração — não inclui o cliente do portal.
+export type StaffRole = Exclude<UserRole, "client">;
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Administrador",
   professional: "Profissional",
   receptionist: "Recepcionista",
+  client: "Cliente",
 };

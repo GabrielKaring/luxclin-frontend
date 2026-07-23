@@ -18,6 +18,7 @@ const PRIVATE_ROUTE_PREFIXES = [
   "/procedures",
   "/financial",
   "/settings",
+  "/portal",
 ];
 
 // ============================================================================

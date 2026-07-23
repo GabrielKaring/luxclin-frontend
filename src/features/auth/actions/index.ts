@@ -34,7 +34,26 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   store.set(COOKIE_NAMES.ACCESS_TOKEN, access_token, cookieOptions);
   store.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
 
-  redirect("/dashboard");
+  const destination = (await isClientRole(access_token)) ? "/portal" : "/dashboard";
+  redirect(destination);
+}
+
+async function isClientRole(accessToken: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_URL}/api/v1/me`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const json = await response.json();
+    const roles: string[] = json?.data?.roles ?? json?.roles ?? [];
+    return roles.includes("client");
+  } catch {
+    return false;
+  }
 }
 
 export async function signUpAction(
