@@ -171,7 +171,7 @@ Navigation groups are defined in `shared/ui/layout/AppLayout/nav-config.ts` (`NA
 
 | Import | Feature | Description |
 |---|---|---|
-| `NovoAgendamentoDrawer` | `features/appointments/components/` | Appointment creation form with RHF + Zod |
+| `NewAppointmentDrawer` | `features/appointments/components/` | Appointment creation form with RHF + Zod |
 | `NovoPacienteDrawer` | `features/patients/components/` | Patient creation form with CPF/phone validation |
 
 ### Other conventions

@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarPlus } from "lucide-react";
-import { LuxConflictBanner, LuxDrawer, Button, Input, Label, Textarea } from "@/shared/ui";
-import {
-  useClientOptions,
-  useProcedureOptions,
-  useProfessionalOptions,
-  useRoomOptions,
-} from "@/shared/api/lookups";
-import { novoAgendamentoSchema, type NovoAgendamento } from "../schemas";
+import { LuxDrawer, Button, Input, Label, Textarea } from "@/shared/ui";
+import { useClientOptions, useProcedureOptions } from "@/shared/api/lookups";
+import { newAppointmentFormSchema, type NewAppointmentForm } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
+import {
+  useAvailability,
+  useProcedureProfessionals,
+  useProcedureRooms,
+} from "../hooks/useProcedureLookups";
+import { ConflictSuggestions } from "./ConflictSuggestions";
+import { TimeSlotField } from "./TimeSlotField";
 import { AppointmentConflictError, conflictLabel } from "../lib/errors";
 import { slotDate, slotTime } from "../lib/datetime";
 import { ControlledSelect } from "./ControlledSelect";
@@ -22,20 +24,18 @@ interface ConflictState {
   suggestions: string[];
 }
 
-interface NovoAgendamentoDrawerProps {
+interface NewAppointmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Pré-preenchimento ao clicar num slot livre da grade. */
   prefill?: { date?: string; time?: string; professionalId?: string };
 }
 
-export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgendamentoDrawerProps) {
+export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppointmentDrawerProps) {
   const [conflict, setConflict] = useState<ConflictState | null>(null);
 
   const { data: patients } = useClientOptions();
   const { data: procedures } = useProcedureOptions();
-  const { data: professionals } = useProfessionalOptions();
-  const { data: rooms } = useRoomOptions();
   const createAppointment = useCreateAppointment();
 
   const {
@@ -45,7 +45,33 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
     setValue,
     reset,
     formState: { errors },
-  } = useForm<NovoAgendamento>({ resolver: zodResolver(novoAgendamentoSchema) });
+  } = useForm<NewAppointmentForm>({ resolver: zodResolver(newAppointmentFormSchema) });
+
+  // Encadeamento: profissional e sala dependem do procedimento selecionado.
+  const procedureId = useWatch({ control, name: "procedure_id" });
+  const professionalId = useWatch({ control, name: "professional_id" });
+  const roomId = useWatch({ control, name: "room_id" });
+  const professionalsQuery = useProcedureProfessionals(procedureId);
+  const roomsQuery = useProcedureRooms(procedureId);
+  const professionals = professionalsQuery.data;
+  const rooms = roomsQuery.data;
+
+  // Trocar o procedimento revalida as seleções dependentes: o que ficou fora
+  // da nova lista é limpo; o que segue válido é preservado.
+  useEffect(() => {
+    if (professionals && professionalId && !professionals.some((p) => p.id === professionalId)) {
+      setValue("professional_id", "");
+    }
+  }, [professionals, professionalId, setValue]);
+
+  useEffect(() => {
+    if (rooms && roomId && !rooms.some((r) => r.id === roomId)) {
+      setValue("room_id", "");
+    }
+  }, [rooms, roomId, setValue]);
+
+  const date = useWatch({ control, name: "date" });
+  const availabilityQuery = useAvailability(procedureId, professionalId, date);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +82,7 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
     if (prefill?.professionalId) setValue("professional_id", prefill.professionalId);
   }, [open, prefill, reset, setValue]);
 
-  async function onSubmit(data: NovoAgendamento) {
+  async function onSubmit(data: NewAppointmentForm) {
     setConflict(null);
     try {
       await createAppointment.mutateAsync({
@@ -98,34 +124,12 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
       }
     >
       {conflict && (
-        <div className="flex flex-col gap-2">
-          <LuxConflictBanner
-            title="Conflito de recurso"
-            message={conflict.message}
-            onDismiss={() => setConflict(null)}
-          />
-          {conflict.suggestions.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <p id="suggestions-label" className="text-caption text-neutral-600">
-                Próximos horários livres:
-              </p>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="suggestions-label">
-                {conflict.suggestions.map((iso) => (
-                  <Button
-                    key={iso}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Selecionar horário ${slotTime(iso)}`}
-                    onClick={() => applySuggestion(iso)}
-                  >
-                    {slotTime(iso)}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <ConflictSuggestions
+          message={conflict.message}
+          suggestions={conflict.suggestions}
+          onDismiss={() => setConflict(null)}
+          onSelect={applySuggestion}
+        />
       )}
 
       <ControlledSelect
@@ -152,18 +156,32 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
           <Input id="date" type="date" {...register("date")} />
           {errors.date && <p className="text-xs text-danger-fg">{errors.date.message}</p>}
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="time">Horário *</Label>
-          <Input id="time" type="time" {...register("time")} />
-          {errors.time && <p className="text-xs text-danger-fg">{errors.time.message}</p>}
-        </div>
+        <TimeSlotField
+          control={control}
+          name="time"
+          error={errors.time?.message}
+          slots={availabilityQuery.data}
+          isLoading={availabilityQuery.isLoading}
+          isError={availabilityQuery.isError}
+          enabled={!!procedureId && !!professionalId && !!date}
+        />
       </div>
 
       <ControlledSelect
         control={control}
         name="professional_id"
         label="Profissional *"
-        placeholder="Selecione o profissional"
+        placeholder={procedureId ? "Selecione o profissional" : "Selecione o procedimento primeiro"}
+        disabled={!procedureId || professionalsQuery.isLoading}
+        hint={
+          professionalsQuery.isLoading
+            ? "Carregando profissionais..."
+            : professionalsQuery.isError
+              ? "Erro ao carregar os profissionais do procedimento."
+              : professionals?.length === 0
+                ? "Nenhum profissional executa este procedimento."
+                : undefined
+        }
         options={(professionals ?? []).map((p) => ({ value: p.id, label: p.name }))}
         error={errors.professional_id?.message}
       />
@@ -172,7 +190,17 @@ export function NovoAgendamentoDrawer({ open, onOpenChange, prefill }: NovoAgend
         control={control}
         name="room_id"
         label="Sala *"
-        placeholder="Selecione a sala"
+        placeholder={procedureId ? "Selecione a sala" : "Selecione o procedimento primeiro"}
+        disabled={!procedureId || roomsQuery.isLoading}
+        hint={
+          roomsQuery.isLoading
+            ? "Carregando salas..."
+            : roomsQuery.isError
+              ? "Erro ao carregar as salas compatíveis."
+              : rooms?.length === 0
+                ? "Nenhuma sala compatível com este procedimento."
+                : undefined
+        }
         options={(rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
         error={errors.room_id?.message}
       />
