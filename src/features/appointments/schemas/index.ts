@@ -12,7 +12,7 @@ export const appointmentSchema = z.object({
 
 export type AppointmentSchema = z.infer<typeof appointmentSchema>;
 
-export const novoAgendamentoSchema = z.object({
+export const newAppointmentFormSchema = z.object({
   patient_id: z.string().min(1, "Selecione um paciente"),
   procedure_id: z.string().min(1, "Selecione um procedimento"),
   date: z.string().min(1, "Informe a data"),
@@ -22,7 +22,7 @@ export const novoAgendamentoSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
-export type NovoAgendamento = z.infer<typeof novoAgendamentoSchema>;
+export type NewAppointmentForm = z.infer<typeof newAppointmentFormSchema>;
 
 /** Payload enviado ao backend (POST /api/v1/appointments). */
 export const createAppointmentSchema = z.object({

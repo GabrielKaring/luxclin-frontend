@@ -9,7 +9,7 @@ import { useAgenda } from "../hooks/useAppointments";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
 import { StatusLegend } from "./StatusLegend";
-import { NovoAgendamentoDrawer } from "./NovoAgendamentoDrawer";
+import { NewAppointmentDrawer } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 
 type Prefill = { date: string; time: string; professionalId: string };
@@ -69,7 +69,7 @@ export function AgendaView() {
         />
       )}
 
-      <NovoAgendamentoDrawer open={createOpen} onOpenChange={setCreateOpen} prefill={prefill} />
+      <NewAppointmentDrawer open={createOpen} onOpenChange={setCreateOpen} prefill={prefill} />
       <AppointmentDetailsDrawer
         appointment={selected}
         open={selected !== null}

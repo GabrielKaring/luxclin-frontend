@@ -22,6 +22,8 @@ interface ControlledSelectProps<T extends FieldValues> {
   placeholder: string;
   options: Option[];
   error?: string;
+  disabled?: boolean;
+  hint?: string;
 }
 
 /** Select integrado ao React Hook Form via Controller (valida on-change). */
@@ -32,6 +34,8 @@ export function ControlledSelect<T extends FieldValues>({
   placeholder,
   options,
   error,
+  disabled,
+  hint,
 }: ControlledSelectProps<T>) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -40,7 +44,7 @@ export function ControlledSelect<T extends FieldValues>({
         control={control}
         name={name}
         render={({ field }) => (
-          <Select value={field.value ?? ""} onValueChange={field.onChange}>
+          <Select value={field.value ?? ""} onValueChange={field.onChange} disabled={disabled}>
             <SelectTrigger><SelectValue placeholder={placeholder} /></SelectTrigger>
             <SelectContent>
               {options.map((o) => (
@@ -50,6 +54,7 @@ export function ControlledSelect<T extends FieldValues>({
           </Select>
         )}
       />
+      {hint && !error && <p className="text-xs text-neutral-600">{hint}</p>}
       {error && <p className="text-xs text-danger-fg">{error}</p>}
     </div>
   );
