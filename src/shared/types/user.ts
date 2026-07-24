@@ -12,12 +12,8 @@ export interface User {
 
 export type UserRole = "owner" | "admin" | "professional" | "receptionist" | "client";
 
-// Papéis de usuário de equipe, geridos na administração — não inclui o cliente do portal.
 export type StaffRole = Exclude<UserRole, "client">;
 
-// Papéis que a administração consegue atribuir num formulário de criação.
-// `owner` fica de fora: só um owner promove outro owner, e isso é editar um
-// usuário existente, nunca criar.
 export type AssignableRole = Exclude<StaffRole, "owner">;
 
 const STAFF_ROLES: StaffRole[] = ["owner", "admin", "professional", "receptionist"];
@@ -45,11 +41,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   client: "Cliente",
 };
 
-// Papéis com acesso à administração da clínica — o backend protege as mesmas
-// rotas com `role:admin|owner`.
 export const PRIVILEGED_ROLES: UserRole[] = ["admin", "owner"];
 
-/** Verdadeiro quando algum dos papéis do usuário dá acesso à administração. */
 export function hasPrivilegedRole(roles: string[] | undefined): boolean {
   return (roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role as UserRole));
 }

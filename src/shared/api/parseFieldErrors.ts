@@ -8,12 +8,6 @@ import type { ApiErrorBody } from "./parseApiError";
  * para toast: aqui cada campo preserva a sua mensagem, para ser exibida junto do
  * input correspondente. Campos sem mensagem utilizável são omitidos, e o
  * resultado vazio indica que não há nada a exibir por campo.
- *
- * @example
- * const body = await response.json().catch(() => ({}));
- * Object.entries(parseFieldErrors(body)).forEach(([field, message]) =>
- *   setError(field as keyof FormValues, { message })
- * );
  */
 export function parseFieldErrors(body: unknown): Record<string, string> {
   if (!body || typeof body !== "object") return {};
