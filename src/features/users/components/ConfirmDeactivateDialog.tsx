@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui";
-import type { User, StaffRole } from "@/shared/types/user";
+import { toAssignableRole, type User } from "@/shared/types/user";
 import { useUpdateUser } from "../hooks/useUsers";
 
 interface Props {
@@ -20,7 +20,7 @@ export function ConfirmDeactivateDialog({ user, onClose }: Props) {
         id: user.id,
         data: {
           name: user.name,
-          role: (user.roles[0] as StaffRole) ?? "professional",
+          role: toAssignableRole(user.roles[0]),
           is_active: false,
         },
       });

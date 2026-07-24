@@ -5,7 +5,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button, Input, Label } from "@/shared/ui";
-import { ROLE_LABELS, type StaffRole, type User } from "@/shared/types/user";
+import {
+  ROLE_LABELS,
+  toAssignableRole,
+  type AssignableRole,
+  type User,
+} from "@/shared/types/user";
 import {
   createUserSchema,
   updateUserSchema,
@@ -14,7 +19,7 @@ import {
 } from "../schemas";
 import { useCreateUser, useUpdateUser } from "../hooks/useUsers";
 
-const ROLES: StaffRole[] = ["admin", "professional", "receptionist"];
+const ROLES: AssignableRole[] = ["admin", "professional", "receptionist"];
 
 interface CreateModalProps {
   onClose: () => void;
@@ -103,7 +108,7 @@ export function EditUserModal({ user, onClose }: EditModalProps) {
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
       name: user.name,
-      role: (user.roles[0] as StaffRole) ?? "professional",
+      role: toAssignableRole(user.roles[0]),
       is_active: user.is_active,
     },
   });
