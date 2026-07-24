@@ -74,12 +74,20 @@ export function roleFromRefreshToken(token: string | undefined): Role | null {
 // IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).
 // ---------------------------------------------------------------------------
 
+export const CLINIC_ID = "00000000-0000-4000-8000-000000000000";
+
 export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
   professional: "33333333-3333-4333-8333-333333333333",
   room: "44444444-4444-4444-8444-444444444444",
   appointment: "55555555-5555-4555-8555-555555555555",
+  clientInactive: "66666666-6666-4666-8666-666666666666",
+  equipment: "77777777-7777-4777-8777-777777777777",
+  userOwner: "88888888-8888-4888-8888-888888888881",
+  userAdmin: "88888888-8888-4888-8888-888888888882",
+  userProfessional: "88888888-8888-4888-8888-888888888883",
+  userReceptionist: "88888888-8888-4888-8888-888888888884",
 } as const;
 
 export const CLIENTS = [
@@ -99,17 +107,129 @@ export const CLIENTS = [
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
   },
+  {
+    id: IDS.clientInactive,
+    full_name: "Paciente Inativo E2E",
+    cpf: "111.111.111-11",
+    phone: "(48) 91111-1111",
+    email: "inativo@luxclin.dev",
+    birth_date: null,
+    age: null,
+    gender: null,
+    notes: null,
+    guardian_name: null,
+    guardian_cpf: null,
+    is_active: false,
+    created_at: "2026-08-01T12:00:00",
+    updated_at: "2026-08-01T12:00:00",
+  },
+];
+
+export const CLIENT_APPOINTMENTS = [
+  {
+    id: IDS.appointment,
+    status: "completed",
+    starts_at: "2026-07-01T09:00:00",
+    ends_at: "2026-07-01T10:00:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
 ];
 
 export const PROCEDURES = [
-  { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60, price: 150 },
+  {
+    id: IDS.procedure,
+    name: "Limpeza de Pele",
+    description: "Limpeza de pele profunda",
+    duration_minutes: 60,
+    price: "150.00",
+    commission_type: "percentage",
+    commission_value: "10.00",
+    available_online: true,
+    is_active: true,
+    created_at: "2026-08-01T12:00:00",
+  },
 ];
 
 export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
 
-export const ROOMS = [{ id: IDS.room, name: "Sala 1", description: "Sala de procedimentos" }];
+// Sala completa (contrato Room): o lookup do drawer usa só id/name; a tela de
+// salas usa capacity/is_active.
+export const ROOMS = [
+  { id: IDS.room, name: "Sala 1", capacity: 2, is_active: true, created_at: "2026-08-01T12:00:00" },
+];
 
-// Slots ISO 8601 livres devolvidos por /appointments/availability.
+export const EQUIPMENT = [
+  {
+    id: IDS.equipment,
+    name: "Laser CO2",
+    model: "LX-100",
+    serial_number: "SN-0001",
+    is_active: true,
+    room_id: IDS.room,
+    room: ROOMS[0],
+    created_at: "2026-08-01T12:00:00",
+  },
+];
+
+// Equipe da clínica (GET /users), contrato User completo.
+export const STAFF = [
+  {
+    id: IDS.userOwner,
+    name: "Owner E2E",
+    email: "owner@luxclin.dev",
+    clinic_id: CLINIC_ID,
+    roles: ["owner"],
+    is_active: true,
+    pending_activation: false,
+    email_verified_at: "2026-08-01T12:00:00",
+    created_at: "2026-08-01T12:00:00",
+  },
+  {
+    id: IDS.userAdmin,
+    name: "Admin E2E",
+    email: "admin@luxclin.dev",
+    clinic_id: CLINIC_ID,
+    roles: ["admin"],
+    is_active: true,
+    pending_activation: false,
+    email_verified_at: "2026-08-01T12:00:00",
+    created_at: "2026-08-01T12:00:00",
+  },
+  {
+    id: IDS.userProfessional,
+    name: "Profissional E2E",
+    email: "profissional@luxclin.dev",
+    clinic_id: CLINIC_ID,
+    roles: ["professional"],
+    is_active: true,
+    pending_activation: false,
+    email_verified_at: "2026-08-01T12:00:00",
+    created_at: "2026-08-01T12:00:00",
+  },
+  {
+    id: IDS.userReceptionist,
+    name: "Recepção E2E",
+    email: "recepcao@luxclin.dev",
+    clinic_id: CLINIC_ID,
+    roles: ["receptionist"],
+    is_active: true,
+    pending_activation: true,
+    email_verified_at: null,
+    created_at: "2026-08-01T12:00:00",
+  },
+];
+
+// Configurações da clínica (GET /clinic/settings) — renderiza a seção de
+// horário de funcionamento em /settings.
+export const CLINIC_SETTINGS = {
+  id: CLINIC_ID,
+  timezone: "America/Sao_Paulo",
+  opening_time: "08:00",
+  closing_time: "18:00",
+};
+
 export const AVAILABILITY = [
   "2026-08-03T09:00:00",
   "2026-08-03T10:00:00",

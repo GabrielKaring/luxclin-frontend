@@ -3,12 +3,16 @@ import {
   APPOINTMENTS,
   AVAILABILITY,
   CLIENTS,
+  CLIENT_APPOINTMENTS,
+  CLINIC_SETTINGS,
+  EQUIPMENT,
   IDS,
   LOGIN_CREDENTIALS,
   PROCEDURES,
   PROFESSIONALS,
   ROOMS,
   SEED_PASSWORD,
+  STAFF,
   USERS,
   accessTokenFor,
   refreshTokenFor,
@@ -42,9 +46,21 @@ function ok(res: ServerResponse, data: unknown, status = 200): void {
   send(res, status, { data });
 }
 
-// Resposta sem envelope {data} — alguns endpoints (ex.: /professionals) devolvem array cru.
 function raw(res: ServerResponse, body: unknown, status = 200): void {
   send(res, status, body);
+}
+
+
+function paginated(res: ServerResponse, items: readonly unknown[]): void {
+  send(res, 200, {
+    data: items,
+    meta: {
+      current_page: 1,
+      last_page: 1,
+      per_page: items.length || 15,
+      total: items.length,
+    },
+  });
 }
 
 function fail(
@@ -106,16 +122,130 @@ const routes: Record<string, Handler> = {
     );
   },
 
-  // --- Lookups do drawer ---
-  "GET /api/v1/clients": (_ctx, res) => ok(res, CLIENTS),
-  "GET /api/v1/procedures": (_ctx, res) => ok(res, PROCEDURES),
-  "GET /api/v1/rooms": (_ctx, res) => ok(res, ROOMS),
   "GET /api/v1/professionals": (_ctx, res) => raw(res, PROFESSIONALS),
+
+  // --- Pacientes (lista paginada + filtros; o lookup do drawer lê só .data) ---
+  "GET /api/v1/clients": ({ search }, res) => {
+    const active = search.get("active");
+    const term = search.get("search")?.toLowerCase();
+    let items = CLIENTS;
+    if (active !== null) items = items.filter((c) => String(c.is_active) === active);
+    if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
+    return paginated(res, items);
+  },
+  "POST /api/v1/clients": ({ body }, res) =>
+    ok(res, { ...CLIENTS[0], ...(body as object), id: IDS.client }, 201),
+
+  // --- Equipe / usuários ---
+  "GET /api/v1/users": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term
+      ? STAFF.filter((u) => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term))
+      : STAFF;
+    return paginated(res, items);
+  },
+  "POST /api/v1/users": ({ body }, res) =>
+    ok(res, { ...STAFF[0], ...(body as object), id: IDS.userAdmin }, 201),
+
+  // --- Recursos físicos ---
+  "GET /api/v1/procedures": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term
+      ? PROCEDURES.filter((p) => p.name.toLowerCase().includes(term))
+      : PROCEDURES;
+    return paginated(res, items);
+  },
+  "POST /api/v1/procedures": ({ body }, res) =>
+    ok(res, { ...PROCEDURES[0], ...(body as object), id: IDS.procedure }, 201),
+
+  "GET /api/v1/rooms": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term ? ROOMS.filter((r) => r.name.toLowerCase().includes(term)) : ROOMS;
+    return paginated(res, items);
+  },
+  "POST /api/v1/rooms": ({ body }, res) =>
+    ok(res, { ...ROOMS[0], ...(body as object), id: IDS.room }, 201),
+
+  "GET /api/v1/equipment": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term
+      ? EQUIPMENT.filter((e) => e.name.toLowerCase().includes(term))
+      : EQUIPMENT;
+    return paginated(res, items);
+  },
+  "POST /api/v1/equipment": ({ body }, res) =>
+    ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
+
+  // --- Configurações da clínica ---
+  "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
+  "PUT /api/v1/clinic/settings": ({ body }, res) =>
+    ok(res, { ...CLINIC_SETTINGS, ...(body as object) }),
 };
 
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
 // ignora o id capturado. Testadas por ordem, após as rotas exatas.
 const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
+  // Pacientes — perfil e histórico.
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/appointments$/,
+    handler: (_ctx, res) => paginated(res, CLIENT_APPOINTMENTS),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+$/,
+    handler: (_ctx, res) => ok(res, CLIENTS[0]),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/clients\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...CLIENTS[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  // Usuários.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/users\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...STAFF[0], ...(body as object) }),
+  },
+  // Salas.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/rooms\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...ROOMS[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/rooms\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  // Equipamentos.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/equipment\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...EQUIPMENT[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/equipment\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois
+  // segmentos e não colidem com este /:id).
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/procedures\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...PROCEDURES[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/procedures\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
   {
     method: "GET",
     pattern: /^\/api\/v1\/procedures\/[^/]+\/professionals$/,
