@@ -44,3 +44,9 @@ next-env.d.ts
 /DOCUMENTOS
 # Claude assisted-dev workflow state (por sessão)
 /.claude/state/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
