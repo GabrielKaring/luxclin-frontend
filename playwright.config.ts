@@ -39,10 +39,12 @@ export default defineConfig({
       env: { STUB_PORT: String(STUB_PORT) },
     },
     {
-      command: "npm run dev",
+      // Na CI roda o build de produção (mais estável e rápido no cold start que
+      // o `next dev` com Turbopack); localmente usa o dev server.
+      command: process.env.CI ? "npm run start" : "npm run dev",
       url: baseURL,
       reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      timeout: 180_000,
       // O app fala com o stub em vez de um backend real.
       env: { NEXT_PUBLIC_API_URL: stubURL },
     },

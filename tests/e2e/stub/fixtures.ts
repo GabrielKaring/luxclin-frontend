@@ -68,3 +68,71 @@ export function roleFromAuthHeader(header: string | undefined): Role | null {
 export function roleFromRefreshToken(token: string | undefined): Role | null {
   return parseRole(token, REFRESH_PREFIX);
 }
+
+// ---------------------------------------------------------------------------
+// Domínio de agendamento (dados canônicos para o E2E da agenda).
+// IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).
+// ---------------------------------------------------------------------------
+
+export const IDS = {
+  client: "11111111-1111-4111-8111-111111111111",
+  procedure: "22222222-2222-4222-8222-222222222222",
+  professional: "33333333-3333-4333-8333-333333333333",
+  room: "44444444-4444-4444-8444-444444444444",
+  appointment: "55555555-5555-4555-8555-555555555555",
+} as const;
+
+export const CLIENTS = [
+  {
+    id: IDS.client,
+    full_name: "Paciente E2E",
+    cpf: "000.000.000-00",
+    phone: "(48) 90000-0000",
+    email: "paciente@luxclin.dev",
+    birth_date: null,
+    age: null,
+    gender: null,
+    notes: null,
+    guardian_name: null,
+    guardian_cpf: null,
+    is_active: true,
+    created_at: "2026-08-01T12:00:00",
+    updated_at: "2026-08-01T12:00:00",
+  },
+];
+
+export const PROCEDURES = [
+  { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60, price: 150 },
+];
+
+export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
+
+export const ROOMS = [{ id: IDS.room, name: "Sala 1", description: "Sala de procedimentos" }];
+
+// Slots ISO 8601 livres devolvidos por /appointments/availability.
+export const AVAILABILITY = [
+  "2026-08-03T09:00:00",
+  "2026-08-03T10:00:00",
+  "2026-08-03T11:00:00",
+];
+
+// Agendamento existente para a grade da agenda (formato ApiAppointment).
+export const APPOINTMENTS = [
+  {
+    id: IDS.appointment,
+    status: "confirmed",
+    starts_at: "2026-08-03T09:00:00",
+    ends_at: "2026-08-03T10:00:00",
+    notes: null,
+    client_id: IDS.client,
+    professional_id: IDS.professional,
+    procedure_id: IDS.procedure,
+    room_id: IDS.room,
+    equipment_id: null,
+    client: { id: IDS.client, name: "Paciente E2E" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    room: { id: IDS.room, name: "Sala 1" },
+    created_at: "2026-08-01T12:00:00",
+  },
+];

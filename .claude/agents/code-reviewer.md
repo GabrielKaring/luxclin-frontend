@@ -63,7 +63,7 @@ Evaluate **bugs, scope drift, and architecture breaks**. Check the project rules
 
 **Next.js 15 / React 19**
 - `params`/`searchParams`/`cookies()`/`headers()` are async — must be `await`ed.
-- Protected routes rely on `src/middleware.ts` + iron-session; session/token never in localStorage.
+- Protected routes rely on `src/middleware.ts` + httpOnly cookies (`access_token`/`refresh_token`, tokens Passport); session/token never in localStorage.
 - Server Components by default; `"use client"` only when strictly needed (keep client components small).
 
 **Design System Luxclin / estilo**

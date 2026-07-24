@@ -32,24 +32,22 @@ pt-BR**. Código de teste e identificadores (nomes de arquivo, `qa_pass`, `VERED
 - The mode (`checkpoint` / `final`), what changed (summary / touched files) and which behaviors to cover.
 - Precondition already guaranteed by `/qa`: `review_pass=true`.
 
-## Step 0 — Check the E2E infra, then write the missing tests
+## Step 0 — Write the missing tests (Playwright já configurado)
 
-**Infra check:** o Playwright ainda pode não estar configurado neste projeto (procure
-`playwright.config.*`). Se **não** estiver:
-- **Não instale nada** por conta própria (instalar dependências é decisão do humano).
-- Rode os gates disponíveis (`npm run typecheck` + `npm run lint`), avalie o comportamento manualmente
-  lendo o código, e **deixe explícito no veredito** que a cobertura E2E está pendente de setup do Playwright.
-  Nesse cenário o PASS cobre apenas typecheck+lint — diga isso com todas as letras.
-
-Se o Playwright **estiver** configurado, for a **`checkpoint`**: author the Playwright tests covering this
+O Playwright está configurado (LUX-97). Em modo **`checkpoint`**: author the Playwright tests covering this
 checkpoint's behavior — **happy**, **failure**, and **weird** paths, under `tests/e2e/`.
 
-**Estratégia deste projeto — mock do BFF `/api/proxy/*`:**
-- All browser data goes through `/api/proxy/[...path]`. Mock it deterministically with
-  `page.route('**/api/proxy/**', ...)` (create/extend a helper in `tests/e2e/fixtures/`). Do **not** depend
-  on a real backend.
-- For authed routes (guarded by `src/middleware.ts` + iron-session), seed the session cookie /
-  `storageState` in the context.
+**Estratégia deste projeto — stub HTTP de backend (sem Sail):**
+- O backend é substituído por um **stub HTTP** (`tests/e2e/stub/`) que o Playwright sobe junto ao `next dev`
+  (`NEXT_PUBLIC_API_URL` aponta pro stub). Assim **server components (`serverApi`), server actions, middleware
+  e o client (via BFF `/api/proxy/*`) batem todos no stub** — determinístico, sem backend real.
+- **Dados por papel:** o token de sessão codifica o papel (`e2e.<role>`). Use `seedAuth(context, { role })`
+  de `tests/e2e/fixtures/auth` para injetar a sessão ANTES de navegar; o stub deriva o papel do Bearer.
+  Auth do luxclin = cookies httpOnly `access_token`/`refresh_token` (tokens Passport) — **não** é iron-session.
+- **Respostas server-side / rotas novas:** estenda o stub (`tests/e2e/stub/server.ts` + `fixtures.ts`),
+  mantendo o formato do backend (`{data: ...}` / erro `{error, code, message, details}`).
+- **Override client-side por teste:** quando um teste precisar de uma resposta específica só no browser sem
+  mexer no stub, use `mockProxy`/`blockProxy` de `tests/e2e/fixtures/proxy-mock` (`page.route` no `/api/proxy/**`).
 
 Cover the invariants that matter here:
 - Component/screen states: empty (`LuxEmptyState`), loading, error, success.
@@ -67,7 +65,7 @@ For **`final`** mode: no new authoring is usually needed — run the **whole** s
 ## Step 1 — Run the suite
 
 ```bash
-npm run test:e2e   # Playwright, se configurado (foque nos arquivos afetados primeiro)
+npm run test:e2e   # Playwright — sobe stub + next dev (foque nos arquivos afetados primeiro)
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint
 ```
@@ -83,8 +81,8 @@ Rode focado nos arquivos afetados primeiro (mais rápido), depois a suíte relev
 
 ## Step 3 — Verdict and recording
 
-- **PASS** if the relevant suite (+ typecheck + lint) passes **and** the expected behaviors are covered
-  (or, sem Playwright configurado: typecheck+lint passam e a pendência de E2E foi declarada no veredito).
+- **PASS** if the relevant suite (`npm run test:e2e` + typecheck + lint) passes **and** the expected
+  behaviors are covered.
 - **FAIL** if a test fails exposing a **production-code bug** (Main Agent fixes in `/fix`), or a relevant
   error/edge case remains genuinely uncoverable without a code change, or typecheck/lint fails on production code.
 
