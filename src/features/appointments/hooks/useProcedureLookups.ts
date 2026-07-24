@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
+import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalOption } from "@/shared/api/lookups";
 import type { Room } from "@/shared/types/room";
 
@@ -36,7 +37,7 @@ export function useProcedureRooms(procedureId?: string) {
 /** Slots livres do dia para o par profissional+procedimento (ISO 8601). */
 export function useAvailability(procedureId?: string, professionalId?: string, date?: string) {
   return useQuery<string[]>({
-    queryKey: ["availability", procedureId, professionalId, date],
+    queryKey: [AVAILABILITY_KEY, procedureId, professionalId, date],
     enabled: !!procedureId && !!professionalId && !!date,
     queryFn: async () => {
       const params = new URLSearchParams({

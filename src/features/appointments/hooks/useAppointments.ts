@@ -3,12 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import type { Appointment } from "@/shared/types/appointment";
 import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
 import { AppointmentConflictError, type ConflictResource } from "../lib/errors";
 import type { CreateAppointmentSchema } from "../schemas";
-
-const AGENDA_KEY = "appointments";
 
 /** Lista a agenda de um dia, opcionalmente filtrada por profissional. */
 export function useAgenda(date: string, professionalId?: string) {

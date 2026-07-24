@@ -10,14 +10,39 @@ export interface User {
   created_at: string;
 }
 
-export type UserRole = "admin" | "professional" | "receptionist" | "client";
+export type UserRole = "owner" | "admin" | "professional" | "receptionist" | "client";
 
-// Papéis de usuário de equipe, geridos na administração — não inclui o cliente do portal.
 export type StaffRole = Exclude<UserRole, "client">;
 
+export type AssignableRole = Exclude<StaffRole, "owner">;
+
+const STAFF_ROLES: StaffRole[] = ["owner", "admin", "professional", "receptionist"];
+
+/**
+ * Reduz o papel atual de um usuário ao papel de equipe equivalente, caindo no
+ * padrão quando o valor não é reconhecido. Preserva `owner`: reenviar o papel
+ * real numa atualização evita que desativar um owner o rebaixe (o `PUT` exige
+ * `role`).
+ */
+export function toStaffRole(role: string | undefined): StaffRole {
+  return STAFF_ROLES.includes(role as StaffRole) ? (role as StaffRole) : "professional";
+}
+
+/** Verdadeiro quando o usuário é proprietário da clínica. */
+export function isOwner(roles: string[] | undefined): boolean {
+  return (roles ?? []).includes("owner");
+}
+
 export const ROLE_LABELS: Record<UserRole, string> = {
+  owner: "Proprietário",
   admin: "Administrador",
   professional: "Profissional",
   receptionist: "Recepcionista",
   client: "Cliente",
 };
+
+export const PRIVILEGED_ROLES: UserRole[] = ["admin", "owner"];
+
+export function hasPrivilegedRole(roles: string[] | undefined): boolean {
+  return (roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role as UserRole));
+}

@@ -23,12 +23,30 @@ node .claude/scripts/dev-finish.mjs
   End this turn with `STATUS: EM_ANDAMENTO` and stop here.
 - If it exits **0** ("LIBERADO"): `status` was marked `done`. Proceed.
 
-## 2. Final summary for the human (pt-BR)
+## 2. Validação CA a CA (OBRIGATÓRIA antes do merge)
+
+Before the final summary, validate the implementation **against each Critério de Aceite (CA) of the
+Jira task**, one by one:
+
+1. Fetch the task's CAs from Jira (the same task in `dev-task.json`). If the task has no explicit CAs,
+   use the acceptance criteria of the parent US that this task covers.
+2. For **each CA**, verify in the code/tests of this branch that it is met, and record evidence
+   (file/component/test that proves it).
+3. Present the result as a table in pt-BR: `CA | Situação (✅ atendido / ❌ não atendido / ⚠️ parcial) | Evidência`.
+
+- If **any CA is ❌ or ⚠️**: **DO NOT** emit `STATUS: PRONTO`. Report which CAs failed, return to
+  `/fix` (or `/implement` for missing scope) — the gates reset — and end the turn with
+  `STATUS: EM_ANDAMENTO`.
+- Only with **all CAs ✅** (or explicitly deferred by the human to another task, noted in the table)
+  proceed to the summary.
+
+## 3. Final summary for the human (pt-BR)
 
 Produce a clear summary:
 - **O que mudou** (features/arquivos, por checkpoint).
 - **Resultado do review** (veredito final + achados resolvidos).
 - **Resultado do QA** (suíte + casos validados).
+- **Validação CA a CA** (a tabela do passo 2).
 - **Checkpoints/commits** (from `node .claude/scripts/dev-state.mjs path` → `dev-task.json`).
 
 Include the sentinel line exactly:
@@ -39,7 +57,7 @@ STATUS: PRONTO
 
 (The Stop hook validates that both gates are `true` before allowing the session to stop.)
 
-## 3. Integration
+## 4. Integration
 
 **You never touch git and you never suggest git commands.** Integration (merge, open a PR, keep, or discard)
 is entirely the human's. Close with a plain statement, no commands and no menu, e.g.:
