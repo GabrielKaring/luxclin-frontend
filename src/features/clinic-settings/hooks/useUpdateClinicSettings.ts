@@ -11,8 +11,8 @@ import type { ClinicSettingsSchema } from "../schemas";
  *
  * O `useUsers` reduz falhas a `Error(string)` porque só precisa de toast; aqui o
  * formulário precisa do `details` do 422 intacto para mapear cada mensagem no
- * campo correspondente (CA 03), então o corpo é carregado junto do erro em vez
- * de ser achatado.
+ * campo correspondente, então o corpo é carregado junto do erro em vez de ser
+ * achatado.
  */
 export class ClinicSettingsUpdateError extends Error {
   constructor(
@@ -53,7 +53,7 @@ export function useUpdateClinicSettings() {
     onSuccess: (settings) => {
       queryClient.setQueryData(["clinic-settings"], settings);
       // A janela de funcionamento muda o que a agenda e os horários disponíveis
-      // podem oferecer; invalidar as duas cumpre o CA 02 (grade reflete sem reload).
+      // podem oferecer; invalidar as duas faz a grade refletir sem reload.
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
       queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
     },

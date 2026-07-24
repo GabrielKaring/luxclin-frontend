@@ -43,7 +43,7 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
     }
   }, [settings, reset]);
 
-  // CA 04: quem não gerencia não vê a seção.
+  // Quem não gerencia não vê a seção.
   if (!canManage) return null;
 
   async function onSubmit(data: ClinicSettingsSchema) {
@@ -51,7 +51,7 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
       await updateMutation.mutateAsync(data);
       toast.success("Horário de funcionamento atualizado.");
     } catch (err) {
-      // CA 03: 422 vira mensagem por campo, sem toast genérico engolindo a validação.
+      // 422 vira mensagem por campo, sem toast genérico engolindo a validação.
       if (err instanceof ClinicSettingsUpdateError) {
         const fieldErrors = parseFieldErrors(err.body);
         const entries = Object.entries(fieldErrors);
