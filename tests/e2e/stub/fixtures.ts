@@ -88,6 +88,10 @@ export const IDS = {
   userAdmin: "88888888-8888-4888-8888-888888888882",
   userProfessional: "88888888-8888-4888-8888-888888888883",
   userReceptionist: "88888888-8888-4888-8888-888888888884",
+  record: "99999999-9999-4999-8999-999999999991",
+  addendum: "99999999-9999-4999-8999-999999999992",
+  privacyExport: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+  privacyDeletion: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
 } as const;
 
 export const CLIENTS = [
@@ -228,6 +232,72 @@ export const CLINIC_SETTINGS = {
   timezone: "America/Sao_Paulo",
   opening_time: "08:00",
   closing_time: "18:00",
+};
+
+// ---------------------------------------------------------------------------
+// Prontuário (medical-records) e LGPD (privacy).
+// ---------------------------------------------------------------------------
+
+export const MEDICAL_RECORD = {
+  id: IDS.record,
+  appointment_id: IDS.appointment,
+  client_id: IDS.client,
+  professional_id: IDS.professional,
+  notes: "Sessão inicial de limpeza de pele.",
+  skin_observations: ["Oleosidade na zona T"],
+  applied_products: ["Ácido salicílico"],
+  status: "finalized",
+  finalized_at: "2026-07-01T10:00:00",
+  photos: [],
+  addenda: [],
+  created_at: "2026-07-01T10:00:00",
+  updated_at: "2026-07-01T10:00:00",
+};
+
+// Adendo (contrato RecordAddendum), devolvido ao adicionar uma observação.
+export const RECORD_ADDENDUM = {
+  id: IDS.addendum,
+  clinical_record_id: IDS.record,
+  author_id: IDS.userProfessional,
+  notes: "Paciente orientada a retornar em 30 dias.",
+  created_at: "2026-07-02T09:00:00",
+};
+
+// Linha do tempo do paciente (GET /clients/:id/timeline), paginada.
+export const TIMELINE = [
+  {
+    id: IDS.record,
+    appointment_id: IDS.appointment,
+    date: "2026-07-01",
+    procedure_name: "Limpeza de Pele",
+    professional_name: "Dra. E2E",
+    notes_summary: "Sessão inicial de limpeza de pele.",
+    status: "finalized",
+    photos: [],
+  },
+];
+
+// Solicitações de privacidade LGPD (contrato PrivacyRequest). Uma exportação
+// pendente para o painel admin e o portal do cliente exercerem os fluxos.
+export const PRIVACY_REQUESTS = [
+  {
+    id: IDS.privacyExport,
+    client_id: IDS.client,
+    type: "export",
+    status: "pending",
+    executed_by: null,
+    executed_by_name: null,
+    executed_at: null,
+    created_at: "2026-07-10T12:00:00",
+    updated_at: "2026-07-10T12:00:00",
+  },
+];
+
+// Payload devolvido por POST /privacy/requests/:id/export (baixado como JSON).
+export const PRIVACY_EXPORT = {
+  client: { id: IDS.client, full_name: "Paciente E2E" },
+  records: [MEDICAL_RECORD],
+  exported_at: "2026-07-11T12:00:00",
 };
 
 export const AVAILABILITY = [

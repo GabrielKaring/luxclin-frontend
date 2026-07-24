@@ -1,0 +1,210 @@
+import { expect, test } from "@playwright/test";
+import { seedAuth } from "./fixtures/auth";
+import { mockProxy, apiError } from "./fixtures/proxy-mock";
+import { IDS } from "./stub/fixtures";
+
+const CLIENT_RECORDS_URL = `/patients/${IDS.client}/records`;
+
+// ---------------------------------------------------------------------------
+// Painel admin — LGPD dentro do prontuário
+// ---------------------------------------------------------------------------
+
+test.describe("LGPD — painel admin", () => {
+  test("admin vê a seção LGPD com a exportação pendente do stub", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(CLIENT_RECORDS_URL);
+
+    await expect(page.getByRole("heading", { name: "Solicitações LGPD" })).toBeVisible();
+    await expect(page.getByText("Exportação", { exact: true })).toBeVisible();
+    await expect(page.getByText("Pendente", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Executar exportação" }),
+    ).toBeVisible();
+  });
+
+  test("recepcionista (sem papel privilegiado) não vê a seção LGPD", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+    await page.goto(CLIENT_RECORDS_URL);
+
+    // A timeline (não LGPD) carrega normalmente; a seção LGPD fica oculta.
+    await expect(
+      page.getByRole("heading", { name: "Prontuário do paciente" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Solicitações LGPD" }),
+    ).toHaveCount(0);
+  });
+
+  test("executar exportação dispara o download e o toast de sucesso", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(CLIENT_RECORDS_URL);
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Executar exportação" }).click();
+
+    // POST /privacy/requests/:id/export -> downloadJson (blob) + toast.
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toContain("prontuarios-lgpd");
+    await expect(
+      page.getByText("Exportação concluída. O download foi iniciado."),
+    ).toBeVisible();
+  });
+
+  test("anonimização exige a palavra de confirmação e conclui com toast", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await page.route(
+      "**/api/proxy/api/v1/privacy/requests/clients/**",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [
+              {
+                id: IDS.privacyDeletion,
+                client_id: IDS.client,
+                type: "deletion",
+                status: "pending",
+                executed_by: null,
+                executed_by_name: null,
+                executed_at: null,
+                created_at: "2026-07-10T12:00:00",
+                updated_at: "2026-07-10T12:00:00",
+              },
+            ],
+          }),
+        });
+      },
+    );
+    await page.goto(CLIENT_RECORDS_URL);
+
+    await page.getByRole("button", { name: "Executar anonimização" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Anonimizar prontuários" }),
+    ).toBeVisible();
+
+    // Sem a palavra exata, o botão de confirmação fica desabilitado.
+    await expect(dialog.getByRole("button", { name: "Anonimizar" })).toBeDisabled();
+
+    await dialog.getByLabel("Confirmação").fill("ANONIMIZAR");
+    await dialog.getByRole("button", { name: "Anonimizar" }).click();
+
+    // POST /privacy/requests/:id/anonymize -> toast "Anonimização concluída."
+    await expect(page.getByText("Anonimização concluída.")).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Portal do cliente — Meus dados / Privacidade
+// ---------------------------------------------------------------------------
+
+test.describe("LGPD — portal do cliente", () => {
+  test("cliente vê suas solicitações (exportação pendente do stub)", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "client" });
+    await page.goto("/portal/privacy");
+
+    await expect(
+      page.getByRole("heading", { name: "Privacidade / Meus dados" }),
+    ).toBeVisible();
+    await expect(page.getByText("Exportação dos meus dados")).toBeVisible();
+    await expect(page.getByText("Pendente", { exact: true })).toBeVisible();
+    // Já há exportação pendente no stub -> o botão de exportar fica bloqueado.
+    await expect(
+      page.getByRole("button", { name: "Solicitar exportação" }),
+    ).toBeDisabled();
+  });
+
+  test("papel não-cliente é redirecionado para /dashboard", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/portal/privacy");
+
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
+
+  test("solicitar exclusão via diálogo registra e exibe o toast", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "client" });
+    await page.goto("/portal/privacy");
+
+    await page.getByRole("button", { name: "Solicitar exclusão" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Solicitar exclusão dos meus dados" }),
+    ).toBeVisible();
+
+    await dialog.getByLabel("Confirmação").fill("EXCLUIR");
+    await dialog.getByRole("button", { name: "Solicitar exclusão" }).click();
+
+    // POST /privacy/requests { type: deletion } -> toast.
+    await expect(
+      page.getByText("Solicitação de exclusão registrada."),
+    ).toBeVisible();
+  });
+
+  test("conflito 409 (RESOURCE_CONFLICT) exibe a mensagem do backend", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "client" });
+    // GET com exportação pendente (deixa a exclusão liberada) + POST 409.
+    await mockProxy(page, {
+      "GET api/v1/privacy/requests": {
+        body: {
+          data: [
+            {
+              id: IDS.privacyExport,
+              client_id: IDS.client,
+              type: "export",
+              status: "pending",
+              executed_by: null,
+              executed_by_name: null,
+              executed_at: null,
+              created_at: "2026-07-10T12:00:00",
+              updated_at: "2026-07-10T12:00:00",
+            },
+          ],
+        },
+      },
+      "POST api/v1/privacy/requests": {
+        status: 409,
+        body: apiError(
+          "RESOURCE_CONFLICT",
+          "Já existe uma solicitação pendente deste tipo.",
+        ),
+      },
+    });
+    await page.goto("/portal/privacy");
+
+    await page.getByRole("button", { name: "Solicitar exclusão" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Confirmação").fill("EXCLUIR");
+    await dialog.getByRole("button", { name: "Solicitar exclusão" }).click();
+
+    await expect(
+      page.getByText("Já existe uma solicitação pendente deste tipo."),
+    ).toBeVisible();
+  });
+});

@@ -8,11 +8,16 @@ import {
   EQUIPMENT,
   IDS,
   LOGIN_CREDENTIALS,
+  MEDICAL_RECORD,
+  PRIVACY_EXPORT,
+  PRIVACY_REQUESTS,
   PROCEDURES,
   PROFESSIONALS,
+  RECORD_ADDENDUM,
   ROOMS,
   SEED_PASSWORD,
   STAFF,
+  TIMELINE,
   USERS,
   accessTokenFor,
   refreshTokenFor,
@@ -180,6 +185,17 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...CLINIC_SETTINGS, ...(body as object) }),
+
+  // --- LGPD: solicitações do próprio cliente (portal) ---
+  "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
+  "POST /api/v1/privacy/requests": ({ body }, res) => {
+    const { type } = (body ?? {}) as { type?: string };
+    return ok(
+      res,
+      { ...PRIVACY_REQUESTS[0], id: IDS.privacyDeletion, type: type ?? "export" },
+      201,
+    );
+  },
 };
 
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
@@ -190,6 +206,11 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/appointments$/,
     handler: (_ctx, res) => paginated(res, CLIENT_APPOINTMENTS),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
+    handler: (_ctx, res) => paginated(res, TIMELINE),
   },
   {
     method: "GET",
@@ -255,6 +276,44 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "GET",
     pattern: /^\/api\/v1\/procedures\/[^/]+\/rooms$/,
     handler: (_ctx, res) => ok(res, ROOMS),
+  },
+  // Prontuário — criação, finalização, adendo e upload de fotos.
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/records\/[^/]+\/photos$/,
+    handler: (_ctx, res) => ok(res, MEDICAL_RECORD, 201),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/records$/,
+    handler: ({ body }, res) =>
+      ok(res, { ...MEDICAL_RECORD, ...(body as object), status: "draft", finalized_at: null }, 201),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/records\/[^/]+\/finalize$/,
+    handler: (_ctx, res) => ok(res, { ...MEDICAL_RECORD, status: "finalized" }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/records\/[^/]+\/addenda$/,
+    handler: ({ body }, res) => ok(res, { ...RECORD_ADDENDUM, ...(body as object) }, 201),
+  },
+  // LGPD — painel admin (lista por cliente) e execução das solicitações.
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/privacy\/requests\/clients\/[^/]+$/,
+    handler: (_ctx, res) => ok(res, PRIVACY_REQUESTS),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/privacy\/requests\/[^/]+\/export$/,
+    handler: (_ctx, res) => raw(res, PRIVACY_EXPORT),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/privacy\/requests\/[^/]+\/anonymize$/,
+    handler: (_ctx, res) => ok(res, { ...PRIVACY_REQUESTS[0], status: "completed" }),
   },
   {
     method: "PATCH",
