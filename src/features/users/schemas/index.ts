@@ -10,7 +10,9 @@ export const createUserSchema = z.object({
 
 export const updateUserSchema = z.object({
   name: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
-  role: z.enum(["admin", "professional", "receptionist"], {
+  // `owner` é aceito para que atualizar um owner (inclusive só desativá-lo)
+  // reenvie o papel real; atribuí-lo continua barrado pelo backend (403).
+  role: z.enum(["owner", "admin", "professional", "receptionist"], {
     errorMap: () => ({ message: "Selecione um papel válido" }),
   }),
   is_active: z.boolean(),

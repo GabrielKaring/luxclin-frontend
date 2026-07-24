@@ -7,8 +7,10 @@ import { toast } from "sonner";
 import { Button, Input, Label } from "@/shared/ui";
 import {
   ROLE_LABELS,
-  toAssignableRole,
+  isOwner,
+  toStaffRole,
   type AssignableRole,
+  type StaffRole,
   type User,
 } from "@/shared/types/user";
 import {
@@ -18,6 +20,7 @@ import {
   type UpdateUserSchema,
 } from "../schemas";
 import { useCreateUser, useUpdateUser } from "../hooks/useUsers";
+import { useMe } from "../hooks/useMe";
 
 const ROLES: AssignableRole[] = ["admin", "professional", "receptionist"];
 
@@ -104,11 +107,22 @@ export function CreateUserModal({ onClose }: CreateModalProps) {
 
 export function EditUserModal({ user, onClose }: EditModalProps) {
   const updateMutation = useUpdateUser();
+  const { data: me } = useMe();
+  const actorIsOwner = isOwner(me?.data.roles);
+  const targetIsOwner = isOwner(user.roles);
+  // Só um owner reatribui o papel de outro owner; para os demais o campo é
+  // somente leitura, para não sugerir uma edição que o backend recusaria (403)
+  // nem deturpar o papel exibido.
+  const roleIsReadOnly = targetIsOwner && !actorIsOwner;
+  const roleOptions: StaffRole[] = actorIsOwner
+    ? ["owner", "admin", "professional", "receptionist"]
+    : ["admin", "professional", "receptionist"];
+
   const form = useForm<UpdateUserSchema>({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
       name: user.name,
-      role: toAssignableRole(user.roles[0]),
+      role: toStaffRole(user.roles[0]),
       is_active: user.is_active,
     },
   });
@@ -152,15 +166,25 @@ export function EditUserModal({ user, onClose }: EditModalProps) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-role">Papel</Label>
-              <select
-                id="edit-role"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                {...form.register("role")}
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>{ROLE_LABELS[r]}</option>
-                ))}
-              </select>
+              {roleIsReadOnly ? (
+                <Input
+                  id="edit-role"
+                  value={ROLE_LABELS.owner}
+                  readOnly
+                  disabled
+                  className="opacity-60 cursor-not-allowed"
+                />
+              ) : (
+                <select
+                  id="edit-role"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  {...form.register("role")}
+                >
+                  {roleOptions.map((r) => (
+                    <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                  ))}
+                </select>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <input

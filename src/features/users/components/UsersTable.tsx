@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button, Input } from "@/shared/ui";
-import { ROLE_LABELS, type UserRole, type User } from "@/shared/types/user";
+import { ROLE_LABELS, isOwner, type UserRole, type User } from "@/shared/types/user";
 import { useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
 import { CreateUserModal, EditUserModal } from "./UserModal";
@@ -11,6 +11,7 @@ import { ConfirmDeactivateDialog } from "./ConfirmDeactivateDialog";
 export function UsersTable() {
   const { data: meData } = useMe();
   const currentUserId = meData?.data.id ?? "";
+  const actorIsOwner = isOwner(meData?.data.roles);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -112,15 +113,17 @@ export function UsersTable() {
                     >
                       Editar
                     </Button>
-                    {user.is_active && user.id !== currentUserId && (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => setDeactivateTarget(user)}
-                      >
-                        Desativar
-                      </Button>
-                    )}
+                    {user.is_active &&
+                      user.id !== currentUserId &&
+                      !(isOwner(user.roles) && !actorIsOwner) && (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setDeactivateTarget(user)}
+                        >
+                          Desativar
+                        </Button>
+                      )}
                   </div>
                 </td>
               </tr>
