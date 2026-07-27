@@ -1,65 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { mockProxy } from "./fixtures/proxy-mock";
-import { IDS } from "./stub/fixtures";
 
-/*
- * Expectativas derivadas do CONTRATO / UI (não da implementação):
- *  - AgendaView/AgendaGrid: grade por profissional × hora renderiza o
- *    agendamento existente (paciente/serviço/horário) — src/features/appointments/components.
- *  - NewAppointmentDrawer: encadeamento procedimento → profissionais + salas
- *    (GET /procedures/:id/professionals e /procedures/:id/rooms), e
- *    profissional + data → slots de availability (TimeSlotField vira Select).
- *  - useCreateAppointment: POST /api/v1/appointments com sucesso dispara o toast
- *    "Agendamento criado com sucesso!"; 409 com { conflict } é tratado INLINE
- *    (ConflictSuggestions / LuxConflictBanner por recurso), sem toast genérico.
- *  - Dados canônicos: tests/e2e/stub/fixtures.ts (CLIENTS/PROCEDURES/
- *    PROFESSIONALS/ROOMS/AVAILABILITY/APPOINTMENTS).
- *
- * Radix Select (ControlledSelect): o trigger tem role="combobox" mas SEM nome
- * acessível (o placeholder fica num nó aninhado). Alvo então pelo texto do
- * trigger, ancorado (^...$) para não casar "Selecione o procedimento" com o
- * placeholder "Selecione o procedimento primeiro" dos selects ainda travados;
- * escopo no dialog para não colidir com o filtro "Todos os profissionais" da
- * toolbar. Data e Horário têm Label associado (htmlFor) -> getByLabel.
- */
-
-// GAP DE STUB (não é bug de produção): o contrato Client (src/shared/types/client.ts)
-// usa `full_name`/`is_active`, e o drawer mapeia corretamente `p.full_name`; mas a
-// fixture CLIENTS do stub expõe `name`/`active`, então a option do paciente sai
-// vazia. Enquanto o stub não é ajustado (papel do Main Agent), sobrescrevemos a
-// resposta client-side com o SHAPE do contrato — mecanismo sancionado para respostas
-// só-no-browser. Registrar ANTES de navegar: useClientOptions dispara no load.
-async function stubClientsShape(page: Page): Promise<void> {
-  await page.route("**/api/proxy/api/v1/clients**", async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        data: [
-          {
-            id: IDS.client,
-            full_name: "Paciente E2E",
-            cpf: null,
-            phone: null,
-            email: null,
-            birth_date: null,
-            age: null,
-            gender: null,
-            notes: null,
-            guardian_name: null,
-            guardian_cpf: null,
-            is_active: true,
-            created_at: "2026-08-01T12:00:00",
-            updated_at: "2026-08-01T12:00:00",
-          },
-        ],
-        meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
-      }),
-    });
-  });
-}
 
 // Trigger de um ControlledSelect, localizado pelo texto exato do placeholder.
 function selectTrigger(page: Page, placeholder: string) {
@@ -180,7 +122,6 @@ test.describe("criação de agendamento", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await stubClientsShape(page);
     await page.goto("/appointments");
 
     await openAndFillForm(page);
@@ -208,7 +149,6 @@ test.describe("criação com conflito 409", () => {
 
   test("conflito de recurso é exibido inline no drawer", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
-    await stubClientsShape(page);
     await page.goto("/appointments");
 
     await openAndFillForm(page);
@@ -224,7 +164,6 @@ test.describe("criação com conflito 409", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await stubClientsShape(page);
     await page.goto("/appointments");
 
     await openAndFillForm(page);
