@@ -7,9 +7,9 @@ import { defineConfig, devices } from "@playwright/test";
  * middleware e client via BFF proxy — batem no stub. Sem backend/Sail.
  * Overrides finos por teste no client-side ficam em tests/e2e/fixtures/proxy-mock.
  */
-const PORT = 3000;
+const PORT = Number(process.env.E2E_PORT ?? 3000);
 const baseURL = `http://localhost:${PORT}`;
-const STUB_PORT = 8788;
+const STUB_PORT = Number(process.env.STUB_PORT ?? 8788);
 const stubURL = `http://localhost:${STUB_PORT}`;
 
 export default defineConfig({
@@ -41,7 +41,9 @@ export default defineConfig({
     {
       // Na CI roda o build de produção (mais estável e rápido no cold start que
       // o `next dev` com Turbopack); localmente usa o dev server.
-      command: process.env.CI ? "npm run start" : "npm run dev",
+      command: process.env.CI
+        ? `npm run start -- --port ${PORT}`
+        : `npm run dev -- --port ${PORT}`,
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

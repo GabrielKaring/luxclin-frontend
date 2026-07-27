@@ -108,6 +108,8 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/logout": (_ctx, res) => send(res, 204),
 
+  "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
+
   "GET /api/v1/me": ({ role }, res) => {
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
     return ok(res, USERS[role]);
