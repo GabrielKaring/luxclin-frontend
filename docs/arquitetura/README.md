@@ -13,6 +13,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 | 4 | [Formulários](04-formularios.md) | React Hook Form + Zod por feature |
 | 5 | [Autenticação e sessão](05-autenticacao-sessao.md) | Cookies httpOnly e proteção de rotas no middleware |
 | 6 | [Design System Luxclin](06-design-system.md) | Tokens Tailwind v4, primitivas Lux* e o barrel `@/shared/ui` |
+| 7 | [Testes E2E com Playwright](07-testes-e2e.md) | Stub HTTP no lugar do backend, execução local e na CI |
 
 Os documentos citam caminhos reais (ex.: `src/shared/api/client.ts`) — em caso de divergência
 entre a documentação e o código, o código na `develop` é a fonte da verdade e a documentação deve
@@ -25,6 +26,7 @@ ser atualizada.
 - **TanStack Query v5** (dados do servidor) e **Zustand** (estado de UI)
 - **React Hook Form + Zod** (formulários)
 - **Radix UI / shadcn/ui** como base das primitivas (`src/shared/ui/primitives/`)
+- **Playwright** (testes E2E, com stub HTTP no lugar do backend)
 
 ## Convenções que valem para tudo
 
@@ -34,4 +36,4 @@ ser atualizada.
 - Imports via path alias `@/*`; componentes de UI sempre pelo barrel `@/shared/ui`.
 - Ícones via `lucide-react`; toasts via `sonner`; classes condicionais via `cn()`
   (`src/shared/lib/utils.ts`).
-- Comandos: `npm run dev`, `npm run build`, `npm run lint`.
+- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`.
