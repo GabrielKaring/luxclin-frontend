@@ -1,0 +1,371 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  APPOINTMENTS,
+  AVAILABILITY,
+  CLIENTS,
+  CLIENT_APPOINTMENTS,
+  CLINIC_SETTINGS,
+  EQUIPMENT,
+  IDS,
+  LOGIN_CREDENTIALS,
+  MEDICAL_RECORD,
+  PRIVACY_EXPORT,
+  PRIVACY_REQUESTS,
+  PROCEDURES,
+  PROFESSIONALS,
+  RECORD_ADDENDUM,
+  ROOMS,
+  SEED_PASSWORD,
+  STAFF,
+  TIMELINE,
+  USERS,
+  accessTokenFor,
+  refreshTokenFor,
+  roleFromAuthHeader,
+  roleFromRefreshToken,
+  type Role,
+} from "./fixtures";
+
+
+const PORT = Number(process.env.STUB_PORT ?? 8788);
+
+type Ctx = {
+  role: Role | null;
+  body: unknown;
+  search: URLSearchParams;
+};
+
+type Handler = (ctx: Ctx, res: ServerResponse) => void;
+
+function send(res: ServerResponse, status: number, body?: unknown): void {
+  if (body === undefined) {
+    res.writeHead(status);
+    res.end();
+    return;
+  }
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+function ok(res: ServerResponse, data: unknown, status = 200): void {
+  send(res, status, { data });
+}
+
+function raw(res: ServerResponse, body: unknown, status = 200): void {
+  send(res, status, body);
+}
+
+
+function paginated(res: ServerResponse, items: readonly unknown[]): void {
+  send(res, 200, {
+    data: items,
+    meta: {
+      current_page: 1,
+      last_page: 1,
+      per_page: items.length || 15,
+      total: items.length,
+    },
+  });
+}
+
+function fail(
+  res: ServerResponse,
+  status: number,
+  code: string,
+  message: string,
+  details: Record<string, string[] | string> = {},
+): void {
+  send(res, status, { error: true, code, message, details });
+}
+
+
+const routes: Record<string, Handler> = {
+  "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
+
+  "POST /api/v1/auth/login": ({ body }, res) => {
+    const { email, password } = (body ?? {}) as { email?: string; password?: string };
+    const role = email ? LOGIN_CREDENTIALS[email] : undefined;
+    if (!role || password !== SEED_PASSWORD) {
+      return fail(res, 401, "UNAUTHENTICATED", "E-mail ou senha incorretos.");
+    }
+    return ok(res, {
+      access_token: accessTokenFor(role),
+      refresh_token: refreshTokenFor(role),
+    });
+  },
+
+  "POST /api/v1/auth/register": (_ctx, res) => ok(res, { registered: true }, 201),
+
+  "POST /api/v1/auth/refresh": ({ body }, res) => {
+    const { refresh_token } = (body ?? {}) as { refresh_token?: string };
+    const role = roleFromRefreshToken(refresh_token);
+    if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
+    return ok(res, {
+      access_token: accessTokenFor(role),
+      refresh_token: refreshTokenFor(role),
+    });
+  },
+
+  "POST /api/v1/auth/logout": (_ctx, res) => send(res, 204),
+
+  "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
+
+  "GET /api/v1/me": ({ role }, res) => {
+    if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    return ok(res, USERS[role]);
+  },
+
+  // --- Agendamento (grade + drawer de criação) ---
+  "GET /api/v1/appointments": (_ctx, res) => ok(res, APPOINTMENTS),
+  "GET /api/v1/appointments/availability": (_ctx, res) => ok(res, AVAILABILITY),
+  "POST /api/v1/appointments": ({ body }, res) => {
+    const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
+    // ends_at nulo (duração 0 no normalize) evita ends_at < starts_at quando o
+    // teste cria em outro horário.
+    return ok(
+      res,
+      { ...APPOINTMENTS[0], starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at, ends_at: null, notes: b.notes ?? null },
+      201,
+    );
+  },
+
+  "GET /api/v1/professionals": (_ctx, res) => raw(res, PROFESSIONALS),
+
+  // --- Pacientes (lista paginada + filtros; o lookup do drawer lê só .data) ---
+  "GET /api/v1/clients": ({ search }, res) => {
+    const active = search.get("active");
+    const term = search.get("search")?.toLowerCase();
+    let items = CLIENTS;
+    if (active !== null) items = items.filter((c) => String(c.is_active) === active);
+    if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
+    return paginated(res, items);
+  },
+  "POST /api/v1/clients": ({ body }, res) =>
+    ok(res, { ...CLIENTS[0], ...(body as object), id: IDS.client }, 201),
+
+  // --- Equipe / usuários ---
+  "GET /api/v1/users": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term
+      ? STAFF.filter((u) => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term))
+      : STAFF;
+    return paginated(res, items);
+  },
+  "POST /api/v1/users": ({ body }, res) =>
+    ok(res, { ...STAFF[0], ...(body as object), id: IDS.userAdmin }, 201),
+
+  // --- Recursos físicos ---
+  "GET /api/v1/procedures": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term
+      ? PROCEDURES.filter((p) => p.name.toLowerCase().includes(term))
+      : PROCEDURES;
+    return paginated(res, items);
+  },
+  "POST /api/v1/procedures": ({ body }, res) =>
+    ok(res, { ...PROCEDURES[0], ...(body as object), id: IDS.procedure }, 201),
+
+  "GET /api/v1/rooms": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term ? ROOMS.filter((r) => r.name.toLowerCase().includes(term)) : ROOMS;
+    return paginated(res, items);
+  },
+  "POST /api/v1/rooms": ({ body }, res) =>
+    ok(res, { ...ROOMS[0], ...(body as object), id: IDS.room }, 201),
+
+  "GET /api/v1/equipment": ({ search }, res) => {
+    const term = search.get("search")?.toLowerCase();
+    const items = term
+      ? EQUIPMENT.filter((e) => e.name.toLowerCase().includes(term))
+      : EQUIPMENT;
+    return paginated(res, items);
+  },
+  "POST /api/v1/equipment": ({ body }, res) =>
+    ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
+
+  // --- Configurações da clínica ---
+  "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
+  "PUT /api/v1/clinic/settings": ({ body }, res) =>
+    ok(res, { ...CLINIC_SETTINGS, ...(body as object) }),
+
+  // --- LGPD: solicitações do próprio cliente (portal) ---
+  "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
+  "POST /api/v1/privacy/requests": ({ body }, res) => {
+    const { type } = (body ?? {}) as { type?: string };
+    return ok(
+      res,
+      { ...PRIVACY_REQUESTS[0], id: IDS.privacyDeletion, type: type ?? "export" },
+      201,
+    );
+  },
+};
+
+// Rotas dinâmicas (path param). As respostas são estáticas, então o handler
+// ignora o id capturado. Testadas por ordem, após as rotas exatas.
+const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
+  // Pacientes — perfil e histórico.
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/appointments$/,
+    handler: (_ctx, res) => paginated(res, CLIENT_APPOINTMENTS),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
+    handler: (_ctx, res) => paginated(res, TIMELINE),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+$/,
+    handler: (_ctx, res) => ok(res, CLIENTS[0]),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/clients\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...CLIENTS[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  // Usuários.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/users\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...STAFF[0], ...(body as object) }),
+  },
+  // Salas.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/rooms\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...ROOMS[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/rooms\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  // Equipamentos.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/equipment\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...EQUIPMENT[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/equipment\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois
+  // segmentos e não colidem com este /:id).
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/procedures\/[^/]+$/,
+    handler: ({ body }, res) => ok(res, { ...PROCEDURES[0], ...(body as object) }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/procedures\/[^/]+$/,
+    handler: (_ctx, res) => send(res, 204),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/procedures\/[^/]+\/professionals$/,
+    handler: (_ctx, res) => ok(res, PROFESSIONALS),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/procedures\/[^/]+\/rooms$/,
+    handler: (_ctx, res) => ok(res, ROOMS),
+  },
+  // Prontuário — criação, finalização, adendo e upload de fotos.
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/records\/[^/]+\/photos$/,
+    handler: (_ctx, res) => ok(res, MEDICAL_RECORD, 201),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/records$/,
+    handler: ({ body }, res) =>
+      ok(res, { ...MEDICAL_RECORD, ...(body as object), status: "draft", finalized_at: null }, 201),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/records\/[^/]+\/finalize$/,
+    handler: (_ctx, res) => ok(res, { ...MEDICAL_RECORD, status: "finalized" }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/records\/[^/]+\/addenda$/,
+    handler: ({ body }, res) => ok(res, { ...RECORD_ADDENDUM, ...(body as object) }, 201),
+  },
+  // LGPD — painel admin (lista por cliente) e execução das solicitações.
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/privacy\/requests\/clients\/[^/]+$/,
+    handler: (_ctx, res) => ok(res, PRIVACY_REQUESTS),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/privacy\/requests\/[^/]+\/export$/,
+    handler: (_ctx, res) => raw(res, PRIVACY_EXPORT),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/privacy\/requests\/[^/]+\/anonymize$/,
+    handler: (_ctx, res) => ok(res, { ...PRIVACY_REQUESTS[0], status: "completed" }),
+  },
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/,
+    handler: (_ctx, res) => ok(res, { id: IDS.appointment, status: "cancelled" }),
+  },
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/check-in$/,
+    handler: (_ctx, res) => ok(res, { id: IDS.appointment, status: "in_progress" }),
+  },
+];
+
+function readBody(req: IncomingMessage): Promise<unknown> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
+    req.on("end", () => {
+      if (chunks.length === 0) return resolve(undefined);
+      const rawText = Buffer.concat(chunks).toString("utf8");
+      try {
+        resolve(JSON.parse(rawText));
+      } catch {
+        resolve(rawText);
+      }
+    });
+  });
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
+  const method = (req.method ?? "GET").toUpperCase();
+  const pathname = url.pathname.replace(/\/$/, "") || "/";
+  const key = `${method} ${pathname}`;
+
+  const handler =
+    routes[key] ??
+    dynamicRoutes.find((r) => r.method === method && r.pattern.test(pathname))?.handler;
+  if (!handler) {
+    return fail(res, 404, "NOT_FOUND", `Rota não mapeada no stub: ${key}`);
+  }
+
+  const ctx: Ctx = {
+    role: roleFromAuthHeader(req.headers["authorization"]),
+    body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
+    search: url.searchParams,
+  };
+  handler(ctx, res);
+});
+
+server.listen(PORT, () => {
+  console.log(`[e2e-stub] ouvindo em http://localhost:${PORT}`);
+});

@@ -1,0 +1,124 @@
+name: CI — Frontend
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+# Uma PR que recebe vários pushes cancela os runs anteriores.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint + Typecheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript
+        run: npm run typecheck
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Build com a configuração de produção (sem o stub) — garante que o
+      # bundle compila com as variáveis reais, independente do job de E2E.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      # As variáveis `NEXT_PUBLIC_*` são inlinadas em tempo de BUILD, então o
+      # apontamento para o stub precisa estar aqui — não basta no `next start`.
+      # A porta do app tem que casar com a do `playwright.config.ts` (3000),
+      # porque `NEXT_PUBLIC_APP_URL` é usada para montar URLs absolutas do BFF.
+      - name: Build (apontando para o stub)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8788
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+      # O Playwright sobe o stub e o `next start` pelo `webServer`; com CI=true
+      # usa o build de produção, 1 worker e 2 retries.
+      - name: Run E2E
+        run: npm run test:e2e
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8788
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  sonarcloud:
+    name: SonarCloud Analysis
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    continue-on-error: true  # informativo: não bloqueia o merge
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # O Sonar precisa do histórico completo para atribuir autoria e
+          # calcular o "New Code" da PR.
+          fetch-depth: 0
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io

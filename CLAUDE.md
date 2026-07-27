@@ -16,10 +16,18 @@ Next.js 15 SaaS platform for clinic management. Uses the App Router with a BFF (
 ## Commands
 
 ```bash
-npm run dev      # start dev server on :3000
-npm run build    # production build
-npm run lint     # eslint
+npm run dev       # start dev server on :3000
+npm run build     # production build
+npm run lint      # eslint
+npm run typecheck # tsc --noEmit
+npm run test:e2e  # Playwright E2E (sobe o stub HTTP + o Next automaticamente)
 ```
+
+O E2E não precisa de backend: o `webServer` do Playwright sobe o stub
+(`tests/e2e/stub/`) e inicia o Next com `NEXT_PUBLIC_API_URL` apontando para ele.
+Se a :3000 já estiver ocupada por outro projeto, rode em outra porta —
+`E2E_PORT=3001 npm run test:e2e` — senão o `reuseExistingServer` reaproveita o
+servidor errado. `STUB_PORT` muda a porta do stub (padrão 8788).
 
 ## Architecture — Feature-Sliced Design (FSD)
 
