@@ -44,6 +44,7 @@ export function normalizeAppointment(dto: ApiAppointment): Appointment {
     id: dto.id,
     patient_id: dto.client_id,
     professional_id: dto.professional_id,
+    procedure_id: dto.procedure_id,
     room_id: dto.room_id ?? undefined,
     equipment_id: dto.equipment_id ?? undefined,
     scheduled_at: dto.starts_at,

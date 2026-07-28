@@ -55,6 +55,107 @@ test.describe("grade da agenda", () => {
   });
 });
 
+function detailValue(page: Page, label: string) {
+  return page
+    .getByRole("dialog")
+    .locator("dt")
+    .filter({ hasText: new RegExp(`^${label}$`) })
+    .locator("xpath=following-sibling::dd[1]");
+}
+
+const existingBlock = (page: Page) =>
+  page.getByRole("button", { name: /09:00.*Paciente E2E/ });
+
+// Override client-side apenas do GET da agenda; os demais lookups continuam
+// resolvendo pelo stub.
+async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/appointments",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: appointments }),
+      });
+    },
+  );
+}
+
+test.describe("detalhes do agendamento existente", () => {
+  test("abrir o agendamento da grade exibe o procedimento vindo da API", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/appointments");
+
+    await existingBlock(page).click();
+
+    await expect(detailValue(page, "Procedimento")).toHaveText("Limpeza de Pele");
+  });
+
+  test("o intervalo exibido deriva de starts_at/ends_at do agendamento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/appointments");
+
+    await existingBlock(page).click();
+
+    // starts_at 09:00 / ends_at 10:00 no stub.
+    await expect(detailValue(page, "Horário")).toHaveText("09:00 – 10:00");
+  });
+
+  test("profissional e sala do agendamento aparecem nos detalhes", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/appointments");
+
+    await existingBlock(page).click();
+
+    await expect(detailValue(page, "Profissional")).toHaveText("Dra. E2E");
+    await expect(detailValue(page, "Sala")).toHaveText("Sala 1");
+  });
+
+  test("agendamento sem procedimento e sala expandidos não quebra os detalhes", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // Contrato: `procedure`/`room`/`ends_at` são anuláveis no DTO da API.
+    await stubAgenda(page, [
+      {
+        id: "55555555-5555-4555-8555-555555555555",
+        status: "confirmed",
+        starts_at: "2026-08-03T09:00:00",
+        ends_at: null,
+        notes: null,
+        client_id: "11111111-1111-4111-8111-111111111111",
+        professional_id: "33333333-3333-4333-8333-333333333333",
+        procedure_id: "22222222-2222-4222-8222-222222222222",
+        room_id: null,
+        equipment_id: null,
+        client: { id: "11111111-1111-4111-8111-111111111111", name: "Paciente E2E" },
+        professional: { id: "33333333-3333-4333-8333-333333333333", name: "Dra. E2E" },
+        procedure: null,
+        room: null,
+        created_at: "2026-08-01T12:00:00",
+      },
+    ]);
+    await page.goto("/appointments");
+
+    await existingBlock(page).click();
+
+    await expect(detailValue(page, "Procedimento")).toHaveText("—");
+    await expect(detailValue(page, "Sala")).toHaveText("—");
+    await expect(detailValue(page, "Horário")).toHaveText("09:00");
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Encadeamento no drawer de criação (procedimento → profissionais/salas/slots)
 // ---------------------------------------------------------------------------
