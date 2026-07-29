@@ -6,7 +6,12 @@ import { api, parseApiError } from "@/shared/api";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import type { Appointment } from "@/shared/types/appointment";
 import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
-import { AppointmentConflictError, type ConflictResource } from "../lib/errors";
+import {
+  AgendaLoadError,
+  AppointmentConflictError,
+  isForbidden,
+  type ConflictResource,
+} from "../lib/errors";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
 
 /** Lista a agenda de um dia, opcionalmente filtrada por profissional. */
@@ -18,11 +23,12 @@ export function useAgenda(date: string, professionalId?: string) {
       if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
-      if (!response.ok) throw new Error("Erro ao carregar a agenda.");
+      if (!response.ok) throw new AgendaLoadError(response.status, "Erro ao carregar a agenda.");
 
       const body = (await response.json()) as { data: ApiAppointment[] };
       return body.data.map(normalizeAppointment);
     },
+    retry: (count, error) => !isForbidden(error) && count < 1,
   });
 }
 

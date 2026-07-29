@@ -366,7 +366,7 @@ test.describe("horário ocupado pelo próprio agendamento", () => {
 });
 
 // ---------------------------------------------------------------------------
-// CA 06 — corpo do PUT
+// Corpo do PUT
 // ---------------------------------------------------------------------------
 
 test.describe("payload do PUT de edição", () => {
@@ -486,7 +486,7 @@ test.describe("edição salva com sucesso", () => {
 });
 
 // ---------------------------------------------------------------------------
-// CA 07 — erros
+// Erros ao salvar
 // ---------------------------------------------------------------------------
 
 const conflictResponse: PutResponse = {

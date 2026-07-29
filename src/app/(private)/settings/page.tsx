@@ -1,23 +1,11 @@
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
-import { serverApi } from "@/shared/api/server";
+import { getCurrentUser } from "@/shared/lib/get-current-user";
 import { hasPrivilegedRole } from "@/shared/types/user";
 
-interface MeResponse {
-  data: { roles?: string[] };
-}
-
 export default async function ConfiguracoesPage() {
-  let canManage = false;
-  try {
-    const res = await serverApi("api/v1/me");
-    if (res.ok) {
-      const { data }: MeResponse = await res.json();
-      canManage = hasPrivilegedRole(data.roles);
-    }
-  } catch {
-    // O middleware já trata o redirecionamento quando não há sessão válida.
-  }
+  const user = await getCurrentUser();
+  const canManage = hasPrivilegedRole(user?.roles);
 
   return (
     <div className="container mx-auto p-6 space-y-6">

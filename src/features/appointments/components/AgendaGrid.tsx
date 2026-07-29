@@ -14,7 +14,7 @@ interface AgendaGridProps {
   date: string;
   appointments: Appointment[];
   professionals: Professional[];
-  onSelectSlot: (prefill: { date: string; time: string; professionalId: string }) => void;
+  onSelectSlot?: (prefill: { date: string; time: string; professionalId: string }) => void;
   onSelectAppointment: (appointment: Appointment) => void;
 }
 
@@ -62,6 +62,8 @@ export function AgendaGrid({
                 const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
 
                 if (cell.length === 0) {
+                  if (!onSelectSlot) return <div key={p.id + hour} className={cellClass} />;
+
                   return (
                     <button
                       key={p.id + hour}

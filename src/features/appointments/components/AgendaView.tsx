@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import { Button, LuxPageHeader } from "@/shared/ui";
+import { Button, LuxAccessDenied, LuxPageHeader } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "../hooks/useAppointments";
+import { isForbidden } from "../lib/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
 import { StatusLegend } from "./StatusLegend";
@@ -15,7 +16,11 @@ import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
 
 type Prefill = { date: string; time: string; professionalId: string };
 
-export function AgendaView() {
+interface AgendaViewProps {
+  canManage: boolean;
+}
+
+export function AgendaView({ canManage }: AgendaViewProps) {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -24,7 +29,7 @@ export function AgendaView() {
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions();
-  const { data: appointments = [], isLoading } = useAgenda(date, professionalId);
+  const { data: appointments = [], isLoading, error } = useAgenda(date, professionalId);
 
   const columns = useMemo(
     () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
@@ -41,16 +46,27 @@ export function AgendaView() {
     setEditing(appointment);
   }
 
+  if (isForbidden(error)) {
+    return (
+      <div className="flex flex-col gap-4">
+        <LuxPageHeader title="Agenda" />
+        <LuxAccessDenied message="Seu perfil não tem acesso à agenda da clínica. Fale com um administrador se precisar dele." />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <LuxPageHeader
         title="Agenda"
         subtitle="Visualize e gerencie os agendamentos da clínica"
         actions={
-          <Button onClick={() => openCreate()}>
-            <CalendarPlus className="size-4" />
-            Novo agendamento
-          </Button>
+          canManage && (
+            <Button onClick={() => openCreate()}>
+              <CalendarPlus className="size-4" />
+              Novo agendamento
+            </Button>
+          )
         }
       />
 
@@ -71,7 +87,7 @@ export function AgendaView() {
           date={date}
           appointments={appointments}
           professionals={columns}
-          onSelectSlot={openCreate}
+          onSelectSlot={canManage ? openCreate : undefined}
           onSelectAppointment={setSelected}
         />
       )}
@@ -81,7 +97,7 @@ export function AgendaView() {
         appointment={selected}
         open={selected !== null}
         onOpenChange={(open) => !open && setSelected(null)}
-        onEdit={openEdit}
+        onEdit={canManage ? openEdit : undefined}
       />
       <EditAppointmentDrawer
         appointment={editing}

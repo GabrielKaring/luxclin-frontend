@@ -46,3 +46,9 @@ export const PRIVILEGED_ROLES: UserRole[] = ["admin", "owner"];
 export function hasPrivilegedRole(roles: string[] | undefined): boolean {
   return (roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role as UserRole));
 }
+
+export const SCHEDULING_ROLES: UserRole[] = ["admin", "owner", "receptionist"];
+
+export function hasSchedulingRole(roles: string[] | undefined): boolean {
+  return (roles ?? []).some((role) => SCHEDULING_ROLES.includes(role as UserRole));
+}

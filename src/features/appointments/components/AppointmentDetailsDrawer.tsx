@@ -17,7 +17,7 @@ interface AppointmentDetailsDrawerProps {
   appointment: Appointment | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onEdit: (appointment: Appointment) => void;
+  onEdit?: (appointment: Appointment) => void;
 }
 
 function formatRange(appointment: Appointment): string {
@@ -50,8 +50,11 @@ export function AppointmentDetailsDrawer({
   if (!appointment) return null;
 
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
-  const isActionable =
-    !isPast && (appointment.status === "scheduled" || appointment.status === "confirmed");
+  const statusIsOpen = appointment.status === "scheduled" || appointment.status === "confirmed";
+  const isActionable = !isPast && statusIsOpen;
+
+  const isEditable =
+    !!onEdit && statusIsOpen && new Date(appointment.scheduled_at) > new Date();
 
   async function handleCancel() {
     if (!appointment) return;
@@ -74,10 +77,12 @@ export function AppointmentDetailsDrawer({
       footer={
         isActionable ? (
           <>
-            <Button variant="outline" onClick={() => onEdit(appointment)}>
-              <Pencil className="size-4" />
-              Editar
-            </Button>
+            {isEditable && (
+              <Button variant="outline" onClick={() => onEdit?.(appointment)}>
+                <Pencil className="size-4" />
+                Editar
+              </Button>
+            )}
             <Button variant="outline" onClick={handleCheckIn} disabled={checkIn.isPending}>
               <PlayCircle className="size-4" />
               Iniciar atendimento

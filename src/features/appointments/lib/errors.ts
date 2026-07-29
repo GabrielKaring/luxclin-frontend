@@ -1,3 +1,14 @@
+export class AgendaLoadError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+    this.name = "AgendaLoadError";
+  }
+}
+
+export function isForbidden(error: unknown): boolean {
+  return error instanceof AgendaLoadError && error.status === 403;
+}
+
 export type ConflictResource = "professional" | "room" | "equipment";
 
 export class AppointmentConflictError extends Error {
