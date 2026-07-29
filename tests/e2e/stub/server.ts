@@ -318,6 +318,19 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     handler: (_ctx, res) => ok(res, { ...PRIVACY_REQUESTS[0], status: "completed" }),
   },
   {
+    method: "PUT",
+    pattern: /^\/api\/v1\/appointments\/[^/]+$/,
+    handler: ({ body }, res) => {
+      const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
+      return ok(res, {
+        ...APPOINTMENTS[0],
+        starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at,
+        ends_at: null,
+        notes: b.notes ?? null,
+      });
+    },
+  },
+  {
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/,
     handler: (_ctx, res) => ok(res, { id: IDS.appointment, status: "cancelled" }),

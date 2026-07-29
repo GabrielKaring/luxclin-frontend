@@ -7,7 +7,7 @@ import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import type { Appointment } from "@/shared/types/appointment";
 import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
 import { AppointmentConflictError, type ConflictResource } from "../lib/errors";
-import type { CreateAppointmentSchema } from "../schemas";
+import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
 
 /** Lista a agenda de um dia, opcionalmente filtrada por profissional. */
 export function useAgenda(date: string, professionalId?: string) {
@@ -64,6 +64,31 @@ export function useCreateAppointment() {
       toast.success("Agendamento criado com sucesso!");
     },
     // Conflitos (409) são tratados inline pelo formulário; demais erros viram toast.
+    onError: (error: Error) => {
+      if (!(error instanceof AppointmentConflictError)) toast.error(error.message);
+    },
+  });
+}
+
+export function useUpdateAppointment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...data }: UpdateAppointmentSchema & { id: string }) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) return parseError(response);
+
+      const body = (await response.json()) as { data: ApiAppointment };
+      return normalizeAppointment(body.data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Agendamento atualizado com sucesso!");
+    },
     onError: (error: Error) => {
       if (!(error instanceof AppointmentConflictError)) toast.error(error.message);
     },

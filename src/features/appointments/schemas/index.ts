@@ -24,7 +24,6 @@ export const newAppointmentFormSchema = z.object({
 
 export type NewAppointmentForm = z.infer<typeof newAppointmentFormSchema>;
 
-/** Payload enviado ao backend (POST /api/v1/appointments). */
 export const createAppointmentSchema = z.object({
   client_id: z.string().uuid(),
   professional_id: z.string().uuid(),
@@ -35,6 +34,16 @@ export const createAppointmentSchema = z.object({
 });
 
 export type CreateAppointmentSchema = z.infer<typeof createAppointmentSchema>;
+
+export const updateAppointmentSchema = z.object({
+  professional_id: z.string().uuid(),
+  procedure_id: z.string().uuid(),
+  room_id: z.string().uuid(),
+  starts_at: z.string(),
+  notes: z.string().max(1000).nullable(),
+});
+
+export type UpdateAppointmentSchema = z.infer<typeof updateAppointmentSchema>;
 
 export const cancelAppointmentSchema = z.object({
   reason: z.string().min(1, "Informe o motivo do cancelamento").max(1000),
