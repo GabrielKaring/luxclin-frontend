@@ -300,9 +300,12 @@ export const FINALIZED_RECORD_IDS: readonly string[] = [
   IDS.recordNoAddenda,
 ];
 
-// Linha do tempo do paciente (GET /clients/:id/timeline), paginada e ordenada
-// do atendimento mais recente para o mais antigo. Cobre os três estados que o
-// prontuário assume: rascunho, finalizado com adendos e finalizado sem adendos.
+export const DRAFT_NOTES_SUMMARY = "Primeira sessão de microagulhamento; rascunho em aberto.";
+export const DRAFT_NOTES =
+  "Primeira sessão de microagulhamento; rascunho em aberto. Profundidade de 0,5 mm na região malar e 0,25 mm na periorbital, sem intercorrências.";
+export const DRAFT_OBSERVATION = "Ressecada";
+export const DRAFT_PRODUCT = "Vitamina C";
+
 export const TIMELINE = [
   {
     id: IDS.recordDraft,
@@ -310,10 +313,10 @@ export const TIMELINE = [
     date: "2026-07-15",
     procedure_name: "Microagulhamento",
     professional_name: "Dra. E2E",
-    notes_summary: "Primeira sessão de microagulhamento; rascunho em aberto.",
-    notes: "Primeira sessão de microagulhamento; rascunho em aberto.",
-    skin_observations: ["Manchas"],
-    applied_products: ["Vitamina C"],
+    notes_summary: DRAFT_NOTES_SUMMARY,
+    notes: DRAFT_NOTES,
+    skin_observations: [DRAFT_OBSERVATION],
+    applied_products: [DRAFT_PRODUCT],
     status: "draft",
     photos: [],
     addenda: [],

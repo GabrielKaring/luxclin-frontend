@@ -15,16 +15,13 @@ import { uploadPhotos } from "../lib/uploadPhotos";
 const FINALIZED_RECORD_MESSAGE =
   "Este prontuário já foi finalizado; use um adendo para complementá-lo.";
 
-
 async function readError(
   response: Response,
   fallback: string,
   conflictMessage?: string
 ): Promise<string> {
   const body = await response.json().catch(() => ({}));
-  if (body?.code === "RESOURCE_CONFLICT") {
-    return conflictMessage ?? parseApiError(body, fallback);
-  }
+  if (conflictMessage && body?.code === "RESOURCE_CONFLICT") return conflictMessage;
   return parseApiError(body, fallback);
 }
 
@@ -33,8 +30,6 @@ export function usePatientTimeline(patientId: string) {
     queryKey: ["timeline", patientId],
     enabled: Boolean(patientId),
     queryFn: async () => {
-      // O endpoint é paginado (máx. 20 por página): percorre todas as páginas
-      // para não truncar o histórico nem esconder sessões antigas na comparação.
       const entries: TimelineEntry[] = [];
       let page = 1;
       let lastPage = 1;
@@ -76,11 +71,18 @@ export function useCreateRecord(appointmentId: string) {
   });
 }
 
+interface UpdateRecordVariables {
+  data: MedicalRecordSchema;
+  silent?: boolean;
+}
+
 export function useUpdateRecord(recordId: string) {
   const queryClient = useQueryClient();
 
-  return useMutation<MedicalRecord, Error, MedicalRecordSchema>({
-    mutationFn: async (data) => {
+  return useMutation<MedicalRecord, Error, UpdateRecordVariables>({
+    mutationFn: async ({ data }) => {
+      if (!recordId) throw new Error("Prontuário ainda não criado.");
+
       const response = await api(`/api/proxy/api/v1/records/${recordId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -93,9 +95,9 @@ export function useUpdateRecord(recordId: string) {
       }
       return (await response.json()).data;
     },
-    onSuccess: () => {
+    onSuccess: (_record, { silent }) => {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
-      toast.success("Prontuário atualizado.");
+      if (!silent) toast.success("Prontuário atualizado.");
     },
     onError: (error) => toast.error(error.message),
   });

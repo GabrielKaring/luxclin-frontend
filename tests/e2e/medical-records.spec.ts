@@ -1,7 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
-import { IDS } from "./stub/fixtures";
+import {
+  DRAFT_NOTES,
+  DRAFT_NOTES_SUMMARY,
+  DRAFT_OBSERVATION,
+  DRAFT_PRODUCT,
+  IDS,
+} from "./stub/fixtures";
 
 
 const FRESH_APPOINTMENT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -254,6 +260,484 @@ test.describe("prontuário — criação e finalização", () => {
 
     await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
     await expect(page.getByText("Prontuário salvo.")).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Edição de um rascunho já existente (reidratação, PUT e finalização)
+// ---------------------------------------------------------------------------
+
+const DRAFT_RECORD_PATH = `/api/proxy/api/v1/records/${IDS.recordDraft}`;
+const FINALIZE_PATH = `${DRAFT_RECORD_PATH}/finalize`;
+const CREATE_PATH = `/api/proxy/api/v1/appointments/${FRESH_APPOINTMENT}/records`;
+const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
+
+type ProxyCall = { method: string; path: string; body: Record<string, unknown> | null };
+
+function captureProxyCalls(page: Page): ProxyCall[] {
+  const calls: ProxyCall[] = [];
+
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith("/api/proxy/")) return;
+
+    let body: Record<string, unknown> | null = null;
+    try {
+      body = request.postDataJSON() as Record<string, unknown>;
+    } catch {
+      body = null;
+    }
+    calls.push({ method: request.method(), path: pathname, body });
+  });
+
+  return calls;
+}
+
+function callsTo(calls: ProxyCall[], method: string, path: string): ProxyCall[] {
+  return calls.filter((call) => call.method === method && call.path === path);
+}
+
+function dialog(page: Page): Locator {
+  return page.getByRole("dialog");
+}
+
+function notesField(page: Page): Locator {
+  return dialog(page).getByLabel("Evolução clínica *");
+}
+
+function skinChip(page: Page, option: string): Locator {
+  return dialog(page).getByRole("button", { name: option, exact: true });
+}
+
+async function expectChipMarked(page: Page, option: string): Promise<void> {
+  await expect(skinChip(page, option).locator("span")).toHaveClass(/bg-primary-50/);
+}
+
+async function expectChipUnmarked(page: Page, option: string): Promise<void> {
+  await expect(skinChip(page, option).locator("span")).toHaveClass(/bg-neutral-100/);
+}
+
+/** Abre a tela do atendimento cujo prontuário já está em rascunho no servidor. */
+async function gotoDraftAppointment(page: Page): Promise<void> {
+  await page.goto(recordsUrl(IDS.appointmentDraft, "completed"));
+
+  await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+}
+
+type StubResponse = { status: number; body: unknown };
+
+/** Substitui apenas o PUT do rascunho; o resto continua indo para o stub. */
+async function stubDraftUpdate(page: Page, response: StubResponse): Promise<void> {
+  await page.route(
+    (url) => url.pathname === DRAFT_RECORD_PATH,
+    async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      await route.fulfill({
+        status: response.status,
+        contentType: "application/json",
+        body: JSON.stringify(response.body),
+      });
+    },
+  );
+}
+
+test.describe("prontuário — edição do rascunho existente", () => {
+  test("drawer do rascunho reidrata a evolução clínica integral, não o resumo do histórico", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+
+    await expect(notesField(page)).toHaveValue(DRAFT_NOTES);
+    await expect(notesField(page)).not.toHaveValue(DRAFT_NOTES_SUMMARY);
+  });
+
+  test("observação de pele do rascunho volta marcada e as demais seguem desmarcadas", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+
+    await expectChipMarked(page, DRAFT_OBSERVATION);
+    await expectChipUnmarked(page, "Oleosa");
+  });
+
+  test("produto aplicado do rascunho volta listado no formulário", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+
+    await expect(dialog(page).getByText(DRAFT_PRODUCT)).toBeVisible();
+  });
+
+  test("campos do rascunho existente ficam editáveis, sem aviso de bloqueio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+
+    await expect(notesField(page)).toBeEditable();
+    await expect(dialog(page).getByLabel("Produtos aplicados")).toBeEditable();
+    await expect(skinChip(page, DRAFT_OBSERVATION)).toBeEnabled();
+    await expect(page.getByText(/campos ficam bloqueados/i)).toHaveCount(0);
+    await expect(page.getByText("Prontuário finalizado — somente leitura.")).toHaveCount(0);
+  });
+
+  test("salvar alterações no rascunho existente envia PUT no prontuário e confirma a atualização", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Rascunho revisado antes da finalização.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(1);
+    // Rascunho existente é atualizado, nunca recriado.
+    expect(callsTo(calls, "POST", `/api/proxy/api/v1/appointments/${IDS.appointmentDraft}/records`)).toHaveLength(0);
+  });
+
+  test("PUT do rascunho leva a evolução editada junto das observações e produtos reidratados", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Rascunho revisado antes da finalização.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)[0].body).toEqual({
+      notes: "Rascunho revisado antes da finalização.",
+      skin_observations: [DRAFT_OBSERVATION],
+      applied_products: [DRAFT_PRODUCT],
+    });
+  });
+
+  test("texto digitado sobrevive ao refetch do histórico disparado pela atualização", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Texto ainda em edição.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+
+    await expect(notesField(page)).toHaveValue("Texto ainda em edição.");
+  });
+
+  test("fechar e reabrir o drawer descarta a edição local e reidrata do servidor", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Edição local que não foi salva.");
+    await dialog(page).getByRole("button", { name: "Fechar" }).click();
+    await expect(dialog(page)).toBeHidden();
+
+    await openDrawer(page);
+
+    await expect(notesField(page)).toHaveValue(DRAFT_NOTES);
+  });
+
+  test("conflito 409 no PUT explica que o prontuário já foi finalizado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubDraftUpdate(page, {
+      status: 409,
+      body: apiError(
+        "RESOURCE_CONFLICT",
+        "O prontuário já foi finalizado e não pode ser alterado.",
+      ),
+    });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Tentativa de editar um prontuário já finalizado.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(
+      page.getByText("Este prontuário já foi finalizado; use um adendo para complementá-lo."),
+    ).toBeVisible();
+    await expect(page.getByText("Prontuário atualizado.")).toHaveCount(0);
+  });
+
+  test("422 do backend exibe a mensagem do campo devolvida pela API", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubDraftUpdate(page, {
+      status: 422,
+      body: apiError("VALIDATION_ERROR", "Dados inválidos.", {
+        notes: ["O campo evolução clínica não pode ser maior que 5000 caracteres."],
+      }),
+    });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Evolução acima do limite aceito pelo backend.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(
+      page.getByText("O campo evolução clínica não pode ser maior que 5000 caracteres."),
+    ).toBeVisible();
+    await expect(page.getByText("Prontuário atualizado.")).toHaveCount(0);
+  });
+
+  test("evolução clínica abaixo do mínimo reprova na validação e não envia o PUT", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("ok");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Finalização de um rascunho existente: persiste antes de tornar imutável
+// ---------------------------------------------------------------------------
+
+test.describe("prontuário — finalização do rascunho existente", () => {
+  test("finalizar persiste a observação de pele recém-marcada antes de finalizar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+
+    await skinChip(page, "Oleosa").click();
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+    const puts = callsTo(calls, "PUT", DRAFT_RECORD_PATH);
+    expect(puts).toHaveLength(1);
+    expect(puts[0].body?.skin_observations).toEqual([DRAFT_OBSERVATION, "Oleosa"]);
+  });
+
+  test("finalizar persiste o produto recém-adicionado antes de finalizar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await dialog(page).getByLabel("Produtos aplicados").fill("Ácido hialurônico");
+    await dialog(page).getByLabel("Produtos aplicados").press("Enter");
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+    const puts = callsTo(calls, "PUT", DRAFT_RECORD_PATH);
+    expect(puts).toHaveLength(1);
+    expect(puts[0].body?.applied_products).toEqual([DRAFT_PRODUCT, "Ácido hialurônico"]);
+  });
+
+  test("a finalização acontece depois do PUT, nunca antes", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Evolução consolidada para finalizar.");
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+
+    const sequence = calls
+      .filter((call) => call.path === DRAFT_RECORD_PATH || call.path === FINALIZE_PATH)
+      .map((call) => `${call.method} ${call.path}`);
+    expect(sequence).toEqual([`PUT ${DRAFT_RECORD_PATH}`, `POST ${FINALIZE_PATH}`]);
+  });
+
+  test("finalizar anuncia só a finalização, sem o toast da atualização intermediária", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Evolução consolidada para finalizar.");
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+    await expect(page.getByText("Prontuário atualizado.")).toHaveCount(0);
+  });
+
+  test("PUT com falha aborta a finalização e mantém o drawer aberto", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await stubDraftUpdate(page, {
+      status: 500,
+      body: apiError("SERVER_ERROR", "Erro interno."),
+    });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Evolução que o servidor recusou.");
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+
+    await expect(page.getByText("Erro interno.")).toBeVisible();
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+    await expect(page.getByText("Prontuário finalizado.")).toHaveCount(0);
+    await expect(dialog(page)).toBeVisible();
+  });
+
+  test("evolução clínica inválida bloqueia tanto o PUT quanto a finalização", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("");
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+
+    await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Prontuário recém-criado: segue editável e não é sobrescrito pelo refetch
+// ---------------------------------------------------------------------------
+
+test.describe("prontuário — rascunho recém-criado", () => {
+  const createdEntry = {
+    id: IDS.recordCreated,
+    appointment_id: FRESH_APPOINTMENT,
+    date: "2026-07-20",
+    procedure_name: "Limpeza de Pele",
+    professional_name: "Dra. E2E",
+    notes_summary: "Versão que está no servidor.",
+    notes: "Versão que está no servidor.",
+    skin_observations: [],
+    applied_products: [],
+    status: "draft",
+    photos: [],
+    addenda: [],
+  };
+
+  async function stubTimelineGainingRecord(page: Page): Promise<void> {
+    let fetches = 0;
+    await page.route(
+      (url) => url.pathname === TIMELINE_URL_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        fetches += 1;
+        const data = fetches === 1 ? [] : [createdEntry];
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data,
+            meta: { current_page: 1, last_page: 1, per_page: 20, total: data.length },
+          }),
+        });
+      },
+    );
+  }
+
+  test("texto digitado sobrevive ao refetch que traz o prontuário criado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubTimelineGainingRecord(page);
+    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await expect(page.getByText("Sem registros clínicos")).toBeVisible();
+
+    await openDrawer(page);
+    await notesField(page).fill("Evolução digitada agora.");
+    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await expect(page.getByText("Prontuário salvo.")).toBeVisible();
+    // Aguarda o rascunho chegar pelo refetch (o botão Finalizar aparece com ele).
+    await expect(dialog(page).getByRole("button", { name: "Finalizar" })).toBeVisible();
+
+    await expect(notesField(page)).toHaveValue("Evolução digitada agora.");
+  });
+
+  test("campos seguem editáveis depois de salvar o rascunho", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+
+    await openDrawer(page);
+    await notesField(page).fill("Sessão inicial de limpeza de pele.");
+    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await expect(page.getByText("Prontuário salvo.")).toBeVisible();
+
+    await expect(notesField(page)).toBeEditable();
+    await expect(dialog(page).getByLabel("Produtos aplicados")).toBeEditable();
+    await expect(page.getByText(/campos ficam bloqueados/i)).toHaveCount(0);
+  });
+
+  test("salvar de novo o rascunho criado usa PUT no prontuário, não outro POST", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+
+    await openDrawer(page);
+    await notesField(page).fill("Primeira versão da evolução.");
+    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await expect(page.getByText("Prontuário salvo.")).toBeVisible();
+
+    await notesField(page).fill("Segunda versão da evolução.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+
+    expect(callsTo(calls, "POST", CREATE_PATH)).toHaveLength(1);
+    const puts = callsTo(calls, "PUT", `/api/proxy/api/v1/records/${IDS.recordCreated}`);
+    expect(puts).toHaveLength(1);
+    expect(puts[0].body?.notes).toBe("Segunda versão da evolução.");
   });
 });
 
