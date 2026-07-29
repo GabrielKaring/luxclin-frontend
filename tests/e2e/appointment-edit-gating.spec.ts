@@ -145,6 +145,45 @@ test.describe("papel do usuário", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Papel sem atribuição de agendamento: mesmo com a agenda carregando, os
+// pontos de entrada de criar e editar não são oferecidos.
+// ---------------------------------------------------------------------------
+
+test.describe("profissional com a agenda visível", () => {
+  test("não vê o botão Editar num agendamento futuro e aberto", async ({ page, context }) => {
+    await openDetailsAs(page, context, "professional");
+
+    await expect(editButton(page)).toBeHidden();
+  });
+
+  test("continua enxergando os dados do agendamento", async ({ page, context }) => {
+    await openDetailsAs(page, context, "professional");
+
+    await expect(detailsDrawer(page).getByText("Limpeza de Pele")).toBeVisible();
+  });
+
+  test("não vê o botão Novo agendamento", async ({ page, context }) => {
+    await openAgendaAs(page, context, "professional");
+
+    await expect(newAppointmentButton(page)).toBeHidden();
+  });
+
+  test("não tem células livres clicáveis na grade", async ({ page, context }) => {
+    await openAgendaAs(page, context, "professional");
+
+    await expect(freeSlots(page)).toHaveCount(0);
+  });
+
+  test("clicar numa célula livre não abre o drawer de criação", async ({ page, context }) => {
+    await openAgendaAs(page, context, "professional");
+
+    await cellAt(page, "11:00").click();
+
+    await expect(createDrawer(page)).toBeHidden();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Perfil ilegível: a agenda carrega, mas a UI de escrita fica indisponível
 // ---------------------------------------------------------------------------
 

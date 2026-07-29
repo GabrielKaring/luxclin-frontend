@@ -442,6 +442,35 @@ test.describe("payload do PUT de edição", () => {
 
     expect(Object.keys(body)).toContain("notes");
   });
+
+  test("observação só com espaços é enviada como null", async ({ page }) => {
+    const body = await saveAndCapture(page, async (p) => {
+      await editDrawer(p).getByLabel("Observações").fill("   ");
+    });
+
+    expect(body.notes).toBeNull();
+  });
+
+  test("agendamento sem observações salvo sem tocar no campo envia notes null", async ({
+    page,
+  }) => {
+    await stubAgenda(page, [{ ...APPOINTMENT, notes: null }]);
+    const body = await saveAndCapture(page);
+
+    expect(body.notes).toBeNull();
+  });
+
+  test("o corpo tem exatamente os campos do contrato de edição", async ({ page }) => {
+    const body = await saveAndCapture(page);
+
+    expect(Object.keys(body).sort()).toEqual([
+      "notes",
+      "procedure_id",
+      "professional_id",
+      "room_id",
+      "starts_at",
+    ]);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -482,6 +511,159 @@ test.describe("edição salva com sucesso", () => {
     await editDrawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect.poll(() => agendaRequests.length).toBeGreaterThan(before);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A agenda depois do salvamento
+// ---------------------------------------------------------------------------
+
+// Reagendar rebaixa o status no backend: um agendamento confirmado volta para
+// pending quando o starts_at muda. O `pending` chega à UI como "scheduled".
+const RESCHEDULED = {
+  ...APPOINTMENT,
+  status: "pending",
+  starts_at: "2026-08-03T12:00:00Z",
+  ends_at: "2026-08-03T13:00:00Z",
+};
+
+const NEW_NOTES = "Paciente remarcou por telefone";
+const EDITED_IN_PLACE = { ...APPOINTMENT, notes: NEW_NOTES };
+
+// A agenda só passa a responder o estado novo depois que o PUT é aceito — é
+// isso que o refetch disparado pela invalidação enxerga.
+async function stubAgendaChangingOnSave(page: Page, updated: unknown): Promise<void> {
+  let saved = false;
+
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/appointments",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: [saved ? updated : APPOINTMENT] }),
+      });
+    },
+  );
+
+  await page.route(
+    (url) => /^\/api\/proxy\/api\/v1\/appointments\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      saved = true;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: updated }),
+      });
+    },
+  );
+}
+
+const saveButton = (page: Page): Locator =>
+  editDrawer(page).getByRole("button", { name: "Salvar alterações" });
+
+test.describe("a grade reflete o estado salvo", () => {
+  test("o agendamento reagendado aparece no novo horário", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, RESCHEDULED);
+    await openEdit(page);
+    await editDrawer(page).getByLabel("Horário *").click();
+    await page.getByRole("option", { name: "09:00" }).click();
+
+    await saveButton(page).click();
+
+    await expect(page.getByRole("button", { name: /09:00.*Paciente E2E/ })).toBeVisible();
+  });
+
+  test("o agendamento reagendado deixa o horário antigo", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, RESCHEDULED);
+    await openEdit(page);
+    await editDrawer(page).getByLabel("Horário *").click();
+    await page.getByRole("option", { name: "09:00" }).click();
+
+    await saveButton(page).click();
+
+    await expect(agendaBlock(page)).toBeHidden();
+  });
+
+  test("editar sem mexer no horário mantém o bloco onde estava", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, EDITED_IN_PLACE);
+    await openEdit(page);
+    await editDrawer(page).getByLabel("Observações").fill(NEW_NOTES);
+
+    await saveButton(page).click();
+
+    await expect(agendaBlock(page)).toBeVisible();
+  });
+
+  test("os dados novos chegam sem recarregar a página", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, EDITED_IN_PLACE);
+    let reloaded = false;
+    page.on("framenavigated", (f) => {
+      if (f === page.mainFrame()) reloaded = true;
+    });
+    await openEdit(page);
+    await editDrawer(page).getByLabel("Observações").fill(NEW_NOTES);
+    reloaded = false;
+
+    await saveButton(page).click();
+    await agendaBlock(page).click();
+
+    await expect(detailsDrawer(page).getByText(NEW_NOTES)).toBeVisible();
+    expect(reloaded).toBe(false);
+  });
+});
+
+// O status só aparece como texto na lista estreita da agenda; a grade larga o
+// distingue por cor de borda.
+test.describe("o status exibido na agenda depois de salvar", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // Na largura estreita o bloco da grade continua no DOM, porém oculto — daí o
+  // filtro por visibilidade. O card da lista é uma div clicável, sem role.
+  const patientOnList = (page: Page): Locator =>
+    page.getByText("Paciente E2E", { exact: true }).filter({ visible: true });
+
+  // Ancorado no nome do paciente: a StatusLegend exibe todos os status o tempo
+  // todo, então procurar o rótulo na página inteira nunca falharia.
+  const statusOnList = (page: Page, label: string): Locator =>
+    patientOnList(page).locator("xpath=..").getByText(label, { exact: true });
+
+  async function openEditFromList(page: Page): Promise<void> {
+    await page.goto("/appointments");
+    await patientOnList(page).click();
+    await page.getByRole("button", { name: "Editar", exact: true }).click();
+    await expect(editDrawer(page)).toBeVisible();
+  }
+
+  test("o agendamento confirmado é exibido como tal antes da edição", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, RESCHEDULED);
+    await page.goto("/appointments");
+
+    await expect(statusOnList(page, "Confirmado")).toBeVisible();
+  });
+
+  test("reagendar rebaixa o status exibido", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, RESCHEDULED);
+    await openEditFromList(page);
+    await editDrawer(page).getByLabel("Horário *").click();
+    await page.getByRole("option", { name: "09:00" }).click();
+
+    await saveButton(page).click();
+
+    await expect(statusOnList(page, "Agendado")).toBeVisible();
+    await expect(statusOnList(page, "Confirmado")).toBeHidden();
+  });
+
+  test("editar sem mexer no horário preserva o status", async ({ page }) => {
+    await stubAgendaChangingOnSave(page, EDITED_IN_PLACE);
+    await openEditFromList(page);
+    await editDrawer(page).getByLabel("Observações").fill(NEW_NOTES);
+
+    await saveButton(page).click();
+
+    await expect(statusOnList(page, "Confirmado")).toBeVisible();
   });
 });
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { blockProxy, mockProxy } from "./fixtures/proxy-mock";
+import { IDS } from "./stub/fixtures";
 
 
 // Trigger de um ControlledSelect, localizado pelo texto exato do placeholder.
@@ -614,5 +615,94 @@ test.describe("lookups do drawer carregados com a agenda", () => {
     await expect(
       page.getByRole("option", { name: "Limpeza de Pele (60min)" }),
     ).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Corpo do POST de criação — contrato do backend (client_id identifica o
+// paciente; o horário vai em UTC a partir da data + hora locais escolhidas).
+// ---------------------------------------------------------------------------
+
+test.describe("payload da criação", () => {
+  test.use({ timezoneId: "America/Sao_Paulo" });
+
+  const created = {
+    id: IDS.appointment,
+    status: "pending",
+    starts_at: "2026-08-03T13:00:00Z",
+    ends_at: "2026-08-03T14:00:00Z",
+    notes: null,
+    client_id: IDS.client,
+    professional_id: IDS.professional,
+    procedure_id: IDS.procedure,
+    room_id: IDS.room,
+    equipment_id: null,
+    created_at: "2026-08-01T12:00:00",
+  };
+
+  // Intercepta só o POST da criação, guardando o corpo enviado.
+  async function captureCreate(page: Page): Promise<Record<string, unknown>[]> {
+    const bodies: Record<string, unknown>[] = [];
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/appointments",
+      async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({ data: created }),
+        });
+      },
+    );
+    return bodies;
+  }
+
+  async function submitCreation(
+    page: Page,
+    fill?: (page: Page) => Promise<void>,
+  ): Promise<Record<string, unknown>> {
+    const bodies = await captureCreate(page);
+    await page.goto("/appointments");
+    await openAndFillForm(page);
+    if (fill) await fill(page);
+    await page.getByRole("button", { name: "Confirmar agendamento" }).click();
+    await expect.poll(() => bodies.length).toBe(1);
+    return bodies[0];
+  }
+
+  test.beforeEach(async ({ context }) => {
+    await seedAuth(context, { role: "admin" });
+  });
+
+  test("o paciente selecionado vai no corpo como client_id", async ({ page }) => {
+    const body = await submitCreation(page);
+
+    expect(body.client_id).toBe(IDS.client);
+  });
+
+  test("os recursos escolhidos vão no corpo", async ({ page }) => {
+    const body = await submitCreation(page);
+
+    expect(body).toMatchObject({
+      professional_id: IDS.professional,
+      procedure_id: IDS.procedure,
+      room_id: IDS.room,
+    });
+  });
+
+  test("o starts_at é a data e o horário escolhidos convertidos para UTC", async ({ page }) => {
+    const body = await submitCreation(page);
+
+    // 10:00 em America/Sao_Paulo = 13:00Z.
+    expect(new Date(body.starts_at as string).toISOString()).toBe("2026-08-03T13:00:00.000Z");
+  });
+
+  test("as observações digitadas vão no corpo", async ({ page }) => {
+    const body = await submitCreation(page, async (p) => {
+      await p.getByRole("dialog").getByLabel("Observações").fill("Paciente alérgico a lidocaína");
+    });
+
+    expect(body.notes).toBe("Paciente alérgico a lidocaína");
   });
 });
