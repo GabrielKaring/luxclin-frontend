@@ -10,6 +10,7 @@ const AGENDA_DATE = "2026-08-03";
 
 const PROC_B = "22222222-2222-4222-8222-2222222222b2";
 const PROF_B = { id: "33333333-3333-4333-8333-3333333333b3", name: "Dr. Substituto E2E" };
+const ROOM_B = { id: "44444444-4444-4444-8444-4444444444b4", name: "Sala 2" };
 
 const APPOINTMENT = {
   id: IDS.appointment,
@@ -460,6 +461,44 @@ test.describe("payload do PUT de edição", () => {
     expect(body.notes).toBeNull();
   });
 
+  // A antecedência mínima de 1h só é cobrada quando o horário muda: corrigir
+  // apenas a sala precisa reenviar o starts_at original intacto.
+  test("corrigir só a sala preserva o horário original", async ({ page }) => {
+    await stubProcedureChain(
+      page,
+      [{ id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 }],
+      {
+        [IDS.procedure]: {
+          professionals: [{ id: IDS.professional, name: "Dra. E2E" }],
+          rooms: [
+            { id: IDS.room, name: "Sala 1" },
+            { id: ROOM_B.id, name: ROOM_B.name },
+          ],
+        },
+      },
+    );
+    const body = await saveAndCapture(page, async (p) => {
+      await comboboxWith(p, "Sala 1").click();
+      await p.getByRole("option", { name: ROOM_B.name }).click();
+    });
+
+    expect(body).toMatchObject({
+      room_id: ROOM_B.id,
+      starts_at: "2026-08-03T13:00:00.000Z",
+    });
+  });
+
+  test("mudar o dia leva o starts_at para a nova data", async ({ page }) => {
+    const body = await saveAndCapture(page, async (p) => {
+      await editDrawer(p).getByLabel("Data *").fill("2026-08-04");
+      await p.getByLabel("Horário *").click();
+      await p.getByRole("option", { name: "09:00" }).click();
+    });
+
+    // 09:00 na clínica (-03:00) = 12:00Z.
+    expect(body).toMatchObject({ starts_at: "2026-08-04T12:00:00.000Z" });
+  });
+
   test("o corpo tem exatamente os campos do contrato de edição", async ({ page }) => {
     const body = await saveAndCapture(page);
 
@@ -746,6 +785,108 @@ test.describe("conflito 409 na edição", () => {
     await editDrawer(page).getByRole("button", { name: "Selecionar horário 11:00" }).click();
 
     await expect(editDrawer(page).getByText("Sala já ocupada neste horário")).toBeHidden();
+  });
+});
+
+test.describe("conflito 409 sem horários sugeridos", () => {
+  test("conflito sem horários livres explica o problema mesmo assim", async ({ page }) => {
+    await stubUpdate(page, {
+      status: 409,
+      body: {
+        conflict: "equipment",
+        suggestions: [],
+        message: "Equipamento em uso neste horário",
+      },
+    });
+    await openEdit(page);
+
+    await saveButton(page).click();
+
+    await expect(editDrawer(page).getByText("Equipamento em uso neste horário")).toBeVisible();
+  });
+
+  test("conflito sem horários livres não oferece botão de sugestão", async ({ page }) => {
+    await stubUpdate(page, {
+      status: 409,
+      body: {
+        conflict: "equipment",
+        suggestions: [],
+        message: "Equipamento em uso neste horário",
+      },
+    });
+    await openEdit(page);
+
+    await saveButton(page).click();
+    await expect(editDrawer(page).getByText("Equipamento em uso neste horário")).toBeVisible();
+
+    await expect(editDrawer(page).getByRole("button", { name: /Selecionar horário/ })).toHaveCount(0);
+  });
+});
+
+test.describe("envio do formulário de edição", () => {
+  // Guarda o corpo e segura a resposta, para o segundo clique acontecer com o
+  // primeiro PUT ainda em voo.
+  async function stubSlowUpdate(page: Page, sink: Record<string, unknown>[]): Promise<void> {
+    await page.route(
+      (url) => /^\/api\/proxy\/api\/v1\/appointments\/[^/]+$/.test(url.pathname),
+      async (route) => {
+        if (route.request().method() !== "PUT") return route.fallback();
+        sink.push(route.request().postDataJSON() as Record<string, unknown>);
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: APPOINTMENT }),
+        });
+      },
+    );
+  }
+
+  const savingButton = (page: Page): Locator =>
+    editDrawer(page).getByRole("button", { name: "Salvando..." });
+
+  test("o botão avisa que o envio está em andamento", async ({ page }) => {
+    await stubSlowUpdate(page, []);
+    await openEdit(page);
+
+    await saveButton(page).click();
+
+    await expect(savingButton(page)).toBeVisible();
+  });
+
+  test("o botão fica indisponível enquanto o envio está em voo", async ({ page }) => {
+    await stubSlowUpdate(page, []);
+    await openEdit(page);
+
+    await saveButton(page).click();
+
+    await expect(savingButton(page)).toBeDisabled();
+  });
+
+  test("clicar duas vezes em Salvar envia um único PUT", async ({ page }) => {
+    const bodies: Record<string, unknown>[] = [];
+    await stubSlowUpdate(page, bodies);
+    await openEdit(page);
+
+    await saveButton(page).click();
+    // O botão some junto com o drawer ao fim do envio; o timeout curto evita
+    // que a segunda tentativa fique esperando ele reaparecer.
+    await saveButton(page).click({ force: true, timeout: 1500 }).catch(() => {});
+
+    await expect(editDrawer(page)).toBeHidden();
+    expect(bodies).toHaveLength(1);
+  });
+
+  test("fechar o drawer sem salvar não envia PUT", async ({ page }) => {
+    const bodies: Record<string, unknown>[] = [];
+    await stubUpdate(page, updateOk, bodies);
+    await openEdit(page);
+    await editDrawer(page).getByLabel("Observações").fill("Alteração descartada");
+
+    await page.keyboard.press("Escape");
+
+    await expect(editDrawer(page)).toBeHidden();
+    expect(bodies).toHaveLength(0);
   });
 });
 
