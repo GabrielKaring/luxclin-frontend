@@ -38,6 +38,23 @@ export interface EditingSlot {
   procedureId: string;
 }
 
+interface LookupHintMessages {
+  loading: string;
+  error: string;
+  empty: string;
+}
+
+function lookupHint(
+  query: { isLoading: boolean; isError: boolean },
+  items: unknown[] | undefined,
+  messages: LookupHintMessages,
+): string | undefined {
+  if (query.isLoading) return messages.loading;
+  if (query.isError) return messages.error;
+  if (items?.length === 0) return messages.empty;
+  return undefined;
+}
+
 export function AppointmentFormFields({
   control,
   register,
@@ -47,7 +64,7 @@ export function AppointmentFormFields({
   procedures,
   lockPatient,
   editing,
-}: AppointmentFormFieldsProps) {
+}: Readonly<AppointmentFormFieldsProps>) {
   const procedureId = useWatch({ control, name: "procedure_id" });
   const professionalId = useWatch({ control, name: "professional_id" });
   const roomId = useWatch({ control, name: "room_id" });
@@ -132,15 +149,11 @@ export function AppointmentFormFields({
         label="Profissional *"
         placeholder={procedureId ? "Selecione o profissional" : "Selecione o procedimento primeiro"}
         disabled={!procedureId || professionalsQuery.isLoading}
-        hint={
-          professionalsQuery.isLoading
-            ? "Carregando profissionais..."
-            : professionalsQuery.isError
-              ? "Erro ao carregar os profissionais do procedimento."
-              : professionals?.length === 0
-                ? "Nenhum profissional executa este procedimento."
-                : undefined
-        }
+        hint={lookupHint(professionalsQuery, professionals, {
+          loading: "Carregando profissionais...",
+          error: "Erro ao carregar os profissionais do procedimento.",
+          empty: "Nenhum profissional executa este procedimento.",
+        })}
         options={(professionals ?? []).map((p) => ({ value: p.id, label: p.name }))}
         error={errors.professional_id?.message}
       />
@@ -151,15 +164,11 @@ export function AppointmentFormFields({
         label="Sala *"
         placeholder={procedureId ? "Selecione a sala" : "Selecione o procedimento primeiro"}
         disabled={!procedureId || roomsQuery.isLoading}
-        hint={
-          roomsQuery.isLoading
-            ? "Carregando salas..."
-            : roomsQuery.isError
-              ? "Erro ao carregar as salas compatíveis."
-              : rooms?.length === 0
-                ? "Nenhuma sala compatível com este procedimento."
-                : undefined
-        }
+        hint={lookupHint(roomsQuery, rooms, {
+          loading: "Carregando salas...",
+          error: "Erro ao carregar as salas compatíveis.",
+          empty: "Nenhuma sala compatível com este procedimento.",
+        })}
         options={(rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
         error={errors.room_id?.message}
       />

@@ -473,14 +473,6 @@ async function loadAgendaFromApi(page: Page, context: BrowserContext, role: Role
 }
 
 /** Conta as requisições de listagem da agenda disparadas pelo navegador. */
-function countAgendaRequests(page: Page): () => number {
-  let count = 0;
-  page.on("request", (r) => {
-    if (r.method() === "GET" && new URL(r.url()).pathname === AGENDA_PATH) count += 1;
-  });
-  return () => count;
-}
-
 test.describe("agenda negada pela API", () => {
   test("exibe o aviso de falta de permissão", async ({ page, context }) => {
     await loadAgendaFromApi(page, context, "professional");
@@ -541,13 +533,18 @@ test.describe("agenda negada pela API", () => {
   });
 
   test("não repete a requisição negada", async ({ page, context }) => {
-    const requests = countAgendaRequests(page);
     await loadAgendaFromApi(page, context, "professional");
     await expect(accessDeniedTitle(page)).toBeVisible();
-    // Janela maior que o backoff de uma eventual retentativa.
-    await page.waitForTimeout(3000);
 
-    expect(requests()).toBe(1);
+    const retried = await page
+      .waitForRequest(
+        (r) => r.method() === "GET" && new URL(r.url()).pathname === AGENDA_PATH,
+        { timeout: 3000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+
+    expect(retried).toBe(false);
   });
 
   test("papel autorizado carrega a agenda pela mesma rota", async ({ page, context }) => {

@@ -37,7 +37,7 @@ function formValues(appointment: Appointment): AppointmentForm {
   };
 }
 
-export function EditAppointmentDrawer({ appointment, open, onOpenChange }: EditAppointmentDrawerProps) {
+export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Readonly<EditAppointmentDrawerProps>) {
   const [conflict, setConflict] = useState<ConflictState | null>(null);
   const { data: patients } = useClientOptions();
   const { data: procedures } = useProcedureOptions();

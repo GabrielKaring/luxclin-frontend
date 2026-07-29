@@ -34,7 +34,7 @@ export function AppointmentDetailsDrawer({
   open,
   onOpenChange,
   onEdit,
-}: AppointmentDetailsDrawerProps) {
+}: Readonly<AppointmentDetailsDrawerProps>) {
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const checkIn = useCheckInAppointment();
@@ -152,7 +152,11 @@ export function AppointmentDetailsDrawer({
   );
 }
 
-function Detail({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string }) {
+function Detail({
+  icon,
+  label,
+  value,
+}: Readonly<{ icon: React.ReactNode; label: string; value?: string }>) {
   return (
     <div className="flex items-center gap-2">
       <span className="text-neutral-400">{icon}</span>
