@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { mockProxy } from "./fixtures/proxy-mock";
+import { blockProxy, mockProxy } from "./fixtures/proxy-mock";
 
 
 // Trigger de um ControlledSelect, localizado pelo texto exato do placeholder.
@@ -13,7 +13,7 @@ function selectTrigger(page: Page, placeholder: string) {
 
 // Abre o drawer e preenche todos os campos obrigatórios do form (sem submeter).
 // A ordem respeita o encadeamento: procedimento habilita profissional/sala/horário.
-async function openAndFillForm(page: Page): Promise<void> {
+async function openAndFillForm(page: Page, date = "2026-08-03"): Promise<void> {
   await page.getByRole("button", { name: "Novo agendamento" }).click();
 
   await selectTrigger(page, "Selecione o paciente").click();
@@ -22,7 +22,7 @@ async function openAndFillForm(page: Page): Promise<void> {
   await selectTrigger(page, "Selecione o procedimento").click();
   await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
 
-  await page.getByLabel("Data *").fill("2026-08-03");
+  await page.getByLabel("Data *").fill(date);
 
   await selectTrigger(page, "Selecione o profissional").click();
   await page.getByRole("option", { name: "Dra. E2E" }).click();
@@ -274,6 +274,345 @@ test.describe("criação com conflito 409", () => {
     // ConflictSuggestions renderiza slotTime("2026-08-03T10:00:00") = "10:00".
     await expect(
       page.getByRole("button", { name: "Selecionar horário 10:00" }),
+    ).toBeVisible();
+  });
+});
+
+const SUGGESTED = "2026-08-03T10:00:00";
+
+async function stubConflictOnCreate(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/appointments",
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({
+          conflict: "room",
+          suggestions: [SUGGESTED],
+          message: "Sala já ocupada neste horário",
+        }),
+      });
+    },
+  );
+}
+
+// Preenche o form numa data diferente da sugerida, submete e obtém o 409.
+async function reachConflict(page: Page): Promise<void> {
+  await openAndFillForm(page, "2026-08-04");
+  await stubConflictOnCreate(page);
+  await page.getByRole("button", { name: "Confirmar agendamento" }).click();
+  await expect(
+    page.getByRole("button", { name: "Selecionar horário 10:00" }),
+  ).toBeVisible();
+}
+
+test.describe("aplicar horário sugerido após conflito", () => {
+  test("a data do formulário passa a ser a da sugestão", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/appointments");
+
+    await reachConflict(page);
+    await page.getByRole("button", { name: "Selecionar horário 10:00" }).click();
+
+    await expect(page.getByLabel("Data *")).toHaveValue("2026-08-03");
+  });
+
+  test("o horário do formulário passa a ser o da sugestão", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/appointments");
+
+    await reachConflict(page);
+    await page.getByRole("button", { name: "Selecionar horário 10:00" }).click();
+
+    await expect(page.getByLabel("Horário *")).toContainText("10:00");
+  });
+
+  test("aplicar a sugestão consulta a disponibilidade da nova data", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    const availabilityUrls: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/v1/appointments/availability")) {
+        availabilityUrls.push(request.url());
+      }
+    });
+
+    await page.goto("/appointments");
+    await reachConflict(page);
+    // Antes de aplicar, só houve consulta para a data preenchida (04).
+    expect(availabilityUrls.some((u) => u.includes("date=2026-08-03"))).toBe(false);
+
+    await page.getByRole("button", { name: "Selecionar horário 10:00" }).click();
+
+    await expect
+      .poll(() => availabilityUrls.some((u) => u.includes("date=2026-08-03")))
+      .toBe(true);
+  });
+
+  test("o banner de conflito some ao aplicar a sugestão", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/appointments");
+
+    await reachConflict(page);
+    await page.getByRole("button", { name: "Selecionar horário 10:00" }).click();
+
+    await expect(page.getByText("Sala já ocupada neste horário")).toBeHidden();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Prefill pela grade: clicar num slot livre abre o drawer já preenchido.
+// Relógio fixo porque a agenda abre no dia corrente.
+// ---------------------------------------------------------------------------
+
+const TODAY = "2026-08-03";
+
+// Botão de slot livre da linha da hora informada (o rótulo da hora precede as
+// células do mesmo horário na grade).
+function freeSlotAt(page: Page, hour: string) {
+  return page
+    .getByText(hour, { exact: true })
+    .locator("xpath=following-sibling::button[1]");
+}
+
+test.describe("prefill a partir da grade", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`));
+  });
+
+  test("clicar num slot livre pré-preenche a data do dia exibido", async ({ page }) => {
+    await page.goto("/appointments");
+
+    await freeSlotAt(page, "11:00").click();
+
+    await expect(page.getByLabel("Data *")).toHaveValue(TODAY);
+  });
+
+  test("clicar num slot livre pré-preenche o horário da linha clicada", async ({ page }) => {
+    await page.goto("/appointments");
+
+    await freeSlotAt(page, "11:00").click();
+
+    // Sem procedimento ainda, o campo de horário é input livre.
+    await expect(page.getByLabel("Horário *")).toHaveValue("11:00");
+  });
+
+  test("o profissional pré-preenchido sobrevive ao carregar a lista do procedimento", async ({
+    page,
+  }) => {
+    await page.goto("/appointments");
+
+    await freeSlotAt(page, "11:00").click();
+    // Escolher o procedimento dispara a busca dos profissionais e a revalidação
+    // das seleções dependentes — que não pode descartar o prefill válido.
+    await selectTrigger(page, "Selecione o procedimento").click();
+    await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
+
+    await expect(
+      page.getByRole("dialog").getByRole("combobox").filter({ hasText: /^Dra\. E2E$/ }),
+    ).toBeVisible();
+  });
+
+  test("reabrir pelo botão do cabeçalho limpa o prefill do slot anterior", async ({ page }) => {
+    await page.goto("/appointments");
+
+    await freeSlotAt(page, "11:00").click();
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await page.getByRole("button", { name: "Novo agendamento" }).click();
+
+    await expect(page.getByLabel("Horário *")).toHaveValue("");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Troca de procedimento: revalida profissional e sala já escolhidos.
+// O stub tem um único procedimento, então o encadeamento de dois procedimentos
+// é fornecido por override client-side (instalado ANTES do goto, pois a lista
+// de procedimentos é buscada no carregamento da agenda).
+// ---------------------------------------------------------------------------
+
+const PROC_A = "22222222-2222-4222-8222-222222222222";
+const PROC_B = "22222222-2222-4222-8222-2222222222b2";
+const PROF_A = { id: "33333333-3333-4333-8333-333333333333", name: "Dra. E2E" };
+const PROF_B = { id: "33333333-3333-4333-8333-3333333333b3", name: "Dr. Substituto E2E" };
+const ROOM_A = { id: "44444444-4444-4444-8444-444444444444", name: "Sala 1" };
+const ROOM_B = { id: "44444444-4444-4444-8444-4444444444b4", name: "Sala 2" };
+
+type Chain = { professionals: { id: string; name: string }[]; rooms: { id: string; name: string }[] };
+
+async function stubTwoProcedures(page: Page, chain: Record<string, Chain>): Promise<void> {
+  await page.route(
+    (url) => url.pathname.startsWith("/api/proxy/api/v1/procedures"),
+    async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (route.request().method() !== "GET") return route.fallback();
+
+      if (pathname === "/api/proxy/api/v1/procedures") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [
+              { id: PROC_A, name: "Limpeza de Pele", duration_minutes: 60, is_active: true },
+              { id: PROC_B, name: "Massagem Relaxante", duration_minutes: 45, is_active: true },
+            ],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 2 },
+          }),
+        });
+      }
+
+      const match = /\/procedures\/([^/]+)\/(professionals|rooms)$/.exec(pathname);
+      if (!match) return route.fallback();
+      const entry = chain[match[1]];
+      if (!entry) return route.fallback();
+
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: match[2] === "professionals" ? entry.professionals : entry.rooms,
+        }),
+      });
+    },
+  );
+}
+
+// Abre o drawer e escolhe procedimento A + profissional e sala dele.
+async function pickProcedureAWithResources(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Novo agendamento" }).click();
+
+  await selectTrigger(page, "Selecione o procedimento").click();
+  await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
+
+  await selectTrigger(page, "Selecione o profissional").click();
+  await page.getByRole("option", { name: PROF_A.name }).click();
+
+  await selectTrigger(page, "Selecione a sala").click();
+  await page.getByRole("option", { name: ROOM_A.name }).click();
+}
+
+async function switchToProcedureB(page: Page): Promise<void> {
+  await page
+    .getByRole("dialog")
+    .getByRole("combobox")
+    .filter({ hasText: /^Limpeza de Pele \(60min\)$/ })
+    .click();
+  await page.getByRole("option", { name: "Massagem Relaxante (45min)" }).click();
+}
+
+test.describe("troca de procedimento revalida as seleções dependentes", () => {
+  test("profissional que não executa o novo procedimento é limpo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubTwoProcedures(page, {
+      [PROC_A]: { professionals: [PROF_A], rooms: [ROOM_A] },
+      [PROC_B]: { professionals: [PROF_B], rooms: [ROOM_A] },
+    });
+    await page.goto("/appointments");
+
+    await pickProcedureAWithResources(page);
+    await switchToProcedureB(page);
+
+    await expect(selectTrigger(page, "Selecione o profissional")).toBeVisible();
+  });
+
+  test("profissional que também executa o novo procedimento é preservado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubTwoProcedures(page, {
+      [PROC_A]: { professionals: [PROF_A], rooms: [ROOM_A] },
+      [PROC_B]: { professionals: [PROF_B, PROF_A], rooms: [ROOM_A] },
+    });
+    await page.goto("/appointments");
+
+    await pickProcedureAWithResources(page);
+    await switchToProcedureB(page);
+
+    await expect(
+      page.getByRole("dialog").getByRole("combobox").filter({ hasText: /^Dra\. E2E$/ }),
+    ).toBeVisible();
+  });
+
+  test("sala incompatível com o novo procedimento é limpa", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubTwoProcedures(page, {
+      [PROC_A]: { professionals: [PROF_A], rooms: [ROOM_A] },
+      [PROC_B]: { professionals: [PROF_A], rooms: [ROOM_B] },
+    });
+    await page.goto("/appointments");
+
+    await pickProcedureAWithResources(page);
+    await switchToProcedureB(page);
+
+    await expect(selectTrigger(page, "Selecione a sala")).toBeVisible();
+  });
+
+  test("sala compatível com o novo procedimento é preservada", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubTwoProcedures(page, {
+      [PROC_A]: { professionals: [PROF_A], rooms: [ROOM_A] },
+      [PROC_B]: { professionals: [PROF_A], rooms: [ROOM_B, ROOM_A] },
+    });
+    await page.goto("/appointments");
+
+    await pickProcedureAWithResources(page);
+    await switchToProcedureB(page);
+
+    await expect(
+      page.getByRole("dialog").getByRole("combobox").filter({ hasText: /^Sala 1$/ }),
+    ).toBeVisible();
+  });
+});
+
+test.describe("lookups do drawer carregados com a agenda", () => {
+  async function loadAgendaThenCutNetwork(page: Page): Promise<void> {
+    const clients = page.waitForResponse(
+      (r) => r.url().includes("/api/proxy/api/v1/clients") && r.status() === 200,
+    );
+    const procedures = page.waitForResponse(
+      (r) => r.url().includes("/api/proxy/api/v1/procedures") && r.status() === 200,
+    );
+    await page.goto("/appointments");
+    await clients;
+    await procedures;
+    await blockProxy(page);
+  }
+
+  test("a lista de pacientes está disponível na primeira abertura do drawer", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await loadAgendaThenCutNetwork(page);
+
+    await page.getByRole("button", { name: "Novo agendamento" }).click();
+    await selectTrigger(page, "Selecione o paciente").click();
+
+    await expect(page.getByRole("option", { name: "Paciente E2E" })).toBeVisible();
+  });
+
+  test("a lista de procedimentos está disponível na primeira abertura do drawer", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await loadAgendaThenCutNetwork(page);
+
+    await page.getByRole("button", { name: "Novo agendamento" }).click();
+    await selectTrigger(page, "Selecione o procedimento").click();
+
+    await expect(
+      page.getByRole("option", { name: "Limpeza de Pele (60min)" }),
     ).toBeVisible();
   });
 });
