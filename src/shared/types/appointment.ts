@@ -2,6 +2,7 @@ export interface Appointment {
   id: string;
   patient_id: string;
   professional_id: string;
+  procedure_id: string;
   room_id?: string;
   equipment_id?: string;
   scheduled_at: string;

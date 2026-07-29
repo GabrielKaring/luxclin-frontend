@@ -1,10 +1,6 @@
 import { MedicalRecordsView } from "@/features/medical-records/components/MedicalRecordsView";
-import { serverApi } from "@/shared/api/server";
+import { getCurrentUser } from "@/shared/lib/get-current-user";
 import { hasPrivilegedRole } from "@/shared/types/user";
-
-interface MeResponse {
-  data: { roles?: string[] };
-}
 
 interface MedicalRecordsPageProps {
   params: Promise<{ id: string }>;
@@ -15,23 +11,14 @@ export default async function MedicalRecordsPage({ params, searchParams }: Medic
   const { id: patientId } = await params;
   const { appointment, status } = await searchParams;
 
-  let canManageLgpd = false;
-  try {
-    const res = await serverApi("api/v1/me");
-    if (res.ok) {
-      const { data }: MeResponse = await res.json();
-      canManageLgpd = hasPrivilegedRole(data.roles);
-    }
-  } catch {
-    // O middleware já trata o redirecionamento quando não há sessão válida.
-  }
+  const user = await getCurrentUser();
 
   return (
     <MedicalRecordsView
       patientId={patientId}
       appointmentId={appointment ?? ""}
       appointmentStatus={status}
-      canManageLgpd={canManageLgpd}
+      canManageLgpd={hasPrivilegedRole(user?.roles)}
     />
   );
 }

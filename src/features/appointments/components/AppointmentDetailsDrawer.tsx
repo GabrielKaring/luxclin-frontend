@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PlayCircle, XCircle, Clock, User, DoorOpen, Stethoscope } from "lucide-react";
+import { PlayCircle, XCircle, Clock, User, DoorOpen, Stethoscope, Pencil } from "lucide-react";
 import {
   LuxDrawer,
   LuxStatusBadge,
@@ -17,6 +17,7 @@ interface AppointmentDetailsDrawerProps {
   appointment: Appointment | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onEdit?: (appointment: Appointment) => void;
 }
 
 function formatRange(appointment: Appointment): string {
@@ -28,7 +29,12 @@ function formatRange(appointment: Appointment): string {
   return `${startStr} – ${endStr}`;
 }
 
-export function AppointmentDetailsDrawer({ appointment, open, onOpenChange }: AppointmentDetailsDrawerProps) {
+export function AppointmentDetailsDrawer({
+  appointment,
+  open,
+  onOpenChange,
+  onEdit,
+}: Readonly<AppointmentDetailsDrawerProps>) {
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const checkIn = useCheckInAppointment();
@@ -44,8 +50,11 @@ export function AppointmentDetailsDrawer({ appointment, open, onOpenChange }: Ap
   if (!appointment) return null;
 
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
-  const isActionable =
-    !isPast && (appointment.status === "scheduled" || appointment.status === "confirmed");
+  const statusIsOpen = appointment.status === "scheduled" || appointment.status === "confirmed";
+  const isActionable = !isPast && statusIsOpen;
+
+  const isEditable =
+    !!onEdit && statusIsOpen && new Date(appointment.scheduled_at) > new Date();
 
   async function handleCancel() {
     if (!appointment) return;
@@ -68,6 +77,12 @@ export function AppointmentDetailsDrawer({ appointment, open, onOpenChange }: Ap
       footer={
         isActionable ? (
           <>
+            {isEditable && (
+              <Button variant="outline" onClick={() => onEdit?.(appointment)}>
+                <Pencil className="size-4" />
+                Editar
+              </Button>
+            )}
             <Button variant="outline" onClick={handleCheckIn} disabled={checkIn.isPending}>
               <PlayCircle className="size-4" />
               Iniciar atendimento
@@ -137,7 +152,11 @@ export function AppointmentDetailsDrawer({ appointment, open, onOpenChange }: Ap
   );
 }
 
-function Detail({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string }) {
+function Detail({
+  icon,
+  label,
+  value,
+}: Readonly<{ icon: React.ReactNode; label: string; value?: string }>) {
   return (
     <div className="flex items-center gap-2">
       <span className="text-neutral-400">{icon}</span>

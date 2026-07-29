@@ -55,7 +55,7 @@ export function LuxDrawer({
         </div>
 
         {footer && (
-          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-row justify-end gap-2">
+          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-row flex-wrap justify-end gap-2">
             {footer}
           </SheetFooter>
         )}
