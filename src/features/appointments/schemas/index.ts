@@ -12,7 +12,7 @@ export const appointmentSchema = z.object({
 
 export type AppointmentSchema = z.infer<typeof appointmentSchema>;
 
-export const newAppointmentFormSchema = z.object({
+export const appointmentFormSchema = z.object({
   patient_id: z.string().min(1, "Selecione um paciente"),
   procedure_id: z.string().min(1, "Selecione um procedimento"),
   date: z.string().min(1, "Informe a data"),
@@ -22,7 +22,7 @@ export const newAppointmentFormSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
-export type NewAppointmentForm = z.infer<typeof newAppointmentFormSchema>;
+export type AppointmentForm = z.infer<typeof appointmentFormSchema>;
 
 export const createAppointmentSchema = z.object({
   client_id: z.string().uuid(),

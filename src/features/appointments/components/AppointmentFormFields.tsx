@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import {
   useWatch,
   type Control,
@@ -11,22 +11,31 @@ import {
 import { Input, Label, Textarea } from "@/shared/ui";
 import type { Client } from "@/shared/types/client";
 import type { Procedure } from "@/shared/types/procedure";
-import type { NewAppointmentForm } from "../schemas";
+import type { AppointmentForm } from "../schemas";
 import {
   useAvailability,
   useProcedureProfessionals,
   useProcedureRooms,
 } from "../hooks/useProcedureLookups";
+import { slotDate, slotTime } from "../lib/datetime";
 import { TimeSlotField } from "./TimeSlotField";
 import { ControlledSelect } from "./ControlledSelect";
 
 interface AppointmentFormFieldsProps {
-  control: Control<NewAppointmentForm>;
-  register: UseFormRegister<NewAppointmentForm>;
-  errors: FieldErrors<NewAppointmentForm>;
-  setValue: UseFormSetValue<NewAppointmentForm>;
-  patients?: Client[];
-  procedures?: Procedure[];
+  control: Control<AppointmentForm>;
+  register: UseFormRegister<AppointmentForm>;
+  errors: FieldErrors<AppointmentForm>;
+  setValue: UseFormSetValue<AppointmentForm>;
+  patients: Client[] | undefined;
+  procedures: Procedure[] | undefined;
+  lockPatient?: boolean;
+  editing?: EditingSlot;
+}
+
+export interface EditingSlot {
+  startsAt: string;
+  professionalId: string;
+  procedureId: string;
 }
 
 export function AppointmentFormFields({
@@ -36,6 +45,8 @@ export function AppointmentFormFields({
   setValue,
   patients,
   procedures,
+  lockPatient,
+  editing,
 }: AppointmentFormFieldsProps) {
   const procedureId = useWatch({ control, name: "procedure_id" });
   const professionalId = useWatch({ control, name: "professional_id" });
@@ -62,6 +73,20 @@ export function AppointmentFormFields({
     }
   }, [rooms, roomId, setValue]);
 
+  const slots = useMemo(() => {
+    const available = availabilityQuery.data;
+    if (!available || !editing) return available;
+
+    const keepsResources =
+      editing.professionalId === professionalId && editing.procedureId === procedureId;
+    if (!keepsResources || slotDate(editing.startsAt) !== date) return available;
+    if (available.some((iso) => slotTime(iso) === slotTime(editing.startsAt))) return available;
+
+    return [...available, editing.startsAt].sort(
+      (a, b) => new Date(a).getTime() - new Date(b).getTime(),
+    );
+  }, [availabilityQuery.data, editing, professionalId, procedureId, date]);
+
   return (
     <>
       <ControlledSelect
@@ -71,6 +96,8 @@ export function AppointmentFormFields({
         placeholder="Selecione o paciente"
         options={(patients ?? []).map((p) => ({ value: p.id, label: p.full_name }))}
         error={errors.patient_id?.message}
+        disabled={lockPatient}
+        hint={lockPatient ? "O paciente não pode ser alterado na edição." : undefined}
       />
 
       <ControlledSelect
@@ -92,7 +119,7 @@ export function AppointmentFormFields({
           control={control}
           name="time"
           error={errors.time?.message}
-          slots={availabilityQuery.data}
+          slots={slots}
           isLoading={availabilityQuery.isLoading}
           isError={availabilityQuery.isError}
           enabled={!!procedureId && !!professionalId && !!date}

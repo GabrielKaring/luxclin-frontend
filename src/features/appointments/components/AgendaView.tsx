@@ -11,6 +11,7 @@ import { AgendaGrid } from "./AgendaGrid";
 import { StatusLegend } from "./StatusLegend";
 import { NewAppointmentDrawer } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
+import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
 
 type Prefill = { date: string; time: string; professionalId: string };
 
@@ -20,6 +21,7 @@ export function AgendaView() {
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<Prefill | undefined>();
   const [selected, setSelected] = useState<Appointment | null>(null);
+  const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions();
   const { data: appointments = [], isLoading } = useAgenda(date, professionalId);
@@ -32,6 +34,11 @@ export function AgendaView() {
   function openCreate(next?: Prefill) {
     setPrefill(next);
     setCreateOpen(true);
+  }
+
+  function openEdit(appointment: Appointment) {
+    setSelected(null);
+    setEditing(appointment);
   }
 
   return (
@@ -74,6 +81,12 @@ export function AgendaView() {
         appointment={selected}
         open={selected !== null}
         onOpenChange={(open) => !open && setSelected(null)}
+        onEdit={openEdit}
+      />
+      <EditAppointmentDrawer
+        appointment={editing}
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
       />
     </div>
   );

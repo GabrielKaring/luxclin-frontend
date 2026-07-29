@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarPlus } from "lucide-react";
 import { LuxDrawer, Button } from "@/shared/ui";
 import { useClientOptions, useProcedureOptions } from "@/shared/api/lookups";
-import { newAppointmentFormSchema, type NewAppointmentForm } from "../schemas";
+import { appointmentFormSchema, type AppointmentForm } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
 import { ConflictSuggestions } from "./ConflictSuggestions";
 import { AppointmentFormFields } from "./AppointmentFormFields";
@@ -38,7 +38,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
     setValue,
     reset,
     formState: { errors },
-  } = useForm<NewAppointmentForm>({ resolver: zodResolver(newAppointmentFormSchema) });
+  } = useForm<AppointmentForm>({ resolver: zodResolver(appointmentFormSchema) });
 
   useEffect(() => {
     if (!open) return;
@@ -49,7 +49,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
     if (prefill?.professionalId) setValue("professional_id", prefill.professionalId);
   }, [open, prefill, reset, setValue]);
 
-  async function onSubmit(data: NewAppointmentForm) {
+  async function onSubmit(data: AppointmentForm) {
     setConflict(null);
     try {
       await createAppointment.mutateAsync({
