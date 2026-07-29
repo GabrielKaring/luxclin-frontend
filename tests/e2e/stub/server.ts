@@ -6,6 +6,7 @@ import {
   CLIENT_APPOINTMENTS,
   CLINIC_SETTINGS,
   EQUIPMENT,
+  FINALIZED_RECORD_IDS,
   IDS,
   LOGIN_CREDENTIALS,
   MEDICAL_RECORD,
@@ -33,6 +34,7 @@ type Ctx = {
   role: Role | null;
   body: unknown;
   search: URLSearchParams;
+  path: string;
 };
 
 type Handler = (ctx: Ctx, res: ServerResponse) => void;
@@ -300,7 +302,50 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "POST",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/records$/,
     handler: ({ body }, res) =>
-      ok(res, { ...MEDICAL_RECORD, ...(body as object), status: "draft", finalized_at: null }, 201),
+      ok(
+        res,
+        {
+          ...MEDICAL_RECORD,
+          ...(body as object),
+          id: IDS.recordCreated,
+          status: "draft",
+          finalized_at: null,
+          addenda: [],
+        },
+        201,
+      ),
+  },
+  // Edição do prontuário: só o rascunho aceita PUT; finalizado responde 409.
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/records\/[^/]+$/,
+    handler: ({ body, path }, res) => {
+      const recordId = path.split("/").pop() ?? "";
+      if (FINALIZED_RECORD_IDS.includes(recordId)) {
+        return fail(
+          res,
+          409,
+          "RESOURCE_CONFLICT",
+          "O prontuário já foi finalizado e não pode ser alterado.",
+        );
+      }
+      const b = (body ?? {}) as { notes?: string };
+      if (!b.notes?.trim()) {
+        return fail(res, 422, "VALIDATION_ERROR", "Dados inválidos.", {
+          notes: ["O campo evolução clínica é obrigatório."],
+        });
+      }
+      const entry = TIMELINE.find((item) => item.id === recordId);
+      return ok(res, {
+        ...MEDICAL_RECORD,
+        ...(body as object),
+        id: recordId,
+        appointment_id: entry?.appointment_id ?? MEDICAL_RECORD.appointment_id,
+        status: "draft",
+        finalized_at: null,
+        addenda: [],
+      });
+    },
   },
   {
     method: "POST",
@@ -388,6 +433,7 @@ const server = createServer(async (req, res) => {
     role: roleFromAuthHeader(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
+    path: pathname,
   };
   handler(ctx, res);
 });

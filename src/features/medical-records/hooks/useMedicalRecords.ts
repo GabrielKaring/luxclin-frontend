@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type {
   MedicalRecord,
   PhotoType,
@@ -12,9 +12,20 @@ import type {
 import type { AddendumSchema, MedicalRecordSchema } from "../schemas";
 import { uploadPhotos } from "../lib/uploadPhotos";
 
-async function readError(response: Response, fallback: string): Promise<string> {
+const FINALIZED_RECORD_MESSAGE =
+  "Este prontuário já foi finalizado; use um adendo para complementá-lo.";
+
+
+async function readError(
+  response: Response,
+  fallback: string,
+  conflictMessage?: string
+): Promise<string> {
   const body = await response.json().catch(() => ({}));
-  return (body.message as string) ?? fallback;
+  if (body?.code === "RESOURCE_CONFLICT") {
+    return conflictMessage ?? parseApiError(body, fallback);
+  }
+  return parseApiError(body, fallback);
 }
 
 export function usePatientTimeline(patientId: string) {
@@ -60,6 +71,31 @@ export function useCreateRecord(appointmentId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       toast.success("Prontuário salvo.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useUpdateRecord(recordId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<MedicalRecord, Error, MedicalRecordSchema>({
+    mutationFn: async (data) => {
+      const response = await api(`/api/proxy/api/v1/records/${recordId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error(
+          await readError(response, "Erro ao salvar o prontuário.", FINALIZED_RECORD_MESSAGE)
+        );
+      }
+      return (await response.json()).data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["timeline"] });
+      toast.success("Prontuário atualizado.");
     },
     onError: (error) => toast.error(error.message),
   });
