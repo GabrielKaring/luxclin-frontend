@@ -82,6 +82,8 @@ export const IDS = {
   professional: "33333333-3333-4333-8333-333333333333",
   room: "44444444-4444-4444-8444-444444444444",
   appointment: "55555555-5555-4555-8555-555555555555",
+  appointmentNoAddenda: "55555555-5555-4555-8555-555555555556",
+  appointmentDraft: "55555555-5555-4555-8555-555555555557",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
   userOwner: "88888888-8888-4888-8888-888888888881",
@@ -90,6 +92,12 @@ export const IDS = {
   userReceptionist: "88888888-8888-4888-8888-888888888884",
   record: "99999999-9999-4999-8999-999999999991",
   addendum: "99999999-9999-4999-8999-999999999992",
+  recordNoAddenda: "99999999-9999-4999-8999-999999999993",
+  recordDraft: "99999999-9999-4999-8999-999999999994",
+  // Id devolvido ao criar um prontuário: nasce rascunho, então aceita PUT.
+  recordCreated: "99999999-9999-4999-8999-999999999995",
+  photoBefore: "99999999-9999-4999-8999-99999999999a",
+  photoAfter: "99999999-9999-4999-8999-99999999999b",
   privacyExport: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
   privacyDeletion: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
 } as const;
@@ -238,6 +246,38 @@ export const CLINIC_SETTINGS = {
 // Prontuário (medical-records) e LGPD (privacy).
 // ---------------------------------------------------------------------------
 
+// PNG 1x1 transparente: as fotos ficam auto-contidas, sem I/O de rede no E2E.
+const PIXEL_PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+// Fotos do prontuário (contrato RecordPhoto).
+export const RECORD_PHOTOS = [
+  {
+    id: IDS.photoBefore,
+    type: "before",
+    url: PIXEL_PNG,
+    thumbnail_url: PIXEL_PNG,
+    created_at: "2026-07-01T10:05:00",
+  },
+  {
+    id: IDS.photoAfter,
+    type: "after",
+    url: PIXEL_PNG,
+    thumbnail_url: PIXEL_PNG,
+    created_at: "2026-07-01T10:10:00",
+  },
+];
+
+// Adendo (contrato RecordAddendum), devolvido ao adicionar uma observação.
+export const RECORD_ADDENDUM = {
+  id: IDS.addendum,
+  clinical_record_id: IDS.record,
+  author_id: IDS.userProfessional,
+  author_name: "Profissional E2E",
+  notes: "Paciente orientada a retornar em 30 dias.",
+  created_at: "2026-07-02T09:00:00",
+};
+
 export const MEDICAL_RECORD = {
   id: IDS.record,
   appointment_id: IDS.appointment,
@@ -248,23 +288,39 @@ export const MEDICAL_RECORD = {
   applied_products: ["Ácido salicílico"],
   status: "finalized",
   finalized_at: "2026-07-01T10:00:00",
-  photos: [],
-  addenda: [],
+  photos: RECORD_PHOTOS,
+  addenda: [RECORD_ADDENDUM],
   created_at: "2026-07-01T10:00:00",
   updated_at: "2026-07-01T10:00:00",
 };
 
-// Adendo (contrato RecordAddendum), devolvido ao adicionar uma observação.
-export const RECORD_ADDENDUM = {
-  id: IDS.addendum,
-  clinical_record_id: IDS.record,
-  author_id: IDS.userProfessional,
-  notes: "Paciente orientada a retornar em 30 dias.",
-  created_at: "2026-07-02T09:00:00",
-};
+// Prontuários cujo PUT precisa responder 409: finalizado é imutável.
+export const FINALIZED_RECORD_IDS: readonly string[] = [
+  IDS.record,
+  IDS.recordNoAddenda,
+];
 
-// Linha do tempo do paciente (GET /clients/:id/timeline), paginada.
+export const DRAFT_NOTES_SUMMARY = "Primeira sessão de microagulhamento; rascunho em aberto.";
+export const DRAFT_NOTES =
+  "Primeira sessão de microagulhamento; rascunho em aberto. Profundidade de 0,5 mm na região malar e 0,25 mm na periorbital, sem intercorrências.";
+export const DRAFT_OBSERVATION = "Ressecada";
+export const DRAFT_PRODUCT = "Vitamina C";
+
 export const TIMELINE = [
+  {
+    id: IDS.recordDraft,
+    appointment_id: IDS.appointmentDraft,
+    date: "2026-07-15",
+    procedure_name: "Microagulhamento",
+    professional_name: "Dra. E2E",
+    notes_summary: DRAFT_NOTES_SUMMARY,
+    notes: DRAFT_NOTES,
+    skin_observations: [DRAFT_OBSERVATION],
+    applied_products: [DRAFT_PRODUCT],
+    status: "draft",
+    photos: [],
+    addenda: [],
+  },
   {
     id: IDS.record,
     appointment_id: IDS.appointment,
@@ -272,8 +328,26 @@ export const TIMELINE = [
     procedure_name: "Limpeza de Pele",
     professional_name: "Dra. E2E",
     notes_summary: "Sessão inicial de limpeza de pele.",
+    notes: "Sessão inicial de limpeza de pele. Extração de comedões na zona T.",
+    skin_observations: ["Oleosidade na zona T"],
+    applied_products: ["Ácido salicílico"],
+    status: "finalized",
+    photos: RECORD_PHOTOS,
+    addenda: [RECORD_ADDENDUM],
+  },
+  {
+    id: IDS.recordNoAddenda,
+    appointment_id: IDS.appointmentNoAddenda,
+    date: "2026-06-01",
+    procedure_name: "Peeling Químico",
+    professional_name: "Dra. E2E",
+    notes_summary: "Peeling superficial sem intercorrências.",
+    notes: "Peeling superficial sem intercorrências.",
+    skin_observations: [],
+    applied_products: [],
     status: "finalized",
     photos: [],
+    addenda: [],
   },
 ];
 

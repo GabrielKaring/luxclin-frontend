@@ -14,6 +14,7 @@ export interface RecordAddendum {
   id: string;
   clinical_record_id: string;
   author_id: string;
+  author_name?: string | null;
   notes: string;
   created_at: string;
 }
@@ -41,6 +42,10 @@ export interface TimelineEntry {
   procedure_name: string | null;
   professional_name: string | null;
   notes_summary: string | null;
+  notes: string;
+  skin_observations: string[];
+  applied_products: string[];
   status: MedicalRecordStatus;
   photos: RecordPhoto[];
+  addenda: RecordAddendum[];
 }
