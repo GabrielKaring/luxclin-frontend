@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
+import { exactText } from "./fixtures/text";
 import {
   DRAFT_NOTES,
   DRAFT_NOTES_SUMMARY,
@@ -867,9 +868,13 @@ async function typeProduct(page: Page, value: string): Promise<void> {
   await expect(productField(page)).toHaveValue("");
 }
 
-/** Chips da lista: `exact` deixa a comparação sensível à caixa e ao acento. */
+/**
+ * Chip do produto: o `span` da lista, sensível à caixa e ao acento. Ancorar no
+ * elemento distingue o chip do `li` de mesmo texto na lista de sugestões, que
+ * fica montado no drawer mesmo quando não está visível.
+ */
 function productChip(page: Page, value: string): Locator {
-  return dialog(page).getByText(value, { exact: true });
+  return dialog(page).locator("span").filter({ hasText: exactText(value) });
 }
 
 /** Salva o rascunho e devolve os produtos que foram enviados ao servidor. */

@@ -113,32 +113,29 @@ export function LuxSuggestInput({
         onKeyDown={handleKeyDown}
       />
 
-      {visible && (
-        <ul
-          id={listId}
-          role="listbox"
-          className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
-        >
-          {matches.map((suggestion, index) => (
-            <li
-              key={suggestion}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-              className={cn(
-                "cursor-pointer px-3 py-1.5 text-caption text-neutral-700 hover:bg-primary-50 dark:text-neutral-200 dark:hover:bg-neutral-800",
-                index === activeIndex && "bg-primary-50 dark:bg-neutral-800"
-              )}
-              // Segura o foco no input: o blur desmontaria a lista antes do clique
-              // chegar. A seleção fica no click, que não dispara se o gesto virou scroll.
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => choose(suggestion)}
-            >
-              {suggestion}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul
+        id={listId}
+        role="listbox"
+        hidden={!visible}
+        className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+      >
+        {matches.map((suggestion, index) => (
+          <li
+            key={suggestion}
+            id={`${listId}-${index}`}
+            role="option"
+            aria-selected={index === activeIndex}
+            className={cn(
+              "cursor-pointer px-3 py-1.5 text-caption text-neutral-700 hover:bg-primary-50 dark:text-neutral-200 dark:hover:bg-neutral-800",
+              index === activeIndex && "bg-primary-50 dark:bg-neutral-800"
+            )}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => choose(suggestion)}
+          >
+            {suggestion}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

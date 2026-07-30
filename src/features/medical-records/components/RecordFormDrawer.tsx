@@ -21,6 +21,7 @@ interface RecordFormDrawerProps {
   onOpenChange: (open: boolean) => void;
   appointmentId: string;
   existingRecord?: TimelineEntry;
+  suggestedProducts?: readonly string[];
 }
 
 export function RecordFormDrawer({
@@ -28,6 +29,7 @@ export function RecordFormDrawer({
   onOpenChange,
   appointmentId,
   existingRecord,
+  suggestedProducts = [],
 }: Readonly<RecordFormDrawerProps>) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [hydratedId, setHydratedId] = useState<string | null>(null);
@@ -117,7 +119,7 @@ export function RecordFormDrawer({
         </div>
       )}
 
-      <RecordFields form={form} disabled={finalized} />
+      <RecordFields form={form} disabled={finalized} suggestedProducts={suggestedProducts} />
 
       {recordId && (
         <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4">
