@@ -882,11 +882,21 @@ test.describe("produtos aplicados — acessibilidade e rede", () => {
     // Garante que o contador enxerga o tráfego do BFF (o histórico já passou por ele).
     expect(before).toContain(`GET ${TIMELINE_URL_PATH}`);
 
+    // A espera é pelo próprio evento de rede: resolve assim que qualquer chamada
+    // nova ao BFF aparecer — inclusive uma disparada com atraso por debounce —
+    // e só devolve `null` se nenhuma acontecer na janela.
+    const extraCall = page
+      .waitForRequest((request) => new URL(request.url()).pathname.startsWith("/api/proxy/"), {
+        timeout: 2_000,
+      })
+      .then((request) => new URL(request.url()).pathname)
+      .catch(() => null);
+
     await openDrawer(page);
     await productField(page).pressSequentially("vit");
     await expect(suggestion(page, "Vitamina C")).toBeVisible();
-    await page.waitForTimeout(500);
 
+    expect(await extraCall).toBeNull();
     expect(proxyCalls).toEqual(before);
   });
 });
