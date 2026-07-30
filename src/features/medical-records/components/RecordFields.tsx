@@ -11,7 +11,7 @@ interface RecordFieldsProps {
   disabled?: boolean;
 }
 
-export function RecordFields({ form, disabled = false }: RecordFieldsProps) {
+export function RecordFields({ form, disabled = false }: Readonly<RecordFieldsProps>) {
   const [productInput, setProductInput] = useState("");
   const { register, setValue, watch, formState: { errors } } = form;
 

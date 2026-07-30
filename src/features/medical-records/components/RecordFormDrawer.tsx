@@ -23,7 +23,12 @@ interface RecordFormDrawerProps {
   existingRecord?: TimelineEntry;
 }
 
-export function RecordFormDrawer({ open, onOpenChange, appointmentId, existingRecord }: RecordFormDrawerProps) {
+export function RecordFormDrawer({
+  open,
+  onOpenChange,
+  appointmentId,
+  existingRecord,
+}: Readonly<RecordFormDrawerProps>) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [hydratedId, setHydratedId] = useState<string | null>(null);
 
