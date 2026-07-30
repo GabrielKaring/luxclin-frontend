@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Plus, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button, Label, LuxBadge, LuxSuggestInput, Textarea } from "@/shared/ui";
-import { SKIN_OBSERVATION_OPTIONS, type MedicalRecordSchema } from "../schemas";
+import { MAX_LIST_ITEM_LENGTH, SKIN_OBSERVATION_OPTIONS, type MedicalRecordSchema } from "../schemas";
 
 interface RecordFieldsProps {
   form: UseFormReturn<MedicalRecordSchema>;
@@ -32,10 +33,20 @@ export function RecordFields({
 
   function addProduct() {
     const value = productInput.trim();
+    if (!value) {
+      setProductInput("");
+      return;
+    }
+    // O submit barraria em silêncio, sem campo onde exibir a mensagem.
+    if (value.length > MAX_LIST_ITEM_LENGTH) {
+      toast.error(`O nome do produto deve ter no máximo ${MAX_LIST_ITEM_LENGTH} caracteres.`);
+      return;
+    }
+
     const alreadyAdded = products.some(
       (product) => product.localeCompare(value, "pt-BR", { sensitivity: "accent" }) === 0
     );
-    if (value && !alreadyAdded) {
+    if (!alreadyAdded) {
       setValue("applied_products", [...products, value]);
     }
     setProductInput("");

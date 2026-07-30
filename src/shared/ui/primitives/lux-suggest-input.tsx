@@ -74,10 +74,14 @@ export function LuxSuggestInput({
       return;
     }
     // Enter sem sugestão destacada não é interceptado: o texto livre é do consumidor.
-    if (visible && event.key === "Enter" && activeOption) {
-      event.preventDefault();
-      choose(activeOption);
-      return;
+    if (event.key === "Enter") {
+      if (visible && activeOption) {
+        event.preventDefault();
+        choose(activeOption);
+        return;
+      }
+      setOpen(false);
+      setActiveIndex(-1);
     }
     onKeyDown?.(event);
   }

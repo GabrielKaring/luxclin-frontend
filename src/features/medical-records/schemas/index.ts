@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Limite por item de lista (`applied_products`, `skin_observations`) no backend. */
+export const MAX_LIST_ITEM_LENGTH = 255;
+
 /**
  * Formulário de evolução clínica do prontuário.
  * skin_observations é um checklist; applied_products uma lista com autocomplete.
@@ -9,8 +12,8 @@ export const medicalRecordSchema = z.object({
     .string()
     .min(3, "Descreva a evolução da sessão")
     .max(10000, "A evolução clínica deve ter no máximo 10.000 caracteres"),
-  skin_observations: z.array(z.string()),
-  applied_products: z.array(z.string()),
+  skin_observations: z.array(z.string().max(MAX_LIST_ITEM_LENGTH)),
+  applied_products: z.array(z.string().max(MAX_LIST_ITEM_LENGTH)),
 });
 
 export type MedicalRecordSchema = z.infer<typeof medicalRecordSchema>;

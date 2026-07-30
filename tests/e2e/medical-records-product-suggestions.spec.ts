@@ -120,15 +120,6 @@ function removeProductButton(page: Page, name: string): Locator {
   return dialog(page).getByRole("button", { name: `Remover ${name}`, exact: true });
 }
 
-/**
- * Sai do campo para fechar a lista, que se sobrepõe à faixa de chips e
- * interceptaria o clique nos botões de remoção.
- */
-async function closeSuggestions(page: Page): Promise<void> {
-  await productField(page).press("Tab");
-  await expect(suggestionList(page)).toHaveCount(0);
-}
-
 /** Abre a tela do atendimento e espera o histórico carregado. */
 async function gotoRecords(page: Page, appointment: string, entryCount: number): Promise<void> {
   await page.goto(recordsUrl(appointment));
@@ -627,7 +618,6 @@ test.describe("produtos aplicados — remover da lista", () => {
       await productField(page).fill(product);
       await productField(page).press("Enter");
     }
-    await closeSuggestions(page);
   }
 
   test("cada produto adicionado ganha um botão de remoção com o próprio nome", async ({
@@ -657,6 +647,40 @@ test.describe("produtos aplicados — remover da lista", () => {
     await expect(productChip(page, "Niacinamida")).toHaveCount(0);
     await expect(productChip(page, "Vitamina C")).toBeVisible();
     await expect(productChip(page, "Protetor solar")).toBeVisible();
+  });
+
+  test("remover funciona logo depois de adicionar um produto que estava nas sugestões", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFreshDrawerWithHistory(page);
+
+    await productField(page).fill("Vitamina C");
+    await productField(page).press("Enter");
+    await expect(suggestionList(page)).toHaveCount(0);
+    await removeProductButton(page, "Vitamina C").click();
+
+    await expect(productChip(page, "Vitamina C")).toHaveCount(0);
+    // Se a lista tivesse coberto o chip, o clique viraria escolha de sugestão.
+    await expect(productField(page)).toHaveValue("");
+  });
+
+  test("remover funciona logo depois de adicionar um produto fora das sugestões", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFreshDrawerWithHistory(page);
+
+    // "Protetor solar" está no histórico; o nome digitado não casa com nenhuma sugestão.
+    await productField(page).fill("Protetor solar FPS 50");
+    await productField(page).press("Enter");
+    await expect(suggestionList(page)).toHaveCount(0);
+    await removeProductButton(page, "Protetor solar FPS 50").click();
+
+    await expect(productChip(page, "Protetor solar FPS 50")).toHaveCount(0);
+    await expect(productField(page)).toHaveValue("");
   });
 
   test("chip de observação e remoção de produto são alcançados pelo teclado", async ({
@@ -702,6 +726,74 @@ test.describe("produtos aplicados — remover da lista", () => {
       "Niacinamida",
       "Protetor solar",
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Limite de tamanho do nome do produto (255, espelha o backend)
+// ---------------------------------------------------------------------------
+
+test.describe("produtos aplicados — limite de tamanho do produto", () => {
+  const MAX_LENGTH = 255;
+  const AT_LIMIT = "P".repeat(MAX_LENGTH);
+  const OVER_LIMIT = "P".repeat(MAX_LENGTH + 1);
+  const LIMIT_MESSAGE = "O nome do produto deve ter no máximo 255 caracteres.";
+
+  test("nome acima do limite não vira chip e explica o motivo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFreshDrawerWithHistory(page);
+
+    await productField(page).fill(OVER_LIMIT);
+    await productField(page).press("Enter");
+
+    await expect(page.getByText(LIMIT_MESSAGE)).toBeVisible();
+    await expect(productChip(page, OVER_LIMIT)).toHaveCount(0);
+  });
+
+  test("nome acima do limite continua no campo para ser corrigido", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFreshDrawerWithHistory(page);
+
+    await productField(page).fill(OVER_LIMIT);
+    await productField(page).press("Enter");
+    await expect(page.getByText(LIMIT_MESSAGE)).toBeVisible();
+
+    await expect(productField(page)).toHaveValue(OVER_LIMIT);
+  });
+
+  test("nome exatamente no limite é aceito como produto", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFreshDrawerWithHistory(page);
+
+    await productField(page).fill(AT_LIMIT);
+    await productField(page).press("Enter");
+
+    await expect(productChip(page, AT_LIMIT)).toBeVisible();
+    await expect(page.getByText(LIMIT_MESSAGE)).toHaveCount(0);
+    await expect(productField(page)).toHaveValue("");
+  });
+
+  test("nome acima do limite recusado não trava o salvamento do prontuário", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const payloads: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "POST") return;
+      if (!new URL(request.url()).pathname.endsWith("/records")) return;
+      payloads.push(request.postDataJSON());
+    });
+    await openFreshDrawerWithHistory(page);
+
+    await dialog(page).getByLabel("Evolução clínica *").fill("Sessão sem o produto recusado.");
+    await productField(page).fill(OVER_LIMIT);
+    await productField(page).press("Enter");
+    await expect(page.getByText(LIMIT_MESSAGE)).toBeVisible();
+    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+
+    await expect(page.getByText("Prontuário salvo.")).toBeVisible();
+    expect((payloads[0] as { applied_products: string[] }).applied_products).toEqual([]);
   });
 });
 
