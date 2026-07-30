@@ -7,6 +7,8 @@ import {
   DRAFT_OBSERVATION,
   DRAFT_PRODUCT,
   IDS,
+  RECORD_ADDENDUM,
+  TIMELINE,
 } from "./stub/fixtures";
 
 
@@ -745,6 +747,50 @@ test.describe("prontuário — rascunho recém-criado", () => {
 // Prontuário finalizado -> adendo (atendimento com registro na timeline)
 // ---------------------------------------------------------------------------
 
+const ADDENDA_PATH = `/api/proxy/api/v1/records/${IDS.record}/addenda`;
+
+type AddendumPayload = {
+  id: string;
+  notes: string;
+  created_at: string;
+  author_name?: string | null;
+};
+
+/** Serve a timeline do stub trocando os adendos do prontuário finalizado. */
+async function stubFinalizedAddenda(
+  page: Page,
+  addendaFor: () => AddendumPayload[],
+): Promise<void> {
+  await page.route(
+    (url) => url.pathname === TIMELINE_URL_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const data = TIMELINE.map((entry) =>
+        entry.id === IDS.record ? { ...entry, addenda: addendaFor() } : entry,
+      );
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data,
+          meta: { current_page: 1, last_page: 1, per_page: 20, total: data.length },
+        }),
+      });
+    },
+  );
+}
+
+function addendumItems(page: Page): Locator {
+  return dialog(page).getByRole("listitem");
+}
+
+/** Abre o prontuário finalizado que tem adendos na timeline. */
+async function openFinalizedRecord(page: Page): Promise<void> {
+  await page.goto(recordsUrl(IDS.appointment, "completed"));
+  await openDrawer(page);
+  await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
+}
+
 test.describe("prontuário — adendo", () => {
   test("adicionar adendo a um prontuário finalizado exibe o toast", async ({
     page,
@@ -765,5 +811,193 @@ test.describe("prontuário — adendo", () => {
 
     // POST /records/:id/addenda -> toast "Adendo adicionado."
     await expect(page.getByText("Adendo adicionado.")).toBeVisible();
+  });
+
+  test("adendo já registrado no prontuário finalizado aparece na lista", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFinalizedRecord(page);
+
+    await expect(addendumItems(page)).toHaveCount(1);
+    await expect(addendumItems(page).first()).toContainText(RECORD_ADDENDUM.notes);
+    await expect(page.getByText("Nenhum adendo registrado.")).toHaveCount(0);
+  });
+
+  test("adendo exibe o autor e a data/hora de criação", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFinalizedRecord(page);
+
+    // created_at "2026-07-02T09:00:00" formatado em pt-BR.
+    await expect(addendumItems(page).first()).toContainText("Profissional E2E");
+    await expect(addendumItems(page).first()).toContainText("02/07/2026, 09:00");
+  });
+
+  test("adendos são listados do mais antigo para o mais recente", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubFinalizedAddenda(page, () => [
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+        notes: "Segundo adendo, registrado depois.",
+        author_name: "Dra. E2E",
+        created_at: "2026-07-05T14:00:00",
+      },
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+        notes: "Primeiro adendo, registrado antes.",
+        author_name: "Dra. E2E",
+        created_at: "2026-07-03T08:00:00",
+      },
+    ]);
+    await openFinalizedRecord(page);
+
+    await expect(addendumItems(page)).toHaveCount(2);
+    await expect(addendumItems(page).nth(0)).toContainText("Primeiro adendo, registrado antes.");
+    await expect(addendumItems(page).nth(1)).toContainText("Segundo adendo, registrado depois.");
+  });
+
+  test("lista de adendos reflete o que a timeline devolve, sem conteúdo fixo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubFinalizedAddenda(page, () => [
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+        notes: "Adendo vindo apenas da linha do tempo.",
+        author_name: "Dr. Timeline",
+        created_at: "2026-07-04T11:30:00",
+      },
+    ]);
+    await openFinalizedRecord(page);
+
+    await expect(addendumItems(page)).toHaveCount(1);
+    await expect(addendumItems(page).first()).toContainText(
+      "Adendo vindo apenas da linha do tempo.",
+    );
+    await expect(dialog(page).getByText(RECORD_ADDENDUM.notes)).toHaveCount(0);
+  });
+
+  test("adendo sem autor informado é atribuído a autor não identificado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubFinalizedAddenda(page, () => [
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd4",
+        notes: "Adendo sem autor no payload.",
+        author_name: null,
+        created_at: "2026-07-04T11:30:00",
+      },
+    ]);
+    await openFinalizedRecord(page);
+
+    await expect(addendumItems(page).first()).toContainText("Autor não identificado");
+    await expect(addendumItems(page).first()).toContainText("04/07/2026, 11:30");
+  });
+
+  test("adendo sem o campo de autor também cai no autor não identificado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubFinalizedAddenda(page, () => [
+      {
+        id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd5",
+        notes: "Adendo sem a chave author_name.",
+        created_at: "2026-07-04T11:30:00",
+      },
+    ]);
+    await openFinalizedRecord(page);
+
+    await expect(addendumItems(page).first()).toContainText("Autor não identificado");
+  });
+
+  test("prontuário finalizado sem adendos avisa que nenhum foi registrado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(recordsUrl(IDS.appointmentNoAddenda, "completed"));
+
+    await openDrawer(page);
+    await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
+
+    await expect(dialog(page).getByText("Nenhum adendo registrado.")).toBeVisible();
+    await expect(addendumItems(page)).toHaveCount(0);
+  });
+
+  test("adendo recém-criado entra na lista sem recarregar a página", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const created: AddendumPayload = {
+      id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd6",
+      notes: "Retorno antecipado para 15 dias.",
+      author_name: "Profissional E2E",
+      created_at: "2026-07-06T16:45:00",
+    };
+    let persisted = false;
+
+    await stubFinalizedAddenda(page, () =>
+      persisted ? [RECORD_ADDENDUM, created] : [RECORD_ADDENDUM],
+    );
+    await page.route(
+      (url) => url.pathname === ADDENDA_PATH,
+      async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        persisted = true;
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({ data: created }),
+        });
+      },
+    );
+
+    await openFinalizedRecord(page);
+    await expect(addendumItems(page)).toHaveCount(1);
+    // Marca a sessão de página atual: um reload apagaria o marcador.
+    await page.evaluate(() => Object.assign(window, { __e2eSamePage: true }));
+
+    await page.getByLabel("Adendos").fill(created.notes);
+    await page.getByRole("button", { name: "Adicionar adendo" }).click();
+
+    await expect(addendumItems(page)).toHaveCount(2);
+    await expect(addendumItems(page).nth(1)).toContainText(created.notes);
+    expect(await page.evaluate(() => "__e2eSamePage" in window)).toBe(true);
+  });
+
+  test("falha ao salvar o adendo mantém a lista intacta e informa o erro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === ADDENDA_PATH,
+      async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("SERVER_ERROR", "Erro interno.")),
+        });
+      },
+    );
+    await openFinalizedRecord(page);
+
+    await page.getByLabel("Adendos").fill("Adendo que o servidor recusou.");
+    await page.getByRole("button", { name: "Adicionar adendo" }).click();
+
+    await expect(page.getByText("Erro interno.")).toBeVisible();
+    await expect(page.getByText("Adendo adicionado.")).toHaveCount(0);
+    await expect(addendumItems(page)).toHaveCount(1);
+    await expect(addendumItems(page).first()).toContainText(RECORD_ADDENDUM.notes);
   });
 });

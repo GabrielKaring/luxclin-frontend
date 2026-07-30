@@ -122,7 +122,7 @@ export function RecordFormDrawer({ open, onOpenChange, appointmentId, existingRe
       )}
 
       {finalized && recordId && (
-        <AddendumSection recordId={recordId} addenda={[]} />
+        <AddendumSection recordId={recordId} addenda={existingRecord?.addenda ?? []} />
       )}
     </LuxDrawer>
   );
