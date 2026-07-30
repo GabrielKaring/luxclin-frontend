@@ -853,6 +853,247 @@ test.describe("prontuário — finalizado em somente leitura", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Produtos aplicados: lista sem duplicatas dentro da sessão
+// ---------------------------------------------------------------------------
+
+function productField(page: Page): Locator {
+  return dialog(page).getByLabel("Produtos aplicados");
+}
+
+/** Digita o produto e confirma com Enter, como o usuário faz na tela. */
+async function typeProduct(page: Page, value: string): Promise<void> {
+  await productField(page).fill(value);
+  await productField(page).press("Enter");
+  await expect(productField(page)).toHaveValue("");
+}
+
+/** Chips da lista: `exact` deixa a comparação sensível à caixa e ao acento. */
+function productChip(page: Page, value: string): Locator {
+  return dialog(page).getByText(value, { exact: true });
+}
+
+/** Salva o rascunho e devolve os produtos que foram enviados ao servidor. */
+async function saveAndReadProducts(page: Page, calls: ProxyCall[]): Promise<unknown> {
+  await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+  return callsTo(calls, "PUT", DRAFT_RECORD_PATH)[0].body?.applied_products;
+}
+
+test.describe("prontuário — produtos aplicados", () => {
+  test("produto já na lista, digitado em outra caixa, não vira um segundo item", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await expect(productChip(page, DRAFT_PRODUCT)).toHaveCount(1);
+    await typeProduct(page, "vitamina c");
+
+    await expect(productChip(page, DRAFT_PRODUCT)).toHaveCount(1);
+    await expect(productChip(page, "vitamina c")).toHaveCount(0);
+  });
+
+  test("a grafia original do produto é preservada quando a repetição é ignorada", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "vitamina c");
+
+    await expect(productChip(page, DRAFT_PRODUCT)).toBeVisible();
+  });
+
+  test("repetição em caixa alta também não duplica o produto", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "VITAMINA C");
+
+    await expect(productChip(page, DRAFT_PRODUCT)).toHaveCount(1);
+    await expect(productChip(page, "VITAMINA C")).toHaveCount(0);
+  });
+
+  test("produto repetido em outra caixa não chega ao servidor no salvamento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "vitamina c");
+
+    expect(await saveAndReadProducts(page, calls)).toEqual([DRAFT_PRODUCT]);
+  });
+
+  test("produto novo continua sendo adicionado à lista", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "Niacinamida");
+
+    await expect(productChip(page, "Niacinamida")).toBeVisible();
+    await expect(productChip(page, DRAFT_PRODUCT)).toBeVisible();
+  });
+
+  test("produto novo é enviado ao servidor junto dos que já estavam no rascunho", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "Niacinamida");
+
+    expect(await saveAndReadProducts(page, calls)).toEqual([DRAFT_PRODUCT, "Niacinamida"]);
+  });
+
+  test("produto com acento é distinto do mesmo produto sem acento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "Ácido");
+    await typeProduct(page, "acido");
+
+    await expect(productChip(page, "Ácido")).toBeVisible();
+    await expect(productChip(page, "acido")).toBeVisible();
+  });
+
+  test("as duas grafias, com e sem acento, chegam ao servidor", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "Ácido");
+    await typeProduct(page, "acido");
+
+    expect(await saveAndReadProducts(page, calls)).toEqual([DRAFT_PRODUCT, "Ácido", "acido"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Evolução clínica: limite de 10.000 caracteres (espelha o backend)
+// ---------------------------------------------------------------------------
+
+const NOTES_MAX = 10_000;
+const TOO_LONG_NOTES = "a".repeat(NOTES_MAX + 1);
+const MAX_LENGTH_NOTES = "a".repeat(NOTES_MAX);
+const NOTES_MAX_MESSAGE = "A evolução clínica deve ter no máximo 10.000 caracteres";
+
+test.describe("prontuário — limite da evolução clínica", () => {
+  test("evolução acima do limite reprova com a mensagem no campo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill(TOO_LONG_NOTES);
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
+  });
+
+  test("evolução acima do limite não dispara a atualização do rascunho", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill(TOO_LONG_NOTES);
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
+    await expect(page.getByText("Prontuário atualizado.")).toHaveCount(0);
+  });
+
+  test("evolução acima do limite bloqueia também a finalização", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill(TOO_LONG_NOTES);
+    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+
+    await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+  });
+
+  test("evolução acima do limite não cria prontuário em atendimento sem registro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+
+    await openDrawer(page);
+    await notesField(page).fill(TOO_LONG_NOTES);
+    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+
+    await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
+    expect(callsTo(calls, "POST", CREATE_PATH)).toHaveLength(0);
+    await expect(page.getByText("Prontuário salvo.")).toHaveCount(0);
+  });
+
+  test("evolução exatamente no limite é aceita e enviada íntegra", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill(MAX_LENGTH_NOTES);
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+    const puts = callsTo(calls, "PUT", DRAFT_RECORD_PATH);
+    expect(puts).toHaveLength(1);
+    expect(puts[0].body?.notes).toBe(MAX_LENGTH_NOTES);
+    await expect(page.getByText(NOTES_MAX_MESSAGE)).toHaveCount(0);
+  });
+
+  test("evolução abaixo do mínimo segue reprovando com a mensagem do mínimo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("ok");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+
+    await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
+    await expect(page.getByText(NOTES_MAX_MESSAGE)).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Prontuário finalizado -> adendo (atendimento com registro na timeline)
 // ---------------------------------------------------------------------------
 

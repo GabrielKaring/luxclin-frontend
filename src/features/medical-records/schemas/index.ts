@@ -5,7 +5,10 @@ import { z } from "zod";
  * skin_observations é um checklist; applied_products uma lista com autocomplete.
  */
 export const medicalRecordSchema = z.object({
-  notes: z.string().min(3, "Descreva a evolução da sessão"),
+  notes: z
+    .string()
+    .min(3, "Descreva a evolução da sessão")
+    .max(10000, "A evolução clínica deve ter no máximo 10.000 caracteres"),
   skin_observations: z.array(z.string()),
   applied_products: z.array(z.string()),
 });

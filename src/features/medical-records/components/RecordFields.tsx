@@ -27,7 +27,10 @@ export function RecordFields({ form, disabled = false }: Readonly<RecordFieldsPr
 
   function addProduct() {
     const value = productInput.trim();
-    if (value && !products.includes(value)) {
+    const alreadyAdded = products.some(
+      (product) => product.localeCompare(value, "pt-BR", { sensitivity: "accent" }) === 0
+    );
+    if (value && !alreadyAdded) {
       setValue("applied_products", [...products, value]);
     }
     setProductInput("");
