@@ -744,6 +744,115 @@ test.describe("prontuário — rascunho recém-criado", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Prontuário finalizado: imutável no formulário
+// ---------------------------------------------------------------------------
+
+test.describe("prontuário — finalizado em somente leitura", () => {
+  const FINALIZED_NOTES = "Sessão inicial de limpeza de pele. Extração de comedões na zona T.";
+  const FINALIZED_PRODUCT = "Ácido salicílico";
+
+  test("evolução clínica do finalizado é exibida sem permitir edição", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(recordsUrl(IDS.appointment, "completed"));
+
+    await openDrawer(page);
+
+    await expect(notesField(page)).toHaveValue(FINALIZED_NOTES);
+    await expect(notesField(page)).toBeDisabled();
+  });
+
+  test("campo de produtos aplicados do finalizado não aceita novas entradas", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(recordsUrl(IDS.appointment, "completed"));
+
+    await openDrawer(page);
+
+    await expect(dialog(page).getByLabel("Produtos aplicados")).toBeDisabled();
+    await expect(dialog(page).getByText(FINALIZED_PRODUCT)).toBeVisible();
+  });
+
+  test("observações de pele do finalizado não podem ser marcadas nem desmarcadas", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(recordsUrl(IDS.appointment, "completed"));
+
+    await openDrawer(page);
+
+    await expect(skinChip(page, "Oleosa")).toBeDisabled();
+    await expect(skinChip(page, "Ressecada")).toBeDisabled();
+  });
+
+  test("observação registrada no finalizado volta marcada e travada", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === TIMELINE_URL_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const data = TIMELINE.map((entry) =>
+          entry.id === IDS.record ? { ...entry, skin_observations: ["Ressecada"] } : entry,
+        );
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data,
+            meta: { current_page: 1, last_page: 1, per_page: 20, total: data.length },
+          }),
+        });
+      },
+    );
+    await page.goto(recordsUrl(IDS.appointment, "completed"));
+
+    await openDrawer(page);
+
+    await expectChipMarked(page, "Ressecada");
+    await expect(skinChip(page, "Ressecada")).toBeDisabled();
+  });
+
+  test("prontuário finalizado não oferece salvar nem finalizar de novo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // Espera o estado de somente-leitura: antes de carregar o registro o drawer
+    // ainda não sabe que o prontuário é imutável.
+    await openFinalizedRecord(page);
+
+    await expect(dialog(page).getByRole("button", { name: "Salvar alterações" })).toHaveCount(0);
+    await expect(dialog(page).getByRole("button", { name: "Salvar prontuário" })).toHaveCount(0);
+    await expect(dialog(page).getByRole("button", { name: "Finalizar" })).toHaveCount(0);
+  });
+
+  test("abrir o finalizado não dispara nenhuma escrita no prontuário", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await page.goto(recordsUrl(IDS.appointment, "completed"));
+
+    await openDrawer(page);
+    await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
+
+    const writes = calls.filter(
+      (call) => call.method !== "GET" && call.path.includes(`/records/${IDS.record}`),
+    );
+    expect(writes).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Prontuário finalizado -> adendo (atendimento com registro na timeline)
 // ---------------------------------------------------------------------------
 
