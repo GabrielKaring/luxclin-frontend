@@ -116,7 +116,6 @@ export function useUploadPhotos() {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       toast.success("Fotos enviadas.");
     },
-    onError: (error) => toast.error(error.message),
   });
 }
 

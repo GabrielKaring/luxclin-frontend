@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Lock, Save } from "lucide-react";
@@ -65,6 +65,14 @@ export function RecordFormDrawer({
     setHydratedId(existingRecord.id);
   }, [open, existingRecord, hydratedId, form]);
 
+  const savedPhotos = useMemo(() => {
+    const photos = existingRecord?.photos ?? [];
+    return {
+      before: photos.filter((photo) => photo.type === "before"),
+      after: photos.filter((photo) => photo.type === "after"),
+    };
+  }, [existingRecord]);
+
   const busy = createRecord.isPending || updateRecord.isPending || finalizeRecord.isPending;
 
   function onSave(data: MedicalRecordSchema) {
@@ -123,8 +131,20 @@ export function RecordFormDrawer({
 
       {recordId && (
         <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4">
-          <PhotoUploader appointmentId={appointmentId} recordId={recordId} type="before" disabled={finalized} />
-          <PhotoUploader appointmentId={appointmentId} recordId={recordId} type="after" disabled={finalized} />
+          <PhotoUploader
+            appointmentId={appointmentId}
+            recordId={recordId}
+            type="before"
+            disabled={finalized}
+            savedPhotos={savedPhotos.before}
+          />
+          <PhotoUploader
+            appointmentId={appointmentId}
+            recordId={recordId}
+            type="after"
+            disabled={finalized}
+            savedPhotos={savedPhotos.after}
+          />
         </div>
       )}
 
