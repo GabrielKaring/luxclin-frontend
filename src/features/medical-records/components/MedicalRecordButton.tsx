@@ -2,20 +2,15 @@
 
 import { FileText } from "lucide-react";
 import { Button } from "@/shared/ui";
+import { allowsMedicalRecord } from "@/shared/types/appointment";
 
 interface MedicalRecordButtonProps {
   appointmentStatus?: string;
   onOpen: () => void;
 }
 
-/**
- * O acesso ao prontuário só é liberado quando o atendimento está
- * em andamento (in_progress) ou concluído (completed).
- */
-const ENABLED_STATUSES = ["in_progress", "completed"];
-
 export function MedicalRecordButton({ appointmentStatus, onOpen }: MedicalRecordButtonProps) {
-  const enabled = ENABLED_STATUSES.includes(appointmentStatus ?? "");
+  const enabled = allowsMedicalRecord(appointmentStatus);
 
   return (
     <Button variant="secondary" size="sm" onClick={onOpen} disabled={!enabled}>

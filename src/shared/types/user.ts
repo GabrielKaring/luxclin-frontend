@@ -28,7 +28,6 @@ export function toStaffRole(role: string | undefined): StaffRole {
   return STAFF_ROLES.includes(role as StaffRole) ? (role as StaffRole) : "professional";
 }
 
-/** Verdadeiro quando o usuário é proprietário da clínica. */
 export function isOwner(roles: string[] | undefined): boolean {
   return (roles ?? []).includes("owner");
 }
@@ -51,4 +50,15 @@ export const SCHEDULING_ROLES: UserRole[] = ["admin", "owner", "receptionist"];
 
 export function hasSchedulingRole(roles: string[] | undefined): boolean {
   return (roles ?? []).some((role) => SCHEDULING_ROLES.includes(role as UserRole));
+}
+
+/**
+ * Espelha os papéis que recebem as permissões `medical-records.*` no backend.
+ * A recepcionista não está entre eles: oferecer o prontuário a ela só produziria
+ * um 403.
+ */
+export const MEDICAL_RECORDS_ROLES: UserRole[] = ["owner", "admin", "professional"];
+
+export function hasMedicalRecordsRole(roles: string[] | undefined): boolean {
+  return (roles ?? []).some((role) => MEDICAL_RECORDS_ROLES.includes(role as UserRole));
 }

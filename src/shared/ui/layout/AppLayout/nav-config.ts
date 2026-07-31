@@ -26,10 +26,10 @@ export const NAV: NavGroup[] = [
   {
     label: "OPERAÇÃO",
     items: [
-      { href: "/dashboard",    label: "Dashboard",   icon: LayoutDashboard },
-      { href: "/appointments", label: "Agenda",      icon: CalendarDays, countKey: "appointments" },
-      { href: "/patients",     label: "Pacientes",   icon: Users },
-      { href: "/procedures",   label: "Prontuário",  icon: ClipboardList },
+      { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard },
+      { href: "/appointments", label: "Agenda",        icon: CalendarDays, countKey: "appointments" },
+      { href: "/patients",     label: "Pacientes",     icon: Users },
+      { href: "/procedures",   label: "Procedimentos", icon: ClipboardList },
     ],
   },
   {

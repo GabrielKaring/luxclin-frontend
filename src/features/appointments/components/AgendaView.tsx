@@ -18,9 +18,10 @@ type Prefill = { date: string; time: string; professionalId: string };
 
 interface AgendaViewProps {
   canManage: boolean;
+  canOpenMedicalRecord?: boolean;
 }
 
-export function AgendaView({ canManage }: AgendaViewProps) {
+export function AgendaView({ canManage, canOpenMedicalRecord }: AgendaViewProps) {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -98,6 +99,7 @@ export function AgendaView({ canManage }: AgendaViewProps) {
         open={selected !== null}
         onOpenChange={(open) => !open && setSelected(null)}
         onEdit={canManage ? openEdit : undefined}
+        canOpenMedicalRecord={canOpenMedicalRecord}
       />
       <EditAppointmentDrawer
         appointment={editing}

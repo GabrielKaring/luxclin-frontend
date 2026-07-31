@@ -18,3 +18,9 @@ export interface Appointment {
   procedure_name?: string;
   room_name?: string;
 }
+
+export const RECORD_ENABLED_STATUSES: Appointment["status"][] = ["in_progress", "completed"];
+
+export function allowsMedicalRecord(status: string | undefined): boolean {
+  return RECORD_ENABLED_STATUSES.includes(status as Appointment["status"]);
+}
