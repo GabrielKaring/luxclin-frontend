@@ -15,6 +15,7 @@ import {
 import { PhotoUploader } from "./PhotoUploader";
 import { RecordFields } from "./RecordFields";
 import { AddendumSection } from "./AddendumSection";
+import { ConfirmFinalizeDialog } from "./ConfirmFinalizeDialog";
 
 interface RecordFormDrawerProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function RecordFormDrawer({
 }: Readonly<RecordFormDrawerProps>) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [hydratedId, setHydratedId] = useState<string | null>(null);
+  const [pendingFinalize, setPendingFinalize] = useState<MedicalRecordSchema | null>(null);
 
   const recordId = existingRecord?.id ?? createdId;
   const finalized = existingRecord?.status === "finalized";
@@ -53,6 +55,7 @@ export function RecordFormDrawer({
   useEffect(() => {
     if (!open) {
       setHydratedId(null);
+      setPendingFinalize(null);
       return;
     }
     if (!existingRecord || existingRecord.id === hydratedId) return;
@@ -93,7 +96,15 @@ export function RecordFormDrawer({
 
     updateRecord.mutate(
       { data, silent: true },
-      { onSuccess: () => finalizeRecord.mutate(recordId, { onSuccess: () => onOpenChange(false) }) }
+      {
+        onSuccess: () =>
+          finalizeRecord.mutate(recordId, {
+            onSuccess: () => {
+              setPendingFinalize(null);
+              onOpenChange(false);
+            },
+          }),
+      }
     );
   }
 
@@ -113,7 +124,7 @@ export function RecordFormDrawer({
             </Button>
           )}
           {recordId && !finalized && (
-            <Button onClick={form.handleSubmit(onFinalize)} disabled={busy}>
+            <Button onClick={form.handleSubmit(setPendingFinalize)} disabled={busy}>
               <CheckCircle2 className="size-4" /> Finalizar
             </Button>
           )}
@@ -150,6 +161,14 @@ export function RecordFormDrawer({
 
       {finalized && recordId && (
         <AddendumSection recordId={recordId} addenda={existingRecord?.addenda ?? []} />
+      )}
+
+      {pendingFinalize && (
+        <ConfirmFinalizeDialog
+          pending={busy}
+          onConfirm={() => onFinalize(pendingFinalize)}
+          onClose={() => setPendingFinalize(null)}
+        />
       )}
     </LuxDrawer>
   );

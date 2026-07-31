@@ -88,6 +88,7 @@ export function PhotoUploader({
       {savedPhotos.length > 0 ? (
         <div className="grid grid-cols-4 gap-2">
           {savedPhotos.map((photo, index) => (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               key={photo.id}
               src={photo.thumbnail_url}
@@ -113,6 +114,7 @@ export function PhotoUploader({
         <div className="grid grid-cols-4 gap-2">
           {previews.map((src, index) => (
             <div key={src} className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="pré-visualização" className="h-16 w-full rounded-md object-cover" />
               <button
                 type="button"

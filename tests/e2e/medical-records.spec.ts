@@ -31,7 +31,7 @@ function recordsUrl(appointment?: string, status?: string): string {
 
 async function openDrawer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Prontuário" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(drawer(page)).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +245,7 @@ test.describe("prontuário — criação e finalização", () => {
     await page.getByRole("button", { name: "Salvar prontuário" }).click();
     await expect(page.getByText("Prontuário salvo.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Finalizar" }).click();
+    await finalizeWithConfirmation(page);
 
     // POST /records/:id/finalize -> toast "Prontuário finalizado."
     await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
@@ -300,16 +300,38 @@ function callsTo(calls: ProxyCall[], method: string, path: string): ProxyCall[] 
   return calls.filter((call) => call.method === method && call.path === path);
 }
 
-function dialog(page: Page): Locator {
-  return page.getByRole("dialog");
+/** Drawer do prontuário — ancorado no título para não colidir com a confirmação. */
+function drawer(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Prontuário da sessão" });
+}
+
+function confirmDialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Finalizar prontuário" });
+}
+
+/** Botão do rodapé do drawer que pede a finalização. */
+function finalizeButton(page: Page): Locator {
+  return drawer(page).getByRole("button", { name: "Finalizar", exact: true });
+}
+
+/** Botão que confirma a finalização, dentro da caixa de confirmação. */
+function confirmButton(page: Page): Locator {
+  return confirmDialog(page).getByRole("button", { name: "Finalizar prontuário" });
+}
+
+/** Pede a finalização e confirma, como o usuário faz na tela. */
+async function finalizeWithConfirmation(page: Page): Promise<void> {
+  await finalizeButton(page).click();
+  await expect(confirmDialog(page)).toBeVisible();
+  await confirmButton(page).click();
 }
 
 function notesField(page: Page): Locator {
-  return dialog(page).getByLabel("Evolução clínica *");
+  return drawer(page).getByLabel("Evolução clínica *");
 }
 
 function skinChip(page: Page, option: string): Locator {
-  return dialog(page).getByRole("button", { name: option, exact: true });
+  return drawer(page).getByRole("button", { name: option, exact: true });
 }
 
 async function expectChipMarked(page: Page, option: string): Promise<void> {
@@ -380,7 +402,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
 
-    await expect(dialog(page).getByText(DRAFT_PRODUCT)).toBeVisible();
+    await expect(drawer(page).getByText(DRAFT_PRODUCT)).toBeVisible();
   });
 
   test("campos do rascunho existente ficam editáveis, sem aviso de bloqueio", async ({
@@ -393,7 +415,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
     await openDrawer(page);
 
     await expect(notesField(page)).toBeEditable();
-    await expect(dialog(page).getByLabel("Produtos aplicados")).toBeEditable();
+    await expect(drawer(page).getByLabel("Produtos aplicados")).toBeEditable();
     await expect(skinChip(page, DRAFT_OBSERVATION)).toBeEnabled();
     await expect(page.getByText(/campos ficam bloqueados/i)).toHaveCount(0);
     await expect(page.getByText("Prontuário finalizado — somente leitura.")).toHaveCount(0);
@@ -409,7 +431,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Rascunho revisado antes da finalização.");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(1);
@@ -427,7 +449,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Rascunho revisado antes da finalização.");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
 
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)[0].body).toEqual({
@@ -446,7 +468,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Texto ainda em edição.");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
 
     await expect(notesField(page)).toHaveValue("Texto ainda em edição.");
@@ -461,8 +483,8 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Edição local que não foi salva.");
-    await dialog(page).getByRole("button", { name: "Fechar" }).click();
-    await expect(dialog(page)).toBeHidden();
+    await drawer(page).getByRole("button", { name: "Fechar" }).click();
+    await expect(drawer(page)).toBeHidden();
 
     await openDrawer(page);
 
@@ -485,7 +507,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Tentativa de editar um prontuário já finalizado.");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(
       page.getByText("Este prontuário já foi finalizado; use um adendo para complementá-lo."),
@@ -508,7 +530,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Evolução acima do limite aceito pelo backend.");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(
       page.getByText("O campo evolução clínica não pode ser maior que 5000 caracteres."),
@@ -526,7 +548,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("ok");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
@@ -549,7 +571,7 @@ test.describe("prontuário — finalização do rascunho existente", () => {
     await openDrawer(page);
 
     await skinChip(page, "Oleosa").click();
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await finalizeWithConfirmation(page);
 
     await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
     const puts = callsTo(calls, "PUT", DRAFT_RECORD_PATH);
@@ -566,9 +588,9 @@ test.describe("prontuário — finalização do rascunho existente", () => {
     await gotoDraftAppointment(page);
 
     await openDrawer(page);
-    await dialog(page).getByLabel("Produtos aplicados").fill("Ácido hialurônico");
-    await dialog(page).getByLabel("Produtos aplicados").press("Enter");
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await drawer(page).getByLabel("Produtos aplicados").fill("Ácido hialurônico");
+    await drawer(page).getByLabel("Produtos aplicados").press("Enter");
+    await finalizeWithConfirmation(page);
 
     await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
     const puts = callsTo(calls, "PUT", DRAFT_RECORD_PATH);
@@ -583,7 +605,7 @@ test.describe("prontuário — finalização do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Evolução consolidada para finalizar.");
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await finalizeWithConfirmation(page);
     await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
 
     const sequence = calls
@@ -601,7 +623,7 @@ test.describe("prontuário — finalização do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Evolução consolidada para finalizar.");
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await finalizeWithConfirmation(page);
 
     await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
     await expect(page.getByText("Prontuário atualizado.")).toHaveCount(0);
@@ -621,12 +643,15 @@ test.describe("prontuário — finalização do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Evolução que o servidor recusou.");
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await finalizeWithConfirmation(page);
 
     await expect(page.getByText("Erro interno.")).toBeVisible();
     expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
     await expect(page.getByText("Prontuário finalizado.")).toHaveCount(0);
-    await expect(dialog(page)).toBeVisible();
+    // Desistir da confirmação devolve o prontuário como estava, sem perder o texto.
+    await confirmDialog(page).getByRole("button", { name: "Cancelar" }).click();
+    await expect(drawer(page)).toBeVisible();
+    await expect(notesField(page)).toHaveValue("Evolução que o servidor recusou.");
   });
 
   test("evolução clínica inválida bloqueia tanto o PUT quanto a finalização", async ({
@@ -639,11 +664,329 @@ test.describe("prontuário — finalização do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("");
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await finalizeButton(page).click();
 
     await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
     expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Confirmação antes de finalizar: a finalização é irreversível
+// ---------------------------------------------------------------------------
+
+const FINALIZED_RESPONSE = {
+  status: 200,
+  body: { data: { id: IDS.recordDraft, status: "finalized" } },
+};
+
+/** Responde ao POST de finalização; o resto continua indo para o stub. */
+async function stubFinalizeResponse(
+  page: Page,
+  respond: () => StubResponse,
+  delayMs = 0,
+): Promise<void> {
+  await page.route(
+    (url) => url.pathname === FINALIZE_PATH,
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      const response = respond();
+      await route.fulfill({
+        status: response.status,
+        contentType: "application/json",
+        body: JSON.stringify(response.body),
+      });
+    },
+  );
+}
+
+/** Abre o rascunho existente e pede a finalização, sem confirmar ainda. */
+async function requestFinalize(page: Page): Promise<void> {
+  await gotoDraftAppointment(page);
+  await openDrawer(page);
+  await finalizeButton(page).click();
+  await expect(confirmDialog(page)).toBeVisible();
+}
+
+test.describe("prontuário — confirmação antes de finalizar", () => {
+  test("pedir a finalização avisa que o prontuário ficará somente leitura", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await expect(confirmDialog(page)).toContainText(/somente leitura/i);
+  });
+
+  test("a confirmação avisa que o atendimento será concluído", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await expect(confirmDialog(page)).toContainText(/atendimento será concluído/i);
+  });
+
+  test("nenhuma finalização é enviada enquanto a confirmação não é aceita", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await requestFinalize(page);
+
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+    expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
+  });
+
+  test("confirmar finaliza o prontuário e anuncia a conclusão", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await requestFinalize(page);
+
+    await confirmButton(page).click();
+
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(1);
+  });
+
+  test("prontuário finalizado fecha o drawer do atendimento", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await confirmButton(page).click();
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+
+    await expect(drawer(page)).toBeHidden();
+  });
+
+  test("cancelar a confirmação não finaliza o prontuário", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await requestFinalize(page);
+
+    await confirmDialog(page).getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(confirmDialog(page)).toBeHidden();
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+    await expect(page.getByText("Prontuário finalizado.")).toHaveCount(0);
+  });
+
+  test("cancelar devolve o formulário editável", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await confirmDialog(page).getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(drawer(page)).toBeVisible();
+    await expect(notesField(page)).toBeEditable();
+    await expect(finalizeButton(page)).toBeEnabled();
+  });
+
+  test("cancelar preserva a evolução digitada e ainda não salva", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("Evolução digitada e ainda não salva.");
+    await finalizeButton(page).click();
+    await expect(confirmDialog(page)).toBeVisible();
+    await confirmDialog(page).getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(notesField(page)).toHaveValue("Evolução digitada e ainda não salva.");
+  });
+
+  test("cancelar preserva o produto adicionado antes de pedir a finalização", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await typeProduct(page, "Niacinamida");
+    await finalizeButton(page).click();
+    await expect(confirmDialog(page)).toBeVisible();
+    await confirmDialog(page).getByRole("button", { name: "Cancelar" }).click();
+
+    await expect(productChip(page, "Niacinamida")).toBeVisible();
+  });
+
+  test("Escape fecha a confirmação sem fechar o prontuário por baixo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await page.keyboard.press("Escape");
+
+    await expect(confirmDialog(page)).toBeHidden();
+    await expect(drawer(page)).toBeVisible();
+  });
+
+  test("fechar a confirmação pelo X mantém o prontuário aberto", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await confirmDialog(page).getByRole("button", { name: "Fechar" }).click();
+
+    await expect(confirmDialog(page)).toBeHidden();
+    await expect(drawer(page)).toBeVisible();
+  });
+
+  test("clicar fora da confirmação a fecha e mantém o prontuário aberto", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+
+    await page.mouse.click(5, 5);
+
+    await expect(confirmDialog(page)).toBeHidden();
+    await expect(drawer(page)).toBeVisible();
+  });
+
+  test("Escape na confirmação não dispara a finalização", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await requestFinalize(page);
+
+    await page.keyboard.press("Escape");
+    await expect(confirmDialog(page)).toBeHidden();
+
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
+  });
+
+  test("pedir a finalização de novo depois de desistir reabre a confirmação", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await requestFinalize(page);
+    await page.keyboard.press("Escape");
+    await expect(confirmDialog(page)).toBeHidden();
+
+    await finalizeButton(page).click();
+
+    await expect(confirmDialog(page)).toBeVisible();
+  });
+
+  test("evolução clínica vazia mostra o erro no formulário e não abre a confirmação", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("");
+    await finalizeButton(page).click();
+
+    await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
+    await expect(confirmDialog(page)).toHaveCount(0);
+  });
+
+  test("evolução clínica curta demais não abre a confirmação", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("ok");
+    await finalizeButton(page).click();
+
+    await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
+    await expect(confirmDialog(page)).toHaveCount(0);
+  });
+
+  test("corrigir a evolução reprovada permite chegar à confirmação", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await gotoDraftAppointment(page);
+
+    await openDrawer(page);
+    await notesField(page).fill("ok");
+    await finalizeButton(page).click();
+    await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
+
+    await notesField(page).fill("Evolução corrigida antes de finalizar.");
+    await finalizeButton(page).click();
+
+    await expect(confirmDialog(page)).toBeVisible();
+  });
+
+  test("falha ao finalizar mostra o erro e mantém a confirmação aberta", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubFinalizeResponse(page, () => ({
+      status: 500,
+      body: apiError("SERVER_ERROR", "Erro interno."),
+    }));
+    await requestFinalize(page);
+
+    await confirmButton(page).click();
+
+    await expect(page.getByText("Erro interno.")).toBeVisible();
+    await expect(confirmDialog(page)).toBeVisible();
+    await expect(page.getByText("Prontuário finalizado.")).toHaveCount(0);
+  });
+
+  test("confirmação segue acionável depois de uma falha na finalização", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let attempts = 0;
+    await stubFinalizeResponse(page, () => {
+      attempts += 1;
+      return attempts === 1
+        ? { status: 500, body: apiError("SERVER_ERROR", "Erro interno.") }
+        : FINALIZED_RESPONSE;
+    });
+    await requestFinalize(page);
+
+    await confirmButton(page).click();
+    await expect(page.getByText("Erro interno.")).toBeVisible();
+    await confirmButton(page).click();
+
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+    expect(attempts).toBe(2);
+  });
+
+  test("PUT recusado durante a finalização mantém a confirmação aberta", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubDraftUpdate(page, {
+      status: 500,
+      body: apiError("SERVER_ERROR", "Erro interno."),
+    });
+    await requestFinalize(page);
+
+    await confirmButton(page).click();
+
+    await expect(page.getByText("Erro interno.")).toBeVisible();
+    await expect(confirmDialog(page)).toBeVisible();
+  });
+
+  test("finalização em curso não aceita um segundo disparo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const calls = captureProxyCalls(page);
+    await stubFinalizeResponse(page, () => FINALIZED_RESPONSE, 1200);
+    await requestFinalize(page);
+
+    await confirmButton(page).click();
+    await expect(confirmDialog(page).getByRole("button", { name: /^Finaliza/ })).toBeDisabled();
+
+    await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
+    expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(1);
   });
 });
 
@@ -698,10 +1041,10 @@ test.describe("prontuário — rascunho recém-criado", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Evolução digitada agora.");
-    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
     await expect(page.getByText("Prontuário salvo.")).toBeVisible();
     // Aguarda o rascunho chegar pelo refetch (o botão Finalizar aparece com ele).
-    await expect(dialog(page).getByRole("button", { name: "Finalizar" })).toBeVisible();
+    await expect(drawer(page).getByRole("button", { name: "Finalizar" })).toBeVisible();
 
     await expect(notesField(page)).toHaveValue("Evolução digitada agora.");
   });
@@ -712,11 +1055,11 @@ test.describe("prontuário — rascunho recém-criado", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Sessão inicial de limpeza de pele.");
-    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
     await expect(page.getByText("Prontuário salvo.")).toBeVisible();
 
     await expect(notesField(page)).toBeEditable();
-    await expect(dialog(page).getByLabel("Produtos aplicados")).toBeEditable();
+    await expect(drawer(page).getByLabel("Produtos aplicados")).toBeEditable();
     await expect(page.getByText(/campos ficam bloqueados/i)).toHaveCount(0);
   });
 
@@ -730,11 +1073,11 @@ test.describe("prontuário — rascunho recém-criado", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Primeira versão da evolução.");
-    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
     await expect(page.getByText("Prontuário salvo.")).toBeVisible();
 
     await notesField(page).fill("Segunda versão da evolução.");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
 
     expect(callsTo(calls, "POST", CREATE_PATH)).toHaveLength(1);
@@ -774,8 +1117,8 @@ test.describe("prontuário — finalizado em somente leitura", () => {
 
     await openDrawer(page);
 
-    await expect(dialog(page).getByLabel("Produtos aplicados")).toBeDisabled();
-    await expect(dialog(page).getByText(FINALIZED_PRODUCT)).toBeVisible();
+    await expect(drawer(page).getByLabel("Produtos aplicados")).toBeDisabled();
+    await expect(drawer(page).getByText(FINALIZED_PRODUCT)).toBeVisible();
   });
 
   test("observações de pele do finalizado não podem ser marcadas nem desmarcadas", async ({
@@ -830,9 +1173,9 @@ test.describe("prontuário — finalizado em somente leitura", () => {
     // ainda não sabe que o prontuário é imutável.
     await openFinalizedRecord(page);
 
-    await expect(dialog(page).getByRole("button", { name: "Salvar alterações" })).toHaveCount(0);
-    await expect(dialog(page).getByRole("button", { name: "Salvar prontuário" })).toHaveCount(0);
-    await expect(dialog(page).getByRole("button", { name: "Finalizar" })).toHaveCount(0);
+    await expect(drawer(page).getByRole("button", { name: "Salvar alterações" })).toHaveCount(0);
+    await expect(drawer(page).getByRole("button", { name: "Salvar prontuário" })).toHaveCount(0);
+    await expect(drawer(page).getByRole("button", { name: "Finalizar" })).toHaveCount(0);
   });
 
   test("abrir o finalizado não dispara nenhuma escrita no prontuário", async ({
@@ -858,7 +1201,7 @@ test.describe("prontuário — finalizado em somente leitura", () => {
 // ---------------------------------------------------------------------------
 
 function productField(page: Page): Locator {
-  return dialog(page).getByLabel("Produtos aplicados");
+  return drawer(page).getByLabel("Produtos aplicados");
 }
 
 /** Digita o produto e confirma com Enter, como o usuário faz na tela. */
@@ -874,12 +1217,12 @@ async function typeProduct(page: Page, value: string): Promise<void> {
  * fica montado no drawer mesmo quando não está visível.
  */
 function productChip(page: Page, value: string): Locator {
-  return dialog(page).locator("span").filter({ hasText: exactText(value) });
+  return drawer(page).locator("span").filter({ hasText: exactText(value) });
 }
 
 /** Salva o rascunho e devolve os produtos que foram enviados ao servidor. */
 async function saveAndReadProducts(page: Page, calls: ProxyCall[]): Promise<unknown> {
-  await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+  await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
   return callsTo(calls, "PUT", DRAFT_RECORD_PATH)[0].body?.applied_products;
 }
@@ -1010,7 +1353,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
 
     await openDrawer(page);
     await notesField(page).fill(TOO_LONG_NOTES);
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
   });
@@ -1025,7 +1368,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
 
     await openDrawer(page);
     await notesField(page).fill(TOO_LONG_NOTES);
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
@@ -1039,7 +1382,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
 
     await openDrawer(page);
     await notesField(page).fill(TOO_LONG_NOTES);
-    await dialog(page).getByRole("button", { name: "Finalizar" }).click();
+    await finalizeButton(page).click();
 
     await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(0);
@@ -1056,7 +1399,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
 
     await openDrawer(page);
     await notesField(page).fill(TOO_LONG_NOTES);
-    await dialog(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
 
     await expect(page.getByText(NOTES_MAX_MESSAGE)).toBeVisible();
     expect(callsTo(calls, "POST", CREATE_PATH)).toHaveLength(0);
@@ -1073,7 +1416,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
 
     await openDrawer(page);
     await notesField(page).fill(MAX_LENGTH_NOTES);
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
     const puts = callsTo(calls, "PUT", DRAFT_RECORD_PATH);
@@ -1091,7 +1434,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
 
     await openDrawer(page);
     await notesField(page).fill("ok");
-    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
 
     await expect(page.getByText("Descreva a evolução da sessão")).toBeVisible();
     await expect(page.getByText(NOTES_MAX_MESSAGE)).toHaveCount(0);
@@ -1136,7 +1479,7 @@ async function stubFinalizedAddenda(
 }
 
 function addendumItems(page: Page): Locator {
-  return dialog(page).getByRole("listitem");
+  return drawer(page).getByRole("listitem");
 }
 
 /** Abre o prontuário finalizado que tem adendos na timeline. */
@@ -1234,7 +1577,7 @@ test.describe("prontuário — adendo", () => {
     await expect(addendumItems(page).first()).toContainText(
       "Adendo vindo apenas da linha do tempo.",
     );
-    await expect(dialog(page).getByText(RECORD_ADDENDUM.notes)).toHaveCount(0);
+    await expect(drawer(page).getByText(RECORD_ADDENDUM.notes)).toHaveCount(0);
   });
 
   test("adendo sem autor informado é atribuído a autor não identificado", async ({
@@ -1283,7 +1626,7 @@ test.describe("prontuário — adendo", () => {
     await openDrawer(page);
     await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
 
-    await expect(dialog(page).getByText("Nenhum adendo registrado.")).toBeVisible();
+    await expect(drawer(page).getByText("Nenhum adendo registrado.")).toBeVisible();
     await expect(addendumItems(page)).toHaveCount(0);
   });
 
