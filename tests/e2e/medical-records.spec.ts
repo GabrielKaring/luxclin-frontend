@@ -105,7 +105,7 @@ test.describe("prontuário — linha do tempo", () => {
   });
 
   test("paciente sem registros clínicos vê o estado vazio", async ({ page, context }) => {
-    await seedAuth(context, { role: "receptionist" });
+    await seedAuth(context, { role: "professional" });
     await mockProxy(page, {
       [TIMELINE_PATH]: {
         body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } },
@@ -113,7 +113,7 @@ test.describe("prontuário — linha do tempo", () => {
     });
     await page.goto(recordsUrl());
 
-    await expect(page.getByText("Sem registros clínicos")).toBeVisible();
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
   });
 
@@ -121,7 +121,7 @@ test.describe("prontuário — linha do tempo", () => {
     page,
     context,
   }) => {
-    await seedAuth(context, { role: "receptionist" });
+    await seedAuth(context, { role: "professional" });
     await mockProxy(page, {
       [TIMELINE_PATH]: {
         status: 500,
@@ -131,7 +131,7 @@ test.describe("prontuário — linha do tempo", () => {
     await page.goto(recordsUrl());
 
     await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
-    await expect(page.getByText("Sem registros clínicos")).toHaveCount(0);
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
   });
 });
 
@@ -694,7 +694,7 @@ test.describe("prontuário — rascunho recém-criado", () => {
     await seedAuth(context, { role: "admin" });
     await stubTimelineGainingRecord(page);
     await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
-    await expect(page.getByText("Sem registros clínicos")).toBeVisible();
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toBeVisible();
 
     await openDrawer(page);
     await notesField(page).fill("Evolução digitada agora.");

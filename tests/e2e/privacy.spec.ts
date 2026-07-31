@@ -25,17 +25,15 @@ test.describe("LGPD — painel admin", () => {
     ).toBeVisible();
   });
 
-  test("recepcionista (sem papel privilegiado) não vê a seção LGPD", async ({
+  test("profissional (sem papel privilegiado) não vê a seção LGPD", async ({
     page,
     context,
   }) => {
-    await seedAuth(context, { role: "receptionist" });
+    await seedAuth(context, { role: "professional" });
     await page.goto(CLIENT_RECORDS_URL);
 
     // A timeline (não LGPD) carrega normalmente; a seção LGPD fica oculta.
-    await expect(
-      page.getByRole("heading", { name: "Prontuário do paciente" }),
-    ).toBeVisible();
+    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Solicitações LGPD" }),
     ).toHaveCount(0);

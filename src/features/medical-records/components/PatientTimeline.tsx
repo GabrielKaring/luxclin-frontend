@@ -24,7 +24,7 @@ export function PatientTimeline({ patientId, onCompare }: PatientTimelineProps) 
     return (
       <LuxEmptyState
         icon={<Clock className="size-6" />}
-        title="Sem registros clínicos"
+        title="Nenhum atendimento registrado ainda"
         message="Os atendimentos com prontuário aparecerão aqui."
       />
     );
