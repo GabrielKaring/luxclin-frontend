@@ -12,6 +12,32 @@ const recordTab = (page: Page): Locator => page.getByRole("tab", { name: "Prontu
 
 const activePanel = (page: Page): Locator => page.getByRole("tabpanel");
 
+async function stubTimelineStatus(
+  page: Page,
+  status: number,
+): Promise<{ readonly calls: () => number }> {
+  let calls = 0;
+
+  await page.route(
+    (url) => url.pathname === TIMELINE_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      calls += 1;
+      await route.fulfill({
+        status,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: true,
+          code: status === 404 ? "NOT_FOUND" : "SERVER_ERROR",
+          message: status === 404 ? "Cliente não encontrado." : "Erro interno.",
+        }),
+      });
+    },
+  );
+
+  return { calls: () => calls };
+}
+
 /** Substitui a linha do tempo clínica do paciente por uma resposta fixa. */
 async function stubTimeline(
   page: Page,
@@ -295,5 +321,124 @@ test.describe("prontuário — acesso pela URL", () => {
     await page.goto(RECORDS_URL);
 
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Paciente que o profissional nunca atendeu (404 do backend)
+// ---------------------------------------------------------------------------
+
+test.describe("prontuário — paciente fora do alcance do profissional", () => {
+  test("a aba do perfil avisa que o paciente não foi encontrado", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 404);
+    await page.goto(PROFILE_URL);
+
+    await recordTab(page).click();
+
+    await expect(page.getByText("Paciente não encontrado")).toBeVisible();
+  });
+
+  test("o aviso explica por que o paciente pode estar fora de alcance", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 404);
+    await page.goto(PROFILE_URL);
+
+    await recordTab(page).click();
+
+    await expect(page.getByText(/entre os pacientes que você já atendeu/i)).toBeVisible();
+  });
+
+  test("o 404 não é apresentado como falha de carregamento", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 404);
+    await page.goto(PROFILE_URL);
+
+    await recordTab(page).click();
+    await expect(page.getByText("Paciente não encontrado")).toBeVisible();
+
+    await expect(page.getByText("Não foi possível carregar o histórico.")).toHaveCount(0);
+  });
+
+  test("o 404 não é confundido com paciente sem nenhum atendimento", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 404);
+    await page.goto(PROFILE_URL);
+
+    await recordTab(page).click();
+    await expect(page.getByText("Paciente não encontrado")).toBeVisible();
+
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
+  });
+
+  test("nenhum registro clínico do paciente vaza junto do aviso", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 404);
+    await page.goto(PROFILE_URL);
+
+    await recordTab(page).click();
+    await expect(page.getByText("Paciente não encontrado")).toBeVisible();
+
+    await expect(page.getByRole("article")).toHaveCount(0);
+    await expect(page.getByText("3 atendimento(s)")).toHaveCount(0);
+  });
+
+  test("a rota do prontuário digitada à mão também avisa", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 404);
+
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByText("Paciente não encontrado")).toBeVisible();
+  });
+
+  test("a interface não repete uma resposta 404", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    const timeline = await stubTimelineStatus(page, 404);
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByText("Paciente não encontrado")).toBeVisible();
+    await page.waitForTimeout(2000);
+
+    expect(timeline.calls()).toBe(1);
+  });
+
+  test("uma falha do servidor segue sendo tentada de novo", async ({ page, context }) => {
+    await seedAuth(context, { role: "professional" });
+    const timeline = await stubTimelineStatus(page, 500);
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+
+    expect(timeline.calls()).toBe(2);
+  });
+
+  test("uma falha do servidor não é apresentada como paciente inexistente", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimelineStatus(page, 500);
+
+    await page.goto(RECORDS_URL);
+    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+
+    await expect(page.getByText("Paciente não encontrado")).toHaveCount(0);
+  });
+
+  test("paciente alcançável e sem atendimentos continua no estado vazio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await stubTimeline(page, []);
+
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toBeVisible();
+    await expect(page.getByText("Paciente não encontrado")).toHaveCount(0);
   });
 });

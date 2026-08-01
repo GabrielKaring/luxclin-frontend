@@ -11,6 +11,7 @@ import type {
 } from "@/shared/types/medicalRecord";
 import type { AddendumSchema, MedicalRecordSchema } from "../schemas";
 import { uploadPhotos } from "../lib/uploadPhotos";
+import { PatientNotFoundError } from "../lib/errors";
 
 const FINALIZED_RECORD_MESSAGE =
   "Este prontuário já foi finalizado; use um adendo para complementá-lo.";
@@ -29,6 +30,7 @@ export function usePatientTimeline(patientId: string) {
   return useQuery<TimelineEntry[]>({
     queryKey: ["timeline", patientId],
     enabled: Boolean(patientId),
+    retry: (failureCount, error) => !(error instanceof PatientNotFoundError) && failureCount < 1,
     queryFn: async () => {
       const entries: TimelineEntry[] = [];
       let page = 1;
@@ -38,6 +40,7 @@ export function usePatientTimeline(patientId: string) {
         const response = await api(
           `/api/proxy/api/v1/clients/${patientId}/timeline?per_page=20&page=${page}`
         );
+        if (response.status === 404) throw new PatientNotFoundError();
         if (!response.ok) throw new Error("Erro ao carregar a linha do tempo.");
         const json = await response.json();
         entries.push(...(json.data ?? []));

@@ -1,8 +1,9 @@
 "use client";
 
-import { Clock, GitCompare, ImageOff } from "lucide-react";
+import { Clock, GitCompare, ImageOff, UserX } from "lucide-react";
 import { Button, LuxBadge, LuxEmptyState } from "@/shared/ui";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
+import { PatientNotFoundError } from "../lib/errors";
 
 interface PatientTimelineProps {
   patientId: string;
@@ -10,10 +11,20 @@ interface PatientTimelineProps {
 }
 
 export function PatientTimeline({ patientId, onCompare }: PatientTimelineProps) {
-  const { data: entries, isLoading, isError } = usePatientTimeline(patientId);
+  const { data: entries, isLoading, isError, error } = usePatientTimeline(patientId);
 
   if (isLoading) {
     return <p className="text-body-sm text-neutral-500">Carregando histórico...</p>;
+  }
+
+  if (error instanceof PatientNotFoundError) {
+    return (
+      <LuxEmptyState
+        icon={<UserX className="size-6" />}
+        title="Paciente não encontrado"
+        message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
+      />
+    );
   }
 
   if (isError) {
