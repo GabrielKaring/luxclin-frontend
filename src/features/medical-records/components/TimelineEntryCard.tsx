@@ -28,9 +28,10 @@ export function TimelineEntryCard({
 
   const formattedDate = formatDate(entry.date);
   const procedure = entry.procedure_name ?? "Atendimento";
-  const thumbnails = entry.photos.slice(0, VISIBLE_THUMBNAILS);
-  const hiddenCount = entry.photos.length - thumbnails.length;
-  const altTexts = photoAltTexts(entry.photos);
+  const photos = entry.photos ?? [];
+  const thumbnails = photos.slice(0, VISIBLE_THUMBNAILS);
+  const hiddenCount = photos.length - thumbnails.length;
+  const altTexts = photoAltTexts(photos);
 
   const summary = entry.notes_summary ?? entry.notes;
   const hasLongerNotes = Boolean(entry.notes) && entry.notes !== summary;
@@ -91,7 +92,7 @@ export function TimelineEntryCard({
         </div>
       )}
 
-      {entry.photos.length > 0 ? (
+      {photos.length > 0 ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {thumbnails.map((photo) => (
             <LuxSignedImage
@@ -118,13 +119,13 @@ export function TimelineEntryCard({
         </p>
       )}
 
-      {entry.photos.length > 0 && (
+      {photos.length > 0 && (
         <PhotoGalleryDialog
           open={galleryOpen}
           onOpenChange={setGalleryOpen}
           title={procedure}
           description={`Fotos do atendimento de ${formattedDate}`}
-          photos={entry.photos}
+          photos={photos}
         />
       )}
     </article>

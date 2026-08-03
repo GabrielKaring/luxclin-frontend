@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
+import { solidPng } from "./fixtures/png";
 import { IDS } from "./stub/fixtures";
 
 const RECORDS_URL = `/patients/${IDS.client}/records`;
@@ -1470,6 +1471,344 @@ test.describe("comparação — zoom da foto ampliada", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Alcançar as bordas da foto ampliada
+// ---------------------------------------------------------------------------
+
+test.describe("comparação — deslocar a foto ampliada", () => {
+  const ZOOMED_NAME = photoName(MIDDLE, "before", 1);
+  const LARGE_URL = "/e2e-photos/foto-grande.png";
+  // Uma foto maior que o viewport do lightbox é o que torna o deslocamento
+  // observável: ampliada, ela tem bordas para fora da área visível.
+  const LARGE_BODY = solidPng(1200, 1200);
+  const LARGE_PHOTO: Photo = {
+    id: "foto-grande",
+    type: "before",
+    url: LARGE_URL,
+    thumbnail_url: LARGE_URL,
+    created_at: "2026-01-01T10:00:00",
+  };
+
+  type Box = { x: number; y: number; width: number; height: number };
+
+  function zoomViewport(scope: Locator): Locator {
+    return scope.getByRole("group", { name: `Foto ampliada: ${ZOOMED_NAME}` });
+  }
+
+  /** Deslocamento da foto em relação a uma medição anterior, em pixels inteiros. */
+  async function shiftFrom(image: Locator, origin: Box): Promise<{ x: number; y: number }> {
+    const box = await photoBox(image);
+    return { x: Math.round(box.x - origin.x), y: Math.round(box.y - origin.y) };
+  }
+
+  async function dragBy(
+    page: Page,
+    from: { x: number; y: number },
+    by: { x: number; y: number },
+    button: "left" | "right" = "left",
+  ): Promise<void> {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down({ button });
+    await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 10 });
+    await page.mouse.up({ button });
+  }
+
+  /**
+   * Arrasta a partir do centro da área visível. Ampliada, a foto começa fora da
+   * janela — só um ponto da área visível serve como origem do gesto.
+   */
+  async function dragOverViewport(
+    page: Page,
+    viewport: Locator,
+    by: { x: number; y: number },
+    button: "left" | "right" = "left",
+  ): Promise<void> {
+    const box = await photoBox(viewport);
+    await dragBy(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, by, button);
+  }
+
+  /** Abre a foto grande ampliada, já com a imagem carregada e medida. */
+  async function openLargePhoto(page: Page): Promise<{
+    zoomed: Locator;
+    image: Locator;
+    viewport: Locator;
+    original: Box;
+  }> {
+    await compareSessions(page, [MIDDLE, NEWER]);
+    await photoThumbnail(column(page, MIDDLE), ZOOMED_NAME).click();
+    const zoomed = zoomDialog(page, ZOOMED_NAME);
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    const image = zoomedPhoto(zoomed, ZOOMED_NAME);
+    // A imagem só ganha dimensão depois de carregada: medir antes daria 0.
+    await expect.poll(async () => (await photoBox(image)).width > 300).toBe(true);
+    return { zoomed, image, viewport: zoomViewport(zoomed), original: await photoBox(image) };
+  }
+
+  async function zoomToMax(page: Page, zoomed: Locator, image: Locator): Promise<void> {
+    await scrollOverPhoto(page, image, -120, 12);
+    await expect(zoomLevel(zoomed)).toHaveText("400%");
+  }
+
+  type PointerProbeWindow = Window & { __pointerDownDefaults?: boolean[] };
+
+  /** Registra, por gesto, se a ação padrão do navegador foi suprimida. */
+  async function watchPointerDown(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      const scope = window as PointerProbeWindow;
+      scope.__pointerDownDefaults = [];
+      document.addEventListener("pointerdown", (event) => {
+        scope.__pointerDownDefaults?.push(event.defaultPrevented);
+      });
+    });
+  }
+
+  async function pointerDownDefaults(page: Page): Promise<boolean[]> {
+    return page.evaluate(() => (window as PointerProbeWindow).__pointerDownDefaults ?? []);
+  }
+
+  test.beforeEach(async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(`**${LARGE_URL}`, async (route) => {
+      await route.fulfill({ status: 200, contentType: "image/png", body: LARGE_BODY });
+    });
+    await serveComparison(page, () => ({
+      status: 200,
+      body: {
+        data: {
+          session_a: { ...comparisonSide(MIDDLE), before_photos: [LARGE_PHOTO], after_photos: [] },
+          session_b: comparisonSide(NEWER),
+        },
+      },
+    }));
+    await openTimeline(page);
+  });
+
+  test("arrastar com o mouse desloca a foto ampliada até as bordas dela", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+
+    await dragOverViewport(page, viewport, { x: 120, y: 90 });
+
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 120, y: 90 });
+
+    // Arrastar muito além não solta a foto do viewport: no limite, a borda dela
+    // encosta na borda da área visível, sem deixar faixa vazia.
+    for (let i = 0; i < 3; i += 1) {
+      await dragBy(page, { x: 150, y: 200 }, { x: 900, y: 300 });
+    }
+
+    const viewportBox = await photoBox(viewport);
+    const farBox = await photoBox(image);
+    expect.soft(Math.abs(farBox.x - viewportBox.x)).toBeLessThan(2);
+    expect.soft(Math.abs(farBox.y - viewportBox.y)).toBeLessThan(2);
+    expect.soft(farBox.width).toBe(zoomedBox.width);
+  });
+
+  test("o gesto de deslocar não deixa o navegador arrastar a imagem", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    // Uma imagem arrastável emite `dragstart` no primeiro pixel do gesto, e o
+    // `pointercancel` que vem atrás encerra o deslocamento quase no início.
+    await expect.soft(image).toHaveAttribute("draggable", "false");
+    await watchPointerDown(page);
+
+    // No tamanho original não há deslocamento em curso: o gesto continua sendo
+    // um clique comum e a ação padrão do navegador segue valendo.
+    await dragOverViewport(page, viewport, { x: 40, y: 30 });
+
+    expect.soft(await pointerDownDefaults(page)).toEqual([false]);
+
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+    await dragOverViewport(page, viewport, { x: 80, y: 60 });
+
+    expect.soft(await pointerDownDefaults(page)).toEqual([false, true]);
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 80, y: 60 });
+  });
+
+  test("no tamanho original nem o arraste nem as setas deslocam a foto", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    const original = await photoBox(image);
+    const start = { x: original.x + original.width / 2, y: original.y + original.height / 2 };
+
+    await dragBy(page, start, { x: 200, y: 160 });
+
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    expect.soft(await shiftFrom(image, original)).toEqual({ x: 0, y: 0 });
+
+    await viewport.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowUp");
+
+    expect.soft(await shiftFrom(image, original)).toEqual({ x: 0, y: 0 });
+  });
+
+  test("as setas do teclado deslocam a foto ampliada nos dois sentidos", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+
+    // A área da foto é alcançável pelo teclado dentro do diálogo.
+    for (let i = 0; i < 6 && !(await viewport.evaluate((el) => el === document.activeElement)); i += 1) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(viewport).toBeFocused();
+
+    // Ir para a esquerda revela a borda esquerda da foto: ela caminha para a direita.
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 40, y: 0 });
+
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 40, y: 40 });
+
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: -40, y: 0 });
+  });
+
+  test("redefinir o zoom recentraliza a foto deslocada", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    const original = await photoBox(image);
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+    await dragOverViewport(page, viewport, { x: 200, y: 150 });
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 200, y: 150 });
+
+    await zoomControl(zoomed, "Redefinir zoom").click();
+
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    await expect.poll(() => shiftFrom(image, original)).toEqual({ x: 0, y: 0 });
+  });
+
+  test("reduzir o zoom até o tamanho original recentraliza a foto deslocada", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    const original = await photoBox(image);
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+    await dragOverViewport(page, viewport, { x: 200, y: 150 });
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 200, y: 150 });
+
+    await scrollOverPhoto(page, image, 120, 12);
+
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    await expect.poll(() => shiftFrom(image, original)).toEqual({ x: 0, y: 0 });
+  });
+
+  test("arrastar com o botão secundário não desloca a foto ampliada", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+
+    await dragOverViewport(page, viewport, { x: 150, y: 120 }, "right");
+
+    expect.soft(await shiftFrom(image, zoomedBox)).toEqual({ x: 0, y: 0 });
+
+    // O botão principal continua funcionando depois disso.
+    await dragOverViewport(page, viewport, { x: 60, y: 40 });
+
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 60, y: 40 });
+  });
+
+  test("reabrir a foto ampliada descarta o deslocamento anterior", async ({ page }) => {
+    const { zoomed, image, viewport } = await openLargePhoto(page);
+    const original = await photoBox(image);
+    await zoomToMax(page, zoomed, image);
+    const zoomedBox = await photoBox(image);
+    await dragOverViewport(page, viewport, { x: 180, y: 140 });
+    await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 180, y: 140 });
+
+    await page.keyboard.press("Escape");
+    await expect(zoomed).toHaveCount(0);
+    await photoThumbnail(column(page, MIDDLE), ZOOMED_NAME).click();
+
+    const reopened = zoomDialog(page, ZOOMED_NAME);
+    await expect(zoomLevel(reopened)).toHaveText("100%");
+    await expect
+      .poll(() => shiftFrom(zoomedPhoto(reopened, ZOOMED_NAME), original))
+      .toEqual({ x: 0, y: 0 });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A renovação das URLs assinadas com a foto ampliada em tela
+// ---------------------------------------------------------------------------
+
+test.describe("comparação — foto ampliada durante a renovação da assinatura", () => {
+  const ZOOMED_NAME = photoName(MIDDLE, "before", 1);
+  const PHOTO_PATH = "/e2e-photos/foto-assinada.png";
+  const LARGE_BODY = solidPng(1200, 1200);
+
+  const signedPhoto = (signature: number): Photo => ({
+    id: "foto-assinada",
+    type: "before",
+    url: `${PHOTO_PATH}?assinatura=${signature}`,
+    thumbnail_url: `${PHOTO_PATH}?assinatura=${signature}`,
+    created_at: "2026-01-01T10:00:00",
+  });
+
+  test("a renovação da assinatura preserva o zoom e o deslocamento em uso", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.install();
+    await page.route(`**${PHOTO_PATH}*`, async (route) => {
+      await route.fulfill({ status: 200, contentType: "image/png", body: LARGE_BODY });
+    });
+    await serveComparison(page, ({ attempt }) => ({
+      status: 200,
+      body: {
+        data: {
+          session_a: {
+            ...comparisonSide(MIDDLE),
+            before_photos: [signedPhoto(attempt)],
+            after_photos: [],
+          },
+          session_b: comparisonSide(NEWER),
+        },
+      },
+    }));
+    await openTimeline(page);
+    await compareSessions(page, [MIDDLE, NEWER]);
+    await photoThumbnail(column(page, MIDDLE), ZOOMED_NAME).click();
+
+    const zoomed = zoomDialog(page, ZOOMED_NAME);
+    const image = zoomedPhoto(zoomed, ZOOMED_NAME);
+    await expect(image).toHaveAttribute("src", `${PHOTO_PATH}?assinatura=1`);
+    await expect.poll(async () => (await photoBox(image)).width > 300).toBe(true);
+    await scrollOverPhoto(page, image, -120, 12);
+    await expect(zoomLevel(zoomed)).toHaveText("400%");
+    const zoomedBox = await photoBox(image);
+    const viewport = zoomed.getByRole("group", { name: `Foto ampliada: ${ZOOMED_NAME}` });
+    const viewportBox = await photoBox(viewport);
+    await page.mouse.move(viewportBox.x + viewportBox.width / 2, viewportBox.y + viewportBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      viewportBox.x + viewportBox.width / 2 + 150,
+      viewportBox.y + viewportBox.height / 2 + 100,
+      { steps: 10 },
+    );
+    await page.mouse.up();
+    await expect
+      .poll(async () => {
+        const box = await photoBox(image);
+        return { x: Math.round(box.x - zoomedBox.x), y: Math.round(box.y - zoomedBox.y) };
+      })
+      .toEqual({ x: 150, y: 100 });
+
+    // A troca da URL é um detalhe técnico de fundo: quem está examinando a foto
+    // ampliada não pode perder o enquadramento por causa dela.
+    await page.clock.fastForward(WITHIN_PHOTO_URL_TTL);
+
+    await expect(image).toHaveAttribute("src", `${PHOTO_PATH}?assinatura=2`);
+    await expect.soft(zoomLevel(zoomed)).toHaveText("400%");
+    const afterBox = await photoBox(image);
+    expect.soft(Math.round(afterBox.x - zoomedBox.x)).toBe(150);
+    expect.soft(Math.round(afterBox.y - zoomedBox.y)).toBe(100);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Fotos buscadas conforme o momento aberto
 // ---------------------------------------------------------------------------
 
@@ -1530,7 +1869,7 @@ test.describe("ficha do paciente — comparação de sessões", () => {
   async function openRecordTab(page: Page): Promise<void> {
     await serveTimeline(page, THREE_SESSIONS);
     await page.goto(PROFILE_URL);
-    await page.getByRole("tab", { name: "Prontuário" }).click();
+    await page.getByRole("tab", { name: "Histórico" }).click();
     await expect(page.getByText("3 atendimento(s)")).toBeVisible();
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 import { cn } from "@/shared/lib/utils";
 
 interface LuxSignedImageProps {
@@ -9,6 +9,7 @@ interface LuxSignedImageProps {
   className?: string;
   style?: CSSProperties;
   onClick?: () => void;
+  imageRef?: Ref<HTMLImageElement>;
 }
 
 /**
@@ -28,14 +29,17 @@ export function LuxSignedImage({
   className,
   style,
   onClick,
+  imageRef,
 }: Readonly<LuxSignedImageProps>) {
   if (!onClick) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        ref={imageRef}
         src={src}
         alt={alt}
         loading="lazy"
+        draggable={false}
         style={style}
         className={cn("object-cover", className)}
       />
@@ -53,7 +57,15 @@ export function LuxSignedImage({
       )}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" style={style} className="size-full object-cover" />
+      <img
+        ref={imageRef}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        draggable={false}
+        style={style}
+        className="size-full object-cover"
+      />
     </button>
   );
 }

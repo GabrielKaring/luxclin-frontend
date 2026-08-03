@@ -198,6 +198,7 @@ function PhotoGrid({
           open
           onOpenChange={(next) => !next && setZoomedId(null)}
           src={zoomedPhoto.url}
+          photoId={zoomedPhoto.id}
           alt={altFor(zoomedIndex)}
         />
       )}

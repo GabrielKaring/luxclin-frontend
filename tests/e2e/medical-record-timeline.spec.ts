@@ -78,6 +78,14 @@ function entry(overrides: Partial<Entry> = {}): Entry {
   };
 }
 
+/** O mesmo atendimento, porém sem as chaves das relações não carregadas. */
+function entryWithoutLoadedRelations(): Entry {
+  const payload: Record<string, unknown> = { ...entry() };
+  delete payload.photos;
+  delete payload.addenda;
+  return payload as unknown as Entry;
+}
+
 type TimelineControl = { failing: boolean; delayMs: number; calls: number };
 
 /**
@@ -495,6 +503,23 @@ test.describe("linha do tempo — galeria de fotos", () => {
     const target = card(page, PROCEDURE);
     await expect(target.getByText("Sem fotos")).toBeVisible();
     await expect(gallery(page, PROCEDURE)).toHaveCount(0);
+  });
+
+  test("atendimento entregue sem as chaves de fotos segue na linha do tempo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // O backend serializa fotos e adendos por relação carregada: quando não
+    // foram carregados, as chaves simplesmente não vêm na resposta.
+    await openTimeline(page, [entryWithoutLoadedRelations()]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target).toBeVisible();
+    await expect.soft(target.getByText("01/07/2026")).toBeVisible();
+    await expect.soft(target.getByText("Sem fotos")).toBeVisible();
+    await expect.soft(thumbnails(target)).toHaveCount(0);
+    await expect.soft(gallery(page, PROCEDURE)).toHaveCount(0);
   });
 });
 

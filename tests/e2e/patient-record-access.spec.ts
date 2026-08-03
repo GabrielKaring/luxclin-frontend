@@ -8,7 +8,7 @@ const TIMELINE_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 
 const RECORD_ROLES = ["owner", "admin", "professional"] as const;
 
-const recordTab = (page: Page): Locator => page.getByRole("tab", { name: "Prontuário" });
+const recordTab = (page: Page): Locator => page.getByRole("tab", { name: "Histórico" });
 
 const activePanel = (page: Page): Locator => page.getByRole("tabpanel");
 
@@ -80,7 +80,7 @@ async function openProfile(page: Page, context: BrowserContext, role: Role): Pro
 // A aba do perfil mostra o prontuário clínico
 // ---------------------------------------------------------------------------
 
-test.describe("perfil do paciente — aba Prontuário", () => {
+test.describe("perfil do paciente — aba Histórico", () => {
   test("a aba lista um atendimento por registro clínico do paciente", async ({
     page,
     context,
@@ -188,14 +188,14 @@ test.describe("perfil do paciente — aba Prontuário", () => {
 
 test.describe("perfil do paciente — papel do usuário", () => {
   for (const role of RECORD_ROLES) {
-    test(`${role} vê a aba Prontuário no perfil`, async ({ page, context }) => {
+    test(`${role} vê a aba Histórico no perfil`, async ({ page, context }) => {
       await openProfile(page, context, role);
 
       await expect(recordTab(page)).toBeVisible();
     });
   }
 
-  test("recepcionista não recebe a aba Prontuário", async ({ page, context }) => {
+  test("recepcionista não recebe a aba Histórico", async ({ page, context }) => {
     await openProfile(page, context, "receptionist");
 
     await expect(recordTab(page)).toHaveCount(0);
