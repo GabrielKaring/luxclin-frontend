@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Lock, Save } from "lucide-react";
@@ -15,6 +15,7 @@ import {
 import { PhotoUploader } from "./PhotoUploader";
 import { RecordFields } from "./RecordFields";
 import { AddendumSection } from "./AddendumSection";
+import { ConfirmFinalizeDialog } from "./ConfirmFinalizeDialog";
 
 interface RecordFormDrawerProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function RecordFormDrawer({
 }: Readonly<RecordFormDrawerProps>) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [hydratedId, setHydratedId] = useState<string | null>(null);
+  const [pendingFinalize, setPendingFinalize] = useState<MedicalRecordSchema | null>(null);
 
   const recordId = existingRecord?.id ?? createdId;
   const finalized = existingRecord?.status === "finalized";
@@ -53,6 +55,7 @@ export function RecordFormDrawer({
   useEffect(() => {
     if (!open) {
       setHydratedId(null);
+      setPendingFinalize(null);
       return;
     }
     if (!existingRecord || existingRecord.id === hydratedId) return;
@@ -64,6 +67,14 @@ export function RecordFormDrawer({
     });
     setHydratedId(existingRecord.id);
   }, [open, existingRecord, hydratedId, form]);
+
+  const savedPhotos = useMemo(() => {
+    const photos = existingRecord?.photos ?? [];
+    return {
+      before: photos.filter((photo) => photo.type === "before"),
+      after: photos.filter((photo) => photo.type === "after"),
+    };
+  }, [existingRecord]);
 
   const busy = createRecord.isPending || updateRecord.isPending || finalizeRecord.isPending;
 
@@ -85,7 +96,15 @@ export function RecordFormDrawer({
 
     updateRecord.mutate(
       { data, silent: true },
-      { onSuccess: () => finalizeRecord.mutate(recordId, { onSuccess: () => onOpenChange(false) }) }
+      {
+        onSuccess: () =>
+          finalizeRecord.mutate(recordId, {
+            onSuccess: () => {
+              setPendingFinalize(null);
+              onOpenChange(false);
+            },
+          }),
+      }
     );
   }
 
@@ -105,7 +124,7 @@ export function RecordFormDrawer({
             </Button>
           )}
           {recordId && !finalized && (
-            <Button onClick={form.handleSubmit(onFinalize)} disabled={busy}>
+            <Button onClick={form.handleSubmit(setPendingFinalize)} disabled={busy}>
               <CheckCircle2 className="size-4" /> Finalizar
             </Button>
           )}
@@ -123,13 +142,33 @@ export function RecordFormDrawer({
 
       {recordId && (
         <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4">
-          <PhotoUploader appointmentId={appointmentId} recordId={recordId} type="before" disabled={finalized} />
-          <PhotoUploader appointmentId={appointmentId} recordId={recordId} type="after" disabled={finalized} />
+          <PhotoUploader
+            appointmentId={appointmentId}
+            recordId={recordId}
+            type="before"
+            disabled={finalized}
+            savedPhotos={savedPhotos.before}
+          />
+          <PhotoUploader
+            appointmentId={appointmentId}
+            recordId={recordId}
+            type="after"
+            disabled={finalized}
+            savedPhotos={savedPhotos.after}
+          />
         </div>
       )}
 
       {finalized && recordId && (
         <AddendumSection recordId={recordId} addenda={existingRecord?.addenda ?? []} />
+      )}
+
+      {pendingFinalize && (
+        <ConfirmFinalizeDialog
+          pending={busy}
+          onConfirm={() => onFinalize(pendingFinalize)}
+          onClose={() => setPendingFinalize(null)}
+        />
       )}
     </LuxDrawer>
   );

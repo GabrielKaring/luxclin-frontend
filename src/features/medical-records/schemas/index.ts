@@ -19,7 +19,10 @@ export const medicalRecordSchema = z.object({
 export type MedicalRecordSchema = z.infer<typeof medicalRecordSchema>;
 
 export const addendumSchema = z.object({
-  notes: z.string().min(3, "Descreva o adendo"),
+  notes: z
+    .string()
+    .min(3, "Descreva o adendo")
+    .max(10000, "O adendo deve ter no máximo 10.000 caracteres"),
 });
 
 export type AddendumSchema = z.infer<typeof addendumSchema>;

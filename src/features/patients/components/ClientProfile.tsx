@@ -11,7 +11,6 @@ import { useClient } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
-import { ClientRecordTab } from "./ClientRecordTab";
 
 const GENDER_LABELS: Record<Gender, string> = {
   male: "Masculino",
@@ -28,10 +27,12 @@ const tabTrigger = cn(
 export function ClientProfile({
   clientId,
   canDeactivate,
-}: {
+  recordSlot,
+}: Readonly<{
   clientId: string;
   canDeactivate: boolean;
-}) {
+  recordSlot?: React.ReactNode;
+}>) {
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const { data, isLoading, isError } = useClient(clientId);
@@ -85,9 +86,11 @@ export function ClientProfile({
           <Tabs.Trigger value="appointments" className={tabTrigger}>
             Agendamentos
           </Tabs.Trigger>
-          <Tabs.Trigger value="record" className={tabTrigger}>
-            Prontuário
-          </Tabs.Trigger>
+          {recordSlot && (
+            <Tabs.Trigger value="record" className={tabTrigger}>
+              Prontuário
+            </Tabs.Trigger>
+          )}
         </Tabs.List>
 
         <Tabs.Content value="data" className="pt-5">
@@ -96,9 +99,11 @@ export function ClientProfile({
         <Tabs.Content value="appointments" className="pt-5">
           <ClientAppointmentsTab clientId={client.id} />
         </Tabs.Content>
-        <Tabs.Content value="record" className="pt-5">
-          <ClientRecordTab clientId={client.id} />
-        </Tabs.Content>
+        {recordSlot && (
+          <Tabs.Content value="record" className="pt-5">
+            {recordSlot}
+          </Tabs.Content>
+        )}
       </Tabs.Root>
 
       <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />

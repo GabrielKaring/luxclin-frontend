@@ -6,7 +6,6 @@ import { api, parseApiError } from "@/shared/api";
 import { onlyDigits } from "@/shared/lib/cpf";
 import type {
   Client,
-  ClientAppointment,
   PaginatedClients,
   PaginatedClientAppointments,
 } from "@/shared/types/client";
@@ -70,31 +69,6 @@ export function useClientAppointments(id: string, page = 1) {
       );
       if (!response.ok) throw new Error("Erro ao carregar agendamentos.");
       return response.json();
-    },
-    enabled: Boolean(id),
-  });
-}
-
-export function useClientCompletedAppointments(id: string) {
-  return useQuery<ClientAppointment[]>({
-    queryKey: ["client-appointments", id, "completed"],
-    queryFn: async () => {
-      const collected: ClientAppointment[] = [];
-      let page = 1;
-      let lastPage = 1;
-
-      do {
-        const response = await api(
-          `/api/proxy/api/v1/clients/${id}/appointments?status=completed&page=${page}`,
-        );
-        if (!response.ok) throw new Error("Erro ao carregar prontuário.");
-        const body: PaginatedClientAppointments = await response.json();
-        collected.push(...body.data);
-        lastPage = body.meta.last_page;
-        page += 1;
-      } while (page <= lastPage);
-
-      return collected;
     },
     enabled: Boolean(id),
   });

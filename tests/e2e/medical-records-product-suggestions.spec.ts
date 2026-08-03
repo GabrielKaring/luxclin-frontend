@@ -562,7 +562,7 @@ test.describe("produtos aplicados — entrada livre", () => {
     await seedAuth(context, { role: "admin" });
     await stubTimeline(page, []);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("Sem registros clínicos")).toBeVisible();
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toBeVisible();
     await openDrawer(page);
 
     await productField(page).click();
@@ -578,7 +578,7 @@ test.describe("produtos aplicados — entrada livre", () => {
     await seedAuth(context, { role: "admin" });
     await stubTimeline(page, []);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("Sem registros clínicos")).toBeVisible();
+    await expect(page.getByText("Nenhum atendimento registrado ainda")).toBeVisible();
     await openDrawer(page);
 
     await productField(page).fill("Vitamina C");

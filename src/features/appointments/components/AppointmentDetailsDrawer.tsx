@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PlayCircle, XCircle, Clock, User, DoorOpen, Stethoscope, Pencil } from "lucide-react";
+import Link from "next/link";
+import { PlayCircle, XCircle, Clock, User, DoorOpen, Stethoscope, Pencil, FileText } from "lucide-react";
 import {
   LuxDrawer,
   LuxStatusBadge,
@@ -10,7 +11,7 @@ import {
   Separator,
   Textarea,
 } from "@/shared/ui";
-import type { Appointment } from "@/shared/types/appointment";
+import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
 import { useCancelAppointment, useCheckInAppointment } from "../hooks/useAppointments";
 
 interface AppointmentDetailsDrawerProps {
@@ -18,6 +19,12 @@ interface AppointmentDetailsDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit?: (appointment: Appointment) => void;
+  canOpenMedicalRecord?: boolean;
+}
+
+function recordHref(appointment: Appointment): string {
+  const params = new URLSearchParams({ appointment: appointment.id, status: appointment.status });
+  return `/patients/${appointment.patient_id}/records?${params}`;
 }
 
 function formatRange(appointment: Appointment): string {
@@ -34,6 +41,7 @@ export function AppointmentDetailsDrawer({
   open,
   onOpenChange,
   onEdit,
+  canOpenMedicalRecord,
 }: Readonly<AppointmentDetailsDrawerProps>) {
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
@@ -56,6 +64,8 @@ export function AppointmentDetailsDrawer({
   const isEditable =
     !!onEdit && statusIsOpen && new Date(appointment.scheduled_at) > new Date();
 
+  const showRecord = !!canOpenMedicalRecord && allowsMedicalRecord(appointment.status);
+
   async function handleCancel() {
     if (!appointment) return;
     await cancel.mutateAsync({ id: appointment.id, reason });
@@ -75,30 +85,40 @@ export function AppointmentDetailsDrawer({
       title={appointment.patient_name ?? "Agendamento"}
       subtitle={formatRange(appointment)}
       footer={
-        isActionable ? (
-          <>
-            {isEditable && (
-              <Button variant="outline" onClick={() => onEdit?.(appointment)}>
-                <Pencil className="size-4" />
-                Editar
+        <>
+          {showRecord && (
+            <Button variant="outline" asChild>
+              <Link href={recordHref(appointment)}>
+                <FileText className="size-4" />
+                Prontuário
+              </Link>
+            </Button>
+          )}
+          {isActionable ? (
+            <>
+              {isEditable && (
+                <Button variant="outline" onClick={() => onEdit?.(appointment)}>
+                  <Pencil className="size-4" />
+                  Editar
+                </Button>
+              )}
+              <Button variant="outline" onClick={handleCheckIn} disabled={checkIn.isPending}>
+                <PlayCircle className="size-4" />
+                Iniciar atendimento
               </Button>
-            )}
-            <Button variant="outline" onClick={handleCheckIn} disabled={checkIn.isPending}>
-              <PlayCircle className="size-4" />
-              Iniciar atendimento
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-danger-fg hover:text-danger-fg"
-              onClick={() => setCancelling(true)}
-            >
-              <XCircle className="size-4" />
-              Cancelar agendamento
-            </Button>
-          </>
-        ) : (
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
-        )
+              <Button
+                variant="ghost"
+                className="text-danger-fg hover:text-danger-fg"
+                onClick={() => setCancelling(true)}
+              >
+                <XCircle className="size-4" />
+                Cancelar agendamento
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
+          )}
+        </>
       }
     >
       <div className="flex items-center gap-2">
