@@ -1,11 +1,13 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { cn } from "@/shared/lib/utils";
 
 interface LuxSignedImageProps {
   src: string;
   alt: string;
   className?: string;
+  style?: CSSProperties;
   onClick?: () => void;
 }
 
@@ -20,10 +22,24 @@ interface LuxSignedImageProps {
  * quebrada. Quando o backend já entrega a imagem em mais de uma resolução,
  * também não há ganho de redimensionamento a capturar.
  */
-export function LuxSignedImage({ src, alt, className, onClick }: Readonly<LuxSignedImageProps>) {
+export function LuxSignedImage({
+  src,
+  alt,
+  className,
+  style,
+  onClick,
+}: Readonly<LuxSignedImageProps>) {
   if (!onClick) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} loading="lazy" className={cn("object-cover", className)} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        style={style}
+        className={cn("object-cover", className)}
+      />
+    );
   }
 
   return (
@@ -37,7 +53,7 @@ export function LuxSignedImage({ src, alt, className, onClick }: Readonly<LuxSig
       )}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" className="size-full object-cover" />
+      <img src={src} alt={alt} loading="lazy" style={style} className="size-full object-cover" />
     </button>
   );
 }

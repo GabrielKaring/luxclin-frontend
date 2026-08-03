@@ -262,6 +262,68 @@ function momentTab(scope: Locator, moment: "Antes" | "Depois"): Locator {
 
 const NO_PHOTO_MESSAGE = "Sem foto registrada neste momento";
 
+const MOMENT_WORD: Record<PhotoType, string> = { before: "antes", after: "depois" };
+
+function photoName(
+  target: { date: string },
+  moment: PhotoType,
+  position: number,
+): string {
+  return `Foto ${MOMENT_WORD[moment]} ${position} da sessão de ${target.date}`;
+}
+
+function photoThumbnail(scope: Locator, name: string): Locator {
+  return scope.getByRole("button", { name });
+}
+
+function zoomDialog(page: Page, name: string): Locator {
+  return page.getByRole("dialog", { name });
+}
+
+function zoomLevel(scope: Locator): Locator {
+  return scope.getByText(/^\d+%$/);
+}
+
+function zoomControl(
+  scope: Locator,
+  action: "Ampliar zoom" | "Reduzir zoom" | "Redefinir zoom",
+): Locator {
+  return scope.getByRole("button", { name: action });
+}
+
+function zoomedPhoto(scope: Locator, name: string): Locator {
+  return scope.getByRole("img", { name });
+}
+
+async function photoBox(photo: Locator): Promise<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}> {
+  const box = await photo.boundingBox();
+  if (!box) throw new Error("A foto ampliada não está em tela.");
+  return box;
+}
+
+/** Rola sobre a foto ampliada: deltaY negativo é o gesto de aproximar. */
+async function scrollOverPhoto(
+  page: Page,
+  photo: Locator,
+  deltaY: number,
+  times = 1,
+): Promise<void> {
+  const box = await photoBox(photo);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < times; i += 1) {
+    await page.mouse.wheel(0, deltaY);
+  }
+}
+
+async function photoWidth(photo: Locator): Promise<number> {
+  return (await photoBox(photo)).width;
+}
+
 /**
  * As URLs das fotos são assinadas com validade de 1 h. Todo avanço de relógio
  * dos testes para dentro dessa janela: até aqui a comparação em tela já precisa
@@ -1043,6 +1105,335 @@ test.describe("comparação — falhas", () => {
       }),
     ).toHaveCount(0);
     await expect(compareDialog(page).getByRole("region")).toHaveCount(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Foto ampliada a partir do comparativo
+// ---------------------------------------------------------------------------
+
+test.describe("comparação — abrir a foto ampliada", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await serveComparison(page, ({ params }) => comparisonForRequest(params));
+    await openTimeline(page);
+  });
+
+  test("clicar numa foto do comparativo a abre ampliada", async ({ page }) => {
+    await compareSessions(page, [MIDDLE, NEWER]);
+    const name = photoName(MIDDLE, "before", 1);
+
+    await photoThumbnail(column(page, MIDDLE), name).click();
+
+    const zoomed = zoomDialog(page, name);
+    await expect(zoomed).toBeVisible();
+    await expect(zoomedPhoto(zoomed, name)).toHaveAttribute("src", MIDDLE_BEFORE_1.url);
+  });
+
+  test("cada foto do momento abre a sua própria imagem", async ({ page }) => {
+    await compareSessions(page, [MIDDLE, NEWER]);
+    const name = photoName(MIDDLE, "before", 2);
+
+    await photoThumbnail(column(page, MIDDLE), name).click();
+
+    const zoomed = zoomDialog(page, name);
+    await expect(zoomed).toBeVisible();
+    await expect(zoomedPhoto(zoomed, name)).toHaveAttribute("src", MIDDLE_BEFORE_2.url);
+    await expect(zoomDialog(page, photoName(MIDDLE, "before", 1))).toHaveCount(0);
+  });
+
+  test("a foto do momento depois também abre ampliada", async ({ page }) => {
+    await compareSessions(page, [OLDER, MIDDLE]);
+    await momentTab(column(page, OLDER), "Depois").click();
+    const name = photoName(OLDER, "after", 1);
+
+    await photoThumbnail(column(page, OLDER), name).click();
+
+    await expect(zoomedPhoto(zoomDialog(page, name), name)).toHaveAttribute(
+      "src",
+      OLDER_AFTER.url,
+    );
+  });
+
+  test("a foto da coluna da direita abre ampliada", async ({ page }) => {
+    await compareSessions(page, [MIDDLE, NEWER]);
+    const name = photoName(NEWER, "before", 1);
+
+    await photoThumbnail(column(page, NEWER), name).click();
+
+    await expect(zoomedPhoto(zoomDialog(page, name), name)).toHaveAttribute(
+      "src",
+      NEWER_BEFORE.url,
+    );
+  });
+
+  test("a foto abre no tamanho original", async ({ page }) => {
+    await compareSessions(page, [MIDDLE, NEWER]);
+    const name = photoName(MIDDLE, "before", 1);
+
+    await photoThumbnail(column(page, MIDDLE), name).click();
+
+    await expect(zoomLevel(zoomDialog(page, name))).toHaveText("100%");
+  });
+
+  test("momento sem foto não oferece nada para ampliar", async ({ page }) => {
+    await compareSessions(page, [OLDER, MIDDLE]);
+
+    await expect(column(page, OLDER).getByText(NO_PHOTO_MESSAGE)).toBeVisible();
+    await expect(column(page, OLDER).getByRole("tabpanel").getByRole("button")).toHaveCount(0);
+  });
+});
+
+test.describe("comparação — sair da foto ampliada", () => {
+  const ZOOMED_NAME = photoName(MIDDLE, "before", 1);
+
+  test.beforeEach(async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await serveComparison(page, ({ params }) => comparisonForRequest(params));
+    await openTimeline(page);
+    await compareSessions(page, [MIDDLE, NEWER]);
+    await photoThumbnail(column(page, MIDDLE), ZOOMED_NAME).click();
+    await expect(zoomDialog(page, ZOOMED_NAME)).toBeVisible();
+  });
+
+  test("a tecla Esc fecha a foto ampliada e mantém o comparativo aberto", async ({ page }) => {
+    await page.keyboard.press("Escape");
+
+    await expect(zoomDialog(page, ZOOMED_NAME)).toHaveCount(0);
+    await expect(compareDialog(page)).toBeVisible();
+    await expect(compareDialog(page).getByRole("region")).toHaveCount(2);
+  });
+
+  test("depois do Esc o comparativo continua trocando de momento", async ({ page }) => {
+    await page.keyboard.press("Escape");
+    await expect(zoomDialog(page, ZOOMED_NAME)).toHaveCount(0);
+
+    await momentTab(column(page, MIDDLE), "Depois").click();
+
+    await expect(
+      column(page, MIDDLE).getByRole("img", { name: photoName(MIDDLE, "after", 1) }),
+    ).toBeVisible();
+  });
+
+  test("clicar fora fecha a foto ampliada e mantém o comparativo aberto", async ({ page }) => {
+    await page.mouse.click(5, 5);
+
+    await expect(zoomDialog(page, ZOOMED_NAME)).toHaveCount(0);
+    await expect(compareDialog(page)).toBeVisible();
+    await expect(compareDialog(page).getByRole("region")).toHaveCount(2);
+  });
+
+  test("depois do clique fora o comparativo continua abrindo outra foto", async ({ page }) => {
+    await page.mouse.click(5, 5);
+    await expect(zoomDialog(page, ZOOMED_NAME)).toHaveCount(0);
+
+    const other = photoName(MIDDLE, "before", 2);
+    await photoThumbnail(column(page, MIDDLE), other).click();
+
+    await expect(zoomedPhoto(zoomDialog(page, other), other)).toHaveAttribute(
+      "src",
+      MIDDLE_BEFORE_2.url,
+    );
+  });
+
+  test("o botão fechar da foto ampliada mantém o comparativo aberto", async ({ page }) => {
+    await zoomDialog(page, ZOOMED_NAME).getByRole("button", { name: "Fechar" }).click();
+
+    await expect(zoomDialog(page, ZOOMED_NAME)).toHaveCount(0);
+    await expect(compareDialog(page)).toBeVisible();
+    await expect(compareDialog(page).getByRole("region")).toHaveCount(2);
+  });
+
+  test("depois de fechar a foto o comparativo ainda pode ser encerrado", async ({ page }) => {
+    await zoomDialog(page, ZOOMED_NAME).getByRole("button", { name: "Fechar" }).click();
+    await expect(zoomDialog(page, ZOOMED_NAME)).toHaveCount(0);
+
+    await compareDialog(page).getByRole("button", { name: "Fechar" }).click();
+
+    await expect(compareDialog(page)).toBeHidden();
+    await expect(sessionCheckbox(page, MIDDLE)).toBeChecked();
+  });
+});
+
+test.describe("comparação — zoom da foto ampliada", () => {
+  const ZOOMED_NAME = photoName(MIDDLE, "before", 1);
+
+  async function openZoomed(
+    page: Page,
+  ): Promise<{ zoomed: Locator; image: Locator }> {
+    await compareSessions(page, [MIDDLE, NEWER]);
+    await photoThumbnail(column(page, MIDDLE), ZOOMED_NAME).click();
+    const zoomed = zoomDialog(page, ZOOMED_NAME);
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    return { zoomed, image: zoomedPhoto(zoomed, ZOOMED_NAME) };
+  }
+
+  test.beforeEach(async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await serveComparison(page, ({ params }) => comparisonForRequest(params));
+    await openTimeline(page);
+  });
+
+  test("rolar sobre a foto a amplia", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    const original = await photoWidth(image);
+
+    await scrollOverPhoto(page, image, -120);
+
+    await expect(zoomLevel(zoomed)).toHaveText("125%");
+    expect(await photoWidth(image)).toBeGreaterThan(original);
+  });
+
+  test("rolar no sentido oposto reduz a foto já ampliada", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    await scrollOverPhoto(page, image, -120, 2);
+    await expect(zoomLevel(zoomed)).toHaveText("150%");
+
+    await scrollOverPhoto(page, image, 120);
+
+    await expect(zoomLevel(zoomed)).toHaveText("125%");
+  });
+
+  test("a rolagem não amplia a foto além do limite", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+
+    await scrollOverPhoto(page, image, -120, 16);
+
+    await expect(zoomLevel(zoomed)).toHaveText("400%");
+    await expect(zoomControl(zoomed, "Ampliar zoom")).toBeDisabled();
+    await expect(zoomControl(zoomed, "Reduzir zoom")).toBeEnabled();
+  });
+
+  test("a rolagem não reduz a foto abaixo do tamanho original", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    const original = await photoWidth(image);
+
+    await scrollOverPhoto(page, image, 120, 4);
+
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    expect(await photoWidth(image)).toBe(original);
+  });
+
+  test("no tamanho original só o controle de ampliar fica disponível", async ({ page }) => {
+    const { zoomed } = await openZoomed(page);
+
+    await expect(zoomControl(zoomed, "Reduzir zoom")).toBeDisabled();
+    await expect(zoomControl(zoomed, "Redefinir zoom")).toBeDisabled();
+    await expect(zoomControl(zoomed, "Ampliar zoom")).toBeEnabled();
+  });
+
+  test("os controles ampliam e reduzem a foto", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    const original = await photoWidth(image);
+
+    await zoomControl(zoomed, "Ampliar zoom").click();
+    await expect(zoomLevel(zoomed)).toHaveText("125%");
+    expect(await photoWidth(image)).toBeGreaterThan(original);
+
+    await zoomControl(zoomed, "Reduzir zoom").click();
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    expect(await photoWidth(image)).toBe(original);
+  });
+
+  test("os controles refletem o zoom aplicado pela rolagem", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+
+    await scrollOverPhoto(page, image, -120);
+    await zoomControl(zoomed, "Ampliar zoom").click();
+
+    await expect(zoomLevel(zoomed)).toHaveText("150%");
+    await expect(zoomControl(zoomed, "Reduzir zoom")).toBeEnabled();
+    await expect(zoomControl(zoomed, "Redefinir zoom")).toBeEnabled();
+  });
+
+  test("redefinir devolve a foto ao tamanho original", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    const original = await photoWidth(image);
+    await scrollOverPhoto(page, image, -120, 3);
+    await expect(zoomLevel(zoomed)).toHaveText("175%");
+
+    await zoomControl(zoomed, "Redefinir zoom").click();
+
+    await expect(zoomLevel(zoomed)).toHaveText("100%");
+    expect(await photoWidth(image)).toBe(original);
+  });
+
+  test("reabrir a foto ampliada descarta o zoom anterior", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    await scrollOverPhoto(page, image, -120, 2);
+    await expect(zoomLevel(zoomed)).toHaveText("150%");
+
+    await page.keyboard.press("Escape");
+    await expect(zoomed).toHaveCount(0);
+    await photoThumbnail(column(page, MIDDLE), ZOOMED_NAME).click();
+
+    await expect(zoomLevel(zoomDialog(page, ZOOMED_NAME))).toHaveText("100%");
+  });
+
+  test("o zoom de uma foto não vaza para a foto seguinte", async ({ page }) => {
+    const { zoomed, image } = await openZoomed(page);
+    await scrollOverPhoto(page, image, -120, 2);
+    await expect(zoomLevel(zoomed)).toHaveText("150%");
+    await page.keyboard.press("Escape");
+    await expect(zoomed).toHaveCount(0);
+
+    const other = photoName(MIDDLE, "before", 2);
+    await photoThumbnail(column(page, MIDDLE), other).click();
+
+    await expect(zoomLevel(zoomDialog(page, other))).toHaveText("100%");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fotos buscadas conforme o momento aberto
+// ---------------------------------------------------------------------------
+
+test.describe("comparação — carregamento das fotos sob demanda", () => {
+  const PIXEL_BODY = Buffer.from(PIXEL_PNG.split(",")[1], "base64");
+  const SERVED_BEFORE = servedPhoto("momento-antes", "before");
+  const SERVED_AFTER = servedPhoto("momento-depois", "after");
+
+  function servedPhoto(tag: string, type: PhotoType): Photo {
+    const url = `/e2e-photos/${tag}.png`;
+    return { id: tag, type, url, thumbnail_url: url, created_at: "2026-01-01T10:00:00" };
+  }
+
+  /** Registra cada arquivo de foto realmente buscado pela página. */
+  async function servePhotoFiles(page: Page): Promise<string[]> {
+    const requested: string[] = [];
+    await page.route("**/e2e-photos/*", async (route) => {
+      requested.push(new URL(route.request().url()).pathname);
+      await route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_BODY });
+    });
+    return requested;
+  }
+
+  test("as fotos do momento fechado só são buscadas ao abri-lo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const requested = await servePhotoFiles(page);
+    await serveComparison(page, () => ({
+      status: 200,
+      body: {
+        data: {
+          session_a: {
+            ...comparisonSide(MIDDLE),
+            before_photos: [SERVED_BEFORE],
+            after_photos: [SERVED_AFTER],
+          },
+          session_b: comparisonSide(NEWER),
+        },
+      },
+    }));
+    await openTimeline(page);
+
+    await compareSessions(page, [MIDDLE, NEWER]);
+    await expect
+      .poll(() => requested)
+      .toEqual([SERVED_BEFORE.url]);
+
+    await momentTab(column(page, MIDDLE), "Depois").click();
+
+    await expect.poll(() => requested).toContain(SERVED_AFTER.url);
   });
 });
 

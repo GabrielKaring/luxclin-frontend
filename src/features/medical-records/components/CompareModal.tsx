@@ -11,6 +11,7 @@ import {
   DialogTitle,
   LuxAvatar,
   LuxEmptyState,
+  LuxPhotoLightbox,
   LuxSignedImage,
   Tabs,
   TabsContent,
@@ -163,6 +164,8 @@ function PhotoGrid({
   type,
   sessionDate,
 }: Readonly<{ photos: RecordPhoto[]; type: PhotoType; sessionDate: string }>) {
+  const [zoomedId, setZoomedId] = useState<string | null>(null);
+
   if (photos.length === 0) {
     return (
       <div className="flex h-full items-center justify-center rounded-lg bg-neutral-100">
@@ -172,17 +175,32 @@ function PhotoGrid({
   }
 
   const label = PHOTO_TYPE_LABELS[type].toLowerCase();
+  const altFor = (index: number) => `Foto ${label} ${index + 1} da sessão de ${sessionDate}`;
+  const zoomedIndex = photos.findIndex((photo) => photo.id === zoomedId);
+  const zoomedPhoto = zoomedIndex === -1 ? null : photos[zoomedIndex];
 
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {photos.map((photo, index) => (
-        <LuxSignedImage
-          key={photo.id}
-          src={photo.url}
-          alt={`Foto ${label} ${index + 1} da sessão de ${sessionDate}`}
-          className="aspect-square w-full rounded-lg"
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        {photos.map((photo, index) => (
+          <LuxSignedImage
+            key={photo.id}
+            src={photo.url}
+            alt={altFor(index)}
+            className="aspect-square w-full rounded-lg"
+            onClick={() => setZoomedId(photo.id)}
+          />
+        ))}
+      </div>
+
+      {zoomedPhoto && (
+        <LuxPhotoLightbox
+          open
+          onOpenChange={(next) => !next && setZoomedId(null)}
+          src={zoomedPhoto.url}
+          alt={altFor(zoomedIndex)}
         />
-      ))}
-    </div>
+      )}
+    </>
   );
 }

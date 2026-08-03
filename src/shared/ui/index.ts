@@ -63,6 +63,7 @@ export { LuxAccessDenied } from "./primitives/lux-access-denied";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
 export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
 export { LuxSignedImage } from "./primitives/lux-signed-image";
+export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
 
