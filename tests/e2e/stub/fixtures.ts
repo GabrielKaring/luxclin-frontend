@@ -310,7 +310,7 @@ export const TIMELINE = [
   {
     id: IDS.recordDraft,
     appointment_id: IDS.appointmentDraft,
-    date: "2026-07-15",
+    date: "2026-07-15T17:00:00.000000Z",
     procedure_name: "Microagulhamento",
     professional_name: "Dra. E2E",
     notes_summary: DRAFT_NOTES_SUMMARY,
@@ -324,7 +324,7 @@ export const TIMELINE = [
   {
     id: IDS.record,
     appointment_id: IDS.appointment,
-    date: "2026-07-01",
+    date: "2026-07-01T17:00:00.000000Z",
     procedure_name: "Limpeza de Pele",
     professional_name: "Dra. E2E",
     notes_summary: "Sessão inicial de limpeza de pele.",
@@ -338,7 +338,7 @@ export const TIMELINE = [
   {
     id: IDS.recordNoAddenda,
     appointment_id: IDS.appointmentNoAddenda,
-    date: "2026-06-01",
+    date: "2026-06-01T17:00:00.000000Z",
     procedure_name: "Peeling Químico",
     professional_name: "Dra. E2E",
     notes_summary: "Peeling superficial sem intercorrências.",
@@ -375,7 +375,8 @@ export function comparisonSessionFor(recordId: string): ComparisonSession | null
   const photos = entry.photos as StubPhoto[];
   return {
     id: entry.id,
-    date: `${entry.date}T14:00:00.000000Z`,
+    // Mesmo valor que a linha do tempo entrega: o comparativo não reformata a data.
+    date: entry.date,
     procedure_name: entry.procedure_name,
     professional_name: entry.professional_name,
     before_photos: photos.filter((photo) => photo.type === "before"),

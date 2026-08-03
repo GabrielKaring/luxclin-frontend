@@ -81,6 +81,33 @@ function entry(
   };
 }
 
+/**
+ * Sessão cujo instante UTC e dia local esperado são declarados à parte — usada
+ * quando os dois não coincidem (virada do dia).
+ */
+function sessionAt(
+  id: string,
+  utcInstant: string,
+  localDate: string,
+  procedure: string,
+  professional: string,
+  before: Photo[],
+  after: Photo[],
+): Session {
+  return {
+    procedure,
+    professional,
+    date: localDate,
+    entry: entry(id, utcInstant, procedure, professional, [...before, ...after]),
+    before,
+    after,
+  };
+}
+
+/**
+ * O backend entrega `date` como datetime ISO em UTC. 17:00Z são 14:00 em
+ * America/Sao_Paulo, fuso do runner: o dia local é o mesmo do dia UTC.
+ */
 function session(
   id: string,
   isoDate: string,
@@ -90,14 +117,15 @@ function session(
   after: Photo[],
 ): Session {
   const [year, month, day] = isoDate.split("-");
-  return {
+  return sessionAt(
+    id,
+    `${isoDate}T17:00:00.000000Z`,
+    `${day}/${month}/${year}`,
     procedure,
     professional,
-    date: `${day}/${month}/${year}`,
-    entry: entry(id, isoDate, procedure, professional, [...before, ...after]),
     before,
     after,
-  };
+  );
 }
 
 const OLDER_AFTER = photo("mais-antiga-depois", "after");
@@ -144,7 +172,9 @@ const SESSIONS_BY_ID: Record<string, Session> = {
 function comparisonSide(source: Session): ComparisonSession {
   return {
     id: source.entry.id,
-    date: `${source.entry.date}T14:00:00.000000Z`,
+    // Mesmo valor da linha do tempo: os dois recursos do backend serializam
+    // `date` do mesmo jeito, então o comparativo não pode reformatá-lo aqui.
+    date: source.entry.date,
     procedure_name: source.procedure,
     professional_name: source.professional,
     before_photos: source.before,
@@ -868,6 +898,61 @@ test.describe("comparação — dados incomuns", () => {
 
     await expect(columnAt(page, 0)).toContainText("Atendimento");
     await expect(columnAt(page, 0)).not.toContainText(MIDDLE.procedure);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Atendimento no fim do dia: em America/Sao_Paulo (UTC-3) um atendimento das
+// 22:00 é 01:00Z do dia seguinte. O dia mostrado é o local, e a linha do tempo
+// e o comparativo têm de concordar — os dois recebem o mesmo instante UTC.
+// ---------------------------------------------------------------------------
+
+const LATE_NIGHT = sessionAt(
+  "record-late-night",
+  "2026-07-16T01:00:00.000000Z",
+  "15/07/2026",
+  "Microagulhamento",
+  "Dra. Noturna",
+  [photo("noturna-antes", "before")],
+  [photo("noturna-depois", "after")],
+);
+
+const LATE_NIGHT_UTC_DAY = "16/07/2026";
+
+test.describe("atendimento na virada do dia", () => {
+  test("o cartão e a coluna do comparativo mostram o dia local do atendimento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await serveComparison(page, () => ({
+      status: 200,
+      body: {
+        data: {
+          session_a: comparisonSide(OLDER),
+          session_b: comparisonSide(LATE_NIGHT),
+        },
+      },
+    }));
+    await openTimeline(page, [OLDER.entry, LATE_NIGHT.entry]);
+
+    const card = page.getByRole("article").filter({ hasText: LATE_NIGHT.procedure });
+    await expect
+      .soft(card.getByText(LATE_NIGHT.date, { exact: true }))
+      .toBeVisible();
+    await expect.soft(card.getByText(LATE_NIGHT_UTC_DAY)).toHaveCount(0);
+    await expect.soft(sessionCheckbox(page, LATE_NIGHT)).toBeVisible();
+
+    await compareSessions(page, [OLDER, LATE_NIGHT]);
+
+    // A coluna é localizada pelo nome acessível "<procedimento> em <data>":
+    // achá-la já prova que o comparativo formatou o mesmo dia do cartão.
+    await expect.soft(column(page, LATE_NIGHT)).toBeVisible();
+    await expect.soft(columnAt(page, 1)).toContainText(LATE_NIGHT.date);
+    await expect.soft(columnAt(page, 1)).not.toContainText(LATE_NIGHT_UTC_DAY);
+    await expect(
+      columnAt(page, 1).getByRole("button", { name: photoName(LATE_NIGHT, "before", 1) }),
+    ).toBeVisible();
   });
 });
 

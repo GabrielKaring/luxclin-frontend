@@ -7,7 +7,7 @@ export const PHOTO_TYPE_LABELS: Record<PhotoType, string> = {
 
 export const PHOTO_TYPES: readonly PhotoType[] = ["before", "after"];
 
-export function photoAltTexts(photos: RecordPhoto[]): Record<string, string> {
+export function photoAltTexts(photos: readonly RecordPhoto[]): Record<string, string> {
   const seen: Record<PhotoType, number> = { before: 0, after: 0 };
 
   return photos.reduce<Record<string, string>>((texts, photo) => {

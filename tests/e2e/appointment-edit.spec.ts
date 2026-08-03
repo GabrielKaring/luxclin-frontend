@@ -2,9 +2,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { IDS } from "./stub/fixtures";
 
-
-test.use({ timezoneId: "America/Sao_Paulo" });
-
 const NOW = "2026-08-03T11:00:00Z";
 const AGENDA_DATE = "2026-08-03";
 

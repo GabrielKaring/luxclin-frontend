@@ -142,6 +142,17 @@ verde sem nenhum flaky. O teto de 2 é o número de cores do runner; é o shardi
 ganho. **Localmente o default segue paralelo** — para um veredito de suíte inteira, serialize com
 `npm run test:e2e -- --workers=1`.
 
+## Fuso horário
+
+A suíte roda com `timezoneId: "America/Sao_Paulo"` no `use` do config, e o mesmo `TZ` no `webServer` do
+Next. **Não repita `test.use({ timezoneId })` em spec novo** — já é global.
+
+O motivo é que o runner da CI é UTC, e em UTC uma data pura (`"2026-07-01"`, o formato de `birth_date`)
+formata para o mesmo dia com ou sem a correção de fuso do `formatDate` em `shared/lib/utils.ts`. Sem o
+fuso fixo, asserção de data vira tautologia justamente onde ela precisa valer. O `TZ` do servidor casa
+com o do browser para que uma data que passe a ser formatada em render de servidor não apareça como
+mismatch de hidratação.
+
 ## Escrevendo um spec novo
 
 1. Descubra os endpoints que a feature chama (`grep` por `/api/proxy/` nos hooks e componentes) e

@@ -1156,7 +1156,7 @@ test.describe("prontuário — rascunho recém-criado", () => {
   const createdEntry = {
     id: IDS.recordCreated,
     appointment_id: FRESH_APPOINTMENT,
-    date: "2026-07-20",
+    date: "2026-07-20T17:00:00.000000Z",
     procedure_name: "Limpeza de Pele",
     professional_name: "Dra. E2E",
     notes_summary: "Versão que está no servidor.",

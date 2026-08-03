@@ -624,8 +624,6 @@ test.describe("lookups do drawer carregados com a agenda", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("payload da criação", () => {
-  test.use({ timezoneId: "America/Sao_Paulo" });
-
   const created = {
     id: IDS.appointment,
     status: "pending",

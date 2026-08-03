@@ -2,8 +2,6 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 import { seedAuth } from "./fixtures/auth";
 import { IDS, type Role } from "./stub/fixtures";
 
-test.use({ timezoneId: "America/Sao_Paulo" });
-
 const BEFORE_START = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
 const ENDS_AT = "2026-08-03T14:00:00Z";

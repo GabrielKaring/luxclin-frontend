@@ -80,7 +80,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
 
   const selected = entries
     .filter((entry) => selectedIds.includes(entry.id))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const selectionComplete = selected.length === COMPARABLE_SESSIONS;
 
   function openCompare() {

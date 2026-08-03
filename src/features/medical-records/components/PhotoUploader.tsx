@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button, LuxFileDropzone, LuxSignedImage } from "@/shared/ui";
 import type { PhotoType, RecordPhoto } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
-import { PHOTO_TYPE_LABELS } from "../lib/photoLabels";
+import { PHOTO_TYPE_LABELS, photoAltTexts } from "../lib/photoLabels";
 
 interface PhotoUploaderProps {
   appointmentId: string;
@@ -31,6 +31,7 @@ export function PhotoUploader({
   const [compressing, setCompressing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const upload = useUploadPhotos();
+  const savedPhotoAltTexts = photoAltTexts(savedPhotos);
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
@@ -86,11 +87,11 @@ export function PhotoUploader({
 
       {savedPhotos.length > 0 ? (
         <div className="grid grid-cols-4 gap-2">
-          {savedPhotos.map((photo, index) => (
+          {savedPhotos.map((photo) => (
             <LuxSignedImage
               key={photo.id}
               src={photo.thumbnail_url}
-              alt={`Foto ${PHOTO_TYPE_LABELS[type].toLowerCase()} ${index + 1}`}
+              alt={savedPhotoAltTexts[photo.id]}
               className="h-16 w-full rounded-md"
             />
           ))}

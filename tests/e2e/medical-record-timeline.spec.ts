@@ -62,7 +62,9 @@ function entry(overrides: Partial<Entry> = {}): Entry {
   return {
     id: IDS.record,
     appointment_id: IDS.appointment,
-    date: "2026-07-01T14:30:00",
+    // Contrato do backend: datetime ISO em UTC. 17:30Z = 14:30 em
+    // America/Sao_Paulo, o fuso do runner.
+    date: "2026-07-01T17:30:00.000000Z",
     procedure_name: PROCEDURE,
     professional_name: PROFESSIONAL,
     notes_summary: SUMMARY,
@@ -179,12 +181,18 @@ test.describe("linha do tempo — identificação do atendimento", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await openTimeline(page, [entry({ date: "2026-07-01T14:30:00" })]);
+    await openTimeline(page, [entry({ date: "2026-07-01T17:30:00.000000Z" })]);
 
     await expect(card(page, PROCEDURE).getByText("01/07/2026", { exact: true })).toBeVisible();
   });
 
-  test("a data entregue sem hora preserva o dia do calendário", async ({ page, context }) => {
+  // A data do atendimento chega sempre como datetime; data pura (sem hora) é o
+  // formato de outros campos do backend, como o nascimento do cliente. O cartão
+  // tolera as duas formas sem trocar o dia.
+  test("data sem hora é exibida no dia do calendário, não no dia anterior", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, [entry({ date: "2026-07-01" })]);
 

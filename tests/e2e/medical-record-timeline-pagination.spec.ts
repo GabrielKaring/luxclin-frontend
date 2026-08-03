@@ -32,8 +32,10 @@ function suffix(index: number): string {
 
 /** Data do atendimento nº `index`: nº 1 é o mais recente, um dia por posição. */
 function dateFor(index: number): string {
-  const day = new Date(Date.UTC(2026, 6, 15) - (index - 1) * 86_400_000);
-  return day.toISOString().slice(0, 10);
+  // Datetime ISO em UTC, como o backend entrega. 17:00Z = 14:00 em
+  // America/Sao_Paulo: um dia por atendimento, sem virada de dia.
+  const day = new Date(Date.UTC(2026, 6, 15, 17) - (index - 1) * 86_400_000);
+  return day.toISOString();
 }
 
 function entry(index: number, overrides: Partial<Entry> = {}): Entry {

@@ -42,7 +42,9 @@ function makeEntry(input: EntryInput): TimelineFixture {
   const entry: TimelineFixture = {
     id: `eeeeeeee-eeee-4eee-8eee-eeeeeeeeee${suffix}`,
     appointment_id: input.appointmentId ?? `ffffffff-ffff-4fff-8fff-ffffffffff${suffix}`,
-    date: input.date,
+    // `date` chega do backend como datetime ISO em UTC; 17:00Z é 14:00 em
+    // America/Sao_Paulo, então o dia local do atendimento é o dia informado.
+    date: `${input.date}T17:00:00.000000Z`,
     procedure_name: input.procedure ?? "Sessão anterior",
     professional_name: "Dra. E2E",
     notes_summary: "Resumo da sessão.",
