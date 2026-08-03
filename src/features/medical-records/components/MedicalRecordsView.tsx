@@ -6,7 +6,10 @@ import { MedicalRecordButton } from "./MedicalRecordButton";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
-import { usePatientTimeline } from "../hooks/useMedicalRecords";
+import {
+  usePatientRecordForAppointment,
+  usePatientTimeline,
+} from "../hooks/useMedicalRecords";
 import { productSuggestions } from "../lib/productSuggestions";
 
 interface MedicalRecordsViewProps {
@@ -26,11 +29,14 @@ export function MedicalRecordsView({
 
   // Prontuário já criado para o atendimento atual (rascunho ou finalizado),
   // para o drawer refletir o estado real mesmo após reload/reabertura.
-  const { data: timeline } = usePatientTimeline(patientId);
-  const existingRecord = timeline?.find((entry) => entry.appointment_id === appointmentId);
+  const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
+  const { data: timeline } = usePatientTimeline(patientId);
   const suggestedProducts = useMemo(
-    () => productSuggestions((timeline ?? []).filter((entry) => entry.appointment_id !== appointmentId)),
+    () =>
+      productSuggestions(
+        (timeline?.entries ?? []).filter((entry) => entry.appointment_id !== appointmentId)
+      ),
     [timeline, appointmentId]
   );
 
@@ -55,7 +61,7 @@ export function MedicalRecordsView({
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           appointmentId={appointmentId}
-          existingRecord={existingRecord}
+          existingRecord={existingRecord ?? undefined}
           suggestedProducts={suggestedProducts}
         />
       )}

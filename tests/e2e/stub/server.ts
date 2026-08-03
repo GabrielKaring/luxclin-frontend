@@ -71,6 +71,39 @@ function paginated(res: ServerResponse, items: readonly unknown[]): void {
   });
 }
 
+/**
+ * Fatia a coleção conforme `page`/`per_page`, como o paginador do backend:
+ * `per_page` é limitado a `maxPerPage`, `current_page` reflete a página pedida
+ * (fora de faixa devolve dados vazios) e `total` é o tamanho da coleção toda.
+ * Sem `per_page` na query, a coleção inteira cabe numa página só.
+ */
+function paginatedSlice(
+  res: ServerResponse,
+  items: readonly unknown[],
+  search: URLSearchParams,
+  maxPerPage = 20,
+): void {
+  const positive = (value: string | null): number | null => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 1 ? Math.trunc(parsed) : null;
+  };
+
+  const perPage = Math.min(positive(search.get("per_page")) ?? (items.length || 15), maxPerPage);
+  const lastPage = Math.max(1, Math.ceil(items.length / perPage));
+  const currentPage = positive(search.get("page")) ?? 1;
+  const start = (currentPage - 1) * perPage;
+
+  send(res, 200, {
+    data: items.slice(start, start + perPage),
+    meta: {
+      current_page: currentPage,
+      last_page: lastPage,
+      per_page: perPage,
+      total: items.length,
+    },
+  });
+}
+
 function fail(
   res: ServerResponse,
   status: number,
@@ -226,7 +259,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
-    handler: (_ctx, res) => paginated(res, TIMELINE),
+    handler: ({ search }, res) => {
+      const appointmentId = search.get("appointment_id");
+      const items = appointmentId
+        ? TIMELINE.filter((entry) => entry.appointment_id === appointmentId)
+        : TIMELINE;
+      return paginatedSlice(res, items, search);
+    },
   },
 
   {

@@ -15,7 +15,16 @@ interface PatientTimelineProps {
 }
 
 export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
-  const { data: entries, isLoading, isError, error, refetch } = usePatientTimeline(patientId);
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = usePatientTimeline(patientId);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [comparePair, setComparePair] = useState<[string, string] | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -32,7 +41,9 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
     return <p className="text-body-sm text-neutral-500">Carregando histórico...</p>;
   }
 
-  if (error instanceof PatientNotFoundError) {
+  const { entries, total } = data ?? { entries: [], total: 0 };
+
+  if (entries.length === 0 && error instanceof PatientNotFoundError) {
     return (
       <LuxEmptyState
         icon={<UserX className="size-6" />}
@@ -42,7 +53,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
     );
   }
 
-  if (isError) {
+  if (entries.length === 0 && isError) {
     return (
       <LuxEmptyState
         icon={<AlertTriangle className="size-6" />}
@@ -57,7 +68,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
     );
   }
 
-  if (!entries || entries.length === 0) {
+  if (entries.length === 0) {
     return (
       <LuxEmptyState
         icon={<Clock className="size-6" />}
@@ -80,7 +91,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
   return (
     <div className="flex flex-col gap-3">
       <span className="text-body-sm font-medium text-neutral-700">
-        {entries.length} atendimento(s)
+        {total} atendimento(s)
       </span>
 
       {entries.map((entry) => (
@@ -92,6 +103,24 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
           onSelectedChange={(checked) => toggleSelected(entry.id, checked)}
         />
       ))}
+
+      {hasNextPage && (
+        <div className="flex flex-col items-center gap-2">
+          {isError && (
+            <span className="text-body-sm text-danger-fg">
+              Não foi possível carregar mais atendimentos.
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isFetchingNextPage}
+            onClick={() => fetchNextPage()}
+          >
+            {isFetchingNextPage ? "Carregando..." : isError ? "Tentar novamente" : "Carregar mais"}
+          </Button>
+        </div>
+      )}
 
       {selected.length > 0 && (
         <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-lg border border-neutral-100 bg-white p-3 shadow-sm dark:bg-neutral-900">

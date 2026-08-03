@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type {
@@ -27,29 +27,68 @@ async function readError(
   return parseApiError(body, fallback);
 }
 
+const TIMELINE_PER_PAGE = 20;
+
+interface TimelinePage {
+  entries: TimelineEntry[];
+  total: number;
+  nextPage: number | null;
+}
+
+async function fetchTimeline(patientId: string, params: URLSearchParams): Promise<TimelinePage> {
+  const response = await api(
+    `/api/proxy/api/v1/clients/${patientId}/timeline?${params.toString()}`
+  );
+  if (response.status === 404) throw new PatientNotFoundError();
+  if (!response.ok) throw new Error("Erro ao carregar a linha do tempo.");
+
+  const json = await response.json();
+  const currentPage = json.meta?.current_page ?? 1;
+  const lastPage = json.meta?.last_page ?? currentPage;
+  const entries: TimelineEntry[] = json.data ?? [];
+
+  return {
+    entries,
+    total: json.meta?.total ?? entries.length,
+    nextPage: currentPage < lastPage ? currentPage + 1 : null,
+  };
+}
+
+const timelineRetry = (failureCount: number, error: Error) =>
+  !(error instanceof PatientNotFoundError) && failureCount < 1;
+
+const selectTimeline = (data: { pages: TimelinePage[] }) => ({
+  entries: data.pages.flatMap((page) => page.entries),
+  total: data.pages[0]?.total ?? 0,
+});
+
 export function usePatientTimeline(patientId: string) {
-  return useQuery<TimelineEntry[]>({
+  return useInfiniteQuery({
     queryKey: ["timeline", patientId],
     enabled: Boolean(patientId),
-    retry: (failureCount, error) => !(error instanceof PatientNotFoundError) && failureCount < 1,
+    retry: timelineRetry,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      fetchTimeline(
+        patientId,
+        new URLSearchParams({ per_page: String(TIMELINE_PER_PAGE), page: String(pageParam) })
+      ),
+    getNextPageParam: (lastPage) => lastPage.nextPage,
+    select: selectTimeline,
+  });
+}
+
+export function usePatientRecordForAppointment(patientId: string, appointmentId: string) {
+  return useQuery<TimelineEntry | null>({
+    queryKey: ["timeline", patientId, "appointment", appointmentId],
+    enabled: Boolean(patientId && appointmentId),
+    retry: timelineRetry,
     queryFn: async () => {
-      const entries: TimelineEntry[] = [];
-      let page = 1;
-      let lastPage = 1;
-
-      do {
-        const response = await api(
-          `/api/proxy/api/v1/clients/${patientId}/timeline?per_page=20&page=${page}`
-        );
-        if (response.status === 404) throw new PatientNotFoundError();
-        if (!response.ok) throw new Error("Erro ao carregar a linha do tempo.");
-        const json = await response.json();
-        entries.push(...(json.data ?? []));
-        lastPage = json.meta?.last_page ?? page;
-        page += 1;
-      } while (page <= lastPage);
-
-      return entries;
+      const page = await fetchTimeline(
+        patientId,
+        new URLSearchParams({ appointment_id: appointmentId, per_page: "1" })
+      );
+      return page.entries.find((entry) => entry.appointment_id === appointmentId) ?? null;
     },
   });
 }

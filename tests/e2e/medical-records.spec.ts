@@ -1009,14 +1009,19 @@ test.describe("prontuário — rascunho recém-criado", () => {
     addenda: [],
   };
 
+  /**
+   * Servidor que só passa a conhecer o prontuário depois do POST de criação:
+   * o histórico nasce vazio e, a partir da criação, toda consulta devolve o
+   * registro — inclusive a que busca o prontuário do atendimento atual.
+   */
   async function stubTimelineGainingRecord(page: Page): Promise<void> {
-    let fetches = 0;
+    let created = false;
+
     await page.route(
       (url) => url.pathname === TIMELINE_URL_PATH,
       async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
-        fetches += 1;
-        const data = fetches === 1 ? [] : [createdEntry];
+        const data = created ? [createdEntry] : [];
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -1025,6 +1030,14 @@ test.describe("prontuário — rascunho recém-criado", () => {
             meta: { current_page: 1, last_page: 1, per_page: 20, total: data.length },
           }),
         });
+      },
+    );
+
+    await page.route(
+      (url) => url.pathname === CREATE_PATH,
+      async (route) => {
+        if (route.request().method() === "POST") created = true;
+        await route.fallback();
       },
     );
   }
