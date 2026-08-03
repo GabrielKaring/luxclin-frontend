@@ -142,58 +142,47 @@ test.describe("prontuário — linha do tempo", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("prontuário — comparação de sessões", () => {
-  async function openCompare(page: Page): Promise<Locator> {
-    await page.getByRole("button", { name: "Comparar" }).click();
+  // TIMELINE do stub: Limpeza de Pele (01/07, com fotos antes e depois) é a
+  // mais antiga do par; Microagulhamento (15/07) não tem foto alguma.
+  async function compareStubPair(page: Page): Promise<Locator> {
+    await page.goto(recordsUrl());
+    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+
+    await page
+      .getByRole("checkbox", { name: "Selecionar sessão de 01/07/2026 para comparar" })
+      .click();
+    await page
+      .getByRole("checkbox", { name: "Selecionar sessão de 15/07/2026 para comparar" })
+      .click();
+    await page.getByRole("button", { name: "Comparar sessões" }).click();
+
     const dialog = page.getByRole("dialog", { name: "Comparar evolução" });
     await expect(dialog).toBeVisible();
     return dialog;
   }
 
-  test("seletor de sessão oferece uma opção por atendimento do histórico", async ({
+  test("a sessão com foto exibe a imagem de antes no comparativo", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
 
-    const dialog = await openCompare(page);
-    await dialog.getByRole("combobox").first().click();
-
-    await expect(page.getByRole("option")).toHaveCount(3);
-    await expect(page.getByRole("option", { name: /Microagulhamento/ })).toBeVisible();
-  });
-
-  test("selecionar uma sessão com foto exibe a imagem de antes", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
-
-    const dialog = await openCompare(page);
-    await dialog.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: /Limpeza de Pele/ }).click();
+    const dialog = await compareStubPair(page);
 
     await expect(dialog.getByRole("img", { name: "Antes" })).toBeVisible();
     await expect(dialog.getByText("Sem foto antes")).toHaveCount(0);
   });
 
-  test("selecionar uma sessão sem foto mantém o aviso de ausência", async ({
+  test("a sessão sem foto mantém o aviso de ausência no comparativo", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
 
-    const dialog = await openCompare(page);
-    await dialog.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: /Peeling Químico/ }).click();
+    const dialog = await compareStubPair(page);
 
-    await expect(dialog.getByText("Sem foto antes")).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "Antes" })).toHaveCount(0);
+    await expect(dialog.getByText("Sem foto depois")).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "Depois" })).toHaveCount(0);
   });
 });
 

@@ -12,6 +12,7 @@ export {
   CardDescription,
   CardContent,
 } from "./primitives/card";
+export { Checkbox } from "./primitives/checkbox";
 export { Input } from "./primitives/input";
 export { Label } from "./primitives/label";
 export { Separator } from "./primitives/separator";

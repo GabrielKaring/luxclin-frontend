@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,11 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
   LuxSignedImage,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/shared/ui";
 import type { PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
 import { formatDate } from "@/shared/lib/utils";
@@ -22,38 +16,35 @@ interface CompareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   patientId: string;
+  sessionAId: string;
+  sessionBId: string;
 }
 
-export function CompareModal({ open, onOpenChange, patientId }: CompareModalProps) {
+export function CompareModal({
+  open,
+  onOpenChange,
+  patientId,
+  sessionAId,
+  sessionBId,
+}: Readonly<CompareModalProps>) {
   const { data: entries = [] } = usePatientTimeline(patientId);
-  const [beforeId, setBeforeId] = useState<string>("");
-  const [afterId, setAfterId] = useState<string>("");
 
-  const beforePhoto = photoFor(entries, beforeId, "before");
-  const afterPhoto = photoFor(entries, afterId, "after");
-
-  // Zera as seleções ao fechar, para não reabrir apontando para sessões antigas.
-  function handleOpenChange(next: boolean) {
-    if (!next) {
-      setBeforeId("");
-      setAfterId("");
-    }
-    onOpenChange(next);
-  }
+  const sessionA = entries.find((entry) => entry.id === sessionAId);
+  const sessionB = entries.find((entry) => entry.id === sessionBId);
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Comparar evolução</DialogTitle>
           <DialogDescription>
-            Selecione duas sessões para comparar as fotos de antes e depois.
+            Fotos de antes e depois das duas sessões selecionadas.
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-4">
-          <ComparePane label="Antes" value={beforeId} onChange={setBeforeId} entries={entries} photoUrl={beforePhoto} />
-          <ComparePane label="Depois" value={afterId} onChange={setAfterId} entries={entries} photoUrl={afterPhoto} />
+          <ComparePane label="Antes" session={sessionA} type="before" />
+          <ComparePane label="Depois" session={sessionB} type="after" />
         </div>
       </DialogContent>
     </Dialog>
@@ -62,32 +53,21 @@ export function CompareModal({ open, onOpenChange, patientId }: CompareModalProp
 
 function ComparePane({
   label,
-  value,
-  onChange,
-  entries,
-  photoUrl,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  entries: TimelineEntry[];
-  photoUrl?: string;
-}) {
+  session,
+  type,
+}: Readonly<{ label: string; session?: TimelineEntry; type: PhotoType }>) {
+  const photoUrl = session?.photos.find((photo) => photo.type === type)?.url;
+
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-body-sm font-medium text-neutral-700">{label}</span>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger>
-          <SelectValue placeholder="Selecione a sessão" />
-        </SelectTrigger>
-        <SelectContent>
-          {entries.map((entry) => (
-            <SelectItem key={entry.id} value={entry.id}>
-              {formatDate(entry.date)} — {entry.procedure_name ?? "Atendimento"}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div>
+        <span className="text-body-sm font-medium text-neutral-700">{label}</span>
+        {session && (
+          <p className="text-caption text-neutral-500">
+            {formatDate(session.date)} — {session.procedure_name ?? "Atendimento"}
+          </p>
+        )}
+      </div>
       <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
         {photoUrl ? (
           <LuxSignedImage src={photoUrl} alt={label} className="h-full w-full" />
@@ -97,9 +77,4 @@ function ComparePane({
       </div>
     </div>
   );
-}
-
-function photoFor(entries: TimelineEntry[], entryId: string, type: PhotoType): string | undefined {
-  const entry = entries.find((item) => item.id === entryId);
-  return entry?.photos.find((photo) => photo.type === type)?.url;
 }

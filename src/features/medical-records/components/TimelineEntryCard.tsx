@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
-import { LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
-import { formatDate } from "@/shared/lib/utils";
+import { Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
+import { cn, formatDate } from "@/shared/lib/utils";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
@@ -12,9 +12,17 @@ const VISIBLE_THUMBNAILS = 4;
 
 interface TimelineEntryCardProps {
   entry: TimelineEntry;
+  selected: boolean;
+  selectionDisabled: boolean;
+  onSelectedChange: (selected: boolean) => void;
 }
 
-export function TimelineEntryCard({ entry }: Readonly<TimelineEntryCardProps>) {
+export function TimelineEntryCard({
+  entry,
+  selected,
+  selectionDisabled,
+  onSelectedChange,
+}: Readonly<TimelineEntryCardProps>) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
 
@@ -28,15 +36,31 @@ export function TimelineEntryCard({ entry }: Readonly<TimelineEntryCardProps>) {
   const hasLongerNotes = Boolean(entry.notes) && entry.notes !== summary;
 
   return (
-    <article className="rounded-lg border border-neutral-100 p-4">
+    <article
+      className={cn(
+        "rounded-lg border p-4",
+        selected
+          ? "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
+          : "border-neutral-100"
+      )}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <div>
-            <p className="text-body-sm font-medium text-neutral-800">{procedure}</p>
-            <p className="text-caption text-neutral-500">{formattedDate}</p>
+          <div className="flex items-start gap-2">
+            <Checkbox
+              checked={selected}
+              disabled={selectionDisabled && !selected}
+              onCheckedChange={(checked) => onSelectedChange(checked === true)}
+              aria-label={`Selecionar sessão de ${formattedDate} para comparar`}
+              className="mt-0.5"
+            />
+            <div>
+              <p className="text-body-sm font-medium text-neutral-800">{procedure}</p>
+              <p className="text-caption text-neutral-500">{formattedDate}</p>
+            </div>
           </div>
           {entry.professional_name && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pl-6">
               <LuxAvatar name={entry.professional_name} size="sm" />
               <span className="text-body-sm font-medium text-neutral-700">
                 {entry.professional_name}
