@@ -59,8 +59,13 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
 
   e2e:
-    name: E2E (Playwright)
+    name: E2E shard ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +79,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
       # As variáveis `NEXT_PUBLIC_*` são inlinadas em tempo de BUILD, então o
@@ -88,20 +99,41 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
 
       # O Playwright sobe o stub e o `next start` pelo `webServer`; com CI=true
-      # usa o build de produção, 1 worker e 2 retries.
+      # usa o build de produção, 2 workers e 2 retries.
       - name: Run E2E
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8788
           NEXT_PUBLIC_APP_URL: http://localhost:3000
 
+      # Nome por shard: o upload-artifact@v4 falha se dois jobs subirem o mesmo nome.
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # A proteção da `develop` exige o contexto `E2E (Playwright)`. Com a matrix cada
+  # shard reporta um contexto próprio (`E2E shard 1/3`…), e esse nome deixaria de
+  # existir: a PR ficaria presa esperando um check que ninguém reporta, e os checks
+  # novos não seriam obrigatórios — travada e sem gate ao mesmo tempo. Este job
+  # agrega os shards sob o nome antigo, então a proteção continua valendo sem ter
+  # de ser reconfigurada a cada mudança no número de shards.
+  e2e-gate:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    needs: e2e
+    if: ${{ always() }}
+
+    steps:
+      - name: Check shard results
+        run: |
+          if [ "${{ needs.e2e.result }}" != "success" ]; then
+            echo "Ao menos um shard do E2E não passou (resultado: ${{ needs.e2e.result }})."
+            exit 1
+          fi
 
   sonarcloud:
     name: SonarCloud Analysis
