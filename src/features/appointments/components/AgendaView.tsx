@@ -21,7 +21,7 @@ interface AgendaViewProps {
   canOpenMedicalRecord?: boolean;
 }
 
-export function AgendaView({ canManage, canOpenMedicalRecord }: AgendaViewProps) {
+export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaViewProps>) {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);

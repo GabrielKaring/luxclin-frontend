@@ -17,7 +17,7 @@ interface PhotoUploaderProps {
 
 const LABELS: Record<PhotoType, string> = { before: "Antes", after: "Depois" };
 
-const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
+const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png"]);
 
 export function PhotoUploader({
   appointmentId,
@@ -25,7 +25,7 @@ export function PhotoUploader({
   type,
   disabled,
   savedPhotos = [],
-}: PhotoUploaderProps) {
+}: Readonly<PhotoUploaderProps>) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
@@ -40,7 +40,7 @@ export function PhotoUploader({
   }, [files]);
 
   function addFiles(incoming: File[]) {
-    const images = incoming.filter((file) => ACCEPTED_TYPES.includes(file.type));
+    const images = incoming.filter((file) => ACCEPTED_TYPES.has(file.type));
     if (images.length < incoming.length) {
       toast.warning("Apenas imagens JPEG ou PNG são aceitas.");
     }

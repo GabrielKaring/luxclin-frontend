@@ -28,11 +28,11 @@ export function ClientProfile({
   clientId,
   canDeactivate,
   recordSlot,
-}: {
+}: Readonly<{
   clientId: string;
   canDeactivate: boolean;
   recordSlot?: React.ReactNode;
-}) {
+}>) {
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const { data, isLoading, isError } = useClient(clientId);

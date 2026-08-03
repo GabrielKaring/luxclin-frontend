@@ -401,8 +401,16 @@ test.describe("prontuário — paciente fora do alcance do profissional", () => 
     await page.goto(RECORDS_URL);
 
     await expect(page.getByText("Paciente não encontrado")).toBeVisible();
-    await page.waitForTimeout(2000);
 
+    const repeated = await page
+      .waitForRequest(
+        (req) => new URL(req.url()).pathname === TIMELINE_PATH && req.method() === "GET",
+        { timeout: 2000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+
+    expect(repeated).toBe(false);
     expect(timeline.calls()).toBe(1);
   });
 
