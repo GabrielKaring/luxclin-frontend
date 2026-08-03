@@ -7,11 +7,12 @@ import type {
   MedicalRecord,
   PhotoType,
   RecordAddendum,
+  SessionComparison,
   TimelineEntry,
 } from "@/shared/types/medicalRecord";
 import type { AddendumSchema, MedicalRecordSchema } from "../schemas";
 import { uploadPhotos } from "../lib/uploadPhotos";
-import { PatientNotFoundError } from "../lib/errors";
+import { PatientNotFoundError, SessionNotFoundError } from "../lib/errors";
 
 const FINALIZED_RECORD_MESSAGE =
   "Este prontuário já foi finalizado; use um adendo para complementá-lo.";
@@ -49,6 +50,31 @@ export function usePatientTimeline(patientId: string) {
       } while (page <= lastPage);
 
       return entries;
+    },
+  });
+}
+const PHOTO_URL_REVALIDATION = 30 * 60 * 1000;
+
+export function useCompareSessions(
+  patientId: string,
+  sessionAId: string,
+  sessionBId: string,
+  enabled: boolean
+) {
+  return useQuery<SessionComparison>({
+    queryKey: ["session-comparison", patientId, sessionAId, sessionBId],
+    enabled: enabled && Boolean(patientId && sessionAId && sessionBId),
+    staleTime: PHOTO_URL_REVALIDATION,
+    refetchInterval: PHOTO_URL_REVALIDATION,
+    retry: (failureCount, error) => !(error instanceof SessionNotFoundError) && failureCount < 1,
+    queryFn: async () => {
+      const params = new URLSearchParams({ session_a: sessionAId, session_b: sessionBId });
+      const response = await api(
+        `/api/proxy/api/v1/clients/${patientId}/compare?${params.toString()}`
+      );
+      if (response.status === 404) throw new SessionNotFoundError();
+      if (!response.ok) throw new Error("Erro ao carregar a comparação.");
+      return (await response.json()).data;
     },
   });
 }

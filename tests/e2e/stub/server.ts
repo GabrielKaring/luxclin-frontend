@@ -21,6 +21,7 @@ import {
   TIMELINE,
   USERS,
   accessTokenFor,
+  comparisonSessionFor,
   refreshTokenFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
@@ -226,6 +227,19 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
     handler: (_ctx, res) => paginated(res, TIMELINE),
+  },
+
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/compare$/,
+    handler: ({ search }, res) => {
+      const sessionA = comparisonSessionFor(search.get("session_a") ?? "");
+      const sessionB = comparisonSessionFor(search.get("session_b") ?? "");
+      if (!sessionA || !sessionB) {
+        return fail(res, 404, "NOT_FOUND", "Prontuário não encontrado.");
+      }
+      return ok(res, { session_a: sessionA, session_b: sessionB });
+    },
   },
   {
     method: "GET",

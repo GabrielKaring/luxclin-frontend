@@ -142,8 +142,8 @@ test.describe("prontuário — linha do tempo", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("prontuário — comparação de sessões", () => {
-  // TIMELINE do stub: Limpeza de Pele (01/07, com fotos antes e depois) é a
-  // mais antiga do par; Microagulhamento (15/07) não tem foto alguma.
+  // Stub: Limpeza de Pele (01/07, com fotos antes e depois) é a mais antiga do
+  // par; Microagulhamento (15/07) não tem foto alguma.
   async function compareStubPair(page: Page): Promise<Locator> {
     await page.goto(recordsUrl());
     await expect(page.getByText("3 atendimento(s)")).toBeVisible();
@@ -161,6 +161,10 @@ test.describe("prontuário — comparação de sessões", () => {
     return dialog;
   }
 
+  function compareColumn(dialog: Locator, procedure: string, date: string): Locator {
+    return dialog.getByRole("region", { name: `${procedure} em ${date}` });
+  }
+
   test("a sessão com foto exibe a imagem de antes no comparativo", async ({
     page,
     context,
@@ -169,8 +173,11 @@ test.describe("prontuário — comparação de sessões", () => {
 
     const dialog = await compareStubPair(page);
 
-    await expect(dialog.getByRole("img", { name: "Antes" })).toBeVisible();
-    await expect(dialog.getByText("Sem foto antes")).toHaveCount(0);
+    await expect(
+      compareColumn(dialog, "Limpeza de Pele", "01/07/2026").getByRole("img", {
+        name: "Foto antes 1 da sessão de 01/07/2026",
+      }),
+    ).toBeVisible();
   });
 
   test("a sessão sem foto mantém o aviso de ausência no comparativo", async ({
@@ -180,9 +187,10 @@ test.describe("prontuário — comparação de sessões", () => {
     await seedAuth(context, { role: "admin" });
 
     const dialog = await compareStubPair(page);
+    const column = compareColumn(dialog, "Microagulhamento", "15/07/2026");
 
-    await expect(dialog.getByText("Sem foto depois")).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "Depois" })).toHaveCount(0);
+    await expect(column.getByText("Sem foto registrada neste momento")).toBeVisible();
+    await expect(column.getByRole("img")).toHaveCount(0);
   });
 });
 

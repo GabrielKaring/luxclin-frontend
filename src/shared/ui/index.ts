@@ -50,6 +50,7 @@ export {
   SelectItem,
   SelectSeparator,
 } from "./primitives/select";
+export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
 export { Textarea } from "./primitives/textarea";
 
 // Primitivos Luxclin (Design System)
