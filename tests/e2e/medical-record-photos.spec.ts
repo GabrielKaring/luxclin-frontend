@@ -66,8 +66,8 @@ function uploadAlert(page: Page, label: "Antes" | "Depois"): Locator {
   return photoSection(page, label).getByRole("alert");
 }
 
-function recordsUrl(appointment: string, status: string): string {
-  const params = new URLSearchParams({ appointment, status });
+function recordsUrl(appointment: string): string {
+  const params = new URLSearchParams({ appointment });
   return `/patients/${IDS.client}/records?${params.toString()}`;
 }
 
@@ -140,7 +140,7 @@ async function failUpload(page: Page, message: string): Promise<void> {
 
 /** Abre o prontuário em rascunho, que ainda aceita novos envios de foto. */
 async function openDraftRecord(page: Page): Promise<void> {
-  await page.goto(recordsUrl(IDS.appointmentDraft, "completed"));
+  await page.goto(recordsUrl(IDS.appointmentDraft));
   await expect(page.getByText("3 atendimento(s)")).toBeVisible();
   await openDrawer(page);
   await expect(photoSection(page, "Antes")).toBeVisible();
@@ -148,7 +148,7 @@ async function openDraftRecord(page: Page): Promise<void> {
 
 /** Abre o prontuário finalizado, imutável. */
 async function openFinalizedRecord(page: Page): Promise<void> {
-  await page.goto(recordsUrl(IDS.appointment, "completed"));
+  await page.goto(recordsUrl(IDS.appointment));
   await openDrawer(page);
   await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
 }

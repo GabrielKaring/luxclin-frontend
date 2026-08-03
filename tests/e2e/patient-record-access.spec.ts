@@ -289,12 +289,32 @@ test.describe("prontuário — acesso pela URL", () => {
     await expect(page.getByText("3 atendimento(s)")).toHaveCount(0);
   });
 
+  test("o acesso negado nem chega a consultar a linha do tempo clínica", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+    const timeline = await stubTimelineStatus(page, 500);
+
+    await page.goto(RECORDS_URL);
+    await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
+
+    const requested = await page
+      .waitForRequest(
+        (req) => new URL(req.url()).pathname === TIMELINE_PATH && req.method() === "GET",
+        { timeout: 2000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+
+    expect(requested).toBe(false);
+    expect(timeline.calls()).toBe(0);
+  });
+
   test("o acesso negado não oferece a ação de registrar prontuário", async ({ page, context }) => {
     await seedAuth(context, { role: "receptionist" });
 
-    await page.goto(
-      `${RECORDS_URL}?appointment=${IDS.appointment}&status=completed`,
-    );
+    await page.goto(`${RECORDS_URL}?appointment=${IDS.appointment}`);
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
@@ -306,9 +326,7 @@ test.describe("prontuário — acesso pela URL", () => {
   }) => {
     await seedAuth(context, { role: "receptionist" });
 
-    await page.goto(
-      `${RECORDS_URL}?appointment=${IDS.appointment}&status=in_progress`,
-    );
+    await page.goto(`${RECORDS_URL}?appointment=${IDS.appointment}`);
 
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
   });

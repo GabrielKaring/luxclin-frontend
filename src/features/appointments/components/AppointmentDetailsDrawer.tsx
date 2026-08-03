@@ -23,7 +23,7 @@ interface AppointmentDetailsDrawerProps {
 }
 
 function recordHref(appointment: Appointment): string {
-  const params = new URLSearchParams({ appointment: appointment.id, status: appointment.status });
+  const params = new URLSearchParams({ appointment: appointment.id });
   return `/patients/${appointment.patient_id}/records?${params}`;
 }
 

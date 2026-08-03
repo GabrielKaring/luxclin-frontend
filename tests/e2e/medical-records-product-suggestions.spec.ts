@@ -80,8 +80,8 @@ async function stubTimeline(page: Page, entries: TimelineFixture[]): Promise<voi
   );
 }
 
-function recordsUrl(appointment: string, status = "completed"): string {
-  return `/patients/${IDS.client}/records?appointment=${appointment}&status=${status}`;
+function recordsUrl(appointment: string): string {
+  return `/patients/${IDS.client}/records?appointment=${appointment}`;
 }
 
 function dialog(page: Page): Locator {

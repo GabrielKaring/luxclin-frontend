@@ -131,8 +131,8 @@ async function serveTimeline(page: Page, entries: Entry[]): Promise<TimelineServ
   return server;
 }
 
-function recordsUrl(appointment?: string, status = "completed"): string {
-  const query = appointment ? `?appointment=${appointment}&status=${status}` : "";
+function recordsUrl(appointment?: string): string {
+  const query = appointment ? `?appointment=${appointment}` : "";
   return `/patients/${IDS.client}/records${query}`;
 }
 
