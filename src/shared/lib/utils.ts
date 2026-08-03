@@ -21,11 +21,22 @@ export function formatCurrency(value: number, fromCents = false): string {
   }).format(amount);
 }
 
+const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function toLocalDate(date: Date | string): Date {
+  if (typeof date === "string" && CALENDAR_DATE.test(date)) {
+    const [year, month, day] = date.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  return new Date(date);
+}
+
 /**
  * Formata uma data para o padrão brasileiro (dd/mm/aaaa).
  */
 export function formatDate(date: Date | string): string {
-  return new Intl.DateTimeFormat("pt-BR").format(new Date(date));
+  return new Intl.DateTimeFormat("pt-BR").format(toLocalDate(date));
 }
 
 /**
@@ -35,7 +46,7 @@ export function formatDateTime(date: Date | string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
-  }).format(new Date(date));
+  }).format(toLocalDate(date));
 }
 
 export const formatBRL = (n: number) =>

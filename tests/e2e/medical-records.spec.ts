@@ -130,7 +130,9 @@ test.describe("prontuário — linha do tempo", () => {
     });
     await page.goto(recordsUrl());
 
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar o histórico" }),
+    ).toBeVisible();
     await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
   });
 });

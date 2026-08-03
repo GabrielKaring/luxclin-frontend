@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  LuxSignedImage,
   Select,
   SelectContent,
   SelectItem,
@@ -14,6 +15,7 @@ import {
   SelectValue,
 } from "@/shared/ui";
 import type { PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
+import { formatDate } from "@/shared/lib/utils";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 
 interface CompareModalProps {
@@ -81,15 +83,14 @@ function ComparePane({
         <SelectContent>
           {entries.map((entry) => (
             <SelectItem key={entry.id} value={entry.id}>
-              {new Date(entry.date).toLocaleDateString("pt-BR")} — {entry.procedure_name ?? "Atendimento"}
+              {formatDate(entry.date)} — {entry.procedure_name ?? "Atendimento"}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
         {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photoUrl} alt={label} className="h-full w-full object-cover" />
+          <LuxSignedImage src={photoUrl} alt={label} className="h-full w-full" />
         ) : (
           <span className="text-caption text-neutral-400">Sem foto {label.toLowerCase()}</span>
         )}

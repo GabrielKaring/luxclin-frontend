@@ -67,6 +67,9 @@ async function stubTimeline(
   );
 }
 
+const timelineErrorTitle = (page: Page): Locator =>
+  page.getByRole("heading", { name: "Não foi possível carregar o histórico" });
+
 async function openProfile(page: Page, context: BrowserContext, role: Role): Promise<void> {
   await seedAuth(context, { role });
   await page.goto(PROFILE_URL);
@@ -174,7 +177,7 @@ test.describe("perfil do paciente — aba Prontuário", () => {
 
     await recordTab(page).click();
 
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toBeVisible();
     await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
   });
 });
@@ -419,7 +422,7 @@ test.describe("prontuário — paciente fora do alcance do profissional", () => 
     const timeline = await stubTimelineStatus(page, 500);
     await page.goto(RECORDS_URL);
 
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toBeVisible();
 
     expect(timeline.calls()).toBe(2);
   });
@@ -432,7 +435,7 @@ test.describe("prontuário — paciente fora do alcance do profissional", () => 
     await stubTimelineStatus(page, 500);
 
     await page.goto(RECORDS_URL);
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toBeVisible();
 
     await expect(page.getByText("Paciente não encontrado")).toHaveCount(0);
   });
