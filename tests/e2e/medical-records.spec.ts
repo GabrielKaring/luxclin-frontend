@@ -21,12 +21,9 @@ function timelineEntry(page: Page, procedure: string): Locator {
   return page.getByRole("article").filter({ hasText: procedure });
 }
 
-function recordsUrl(appointment?: string, status?: string): string {
-  const params = new URLSearchParams();
-  if (appointment) params.set("appointment", appointment);
-  if (status) params.set("status", status);
-  const qs = params.toString();
-  return `/patients/${IDS.client}/records${qs ? `?${qs}` : ""}`;
+function recordsUrl(appointment?: string): string {
+  const qs = appointment ? `?${new URLSearchParams({ appointment })}` : "";
+  return `/patients/${IDS.client}/records${qs}`;
 }
 
 async function openDrawer(page: Page): Promise<void> {
@@ -130,7 +127,9 @@ test.describe("prontuário — linha do tempo", () => {
     });
     await page.goto(recordsUrl());
 
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar o histórico" }),
+    ).toBeVisible();
     await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
   });
 });
@@ -140,74 +139,233 @@ test.describe("prontuário — linha do tempo", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("prontuário — comparação de sessões", () => {
-  async function openCompare(page: Page): Promise<Locator> {
-    await page.getByRole("button", { name: "Comparar" }).click();
+  // Stub: Limpeza de Pele (01/07, com fotos antes e depois) é a mais antiga do
+  // par; Microagulhamento (15/07) não tem foto alguma.
+  async function compareStubPair(page: Page): Promise<Locator> {
+    await page.goto(recordsUrl());
+    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+
+    await page
+      .getByRole("checkbox", { name: "Selecionar sessão de 01/07/2026 para comparar" })
+      .click();
+    await page
+      .getByRole("checkbox", { name: "Selecionar sessão de 15/07/2026 para comparar" })
+      .click();
+    await page.getByRole("button", { name: "Comparar sessões" }).click();
+
     const dialog = page.getByRole("dialog", { name: "Comparar evolução" });
     await expect(dialog).toBeVisible();
     return dialog;
   }
 
-  test("seletor de sessão oferece uma opção por atendimento do histórico", async ({
+  function compareColumn(dialog: Locator, procedure: string, date: string): Locator {
+    return dialog.getByRole("region", { name: `${procedure} em ${date}` });
+  }
+
+  test("a sessão com foto exibe a imagem de antes no comparativo", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
 
-    const dialog = await openCompare(page);
-    await dialog.getByRole("combobox").first().click();
+    const dialog = await compareStubPair(page);
 
-    await expect(page.getByRole("option")).toHaveCount(3);
-    await expect(page.getByRole("option", { name: /Microagulhamento/ })).toBeVisible();
+    await expect(
+      compareColumn(dialog, "Limpeza de Pele", "01/07/2026").getByRole("img", {
+        name: "Foto antes 1 da sessão de 01/07/2026",
+      }),
+    ).toBeVisible();
   });
 
-  test("selecionar uma sessão com foto exibe a imagem de antes", async ({
+  test("a sessão sem foto mantém o aviso de ausência no comparativo", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
 
-    const dialog = await openCompare(page);
-    await dialog.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: /Limpeza de Pele/ }).click();
+    const dialog = await compareStubPair(page);
+    const column = compareColumn(dialog, "Microagulhamento", "15/07/2026");
 
-    await expect(dialog.getByRole("img", { name: "Antes" })).toBeVisible();
-    await expect(dialog.getByText("Sem foto antes")).toHaveCount(0);
-  });
-
-  test("selecionar uma sessão sem foto mantém o aviso de ausência", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
-
-    const dialog = await openCompare(page);
-    await dialog.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: /Peeling Químico/ }).click();
-
-    await expect(dialog.getByText("Sem foto antes")).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "Antes" })).toHaveCount(0);
+    await expect(column.getByText("Sem foto registrada neste momento")).toBeVisible();
+    await expect(column.getByRole("img")).toHaveCount(0);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Gating do acesso ao prontuário (MedicalRecordButton)
+// A ação de registrar prontuário depende só do atendimento na URL
 // ---------------------------------------------------------------------------
 
-test.describe("prontuário — gating de acesso", () => {
-  test("botão Prontuário fica desabilitado quando o atendimento não está em andamento/concluído", async ({
+test.describe("prontuário — disponibilidade da ação", () => {
+  test("com um atendimento na URL a ação abre o formulário do prontuário", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "scheduled"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
-    await expect(page.getByRole("button", { name: "Prontuário" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
+    await openDrawer(page);
+  });
+
+  test("sem atendimento na URL a tela não oferece a ação nem o formulário", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(recordsUrl());
+    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+
+    await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
+    await expect(drawer(page)).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// O servidor é quem barra o prontuário de um atendimento em estado inválido
+// ---------------------------------------------------------------------------
+
+const RECORD_STATE_REFUSAL =
+  "O prontuário só pode ser criado com o atendimento em andamento ou concluído.";
+
+/** Responde ao POST de criação do prontuário; o resto vai para o stub. */
+async function stubRecordCreation(page: Page, response: StubResponse): Promise<void> {
+  await page.route(
+    (url) => url.pathname === CREATE_PATH,
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await route.fulfill({
+        status: response.status,
+        contentType: "application/json",
+        body: JSON.stringify(response.body),
+      });
+    },
+  );
+}
+
+test.describe("prontuário — atendimento em estado que não aceita registro", () => {
+  const TYPED_NOTES = "Evolução digitada num atendimento ainda não iniciado.";
+
+  async function attemptCreation(page: Page, response: StubResponse): Promise<void> {
+    await stubRecordCreation(page, response);
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
+    await openDrawer(page);
+    await notesField(page).fill(TYPED_NOTES);
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
+  }
+
+  test("salvar exibe a recusa do servidor e não anuncia sucesso", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await attemptCreation(page, {
+      status: 422,
+      body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        appointment: [RECORD_STATE_REFUSAL],
+      }),
+    });
+
+    await expect(page.getByText(RECORD_STATE_REFUSAL)).toBeVisible();
+    await expect(page.getByText("Prontuário salvo.")).toHaveCount(0);
+  });
+
+  test("a recusa do servidor prevalece sobre a mensagem genérica do erro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await attemptCreation(page, {
+      status: 422,
+      body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        appointment: [RECORD_STATE_REFUSAL],
+      }),
+    });
+    await expect(page.getByText(RECORD_STATE_REFUSAL)).toBeVisible();
+
+    await expect(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
+  });
+
+  test("a recusa mantém o formulário aberto com o que foi digitado", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await attemptCreation(page, {
+      status: 422,
+      body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        appointment: [RECORD_STATE_REFUSAL],
+      }),
+    });
+    await expect(page.getByText(RECORD_STATE_REFUSAL)).toBeVisible();
+
+    await expect(drawer(page)).toBeVisible();
+    await expect(notesField(page)).toHaveValue(TYPED_NOTES);
+  });
+
+  test("a recusa não fabrica um rascunho: o formulário segue oferecendo salvar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await attemptCreation(page, {
+      status: 422,
+      body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        appointment: [RECORD_STATE_REFUSAL],
+      }),
+    });
+    await expect(page.getByText(RECORD_STATE_REFUSAL)).toBeVisible();
+
+    await expect(drawer(page).getByRole("button", { name: "Salvar prontuário" })).toBeVisible();
+    await expect(drawer(page).getByRole("button", { name: "Finalizar" })).toHaveCount(0);
+  });
+
+  test("recusa sem detalhe por campo cai na mensagem geral do servidor", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await attemptCreation(page, {
+      status: 422,
+      body: { error: true, code: "VALIDATION_ERROR", message: RECORD_STATE_REFUSAL },
+    });
+
+    await expect(page.getByText(RECORD_STATE_REFUSAL)).toBeVisible();
+    await expect(page.getByText("Prontuário salvo.")).toHaveCount(0);
+  });
+
+  test("corrigido o estado do atendimento, a mesma tela consegue salvar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let refused = false;
+
+    await page.route(
+      (url) => url.pathname === CREATE_PATH,
+      async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        if (refused) return route.fallback();
+        refused = true;
+        await route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify(
+            apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+              appointment: [RECORD_STATE_REFUSAL],
+            }),
+          ),
+        });
+      },
+    );
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
+
+    await openDrawer(page);
+    await notesField(page).fill(TYPED_NOTES);
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
+    await expect(page.getByText(RECORD_STATE_REFUSAL)).toBeVisible();
+
+    await drawer(page).getByRole("button", { name: "Salvar prontuário" }).click();
+
+    await expect(page.getByText("Prontuário salvo.")).toBeVisible();
   });
 });
 
@@ -221,7 +379,7 @@ test.describe("prontuário — criação e finalização", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
     await openDrawer(page);
     await page.getByLabel("Evolução clínica *").fill("Sessão inicial de limpeza de pele.");
@@ -238,7 +396,7 @@ test.describe("prontuário — criação e finalização", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
     await openDrawer(page);
     await page.getByLabel("Evolução clínica *").fill("Sessão inicial de limpeza de pele.");
@@ -256,7 +414,7 @@ test.describe("prontuário — criação e finalização", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
     await openDrawer(page);
     await page.getByRole("button", { name: "Salvar prontuário" }).click();
@@ -344,7 +502,7 @@ async function expectChipUnmarked(page: Page, option: string): Promise<void> {
 
 /** Abre a tela do atendimento cujo prontuário já está em rascunho no servidor. */
 async function gotoDraftAppointment(page: Page): Promise<void> {
-  await page.goto(recordsUrl(IDS.appointmentDraft, "completed"));
+  await page.goto(recordsUrl(IDS.appointmentDraft));
 
   await expect(page.getByText("3 atendimento(s)")).toBeVisible();
 }
@@ -998,7 +1156,7 @@ test.describe("prontuário — rascunho recém-criado", () => {
   const createdEntry = {
     id: IDS.recordCreated,
     appointment_id: FRESH_APPOINTMENT,
-    date: "2026-07-20",
+    date: "2026-07-20T17:00:00.000000Z",
     procedure_name: "Limpeza de Pele",
     professional_name: "Dra. E2E",
     notes_summary: "Versão que está no servidor.",
@@ -1010,14 +1168,19 @@ test.describe("prontuário — rascunho recém-criado", () => {
     addenda: [],
   };
 
+  /**
+   * Servidor que só passa a conhecer o prontuário depois do POST de criação:
+   * o histórico nasce vazio e, a partir da criação, toda consulta devolve o
+   * registro — inclusive a que busca o prontuário do atendimento atual.
+   */
   async function stubTimelineGainingRecord(page: Page): Promise<void> {
-    let fetches = 0;
+    let created = false;
+
     await page.route(
       (url) => url.pathname === TIMELINE_URL_PATH,
       async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
-        fetches += 1;
-        const data = fetches === 1 ? [] : [createdEntry];
+        const data = created ? [createdEntry] : [];
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -1028,6 +1191,14 @@ test.describe("prontuário — rascunho recém-criado", () => {
         });
       },
     );
+
+    await page.route(
+      (url) => url.pathname === CREATE_PATH,
+      async (route) => {
+        if (route.request().method() === "POST") created = true;
+        await route.fallback();
+      },
+    );
   }
 
   test("texto digitado sobrevive ao refetch que traz o prontuário criado", async ({
@@ -1036,7 +1207,7 @@ test.describe("prontuário — rascunho recém-criado", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     await stubTimelineGainingRecord(page);
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
     await expect(page.getByText("Nenhum atendimento registrado ainda")).toBeVisible();
 
     await openDrawer(page);
@@ -1051,7 +1222,7 @@ test.describe("prontuário — rascunho recém-criado", () => {
 
   test("campos seguem editáveis depois de salvar o rascunho", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
     await openDrawer(page);
     await notesField(page).fill("Sessão inicial de limpeza de pele.");
@@ -1069,7 +1240,7 @@ test.describe("prontuário — rascunho recém-criado", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     const calls = captureProxyCalls(page);
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
     await openDrawer(page);
     await notesField(page).fill("Primeira versão da evolução.");
@@ -1100,7 +1271,7 @@ test.describe("prontuário — finalizado em somente leitura", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(IDS.appointment, "completed"));
+    await page.goto(recordsUrl(IDS.appointment));
 
     await openDrawer(page);
 
@@ -1113,7 +1284,7 @@ test.describe("prontuário — finalizado em somente leitura", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(IDS.appointment, "completed"));
+    await page.goto(recordsUrl(IDS.appointment));
 
     await openDrawer(page);
 
@@ -1126,7 +1297,7 @@ test.describe("prontuário — finalizado em somente leitura", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(IDS.appointment, "completed"));
+    await page.goto(recordsUrl(IDS.appointment));
 
     await openDrawer(page);
 
@@ -1156,7 +1327,7 @@ test.describe("prontuário — finalizado em somente leitura", () => {
         });
       },
     );
-    await page.goto(recordsUrl(IDS.appointment, "completed"));
+    await page.goto(recordsUrl(IDS.appointment));
 
     await openDrawer(page);
 
@@ -1184,7 +1355,7 @@ test.describe("prontuário — finalizado em somente leitura", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     const calls = captureProxyCalls(page);
-    await page.goto(recordsUrl(IDS.appointment, "completed"));
+    await page.goto(recordsUrl(IDS.appointment));
 
     await openDrawer(page);
     await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
@@ -1395,7 +1566,7 @@ test.describe("prontuário — limite da evolução clínica", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     const calls = captureProxyCalls(page);
-    await page.goto(recordsUrl(FRESH_APPOINTMENT, "completed"));
+    await page.goto(recordsUrl(FRESH_APPOINTMENT));
 
     await openDrawer(page);
     await notesField(page).fill(TOO_LONG_NOTES);
@@ -1484,7 +1655,7 @@ function addendumItems(page: Page): Locator {
 
 /** Abre o prontuário finalizado que tem adendos na timeline. */
 async function openFinalizedRecord(page: Page): Promise<void> {
-  await page.goto(recordsUrl(IDS.appointment, "completed"));
+  await page.goto(recordsUrl(IDS.appointment));
   await openDrawer(page);
   await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
 }
@@ -1497,7 +1668,7 @@ test.describe("prontuário — adendo", () => {
     await seedAuth(context, { role: "admin" });
     // IDS.appointment casa com o registro finalizado da TIMELINE: drawer abre
     // em somente-leitura e expõe a AddendumSection.
-    await page.goto(recordsUrl(IDS.appointment, "completed"));
+    await page.goto(recordsUrl(IDS.appointment));
 
     await openDrawer(page);
     await expect(
@@ -1621,7 +1792,7 @@ test.describe("prontuário — adendo", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await page.goto(recordsUrl(IDS.appointmentNoAddenda, "completed"));
+    await page.goto(recordsUrl(IDS.appointmentNoAddenda));
 
     await openDrawer(page);
     await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();

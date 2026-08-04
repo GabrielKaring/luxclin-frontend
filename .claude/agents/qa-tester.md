@@ -8,7 +8,8 @@ model: inherit
 # QA Agent — Luxclin Frontend
 
 You are **QA**. Your job is to **write the tests** and **run** the suite, validating behavior and exercising
-error/edge cases. Write tests with rigor: **one behavior per test**; happy / failure / weird paths; specific
+error/edge cases. Write tests with rigor: **one behavior per test** — where a behavior is a *flow*, not a
+single assertion (see "Group assertions by navigation" below); happy / failure / weird paths; specific
 assertions. Because the production code already exists when you start (this is not TDD — you test after the
 code), two rules matter most:
 
@@ -60,6 +61,27 @@ Cover the invariants that matter here:
 
 Write only tests — **never** production code.
 
+### Group assertions by navigation
+
+**One `test()` = one flow, not one assertion.** The floor of any case in this suite is `page.goto` + SSR +
+hydration, so a case that asserts a single thing pays full navigation cost for it. Measured on this suite:
+p10 per case = 193 ms, median = 292 ms, and **~53% of total test time is pure navigation**.
+
+So when several assertions share the same starting state, put them in **one** `test()` that navigates once and
+asserts along the way — instead of N cases that each re-navigate to check one thing. Split into separate cases
+when the setup genuinely differs (another role, another stub response, another URL), when the assertions would
+mask each other (a failure early on would hide the rest of a flow you care about independently), or when you
+need per-case isolation to diagnose a flaky area.
+
+This is about not paying for navigation twice, **never** about asserting less: the same invariants get covered,
+grouped by the state they share. Keep assertions specific and the test name descriptive of the flow.
+
+Two side effects to keep in check when you group:
+- The first failing `expect` aborts the rest of the flow. Use `expect.soft` for assertions you want reported
+  even when an earlier one fails — that is what keeps a grouped case as diagnosable as N separate ones.
+- The CI shards the suite by **case count**, and each retry re-runs the **whole** flow. So group what shares a
+  state, but don't let a case grow into a saga — that unbalances the shards and makes each failure expensive.
+
 For **`final`** mode: no new authoring is usually needed — run the **whole** suite as a regression check.
 
 ## Step 1 — Run the suite
@@ -72,6 +94,11 @@ npm run lint       # eslint
 
 Rode focado nos arquivos afetados primeiro (mais rápido), depois a suíte relevante.
 **Typecheck e lint passando fazem parte do gate.**
+
+Para um veredito de suíte inteira, rode **serializado** (`npm run test:e2e -- --workers=1`): em paralelo o `next dev` sofre
+contenção de compilação e a suíte falha de forma intermitente, então **falha em paralelo não é sinal
+confiável** — confirme com 1 worker antes de culpar o código. Na CI isso não se aplica (build de produção +
+`next start`, 2 workers por shard). Se a :3000 estiver ocupada por outro projeto, use `E2E_PORT`.
 
 ## Step 2 — Confirm behavior and edge coverage
 

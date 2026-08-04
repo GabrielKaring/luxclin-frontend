@@ -12,6 +12,7 @@ export {
   CardDescription,
   CardContent,
 } from "./primitives/card";
+export { Checkbox } from "./primitives/checkbox";
 export { Input } from "./primitives/input";
 export { Label } from "./primitives/label";
 export { Separator } from "./primitives/separator";
@@ -49,6 +50,7 @@ export {
   SelectItem,
   SelectSeparator,
 } from "./primitives/select";
+export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
 export { Textarea } from "./primitives/textarea";
 
 // Primitivos Luxclin (Design System)
@@ -60,6 +62,8 @@ export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
 export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
+export { LuxSignedImage } from "./primitives/lux-signed-image";
+export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
 

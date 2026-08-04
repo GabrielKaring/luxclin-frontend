@@ -88,7 +88,7 @@ export function ClientProfile({
           </Tabs.Trigger>
           {recordSlot && (
             <Tabs.Trigger value="record" className={tabTrigger}>
-              Prontuário
+              Histórico
             </Tabs.Trigger>
           )}
         </Tabs.List>

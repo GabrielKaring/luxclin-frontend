@@ -8,7 +8,7 @@ const TIMELINE_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 
 const RECORD_ROLES = ["owner", "admin", "professional"] as const;
 
-const recordTab = (page: Page): Locator => page.getByRole("tab", { name: "Prontuário" });
+const recordTab = (page: Page): Locator => page.getByRole("tab", { name: "Histórico" });
 
 const activePanel = (page: Page): Locator => page.getByRole("tabpanel");
 
@@ -67,6 +67,9 @@ async function stubTimeline(
   );
 }
 
+const timelineErrorTitle = (page: Page): Locator =>
+  page.getByRole("heading", { name: "Não foi possível carregar o histórico" });
+
 async function openProfile(page: Page, context: BrowserContext, role: Role): Promise<void> {
   await seedAuth(context, { role });
   await page.goto(PROFILE_URL);
@@ -77,7 +80,7 @@ async function openProfile(page: Page, context: BrowserContext, role: Role): Pro
 // A aba do perfil mostra o prontuário clínico
 // ---------------------------------------------------------------------------
 
-test.describe("perfil do paciente — aba Prontuário", () => {
+test.describe("perfil do paciente — aba Histórico", () => {
   test("a aba lista um atendimento por registro clínico do paciente", async ({
     page,
     context,
@@ -174,7 +177,7 @@ test.describe("perfil do paciente — aba Prontuário", () => {
 
     await recordTab(page).click();
 
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toBeVisible();
     await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
   });
 });
@@ -185,14 +188,14 @@ test.describe("perfil do paciente — aba Prontuário", () => {
 
 test.describe("perfil do paciente — papel do usuário", () => {
   for (const role of RECORD_ROLES) {
-    test(`${role} vê a aba Prontuário no perfil`, async ({ page, context }) => {
+    test(`${role} vê a aba Histórico no perfil`, async ({ page, context }) => {
       await openProfile(page, context, role);
 
       await expect(recordTab(page)).toBeVisible();
     });
   }
 
-  test("recepcionista não recebe a aba Prontuário", async ({ page, context }) => {
+  test("recepcionista não recebe a aba Histórico", async ({ page, context }) => {
     await openProfile(page, context, "receptionist");
 
     await expect(recordTab(page)).toHaveCount(0);
@@ -286,12 +289,32 @@ test.describe("prontuário — acesso pela URL", () => {
     await expect(page.getByText("3 atendimento(s)")).toHaveCount(0);
   });
 
+  test("o acesso negado nem chega a consultar a linha do tempo clínica", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+    const timeline = await stubTimelineStatus(page, 500);
+
+    await page.goto(RECORDS_URL);
+    await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
+
+    const requested = await page
+      .waitForRequest(
+        (req) => new URL(req.url()).pathname === TIMELINE_PATH && req.method() === "GET",
+        { timeout: 2000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+
+    expect(requested).toBe(false);
+    expect(timeline.calls()).toBe(0);
+  });
+
   test("o acesso negado não oferece a ação de registrar prontuário", async ({ page, context }) => {
     await seedAuth(context, { role: "receptionist" });
 
-    await page.goto(
-      `${RECORDS_URL}?appointment=${IDS.appointment}&status=completed`,
-    );
+    await page.goto(`${RECORDS_URL}?appointment=${IDS.appointment}`);
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
@@ -303,9 +326,7 @@ test.describe("prontuário — acesso pela URL", () => {
   }) => {
     await seedAuth(context, { role: "receptionist" });
 
-    await page.goto(
-      `${RECORDS_URL}?appointment=${IDS.appointment}&status=in_progress`,
-    );
+    await page.goto(`${RECORDS_URL}?appointment=${IDS.appointment}`);
 
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
   });
@@ -419,7 +440,7 @@ test.describe("prontuário — paciente fora do alcance do profissional", () => 
     const timeline = await stubTimelineStatus(page, 500);
     await page.goto(RECORDS_URL);
 
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toBeVisible();
 
     expect(timeline.calls()).toBe(2);
   });
@@ -432,7 +453,7 @@ test.describe("prontuário — paciente fora do alcance do profissional", () => 
     await stubTimelineStatus(page, 500);
 
     await page.goto(RECORDS_URL);
-    await expect(page.getByText("Não foi possível carregar o histórico.")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toBeVisible();
 
     await expect(page.getByText("Paciente não encontrado")).toHaveCount(0);
   });

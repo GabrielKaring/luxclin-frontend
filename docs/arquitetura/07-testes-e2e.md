@@ -108,26 +108,50 @@ projeto na :3000 seria **reaproveitado em silêncio** e a suíte rodaria contra 
 
 ## Na CI — `.github/workflows/ci.yml`
 
-Quatro jobs; os três primeiros bloqueiam o merge:
+Cinco jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
 
 | Job | O que faz |
 |---|---|
 | `quality` | `npm run lint` + `npm run typecheck` |
 | `build` | `next build` com a configuração de produção |
-| `e2e` | build apontando para o stub + `npm run test:e2e`, com o relatório como artefato |
+| `e2e` | matrix de 3 shards: build apontando para o stub + `npm run test:e2e -- --shard=N/3`, com o relatório de cada shard como artefato |
+| `e2e-gate` | agrega os shards e é o check obrigatório |
 | `sonarcloud` | análise estática, `continue-on-error`, só em PR |
 
-Duas armadilhas resolvidas ali, que reaparecem em qualquer mudança nesse arquivo:
+Três armadilhas resolvidas ali, que reaparecem em qualquer mudança nesse arquivo:
 
 1. **`NEXT_PUBLIC_*` é inlinado em tempo de build.** Apontar o app para o stub exige a variável no
    `next build` do job de E2E — o `env` do `webServer` sozinho não basta.
 2. **`NEXT_PUBLIC_APP_URL` precisa casar com a porta do Playwright.**
    `src/features/appointments/actions/index.ts` interpola essa variável para montar uma URL absoluta
    do BFF, sem fallback; se ficar indefinida, vira `undefined/api/proxy/...`.
+3. **O nome do job é o nome do required status check.** A proteção da `develop` exige o contexto
+   `E2E (Playwright)`. Como um job em matrix sufixa o contexto com o shard, esse nome vive no
+   `e2e-gate` — renomear ou remover esse job deixa a PR presa esperando um check que ninguém
+   reporta, **e** tira o E2E do gate, porque os contextos dos shards não são obrigatórios. Mudar o
+   número de shards é seguro para a proteção, mas ele aparece em três pontos acoplados do
+   `ci.yml` — a lista da `matrix`, o `name:` do job e o `--shard=N/3` — e mexer em só um faz o job
+   rodar a fração errada da suíte em silêncio. Mexer no `name:` do gate não é seguro.
 
-Com `CI=true`, o `playwright.config.ts` troca `next dev` por `next start`, usa 1 worker e habilita
-2 retries. Isso é deliberado: em `next dev` frio com Turbopack e 6 workers, o primeiro teste de cada
-rota compete com a compilação sob demanda e estoura o timeout de 5s — flaky de timing, não bug.
+Com `CI=true`, o `playwright.config.ts` troca `next dev` por `next start`, usa 2 workers e habilita
+2 retries. O paralelismo é seguro ali porque a contenção que torna a suíte instável vem da
+compilação sob demanda do `next dev`: em dev frio com Turbopack, o primeiro teste de cada rota
+compete com o compilador e estoura o timeout de 5s — flaky de timing, não bug. Reproduzindo o
+ambiente da CI (build de produção, `CI=true`, sem retries), 1, 2 e 4 workers deram a suíte inteira
+verde sem nenhum flaky. O teto de 2 é o número de cores do runner; é o sharding que traz o resto do
+ganho. **Localmente o default segue paralelo** — para um veredito de suíte inteira, serialize com
+`npm run test:e2e -- --workers=1`.
+
+## Fuso horário
+
+A suíte roda com `timezoneId: "America/Sao_Paulo"` no `use` do config, e o mesmo `TZ` no `webServer` do
+Next. **Não repita `test.use({ timezoneId })` em spec novo** — já é global.
+
+O motivo é que o runner da CI é UTC, e em UTC uma data pura (`"2026-07-01"`, o formato de `birth_date`)
+formata para o mesmo dia com ou sem a correção de fuso do `formatDate` em `shared/lib/utils.ts`. Sem o
+fuso fixo, asserção de data vira tautologia justamente onde ela precisa valer. O `TZ` do servidor casa
+com o do browser para que uma data que passe a ser formatada em render de servidor não apareça como
+mismatch de hidratação.
 
 ## Escrevendo um spec novo
 

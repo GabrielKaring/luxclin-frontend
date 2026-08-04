@@ -1,0 +1,655 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { seedAuth } from "./fixtures/auth";
+import { apiError } from "./fixtures/proxy-mock";
+import { IDS } from "./stub/fixtures";
+
+const RECORDS_URL = `/patients/${IDS.client}/records`;
+const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
+
+// PNG 1x1 em data URL: as fotos ficam auto-contidas, sem I/O de rede.
+const PIXEL_PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+type PhotoType = "before" | "after";
+
+type Photo = {
+  id: string;
+  type: PhotoType;
+  url: string;
+  thumbnail_url: string;
+  created_at: string;
+};
+
+type Entry = {
+  id: string;
+  appointment_id: string;
+  date: string;
+  procedure_name: string | null;
+  professional_name: string | null;
+  notes_summary: string | null;
+  notes: string;
+  skin_observations: string[];
+  applied_products: string[];
+  status: "draft" | "finalized";
+  photos: Photo[];
+  addenda: unknown[];
+};
+
+const PROCEDURE = "Limpeza de Pele";
+const PROFESSIONAL = "Helena Prado";
+
+const SUMMARY = "Sessão inicial de limpeza de pele.";
+const FULL_NOTES =
+  "Sessão inicial de limpeza de pele. Extração de comedões na zona T e máscara calmante ao final.";
+const NOTES_TAIL = "Extração de comedões na zona T e máscara calmante ao final.";
+
+function photo(id: string, type: PhotoType): Photo {
+  return {
+    id,
+    type,
+    url: PIXEL_PNG,
+    thumbnail_url: PIXEL_PNG,
+    created_at: "2026-07-01T10:00:00",
+  };
+}
+
+/** Sequência de fotos de um mesmo tipo, com ids distintos. */
+function photosOf(type: PhotoType, count: number): Photo[] {
+  return Array.from({ length: count }, (_, index) => photo(`${type}-${index + 1}`, type));
+}
+
+function entry(overrides: Partial<Entry> = {}): Entry {
+  return {
+    id: IDS.record,
+    appointment_id: IDS.appointment,
+    // Contrato do backend: datetime ISO em UTC. 17:30Z = 14:30 em
+    // America/Sao_Paulo, o fuso do runner.
+    date: "2026-07-01T17:30:00.000000Z",
+    procedure_name: PROCEDURE,
+    professional_name: PROFESSIONAL,
+    notes_summary: SUMMARY,
+    notes: SUMMARY,
+    skin_observations: [],
+    applied_products: [],
+    status: "finalized",
+    photos: [],
+    addenda: [],
+    ...overrides,
+  };
+}
+
+/** O mesmo atendimento, porém sem as chaves das relações não carregadas. */
+function entryWithoutLoadedRelations(): Entry {
+  const payload: Record<string, unknown> = { ...entry() };
+  delete payload.photos;
+  delete payload.addenda;
+  return payload as unknown as Entry;
+}
+
+type TimelineControl = { failing: boolean; delayMs: number; calls: number };
+
+/**
+ * Serve a linha do tempo do paciente com os atendimentos do teste. `failing` e
+ * `delayMs` são lidos a cada requisição, então o teste pode mudar a resposta
+ * entre a carga inicial e uma nova tentativa.
+ */
+async function serveTimeline(page: Page, entries: Entry[]): Promise<TimelineControl> {
+  const control: TimelineControl = { failing: false, delayMs: 0, calls: 0 };
+
+  await page.route(
+    (url) => url.pathname === TIMELINE_URL_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      control.calls += 1;
+
+      if (control.failing) {
+        return route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("SERVER_ERROR", "Erro interno.")),
+        });
+      }
+      if (control.delayMs) {
+        await new Promise((resolve) => setTimeout(resolve, control.delayMs));
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: entries,
+          meta: { current_page: 1, last_page: 1, per_page: 20, total: entries.length },
+        }),
+      });
+    },
+  );
+
+  return control;
+}
+
+/** Serve a linha do tempo com a resposta de paciente inexistente. */
+async function serveMissingPatient(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === TIMELINE_URL_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify(apiError("NOT_FOUND", "Cliente não encontrado.")),
+      });
+    },
+  );
+}
+
+function card(page: Page, procedure: string): Locator {
+  return page.getByRole("article").filter({ hasText: procedure });
+}
+
+function thumbnails(scope: Locator): Locator {
+  return scope.getByRole("img", { name: /^Foto (antes|depois) \d+$/ });
+}
+
+function gallery(page: Page, procedure: string): Locator {
+  return page.getByRole("dialog", { name: procedure });
+}
+
+function notesToggle(scope: Locator, label: "ver mais" | "ver menos"): Locator {
+  return scope.getByRole("button", { name: label, exact: true });
+}
+
+function retryButton(page: Page): Locator {
+  return page.getByRole("button", { name: "Tentar novamente" });
+}
+
+function timelineErrorTitle(page: Page): Locator {
+  return page.getByRole("heading", { name: "Não foi possível carregar o histórico" });
+}
+
+/** Abre o prontuário do paciente com a linha do tempo já servida. */
+async function openTimeline(page: Page, entries: Entry[]): Promise<TimelineControl> {
+  const control = await serveTimeline(page, entries);
+  await page.goto(RECORDS_URL);
+  return control;
+}
+
+// ---------------------------------------------------------------------------
+// Cartão do atendimento: procedimento, data e profissional
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — identificação do atendimento", () => {
+  test("o cartão nomeia o procedimento realizado", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry()]);
+
+    await expect(card(page, PROCEDURE).getByText(PROCEDURE, { exact: true })).toBeVisible();
+  });
+
+  test("o cartão exibe a data do atendimento no formato brasileiro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ date: "2026-07-01T17:30:00.000000Z" })]);
+
+    await expect(card(page, PROCEDURE).getByText("01/07/2026", { exact: true })).toBeVisible();
+  });
+
+  // A data do atendimento chega sempre como datetime; data pura (sem hora) é o
+  // formato de outros campos do backend, como o nascimento do cliente. O cartão
+  // tolera as duas formas sem trocar o dia.
+  test("data sem hora é exibida no dia do calendário, não no dia anterior", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ date: "2026-07-01" })]);
+
+    await expect(card(page, PROCEDURE).getByText("01/07/2026", { exact: true })).toBeVisible();
+  });
+
+  test("o cartão destaca o profissional que conduziu o atendimento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry()]);
+
+    await expect(card(page, PROCEDURE).getByText(PROFESSIONAL, { exact: true })).toBeVisible();
+  });
+
+  test("o profissional em destaque vem acompanhado das iniciais do nome", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry()]);
+
+    // LuxAvatar: iniciais das duas primeiras palavras do nome, ao lado dele.
+    await expect(card(page, PROCEDURE).getByText("HP", { exact: true })).toBeVisible();
+  });
+
+  test("atendimento sem profissional informado não exibe destaque vazio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ professional_name: null })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target).toBeVisible();
+    await expect(target.getByText(PROFESSIONAL)).toHaveCount(0);
+  });
+
+  test("atendimento sem procedimento informado é apresentado como atendimento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ procedure_name: null })]);
+
+    await expect(card(page, "Atendimento").getByText("Atendimento", { exact: true })).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Anotações: resumo com expansão
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — anotações resumidas", () => {
+  const longNotes = entry({ notes_summary: SUMMARY, notes: FULL_NOTES });
+
+  test("o cartão começa mostrando apenas o resumo das anotações", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [longNotes]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect(target.getByText(NOTES_TAIL)).toHaveCount(0);
+  });
+
+  test("ver mais revela o texto integral das anotações", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [longNotes]);
+
+    const target = card(page, PROCEDURE);
+    await notesToggle(target, "ver mais").click();
+
+    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+  });
+
+  test("ver menos devolve o cartão ao resumo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [longNotes]);
+
+    const target = card(page, PROCEDURE);
+    await notesToggle(target, "ver mais").click();
+    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+
+    await notesToggle(target, "ver menos").click();
+
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect(target.getByText(NOTES_TAIL)).toHaveCount(0);
+  });
+
+  test("o controle das anotações anuncia que o texto está recolhido", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [longNotes]);
+
+    await expect(notesToggle(card(page, PROCEDURE), "ver mais")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  test("o controle das anotações anuncia que o texto está expandido", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [longNotes]);
+
+    const target = card(page, PROCEDURE);
+    await notesToggle(target, "ver mais").click();
+
+    await expect(notesToggle(target, "ver menos")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("resumo igual ao texto integral não oferece expansão", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ notes_summary: SUMMARY, notes: SUMMARY })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect(notesToggle(target, "ver mais")).toHaveCount(0);
+  });
+
+  test("expandir um atendimento não expande os demais", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const other = entry({
+      id: IDS.recordNoAddenda,
+      appointment_id: IDS.appointmentNoAddenda,
+      procedure_name: "Peeling Químico",
+      notes_summary: "Peeling superficial.",
+      notes: "Peeling superficial. Sem intercorrências durante a neutralização.",
+    });
+    await openTimeline(page, [longNotes, other]);
+
+    await notesToggle(card(page, PROCEDURE), "ver mais").click();
+
+    await expect(card(page, PROCEDURE).getByText(FULL_NOTES, { exact: true })).toBeVisible();
+    await expect(
+      card(page, "Peeling Químico").getByText("Sem intercorrências durante a neutralização."),
+    ).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Miniaturas: no máximo quatro por cartão
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — miniaturas das fotos", () => {
+  test("atendimento com mais de quatro fotos mostra só quatro miniaturas", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: photosOf("before", 6) })]);
+
+    await expect(thumbnails(card(page, PROCEDURE))).toHaveCount(4);
+  });
+
+  test("uma única foto além das miniaturas é anunciada no singular", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: photosOf("before", 5) })]);
+
+    await expect(
+      card(page, PROCEDURE).getByRole("button", { name: "+ 1 foto" }),
+    ).toBeVisible();
+  });
+
+  test("mais de uma foto além das miniaturas é anunciada no plural", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: photosOf("before", 7) })]);
+
+    await expect(
+      card(page, PROCEDURE).getByRole("button", { name: "+ 3 fotos" }),
+    ).toBeVisible();
+  });
+
+  test("atendimento com exatamente quatro fotos não oferece atalho extra", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: photosOf("before", 4) })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(thumbnails(target)).toHaveCount(4);
+    await expect(target.getByRole("button", { name: /^\+ \d+ foto/ })).toHaveCount(0);
+  });
+
+  test("miniaturas são numeradas dentro do próprio tipo de foto", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ photos: [...photosOf("before", 2), ...photosOf("after", 1)] }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target.getByRole("img", { name: "Foto antes 1" })).toBeVisible();
+    await expect(target.getByRole("img", { name: "Foto antes 2" })).toBeVisible();
+    await expect(target.getByRole("img", { name: "Foto depois 1" })).toBeVisible();
+  });
+
+  test("a primeira foto de depois não herda a numeração das fotos de antes", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ photos: [...photosOf("before", 2), ...photosOf("after", 1)] }),
+    ]);
+
+    await expect(
+      card(page, PROCEDURE).getByRole("img", { name: "Foto depois 3" }),
+    ).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Galeria de fotos do atendimento
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — galeria de fotos", () => {
+  const mixedPhotos = [...photosOf("before", 3), ...photosOf("after", 2)];
+
+  test("o atalho das fotos ocultas abre a galeria do atendimento", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: mixedPhotos })]);
+
+    await card(page, PROCEDURE).getByRole("button", { name: "+ 1 foto" }).click();
+
+    await expect(gallery(page, PROCEDURE)).toBeVisible();
+  });
+
+  test("clicar numa miniatura também abre a galeria", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: mixedPhotos })]);
+
+    await card(page, PROCEDURE).getByRole("img", { name: "Foto antes 1" }).click();
+
+    await expect(gallery(page, PROCEDURE)).toBeVisible();
+  });
+
+  test("a galeria traz todas as fotos, inclusive as que ficaram fora do cartão", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: mixedPhotos })]);
+
+    await card(page, PROCEDURE).getByRole("button", { name: "+ 1 foto" }).click();
+
+    await expect(thumbnails(gallery(page, PROCEDURE))).toHaveCount(5);
+  });
+
+  test("a galeria separa as fotos entre antes e depois", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: mixedPhotos })]);
+
+    await card(page, PROCEDURE).getByRole("button", { name: "+ 1 foto" }).click();
+
+    const open = gallery(page, PROCEDURE);
+    await expect(open.getByRole("heading", { name: "Antes" })).toBeVisible();
+    await expect(open.getByRole("heading", { name: "Depois" })).toBeVisible();
+  });
+
+  test("a galeria omite o grupo que não tem nenhuma foto", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: photosOf("before", 5) })]);
+
+    await card(page, PROCEDURE).getByRole("button", { name: "+ 1 foto" }).click();
+
+    const open = gallery(page, PROCEDURE);
+    await expect(open.getByRole("heading", { name: "Antes" })).toBeVisible();
+    await expect(open.getByRole("heading", { name: "Depois" })).toHaveCount(0);
+  });
+
+  test("a galeria mantém a numeração das fotos por tipo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ photos: [...photosOf("before", 2), ...photosOf("after", 1)] }),
+    ]);
+
+    await card(page, PROCEDURE).getByRole("img", { name: "Foto antes 1" }).click();
+
+    const open = gallery(page, PROCEDURE);
+    await expect(open.getByRole("img", { name: "Foto antes 2" })).toBeVisible();
+    await expect(open.getByRole("img", { name: "Foto depois 1" })).toBeVisible();
+  });
+
+  test("atendimento sem fotos não abre galeria alguma", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ photos: [] })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target.getByText("Sem fotos")).toBeVisible();
+    await expect(gallery(page, PROCEDURE)).toHaveCount(0);
+  });
+
+  test("atendimento entregue sem as chaves de fotos segue na linha do tempo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // O backend serializa fotos e adendos por relação carregada: quando não
+    // foram carregados, as chaves simplesmente não vêm na resposta.
+    await openTimeline(page, [entryWithoutLoadedRelations()]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target).toBeVisible();
+    await expect.soft(target.getByText("01/07/2026")).toBeVisible();
+    await expect.soft(target.getByText("Sem fotos")).toBeVisible();
+    await expect.soft(thumbnails(target)).toHaveCount(0);
+    await expect.soft(gallery(page, PROCEDURE)).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Falha ao carregar a linha do tempo
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — falha ao carregar", () => {
+  test("a falha é apresentada como estado vazio com título próprio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+
+    await expect(timelineErrorTitle(page)).toBeVisible();
+  });
+
+  test("a falha oferece uma nova tentativa ao usuário", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+
+    await expect(retryButton(page)).toBeEnabled();
+  });
+
+  test("nova tentativa refaz a requisição do histórico", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+    await expect(retryButton(page)).toBeEnabled();
+    const before = control.calls;
+
+    control.failing = false;
+    await retryButton(page).click();
+
+    await expect(card(page, PROCEDURE)).toBeVisible();
+    expect(control.calls).toBeGreaterThan(before);
+  });
+
+  test("nova tentativa bem-sucedida substitui o erro pela lista", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+    await expect(retryButton(page)).toBeEnabled();
+
+    control.failing = false;
+    await retryButton(page).click();
+
+    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(timelineErrorTitle(page)).toHaveCount(0);
+  });
+
+  test("nova tentativa em curso sinaliza que o histórico está carregando", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+    await expect(retryButton(page)).toBeEnabled();
+
+    control.failing = false;
+    control.delayMs = 1500;
+    await retryButton(page).click();
+
+    await expect(page.getByText("Carregando histórico...")).toBeVisible();
+    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+  });
+
+  test("nova tentativa em curso não aceita um segundo disparo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+    await expect(retryButton(page)).toBeEnabled();
+    const before = control.calls;
+
+    control.failing = false;
+    control.delayMs = 1500;
+    await retryButton(page).click();
+    await expect(retryButton(page)).toHaveCount(0);
+
+    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    expect(control.calls).toBe(before + 1);
+  });
+
+  test("nova tentativa que falha de novo mantém o erro e o botão acionável", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const control = await serveTimeline(page, [entry()]);
+    control.failing = true;
+    await page.goto(RECORDS_URL);
+    await expect(retryButton(page)).toBeEnabled();
+
+    await retryButton(page).click();
+
+    await expect(timelineErrorTitle(page)).toBeVisible();
+    await expect(retryButton(page)).toBeEnabled();
+  });
+
+  test("paciente inexistente continua avisando que o paciente não foi encontrado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await serveMissingPatient(page);
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByRole("heading", { name: "Paciente não encontrado" })).toBeVisible();
+  });
+
+  test("paciente inexistente não é apresentado como falha de carregamento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await serveMissingPatient(page);
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByRole("heading", { name: "Paciente não encontrado" })).toBeVisible();
+    await expect(timelineErrorTitle(page)).toHaveCount(0);
+    await expect(retryButton(page)).toHaveCount(0);
+  });
+});

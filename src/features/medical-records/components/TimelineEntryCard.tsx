@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { ImageOff } from "lucide-react";
+import { Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
+import { cn, formatDate } from "@/shared/lib/utils";
+import type { TimelineEntry } from "@/shared/types/medicalRecord";
+import { photoAltTexts } from "../lib/photoLabels";
+import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
+
+const VISIBLE_THUMBNAILS = 4;
+
+interface TimelineEntryCardProps {
+  entry: TimelineEntry;
+  selected: boolean;
+  selectionDisabled: boolean;
+  onSelectedChange: (selected: boolean) => void;
+}
+
+export function TimelineEntryCard({
+  entry,
+  selected,
+  selectionDisabled,
+  onSelectedChange,
+}: Readonly<TimelineEntryCardProps>) {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
+
+  const formattedDate = formatDate(entry.date);
+  const procedure = entry.procedure_name ?? "Atendimento";
+  const photos = entry.photos ?? [];
+  const thumbnails = photos.slice(0, VISIBLE_THUMBNAILS);
+  const hiddenCount = photos.length - thumbnails.length;
+  const altTexts = photoAltTexts(photos);
+
+  const summary = entry.notes_summary ?? entry.notes;
+  const hasLongerNotes = Boolean(entry.notes) && entry.notes !== summary;
+
+  return (
+    <article
+      className={cn(
+        "rounded-lg border p-4",
+        selected
+          ? "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
+          : "border-neutral-100"
+      )}
+    >
+      <header className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-start gap-2">
+            <Checkbox
+              checked={selected}
+              disabled={selectionDisabled && !selected}
+              onCheckedChange={(checked) => onSelectedChange(checked === true)}
+              aria-label={`Selecionar sessão de ${formattedDate} para comparar`}
+              className="mt-0.5"
+            />
+            <div>
+              <p className="text-body-sm font-medium text-neutral-800">{procedure}</p>
+              <p className="text-caption text-neutral-500">{formattedDate}</p>
+            </div>
+          </div>
+          {entry.professional_name && (
+            <div className="flex items-center gap-2 pl-6">
+              <LuxAvatar name={entry.professional_name} size="sm" />
+              <span className="text-body-sm font-medium text-neutral-700">
+                {entry.professional_name}
+              </span>
+            </div>
+          )}
+        </div>
+        <LuxBadge variant={entry.status === "finalized" ? "success" : "warning"}>
+          {entry.status === "finalized" ? "Finalizado" : "Rascunho"}
+        </LuxBadge>
+      </header>
+
+      {summary && (
+        <div className="mt-3">
+          <p className="text-caption leading-relaxed text-neutral-600">
+            {notesExpanded ? entry.notes : summary}
+          </p>
+          {hasLongerNotes && (
+            <button
+              type="button"
+              aria-expanded={notesExpanded}
+              onClick={() => setNotesExpanded((expanded) => !expanded)}
+              className="mt-1 text-caption font-medium text-primary-600 hover:underline"
+            >
+              {notesExpanded ? "ver menos" : "ver mais"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {photos.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {thumbnails.map((photo) => (
+            <LuxSignedImage
+              key={photo.id}
+              src={photo.thumbnail_url}
+              alt={altTexts[photo.id]}
+              className="size-14"
+              onClick={() => setGalleryOpen(true)}
+            />
+          ))}
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(true)}
+              className="size-14 rounded-md bg-neutral-100 text-caption font-medium text-neutral-600 hover:bg-neutral-200"
+            >
+              + {hiddenCount} foto{hiddenCount > 1 ? "s" : ""}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="mt-3 flex items-center gap-1 text-caption text-neutral-400">
+          <ImageOff className="size-3.5" /> Sem fotos
+        </p>
+      )}
+
+      {photos.length > 0 && (
+        <PhotoGalleryDialog
+          open={galleryOpen}
+          onOpenChange={setGalleryOpen}
+          title={procedure}
+          description={`Fotos do atendimento de ${formattedDate}`}
+          photos={photos}
+        />
+      )}
+    </article>
+  );
+}

@@ -2,8 +2,6 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 import { seedAuth } from "./fixtures/auth";
 import { IDS, type Role } from "./stub/fixtures";
 
-test.use({ timezoneId: "America/Sao_Paulo" });
-
 const NOW = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
 const ENDS_AT = "2026-08-03T14:00:00Z";
@@ -152,7 +150,7 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — navegação", () => {
-  test("o botão leva ao prontuário do paciente com o agendamento e o status na URL", async ({
+  test("o botão leva ao prontuário do paciente identificando apenas o agendamento", async ({
     page,
     context,
   }) => {
@@ -161,16 +159,20 @@ test.describe("entrada pelo agendamento — navegação", () => {
     await recordButton(page).click();
 
     await expect(page).toHaveURL(
-      `/patients/${IDS.client}/records?appointment=${IDS.appointment}&status=in_progress`,
+      `/patients/${IDS.client}/records?appointment=${IDS.appointment}`,
     );
   });
 
-  test("o status concluído chega ao prontuário como tal", async ({ page, context }) => {
+  test("o link do drawer não carrega o status do agendamento na query", async ({
+    page,
+    context,
+  }) => {
     await openDetails(page, context, { status: "completed" });
 
-    await recordButton(page).click();
-
-    await expect(page).toHaveURL(/status=completed$/);
+    await expect(recordButton(page)).toHaveAttribute(
+      "href",
+      `/patients/${IDS.client}/records?appointment=${IDS.appointment}`,
+    );
   });
 
   test("a tela de destino é o prontuário do paciente", async ({ page, context }) => {
@@ -181,12 +183,11 @@ test.describe("entrada pelo agendamento — navegação", () => {
     await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
   });
 
-  test("a tela de destino chega com a ação de prontuário habilitada", async ({ page, context }) => {
+  test("a tela de destino chega com a ação de prontuário acionável", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
     await recordButton(page).click();
 
-    // Se o status não trafegasse na URL, a ação da tela ficaria desabilitada.
     await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
   });
 });
@@ -318,7 +319,7 @@ test.describe("menu lateral", () => {
   });
 
   test("na tela de prontuário o menu segue sem um item Prontuário", async ({ page }) => {
-    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}&status=completed`);
+    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
     // A tela tem seu próprio botão "Prontuário" — o menu não pode ganhar um item
     // com esse nome por causa dele.
     await expect(page.getByRole("button", { name: "Prontuário" })).toBeVisible();
@@ -328,7 +329,7 @@ test.describe("menu lateral", () => {
 });
 
 // ---------------------------------------------------------------------------
-// A regra de status também vale para a ação dentro da tela de prontuário
+// A ação dentro da tela de prontuário depende só do agendamento na URL
 // ---------------------------------------------------------------------------
 
 test.describe("ação de prontuário dentro da tela", () => {
@@ -336,11 +337,8 @@ test.describe("ação de prontuário dentro da tela", () => {
     await seedAuth(context, { role: "admin" });
   });
 
-  const recordsUrl = (status: string): string =>
-    `/patients/${IDS.client}/records?appointment=${IDS.appointment}&status=${status}`;
-
-  test("atendimento em andamento habilita a ação", async ({ page }) => {
-    await page.goto(recordsUrl("in_progress"));
+  test("com o agendamento na URL a ação é oferecida acionável", async ({ page }) => {
+    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
 
     await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
   });
@@ -350,16 +348,19 @@ test.describe("ação de prontuário dentro da tela", () => {
     ["cancelado", "cancelled"],
     ["falta do paciente", "no_show"],
   ] as const) {
-    test(`atendimento ${label} mantém a ação desabilitada`, async ({ page }) => {
-      await page.goto(recordsUrl(status));
+    test(`um status ${label} sobrando na query não desabilita a ação`, async ({ page }) => {
+      await page.goto(
+        `/patients/${IDS.client}/records?appointment=${IDS.appointment}&status=${status}`,
+      );
 
-      await expect(page.getByRole("button", { name: "Prontuário" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
     });
   }
 
-  test("sem status na URL a ação fica desabilitada", async ({ page }) => {
-    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
+  test("sem agendamento na URL a tela não oferece a ação", async ({ page }) => {
+    await page.goto(`/patients/${IDS.client}/records`);
+    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "Prontuário" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
   });
 });

@@ -35,6 +35,20 @@ export interface MedicalRecord {
   updated_at: string;
 }
 
+export interface ComparisonSession {
+  id: string;
+  date: string;
+  procedure_name: string | null;
+  professional_name: string | null;
+  before_photos: RecordPhoto[];
+  after_photos: RecordPhoto[];
+}
+
+export interface SessionComparison {
+  session_a: ComparisonSession;
+  session_b: ComparisonSession;
+}
+
 export interface TimelineEntry {
   id: string;
   appointment_id: string;
@@ -46,6 +60,6 @@ export interface TimelineEntry {
   skin_observations: string[];
   applied_products: string[];
   status: MedicalRecordStatus;
-  photos: RecordPhoto[];
-  addenda: RecordAddendum[];
+  photos?: RecordPhoto[];
+  addenda?: RecordAddendum[];
 }

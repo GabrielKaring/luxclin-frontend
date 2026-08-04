@@ -65,7 +65,51 @@ test.describe("clientes — perfil", () => {
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Agendamentos" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Prontuário" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Histórico" })).toBeVisible();
+    // A aba é o histórico somente leitura; registrar prontuário é outra tela, e
+    // repetir o nome dela aqui confundiria os dois caminhos.
+    await expect(page.getByRole("tab", { name: "Prontuário" })).toHaveCount(0);
+  });
+
+  test("o nascimento é exibido no dia informado, acompanhado da idade", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // O backend entrega `birth_date` como data pura (sem hora). Interpretá-la em
+    // UTC recuaria um dia em America/Sao_Paulo: 05/03 viraria 04/03.
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/clients/${IDS.client}`,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: {
+              id: IDS.client,
+              full_name: "Paciente E2E",
+              cpf: "000.000.000-00",
+              phone: "(48) 90000-0000",
+              email: "paciente@luxclin.dev",
+              birth_date: "1990-03-05",
+              age: 36,
+              gender: null,
+              notes: null,
+              guardian_name: null,
+              guardian_cpf: null,
+              is_active: true,
+              created_at: "2026-08-01T12:00:00",
+              updated_at: "2026-08-01T12:00:00",
+            },
+          }),
+        });
+      },
+    );
+    await page.goto(`/patients/${IDS.client}`);
+
+    await expect(page.getByText("05/03/1990 · 36 anos")).toBeVisible();
+    await expect(page.getByText("04/03/1990")).toHaveCount(0);
   });
 });
 

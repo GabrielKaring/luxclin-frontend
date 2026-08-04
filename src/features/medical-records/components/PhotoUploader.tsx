@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button, LuxFileDropzone } from "@/shared/ui";
+import { Button, LuxFileDropzone, LuxSignedImage } from "@/shared/ui";
 import type { PhotoType, RecordPhoto } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
+import { PHOTO_TYPE_LABELS, photoAltTexts } from "../lib/photoLabels";
 
 interface PhotoUploaderProps {
   appointmentId: string;
@@ -14,8 +15,6 @@ interface PhotoUploaderProps {
   disabled?: boolean;
   savedPhotos?: readonly RecordPhoto[];
 }
-
-const LABELS: Record<PhotoType, string> = { before: "Antes", after: "Depois" };
 
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png"]);
 
@@ -32,6 +31,7 @@ export function PhotoUploader({
   const [compressing, setCompressing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const upload = useUploadPhotos();
+  const savedPhotoAltTexts = photoAltTexts(savedPhotos);
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
@@ -83,17 +83,16 @@ export function PhotoUploader({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-body-sm font-medium text-neutral-800">Fotos — {LABELS[type]}</span>
+      <span className="text-body-sm font-medium text-neutral-800">Fotos — {PHOTO_TYPE_LABELS[type]}</span>
 
       {savedPhotos.length > 0 ? (
         <div className="grid grid-cols-4 gap-2">
-          {savedPhotos.map((photo, index) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+          {savedPhotos.map((photo) => (
+            <LuxSignedImage
               key={photo.id}
               src={photo.thumbnail_url}
-              alt={`Foto ${LABELS[type].toLowerCase()} ${index + 1}`}
-              className="h-16 w-full rounded-md object-cover"
+              alt={savedPhotoAltTexts[photo.id]}
+              className="h-16 w-full rounded-md"
             />
           ))}
         </div>

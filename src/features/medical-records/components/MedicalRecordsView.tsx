@@ -1,38 +1,40 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LuxPageHeader } from "@/shared/ui";
-import { MedicalRecordButton } from "./MedicalRecordButton";
+import { FileText } from "lucide-react";
+import { Button, LuxPageHeader } from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
-import { CompareModal } from "./CompareModal";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
-import { usePatientTimeline } from "../hooks/useMedicalRecords";
+import {
+  usePatientRecordForAppointment,
+  usePatientTimeline,
+} from "../hooks/useMedicalRecords";
 import { productSuggestions } from "../lib/productSuggestions";
 
 interface MedicalRecordsViewProps {
   patientId: string;
   appointmentId: string;
-  appointmentStatus?: string;
   canManageLgpd?: boolean;
 }
 
 export function MedicalRecordsView({
   patientId,
   appointmentId,
-  appointmentStatus,
   canManageLgpd,
-}: MedicalRecordsViewProps) {
+}: Readonly<MedicalRecordsViewProps>) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
 
   // Prontuário já criado para o atendimento atual (rascunho ou finalizado),
   // para o drawer refletir o estado real mesmo após reload/reabertura.
-  const { data: timeline } = usePatientTimeline(patientId);
-  const existingRecord = timeline?.find((entry) => entry.appointment_id === appointmentId);
+  const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
+  const { data: timeline } = usePatientTimeline(patientId);
   const suggestedProducts = useMemo(
-    () => productSuggestions((timeline ?? []).filter((entry) => entry.appointment_id !== appointmentId)),
+    () =>
+      productSuggestions(
+        (timeline?.entries ?? []).filter((entry) => entry.appointment_id !== appointmentId)
+      ),
     [timeline, appointmentId]
   );
 
@@ -43,12 +45,14 @@ export function MedicalRecordsView({
         subtitle="Evolução clínica, fotos e histórico de atendimentos"
         actions={
           appointmentId ? (
-            <MedicalRecordButton appointmentStatus={appointmentStatus} onOpen={() => setDrawerOpen(true)} />
+            <Button variant="secondary" size="sm" onClick={() => setDrawerOpen(true)}>
+              <FileText className="size-4" /> Prontuário
+            </Button>
           ) : undefined
         }
       />
 
-      <PatientTimeline patientId={patientId} onCompare={() => setCompareOpen(true)} />
+      <PatientTimeline patientId={patientId} />
 
       {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}
 
@@ -57,12 +61,10 @@ export function MedicalRecordsView({
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           appointmentId={appointmentId}
-          existingRecord={existingRecord}
+          existingRecord={existingRecord ?? undefined}
           suggestedProducts={suggestedProducts}
         />
       )}
-
-      <CompareModal open={compareOpen} onOpenChange={setCompareOpen} patientId={patientId} />
     </div>
   );
 }
