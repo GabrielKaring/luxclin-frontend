@@ -32,7 +32,16 @@ type Entry = {
   applied_products: string[];
   status: "draft" | "finalized";
   photos: Photo[];
-  addenda: unknown[];
+  addenda: Addendum[];
+};
+
+type Addendum = {
+  id: string;
+  clinical_record_id: string;
+  author_id: string;
+  author_name?: string | null;
+  notes: string;
+  created_at: string;
 };
 
 const PROCEDURE = "Limpeza de Pele";
@@ -91,6 +100,28 @@ function entryWithoutKeys(overrides: Partial<Entry>, keys: (keyof Entry)[]): Ent
   const payload: Record<string, unknown> = { ...entry(overrides) };
   for (const key of keys) delete payload[key];
   return payload as unknown as Entry;
+}
+
+const ADDENDUM_AUTHOR = "Profissional E2E";
+
+/** Adendo no contrato do backend; o id é sempre explícito para distinguir itens. */
+function addendum(id: string, overrides: Partial<Addendum> = {}): Addendum {
+  return {
+    id: `dddddddd-dddd-4ddd-8ddd-ddddddddddd${id}`,
+    clinical_record_id: IDS.record,
+    author_id: IDS.userProfessional,
+    author_name: ADDENDUM_AUTHOR,
+    notes: "Paciente orientada a retornar em 30 dias.",
+    created_at: "2026-07-02T09:00:00",
+    ...overrides,
+  };
+}
+
+/** Adendo entregue sem a chave do autor, e não apenas com ela nula. */
+function addendumWithoutAuthorKey(id: string, overrides: Partial<Addendum> = {}): Addendum {
+  const payload: Record<string, unknown> = { ...addendum(id, overrides) };
+  delete payload.author_name;
+  return payload as unknown as Addendum;
 }
 
 type TimelineControl = { failing: boolean; delayMs: number; calls: number };
@@ -162,6 +193,20 @@ function gallery(page: Page, procedure: string): Locator {
 
 function detailsToggle(scope: Locator, label: "ver detalhes" | "ver menos"): Locator {
   return scope.getByRole("button", { name: label, exact: true });
+}
+
+/** Contagem de adendos anunciada no cartão, em qualquer quantidade. */
+function addendaCounter(scope: Locator): Locator {
+  return scope.getByText(/^\d+ adendos?$/);
+}
+
+function addendaLabel(scope: Locator): Locator {
+  return scope.getByText("Adendos", { exact: true });
+}
+
+/** Itens do bloco de adendos — a lista do cartão que não é um grupo de termos. */
+function addendaItems(scope: Locator): Locator {
+  return scope.locator("ul:not([aria-label])").getByRole("listitem");
 }
 
 /** Nomes de produtos sequenciais e distinguíveis entre si por igualdade exata. */
@@ -950,5 +995,286 @@ test.describe("linha do tempo — sessões sem conteúdo clínico", () => {
     await expect.soft(first.getByText("Observações de pele")).toHaveCount(0);
     await expect.soft(second.getByText("Produtos aplicados")).toHaveCount(0);
     await expect.soft(tagList(second, "Observações de pele").getByText("Sensível")).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Adendos da sessão no cartão da linha do tempo
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — adendos da sessão", () => {
+  const SINGLE_ADDENDUM_NOTES = "Paciente relatou ardência leve na noite seguinte.";
+
+  // Anotação curta e poucos produtos: quem habilita a expansão é o adendo.
+  test("um único adendo é anunciado no singular e revelado em bloco próprio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({
+        notes_summary: SUMMARY,
+        notes: SUMMARY,
+        applied_products: products(6),
+        addenda: [
+          addendum("1", {
+            notes: SINGLE_ADDENDUM_NOTES,
+            author_name: ADDENDUM_AUTHOR,
+            created_at: "2026-07-03T08:15:00",
+          }),
+        ],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    // A contagem é visível de saída, sem nenhuma interação.
+    await expect(addendaCounter(target)).toHaveText("1 adendo");
+    await expect.soft(addendaLabel(target)).toHaveCount(0);
+    await expect.soft(addendaItems(target)).toHaveCount(0);
+    await expect.soft(target.getByText(SINGLE_ADDENDUM_NOTES)).toHaveCount(0);
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(addendaLabel(target)).toBeVisible();
+    await expect.soft(addendaItems(target)).toHaveCount(1);
+    await expect.soft(addendaItems(target).first()).toContainText(SINGLE_ADDENDUM_NOTES);
+    await expect.soft(addendaItems(target).first()).toContainText(ADDENDUM_AUTHOR);
+    await expect.soft(addendaItems(target).first()).toContainText("03/07/2026, 08:15");
+    // O texto das anotações fica fora do bloco de adendos.
+    await expect.soft(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect.soft(addendaItems(target).filter({ hasText: SUMMARY })).toHaveCount(0);
+    await expect.soft(addendaCounter(target)).toHaveText("1 adendo");
+
+    await detailsToggle(target, "ver menos").click();
+
+    await expect(addendaLabel(target)).toHaveCount(0);
+    await expect.soft(addendaItems(target)).toHaveCount(0);
+    await expect.soft(addendaCounter(target)).toHaveText("1 adendo");
+  });
+
+  test("vários adendos são anunciados no plural e listados do mais antigo ao mais recente", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const longAddendum =
+      "Retorno em 15 dias para reavaliação da barreira cutânea, mantendo o protetor solar reaplicado a cada três horas e suspendendo os ácidos até a próxima sessão.";
+    // A resposta chega do mais novo para o mais velho: a ordem é da tela.
+    await openTimeline(page, [
+      entry({
+        notes_summary: SUMMARY,
+        notes: SUMMARY,
+        addenda: [
+          addendum("3", {
+            notes: "Terceiro registro complementar.",
+            author_name: "Dra. E2E",
+            created_at: "2026-07-10T18:45:00",
+          }),
+          addendum("2", { notes: longAddendum, created_at: "2026-07-05T14:00:00" }),
+          addendum("1", {
+            notes: "Primeiro registro complementar.",
+            created_at: "2026-07-03T08:15:00",
+          }),
+        ],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    await expect(addendaCounter(target)).toHaveText("3 adendos");
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(addendaItems(target)).toHaveCount(3);
+    await expect.soft(addendaItems(target).nth(0)).toContainText("Primeiro registro complementar.");
+    await expect.soft(addendaItems(target).nth(1)).toContainText(longAddendum);
+    await expect.soft(addendaItems(target).nth(2)).toContainText("Terceiro registro complementar.");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("03/07/2026, 08:15");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("05/07/2026, 14:00");
+    await expect.soft(addendaItems(target).nth(2)).toContainText("10/07/2026, 18:45");
+    await expect.soft(addendaItems(target).nth(2)).toContainText("Dra. E2E");
+  });
+
+  test("adendo sem autor é atribuído a autor não identificado sem perder texto e data", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({
+        notes_summary: SUMMARY,
+        notes: SUMMARY,
+        addenda: [
+          addendum("1", {
+            notes: "Adendo sem autor no payload.",
+            author_name: null,
+            created_at: "2026-07-04T11:30:00",
+          }),
+          addendumWithoutAuthorKey("2", {
+            notes: "Adendo sem a chave do autor.",
+            created_at: "2026-07-06T16:45:00",
+          }),
+        ],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    await expect(addendaCounter(target)).toHaveText("2 adendos");
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(addendaItems(target)).toHaveCount(2);
+    await expect.soft(addendaItems(target).nth(0)).toContainText("Adendo sem autor no payload.");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("Autor não identificado");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("04/07/2026, 11:30");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("Adendo sem a chave do autor.");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("Autor não identificado");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("06/07/2026, 16:45");
+  });
+
+  test("sessão sem adendos não anuncia contagem nem abre bloco de adendos", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ notes_summary: SUMMARY, notes: FULL_NOTES, addenda: [] }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    await expect(detailsToggle(target, "ver detalhes")).toBeVisible();
+    await expect.soft(addendaCounter(target)).toHaveCount(0);
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+    await expect.soft(addendaLabel(target)).toHaveCount(0);
+    await expect.soft(addendaItems(target)).toHaveCount(0);
+    await expect.soft(addendaCounter(target)).toHaveCount(0);
+  });
+
+  test("sessão sem adendos, sem texto extra e dentro do limite de produtos não expande", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({
+        notes_summary: SUMMARY,
+        notes: SUMMARY,
+        applied_products: products(6),
+        addenda: [],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect.soft(addendaCounter(target)).toHaveCount(0);
+    await expect.soft(detailsToggle(target, "ver detalhes")).toHaveCount(0);
+    await expect.soft(detailsToggle(target, "ver menos")).toHaveCount(0);
+  });
+
+  // O backend só serializa os adendos quando a relação foi carregada; a chave
+  // pode simplesmente não vir na resposta.
+  test("atendimento entregue sem a chave de adendos segue na linha do tempo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entryWithoutKeys({ notes_summary: SUMMARY, notes: FULL_NOTES }, ["addenda"]),
+      entry({
+        id: IDS.recordNoAddenda,
+        appointment_id: IDS.appointmentNoAddenda,
+        procedure_name: "Peeling Químico",
+        date: "2026-06-20T17:30:00.000000Z",
+        notes_summary: "Peeling superficial.",
+        notes: "Peeling superficial.",
+        addenda: [addendum("1", { notes: "Adendo do peeling." })],
+      }),
+    ]);
+
+    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    const missingKey = card(page, PROCEDURE);
+    const withAddendum = card(page, "Peeling Químico");
+    await expect.soft(addendaCounter(missingKey)).toHaveCount(0);
+    await expect.soft(addendaCounter(withAddendum)).toHaveText("1 adendo");
+
+    await detailsToggle(missingKey, "ver detalhes").click();
+
+    await expect(missingKey.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+    await expect.soft(addendaLabel(missingKey)).toHaveCount(0);
+    await expect.soft(addendaItems(missingKey)).toHaveCount(0);
+  });
+
+  test("o cartão apresenta os adendos sem oferecer criação ou edição", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({
+        notes_summary: SUMMARY,
+        notes: SUMMARY,
+        addenda: [addendum("1", { notes: SINGLE_ADDENDUM_NOTES })],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    await detailsToggle(target, "ver detalhes").click();
+    await expect(addendaItems(target)).toHaveCount(1);
+
+    await expect.soft(target.getByRole("textbox")).toHaveCount(0);
+    await expect.soft(target.getByRole("button", { name: /adendo/i })).toHaveCount(0);
+    await expect.soft(target.getByRole("button", { name: /^(Editar|Excluir|Salvar)/ })).toHaveCount(
+      0,
+    );
+    await expect.soft(page.getByLabel("Adendos")).toHaveCount(0);
+  });
+
+  test("um clique revela texto integral, produtos ocultos e adendos sem nova requisição", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let proxyCalls = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/proxy/")) proxyCalls += 1;
+    });
+
+    const control = await openTimeline(page, [
+      entry({
+        notes_summary: SUMMARY,
+        notes: FULL_NOTES,
+        applied_products: products(9),
+        skin_observations: ["Oleosa"],
+        addenda: [
+          addendum("2", { notes: "Segundo complemento.", created_at: "2026-07-05T14:00:00" }),
+          addendum("1", { notes: "Primeiro complemento.", created_at: "2026-07-03T08:15:00" }),
+        ],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    const list = tagList(target, "Produtos aplicados");
+    // Sem expandir: conteúdo clínico já visível e contagem de adendos anunciada.
+    await expect(list.getByText("+ 3", { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(7);
+    await expect.soft(tagList(target, "Observações de pele").getByText("Oleosa")).toBeVisible();
+    await expect.soft(addendaCounter(target)).toHaveText("2 adendos");
+    const callsBefore = control.calls;
+    const proxyBefore = proxyCalls;
+    // Garante que a contagem de rede é significativa antes de exigir estabilidade.
+    expect(proxyBefore).toBeGreaterThan(0);
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(9);
+    await expect.soft(list.getByText("Produto 09", { exact: true })).toBeVisible();
+    await expect.soft(addendaItems(target)).toHaveCount(2);
+    await expect.soft(addendaItems(target).nth(0)).toContainText("Primeiro complemento.");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("Segundo complemento.");
+    expect.soft(control.calls).toBe(callsBefore);
+    expect.soft(proxyCalls).toBe(proxyBefore);
   });
 });

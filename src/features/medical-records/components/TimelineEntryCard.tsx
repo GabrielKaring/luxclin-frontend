@@ -39,7 +39,8 @@ export function TimelineEntryCard({
   const summary = entry.notes_summary ?? entry.notes;
   const hasLongerNotes = Boolean(entry.notes) && entry.notes !== summary;
   const hasHiddenProducts = (entry.applied_products ?? []).length > VISIBLE_PRODUCTS;
-  const canExpand = hasLongerNotes || hasHiddenProducts;
+  const addenda = entry.addenda ?? [];
+  const canExpand = hasLongerNotes || hasHiddenProducts || addenda.length > 0;
 
   return (
     <article
@@ -94,21 +95,28 @@ export function TimelineEntryCard({
       {(summary || canExpand) && (
         <div className="mt-3">
           {detailsExpanded ? (
-            <TimelineEntryDetails notes={entry.notes} />
+            <TimelineEntryDetails notes={entry.notes} addenda={addenda} />
           ) : (
             summary && (
               <p className="text-caption leading-relaxed text-neutral-600">{summary}</p>
             )
           )}
           {canExpand && (
-            <button
-              type="button"
-              aria-expanded={detailsExpanded}
-              onClick={() => setDetailsExpanded((expanded) => !expanded)}
-              className="mt-1 text-caption font-medium text-primary-600 hover:underline"
-            >
-              {detailsExpanded ? "ver menos" : "ver detalhes"}
-            </button>
+            <div className="mt-1 flex items-center gap-2">
+              {addenda.length > 0 && (
+                <LuxBadge variant="info">
+                  {addenda.length} {addenda.length === 1 ? "adendo" : "adendos"}
+                </LuxBadge>
+              )}
+              <button
+                type="button"
+                aria-expanded={detailsExpanded}
+                onClick={() => setDetailsExpanded((expanded) => !expanded)}
+                className="text-caption font-medium text-primary-600 hover:underline"
+              >
+                {detailsExpanded ? "ver menos" : "ver detalhes"}
+              </button>
+            </div>
           )}
         </div>
       )}
