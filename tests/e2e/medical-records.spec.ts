@@ -1843,6 +1843,61 @@ test.describe("prontuário — adendo", () => {
     expect(await page.evaluate(() => "__e2eSamePage" in window)).toBe(true);
   });
 
+  test("adendo criado no prontuário atualiza o cartão da linha do tempo sem recarregar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const created: AddendumPayload = {
+      id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd7",
+      notes: "Reavaliação da oleosidade em 15 dias.",
+      author_name: "Profissional E2E",
+      created_at: "2026-07-06T16:45:00",
+    };
+    let persisted = false;
+
+    await stubFinalizedAddenda(page, () =>
+      persisted ? [RECORD_ADDENDUM, created] : [RECORD_ADDENDUM],
+    );
+    await page.route(
+      (url) => url.pathname === ADDENDA_PATH,
+      async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        persisted = true;
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({ data: created }),
+        });
+      },
+    );
+
+    await page.goto(recordsUrl(IDS.appointment));
+    const entry = timelineEntry(page, "Limpeza de Pele");
+    await expect(entry.getByText(/^\d+ adendos?$/)).toHaveText("1 adendo");
+    // Marca a sessão de página atual: um reload apagaria o marcador.
+    await page.evaluate(() => Object.assign(window, { __e2eSamePage: true }));
+
+    await openDrawer(page);
+    await page.getByLabel("Adendos").fill(created.notes);
+    await page.getByRole("button", { name: "Adicionar adendo" }).click();
+    await expect(addendumItems(page)).toHaveCount(2);
+    // O cartão por baixo já acompanha a criação, antes de qualquer nova visita.
+    // Com o drawer modal aberto o fundo sai da árvore de acessibilidade, então
+    // aqui o cartão é alcançado pelo elemento, não pelo papel.
+    const entryBehindDrawer = page.locator("article").filter({ hasText: "Limpeza de Pele" });
+    await expect.soft(entryBehindDrawer.getByText(/^\d+ adendos?$/)).toHaveText("2 adendos");
+
+    await drawer(page).getByRole("button", { name: "Fechar" }).click();
+    await expect(drawer(page)).toBeHidden();
+
+    await entry.getByRole("button", { name: "ver detalhes", exact: true }).click();
+    const cardAddenda = entry.getByRole("list", { name: "Adendos" }).getByRole("listitem");
+    await expect.soft(cardAddenda).toHaveCount(2);
+    await expect.soft(cardAddenda.nth(1)).toContainText(created.notes);
+    expect.soft(await page.evaluate(() => "__e2eSamePage" in window)).toBe(true);
+  });
+
   test("falha ao salvar o adendo mantém a lista intacta e informa o erro", async ({
     page,
     context,
