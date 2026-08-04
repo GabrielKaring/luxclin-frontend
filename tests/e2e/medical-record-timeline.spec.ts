@@ -204,9 +204,9 @@ function addendaLabel(scope: Locator): Locator {
   return scope.getByText("Adendos", { exact: true });
 }
 
-/** Itens do bloco de adendos — a lista do cartão que não é um grupo de termos. */
+/** Itens do bloco de adendos, anunciado no cartão como a lista "Adendos". */
 function addendaItems(scope: Locator): Locator {
-  return scope.locator("ul:not([aria-label])").getByRole("listitem");
+  return scope.getByRole("list", { name: "Adendos" }).getByRole("listitem");
 }
 
 /** Nomes de produtos sequenciais e distinguíveis entre si por igualdade exata. */
@@ -1228,7 +1228,8 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect.soft(target.getByRole("button", { name: /^(Editar|Excluir|Salvar)/ })).toHaveCount(
       0,
     );
-    await expect.soft(page.getByLabel("Adendos")).toHaveCount(0);
+    // Somente leitura: em nenhum ponto da tela há campo de escrita de adendo.
+    await expect.soft(page.getByRole("textbox", { name: "Adendos" })).toHaveCount(0);
   });
 
   test("um clique revela texto integral, produtos ocultos e adendos sem nova requisição", async ({
