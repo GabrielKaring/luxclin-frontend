@@ -7,8 +7,10 @@ import { cn, formatDate } from "@/shared/lib/utils";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
+import { TimelineTagList } from "./TimelineTagList";
 
 const VISIBLE_THUMBNAILS = 4;
+const VISIBLE_PRODUCTS = 6;
 
 interface TimelineEntryCardProps {
   entry: TimelineEntry;
@@ -73,6 +75,18 @@ export function TimelineEntryCard({
           {entry.status === "finalized" ? "Finalizado" : "Rascunho"}
         </LuxBadge>
       </header>
+
+      <TimelineTagList
+        label="Produtos aplicados"
+        items={entry.applied_products}
+        variant="primary"
+        limit={VISIBLE_PRODUCTS}
+      />
+      <TimelineTagList
+        label="Observações de pele"
+        items={entry.skin_observations}
+        variant="neutral"
+      />
 
       {summary && (
         <div className="mt-3">

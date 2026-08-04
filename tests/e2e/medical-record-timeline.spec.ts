@@ -86,6 +86,13 @@ function entryWithoutLoadedRelations(): Entry {
   return payload as unknown as Entry;
 }
 
+/** Atendimento sem as chaves informadas na resposta do backend. */
+function entryWithoutKeys(overrides: Partial<Entry>, keys: (keyof Entry)[]): Entry {
+  const payload: Record<string, unknown> = { ...entry(overrides) };
+  for (const key of keys) delete payload[key];
+  return payload as unknown as Entry;
+}
+
 type TimelineControl = { failing: boolean; delayMs: number; calls: number };
 
 /**
@@ -155,6 +162,15 @@ function gallery(page: Page, procedure: string): Locator {
 
 function notesToggle(scope: Locator, label: "ver mais" | "ver menos"): Locator {
   return scope.getByRole("button", { name: label, exact: true });
+}
+
+/** Grupo de termos curtos do cartão, identificado pelo próprio rótulo. */
+function tagList(scope: Locator, label: string): Locator {
+  return scope.getByRole("list", { name: label });
+}
+
+function tags(scope: Locator, label: string): Locator {
+  return tagList(scope, label).getByRole("listitem");
 }
 
 function retryButton(page: Page): Locator {
@@ -651,5 +667,215 @@ test.describe("linha do tempo — falha ao carregar", () => {
     await expect(page.getByRole("heading", { name: "Paciente não encontrado" })).toBeVisible();
     await expect(timelineErrorTitle(page)).toHaveCount(0);
     await expect(retryButton(page)).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Conteúdo clínico da sessão: produtos aplicados e observações de pele
+// ---------------------------------------------------------------------------
+
+test.describe("linha do tempo — produtos aplicados", () => {
+  const PRODUCTS = ["Ácido hialurônico 2%", "Vitamina C 10%", "Protetor solar FPS 50"];
+
+  /** Nomes sequenciais e distinguíveis entre si por igualdade exata. */
+  function products(count: number): string[] {
+    return Array.from({ length: count }, (_, index) => `Produto ${String(index + 1).padStart(2, "0")}`);
+  }
+
+  test("os produtos da sessão aparecem no cartão, sem interação e no texto gravado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ applied_products: PRODUCTS })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(tagList(target, "Produtos aplicados")).toBeVisible();
+    await expect.soft(target.getByText("Produtos aplicados", { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(PRODUCTS.length);
+    for (const product of PRODUCTS) {
+      await expect
+        .soft(tags(target, "Produtos aplicados").filter({ hasText: product }))
+        .toHaveCount(1);
+    }
+    await expect.soft(tags(target, "Produtos aplicados").getByText(/^\+ \d+$/)).toHaveCount(0);
+  });
+
+  test("mais de seis produtos mostram os seis primeiros e resumem o restante", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ applied_products: products(9) })]);
+
+    const target = card(page, PROCEDURE);
+    const list = tagList(target, "Produtos aplicados");
+    // Seis produtos visíveis mais o marcador do restante.
+    await expect(tags(target, "Produtos aplicados")).toHaveCount(7);
+    for (const product of products(6)) {
+      await expect.soft(list.getByText(product, { exact: true })).toBeVisible();
+    }
+    await expect.soft(list.getByText("Produto 07", { exact: true })).toHaveCount(0);
+    await expect.soft(list.getByText("Produto 09", { exact: true })).toHaveCount(0);
+    await expect.soft(list.getByText("+ 3", { exact: true })).toBeVisible();
+  });
+
+  test("exatamente seis produtos aparecem inteiros, sem marcador de restante", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ applied_products: products(6) })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(tags(target, "Produtos aplicados")).toHaveCount(6);
+    await expect.soft(
+      tagList(target, "Produtos aplicados").getByText("Produto 06", { exact: true }),
+    ).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados").getByText(/^\+ \d+$/)).toHaveCount(0);
+  });
+
+  test("um único produto além do limite é resumido como um só", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ applied_products: products(7) })]);
+
+    const list = tagList(card(page, PROCEDURE), "Produtos aplicados");
+    await expect(list.getByText("+ 1", { exact: true })).toBeVisible();
+    await expect.soft(list.getByText("Produto 07", { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("linha do tempo — observações de pele", () => {
+  test("as observações aparecem em grupo próprio, separado dos produtos", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({
+        applied_products: ["Vitamina C 10%"],
+        skin_observations: ["Oleosa", "Vermelhidão"],
+      }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    const skin = tagList(target, "Observações de pele");
+    const applied = tagList(target, "Produtos aplicados");
+    await expect(skin).toBeVisible();
+    await expect.soft(target.getByText("Observações de pele", { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Observações de pele")).toHaveCount(2);
+    await expect.soft(skin.getByText("Oleosa", { exact: true })).toBeVisible();
+    await expect.soft(skin.getByText("Vermelhidão", { exact: true })).toBeVisible();
+    // Cada grupo carrega apenas o seu conteúdo.
+    await expect.soft(skin.getByText("Vitamina C 10%", { exact: true })).toHaveCount(0);
+    await expect.soft(applied.getByText("Oleosa", { exact: true })).toHaveCount(0);
+  });
+
+  test("observação escrita fora do checklist é exibida exatamente como registrada", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // Texto livre: o campo aceita qualquer descrição até 255 caracteres.
+    const freeText = "Descamação leve no queixo após o peeling";
+    const longText = "Descamação leve na região malar ".repeat(8).trim();
+    await openTimeline(page, [entry({ skin_observations: [freeText, longText] })]);
+
+    const skin = tagList(card(page, PROCEDURE), "Observações de pele");
+    await expect(skin.getByText(freeText, { exact: true })).toBeVisible();
+    await expect.soft(skin.getByText(longText, { exact: true })).toBeVisible();
+    await expect.soft(skin.getByRole("listitem")).toHaveCount(2);
+  });
+
+  test("todas as observações permanecem visíveis, mesmo em quantidade alta", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const observations = Array.from({ length: 8 }, (_, index) => `Observação ${index + 1}`);
+    await openTimeline(page, [entry({ skin_observations: observations })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(tags(target, "Observações de pele")).toHaveCount(8);
+    await expect
+      .soft(tagList(target, "Observações de pele").getByText("Observação 8", { exact: true }))
+      .toBeVisible();
+    await expect.soft(tags(target, "Observações de pele").getByText(/^\+ \d+$/)).toHaveCount(0);
+  });
+});
+
+test.describe("linha do tempo — sessões sem conteúdo clínico", () => {
+  test("sessão sem produtos e sem observações não deixa rótulo órfão no cartão", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [entry({ applied_products: [], skin_observations: [] })]);
+
+    const target = card(page, PROCEDURE);
+    await expect(target).toBeVisible();
+    await expect.soft(target.getByText(PROCEDURE, { exact: true })).toBeVisible();
+    await expect.soft(target.getByText("01/07/2026", { exact: true })).toBeVisible();
+    await expect.soft(target.getByText(PROFESSIONAL, { exact: true })).toBeVisible();
+    await expect.soft(target.getByText("Finalizado", { exact: true })).toBeVisible();
+    await expect.soft(target.getByText("Produtos aplicados")).toHaveCount(0);
+    await expect.soft(target.getByText("Observações de pele")).toHaveCount(0);
+    await expect.soft(target.getByRole("list")).toHaveCount(0);
+  });
+
+  test("cada grupo some sozinho quando só a sua lista está vazia", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ applied_products: ["Vitamina C 10%"], skin_observations: [] }),
+      entry({
+        id: IDS.recordNoAddenda,
+        appointment_id: IDS.appointmentNoAddenda,
+        procedure_name: "Peeling Químico",
+        notes_summary: "Peeling superficial.",
+        notes: "Peeling superficial.",
+        applied_products: [],
+        skin_observations: ["Sensível"],
+      }),
+    ]);
+
+    const onlyProducts = card(page, PROCEDURE);
+    const onlyObservations = card(page, "Peeling Químico");
+    await expect(tagList(onlyProducts, "Produtos aplicados")).toBeVisible();
+    await expect.soft(onlyProducts.getByText("Observações de pele")).toHaveCount(0);
+    await expect.soft(tagList(onlyObservations, "Observações de pele")).toBeVisible();
+    await expect.soft(onlyObservations.getByText("Produtos aplicados")).toHaveCount(0);
+  });
+
+  test("atendimento entregue sem as chaves clínicas não derruba a linha do tempo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    // O backend só serializa as listas quando a relação foi carregada; a chave
+    // pode simplesmente não vir na resposta.
+    await openTimeline(page, [
+      entryWithoutKeys({}, ["applied_products", "skin_observations"]),
+      entryWithoutKeys(
+        {
+          id: IDS.recordNoAddenda,
+          appointment_id: IDS.appointmentNoAddenda,
+          procedure_name: "Peeling Químico",
+          date: "2026-06-20T17:30:00.000000Z",
+          notes_summary: "Peeling superficial.",
+          notes: "Peeling superficial.",
+          skin_observations: ["Sensível"],
+        },
+        ["applied_products"],
+      ),
+    ]);
+
+    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    const first = card(page, PROCEDURE);
+    const second = card(page, "Peeling Químico");
+    await expect.soft(first.getByText("01/07/2026", { exact: true })).toBeVisible();
+    await expect.soft(first.getByText("Produtos aplicados")).toHaveCount(0);
+    await expect.soft(first.getByText("Observações de pele")).toHaveCount(0);
+    await expect.soft(second.getByText("Produtos aplicados")).toHaveCount(0);
+    await expect.soft(tagList(second, "Observações de pele").getByText("Sensível")).toBeVisible();
   });
 });
