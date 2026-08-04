@@ -20,6 +20,9 @@ const HEIC_FILE = { name: "antes.heic", mimeType: "image/heic", buffer: PNG_BYTE
 const PDF_FILE = { name: "termo.pdf", mimeType: "application/pdf", buffer: PNG_BYTES };
 
 const DROPZONE_LABEL = "Arraste imagens ou clique para selecionar";
+const NO_PHOTOS_NOTICE = "Nenhuma foto registrada";
+const TYPE_EMPTY_NOTICE = { Antes: "Nenhuma foto de antes registrada", Depois: "Nenhuma foto de depois registrada" };
+const ANY_EMPTY_NOTICE = /Nenhuma foto.*registrada/;
 const REJECTED_FORMAT_WARNING = "Apenas imagens JPEG ou PNG são aceitas.";
 const UPLOAD_ERROR = "O arquivo enviado não é uma imagem válida.";
 
@@ -64,6 +67,15 @@ function sendButton(page: Page, label: "Antes" | "Depois"): Locator {
 
 function uploadAlert(page: Page, label: "Antes" | "Depois"): Locator {
   return photoSection(page, label).getByRole("alert");
+}
+
+/** O aviso único fica fora dos blocos, então é buscado no diálogo inteiro. */
+function noPhotosNotice(page: Page): Locator {
+  return dialog(page).getByText(NO_PHOTOS_NOTICE, { exact: true });
+}
+
+function emptyNoticesIn(page: Page, label: "Antes" | "Depois"): Locator {
+  return photoSection(page, label).getByText(ANY_EMPTY_NOTICE);
 }
 
 function recordsUrl(appointment: string): string {
@@ -147,8 +159,8 @@ async function openDraftRecord(page: Page): Promise<void> {
 }
 
 /** Abre o prontuário finalizado, imutável. */
-async function openFinalizedRecord(page: Page): Promise<void> {
-  await page.goto(recordsUrl(IDS.appointment));
+async function openFinalizedRecord(page: Page, appointment: string = IDS.appointment): Promise<void> {
+  await page.goto(recordsUrl(appointment));
   await openDrawer(page);
   await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
 }
@@ -188,33 +200,73 @@ test.describe("prontuário — fotos já registradas", () => {
     await expect(photoSection(page, "Depois").getByRole("img", { name: "Foto depois 1" })).toBeVisible();
   });
 
-  test("bloco sem nenhuma foto do seu tipo avisa a ausência", async ({ page, context }) => {
+  test("só o bloco Depois avisa a ausência quando existe foto de antes", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
     await stubDraftPhotos(page, () => [savedPhoto("photo-antes-1", "before")]);
     await openDraftRecord(page);
 
-    await expect(photoSection(page, "Depois").getByText("Nenhuma foto registrada")).toBeVisible();
-    await expect(savedThumbnails(page, "Depois")).toHaveCount(0);
+    await expect.soft(emptyNoticesIn(page, "Depois")).toHaveText(TYPE_EMPTY_NOTICE.Depois);
+    await expect.soft(savedThumbnails(page, "Depois")).toHaveCount(0);
+    await expect.soft(emptyNoticesIn(page, "Antes")).toHaveCount(0);
+    await expect.soft(savedThumbnails(page, "Antes")).toHaveCount(1);
+    await expect(noPhotosNotice(page)).toHaveCount(0);
   });
 
-  test("bloco com foto gravada não exibe o aviso de ausência", async ({ page, context }) => {
+  test("só o bloco Antes avisa a ausência quando existe foto de depois", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
-    await stubDraftPhotos(page, () => [savedPhoto("photo-antes-1", "before")]);
+    await stubDraftPhotos(page, () => [savedPhoto("photo-depois-1", "after")]);
     await openDraftRecord(page);
 
-    await expect(photoSection(page, "Antes").getByText("Nenhuma foto registrada")).toHaveCount(0);
-    await expect(savedThumbnails(page, "Antes")).toHaveCount(1);
+    await expect.soft(emptyNoticesIn(page, "Antes")).toHaveText(TYPE_EMPTY_NOTICE.Antes);
+    await expect.soft(savedThumbnails(page, "Antes")).toHaveCount(0);
+    await expect.soft(emptyNoticesIn(page, "Depois")).toHaveCount(0);
+    await expect.soft(savedThumbnails(page, "Depois")).toHaveCount(1);
+    await expect(noPhotosNotice(page)).toHaveCount(0);
   });
 
-  test("prontuário sem nenhuma foto avisa a ausência nos dois blocos", async ({
+  test("prontuário sem nenhuma foto avisa a ausência uma única vez", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
     await openDraftRecord(page);
 
-    await expect(photoSection(page, "Antes").getByText("Nenhuma foto registrada")).toBeVisible();
-    await expect(photoSection(page, "Depois").getByText("Nenhuma foto registrada")).toBeVisible();
+    await expect.soft(noPhotosNotice(page)).toHaveCount(1);
+    await expect.soft(emptyNoticesIn(page, "Antes")).toHaveCount(0);
+    await expect(emptyNoticesIn(page, "Depois")).toHaveCount(0);
+  });
+
+  test("prontuário com foto dos dois tipos não avisa ausência", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await stubDraftPhotos(page, () => [
+      savedPhoto("photo-antes-1", "before"),
+      savedPhoto("photo-depois-1", "after"),
+    ]);
+    await openDraftRecord(page);
+
+    await expect.soft(savedThumbnails(page, "Antes")).toHaveCount(1);
+    await expect.soft(savedThumbnails(page, "Depois")).toHaveCount(1);
+    await expect(dialog(page).getByText(ANY_EMPTY_NOTICE)).toHaveCount(0);
+  });
+
+  test("prontuário finalizado sem fotos avisa a ausência uma única vez e sem área de envio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openFinalizedRecord(page, IDS.appointmentNoAddenda);
+
+    await expect.soft(noPhotosNotice(page)).toHaveCount(1);
+    await expect.soft(emptyNoticesIn(page, "Antes")).toHaveCount(0);
+    await expect.soft(emptyNoticesIn(page, "Depois")).toHaveCount(0);
+    await expect.soft(dropzone(page, "Antes")).toHaveCount(0);
+    await expect(dropzone(page, "Depois")).toHaveCount(0);
   });
 
   test("prontuário finalizado exibe as miniaturas gravadas", async ({ page, context }) => {
@@ -276,14 +328,17 @@ test.describe("prontuário — envio de fotos", () => {
       await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ data: {} }) });
     });
     await openDraftRecord(page);
-    await expect(photoSection(page, "Antes").getByText("Nenhuma foto registrada")).toBeVisible();
+    await expect(noPhotosNotice(page)).toHaveCount(1);
     // Marca a sessão de página atual: um reload apagaria o marcador.
     await page.evaluate(() => Object.assign(window, { __e2eSamePage: true }));
 
     await dropzone(page, "Antes").setInputFiles([PNG_FILE]);
     await sendButton(page, "Antes").click();
 
-    await expect(photoSection(page, "Antes").getByRole("img", { name: "Foto antes 1" })).toBeVisible();
+    await expect.soft(photoSection(page, "Antes").getByRole("img", { name: "Foto antes 1" })).toBeVisible();
+    // A primeira foto tira o prontuário do estado "sem nenhuma foto".
+    await expect.soft(noPhotosNotice(page)).toHaveCount(0);
+    await expect.soft(emptyNoticesIn(page, "Depois")).toHaveText(TYPE_EMPTY_NOTICE.Depois);
     expect(await page.evaluate(() => "__e2eSamePage" in window)).toBe(true);
   });
 
