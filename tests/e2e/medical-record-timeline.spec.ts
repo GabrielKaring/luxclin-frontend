@@ -160,8 +160,13 @@ function gallery(page: Page, procedure: string): Locator {
   return page.getByRole("dialog", { name: procedure });
 }
 
-function notesToggle(scope: Locator, label: "ver mais" | "ver menos"): Locator {
+function detailsToggle(scope: Locator, label: "ver detalhes" | "ver menos"): Locator {
   return scope.getByRole("button", { name: label, exact: true });
+}
+
+/** Nomes de produtos sequenciais e distinguíveis entre si por igualdade exata. */
+function products(count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `Produto ${String(index + 1).padStart(2, "0")}`);
 }
 
 /** Grupo de termos curtos do cartão, identificado pelo próprio rótulo. */
@@ -268,59 +273,13 @@ test.describe("linha do tempo — identificação do atendimento", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Anotações: resumo com expansão
+// Detalhes da sessão: resumo, texto integral e produtos ocultos
 // ---------------------------------------------------------------------------
 
-test.describe("linha do tempo — anotações resumidas", () => {
+test.describe("linha do tempo — detalhes da sessão", () => {
   const longNotes = entry({ notes_summary: SUMMARY, notes: FULL_NOTES });
 
-  test("o cartão começa mostrando apenas o resumo das anotações", async ({ page, context }) => {
-    await seedAuth(context, { role: "admin" });
-    await openTimeline(page, [longNotes]);
-
-    const target = card(page, PROCEDURE);
-    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
-    await expect(target.getByText(NOTES_TAIL)).toHaveCount(0);
-  });
-
-  test("ver mais revela o texto integral das anotações", async ({ page, context }) => {
-    await seedAuth(context, { role: "admin" });
-    await openTimeline(page, [longNotes]);
-
-    const target = card(page, PROCEDURE);
-    await notesToggle(target, "ver mais").click();
-
-    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
-  });
-
-  test("ver menos devolve o cartão ao resumo", async ({ page, context }) => {
-    await seedAuth(context, { role: "admin" });
-    await openTimeline(page, [longNotes]);
-
-    const target = card(page, PROCEDURE);
-    await notesToggle(target, "ver mais").click();
-    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
-
-    await notesToggle(target, "ver menos").click();
-
-    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
-    await expect(target.getByText(NOTES_TAIL)).toHaveCount(0);
-  });
-
-  test("o controle das anotações anuncia que o texto está recolhido", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "admin" });
-    await openTimeline(page, [longNotes]);
-
-    await expect(notesToggle(card(page, PROCEDURE), "ver mais")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-  });
-
-  test("o controle das anotações anuncia que o texto está expandido", async ({
+  test("o cartão abre no resumo e o controle convida a ver os detalhes", async ({
     page,
     context,
   }) => {
@@ -328,18 +287,106 @@ test.describe("linha do tempo — anotações resumidas", () => {
     await openTimeline(page, [longNotes]);
 
     const target = card(page, PROCEDURE);
-    await notesToggle(target, "ver mais").click();
-
-    await expect(notesToggle(target, "ver menos")).toHaveAttribute("aria-expanded", "true");
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect.soft(target.getByText(NOTES_TAIL)).toHaveCount(0);
+    await expect
+      .soft(detailsToggle(target, "ver detalhes"))
+      .toHaveAttribute("aria-expanded", "false");
+    await expect.soft(detailsToggle(target, "ver menos")).toHaveCount(0);
   });
 
-  test("resumo igual ao texto integral não oferece expansão", async ({ page, context }) => {
+  test("ver detalhes revela o texto integral e ver menos devolve ao resumo", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
-    await openTimeline(page, [entry({ notes_summary: SUMMARY, notes: SUMMARY })]);
+    await openTimeline(page, [longNotes]);
+
+    const target = card(page, PROCEDURE);
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+    await expect.soft(detailsToggle(target, "ver menos")).toHaveAttribute("aria-expanded", "true");
+    await expect.soft(detailsToggle(target, "ver detalhes")).toHaveCount(0);
+
+    await detailsToggle(target, "ver menos").click();
+
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect.soft(target.getByText(NOTES_TAIL)).toHaveCount(0);
+    await expect
+      .soft(detailsToggle(target, "ver detalhes"))
+      .toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("um único clique revela o texto integral e os produtos ocultos de uma vez", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ notes_summary: SUMMARY, notes: FULL_NOTES, applied_products: products(9) }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    const list = tagList(target, "Produtos aplicados");
+    await expect(list.getByText("+ 3", { exact: true })).toBeVisible();
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(target.getByText(FULL_NOTES, { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(9);
+    await expect.soft(list.getByText("Produto 07", { exact: true })).toBeVisible();
+    await expect.soft(list.getByText("Produto 09", { exact: true })).toBeVisible();
+    await expect.soft(list.getByText(/^\+ \d+$/)).toHaveCount(0);
+
+    await detailsToggle(target, "ver menos").click();
+
+    await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(7);
+    await expect.soft(list.getByText("Produto 07", { exact: true })).toHaveCount(0);
+    await expect.soft(list.getByText("+ 3", { exact: true })).toBeVisible();
+  });
+
+  // Anotação curta: sem texto extra a revelar, quem pede a expansão é a lista de
+  // produtos, que sozinha esconderia os excedentes sem nenhuma forma de vê-los.
+  test("sessão de anotação curta com produtos além do limite deixa ver os excedentes", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ notes_summary: SUMMARY, notes: SUMMARY, applied_products: products(9) }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    const list = tagList(target, "Produtos aplicados");
+    await expect(detailsToggle(target, "ver detalhes")).toBeVisible();
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(list.getByText("Produto 07", { exact: true })).toBeVisible();
+    await expect.soft(list.getByText("Produto 08", { exact: true })).toBeVisible();
+    await expect.soft(list.getByText("Produto 09", { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(9);
+    await expect.soft(list.getByText(/^\+ \d+$/)).toHaveCount(0);
+    // O texto da sessão continua legível mesmo sem versão integral distinta.
+    await expect.soft(target.getByText(SUMMARY, { exact: true })).toBeVisible();
+  });
+
+  test("sessão sem texto extra e dentro do limite de produtos não oferece expansão", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ notes_summary: SUMMARY, notes: SUMMARY, applied_products: products(6) }),
+    ]);
 
     const target = card(page, PROCEDURE);
     await expect(target.getByText(SUMMARY, { exact: true })).toBeVisible();
-    await expect(notesToggle(target, "ver mais")).toHaveCount(0);
+    await expect.soft(detailsToggle(target, "ver detalhes")).toHaveCount(0);
+    await expect.soft(detailsToggle(target, "ver menos")).toHaveCount(0);
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(6);
   });
 
   test("expandir um atendimento não expande os demais", async ({ page, context }) => {
@@ -350,15 +397,46 @@ test.describe("linha do tempo — anotações resumidas", () => {
       procedure_name: "Peeling Químico",
       notes_summary: "Peeling superficial.",
       notes: "Peeling superficial. Sem intercorrências durante a neutralização.",
+      applied_products: products(9),
     });
     await openTimeline(page, [longNotes, other]);
 
-    await notesToggle(card(page, PROCEDURE), "ver mais").click();
+    await detailsToggle(card(page, PROCEDURE), "ver detalhes").click();
 
+    const untouched = card(page, "Peeling Químico");
     await expect(card(page, PROCEDURE).getByText(FULL_NOTES, { exact: true })).toBeVisible();
-    await expect(
-      card(page, "Peeling Químico").getByText("Sem intercorrências durante a neutralização."),
-    ).toHaveCount(0);
+    await expect
+      .soft(untouched.getByText("Sem intercorrências durante a neutralização."))
+      .toHaveCount(0);
+    await expect.soft(detailsToggle(untouched, "ver detalhes")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect
+      .soft(tagList(untouched, "Produtos aplicados").getByText("+ 3", { exact: true }))
+      .toBeVisible();
+  });
+
+  // O backend pode entregar só o resumo quando a anotação integral não foi
+  // carregada; a expansão pedida pelos produtos não pode depender do texto.
+  test("produtos excedentes ficam alcançáveis mesmo sem anotação integral", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await openTimeline(page, [
+      entry({ notes_summary: SUMMARY, notes: "", applied_products: products(9) }),
+    ]);
+
+    const target = card(page, PROCEDURE);
+    const list = tagList(target, "Produtos aplicados");
+    await expect(list.getByText("+ 3", { exact: true })).toBeVisible();
+
+    await detailsToggle(target, "ver detalhes").click();
+
+    await expect(list.getByText("Produto 09", { exact: true })).toBeVisible();
+    await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(9);
+    await expect.soft(list.getByText(/^\+ \d+$/)).toHaveCount(0);
   });
 });
 
@@ -676,11 +754,6 @@ test.describe("linha do tempo — falha ao carregar", () => {
 
 test.describe("linha do tempo — produtos aplicados", () => {
   const PRODUCTS = ["Ácido hialurônico 2%", "Vitamina C 10%", "Protetor solar FPS 50"];
-
-  /** Nomes sequenciais e distinguíveis entre si por igualdade exata. */
-  function products(count: number): string[] {
-    return Array.from({ length: count }, (_, index) => `Produto ${String(index + 1).padStart(2, "0")}`);
-  }
 
   test("os produtos da sessão aparecem no cartão, sem interação e no texto gravado", async ({
     page,

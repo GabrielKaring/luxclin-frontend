@@ -7,6 +7,7 @@ import { cn, formatDate } from "@/shared/lib/utils";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
+import { TimelineEntryDetails } from "./TimelineEntryDetails";
 import { TimelineTagList } from "./TimelineTagList";
 
 const VISIBLE_THUMBNAILS = 4;
@@ -26,7 +27,7 @@ export function TimelineEntryCard({
   onSelectedChange,
 }: Readonly<TimelineEntryCardProps>) {
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
 
   const formattedDate = formatDate(entry.date);
   const procedure = entry.procedure_name ?? "Atendimento";
@@ -37,6 +38,8 @@ export function TimelineEntryCard({
 
   const summary = entry.notes_summary ?? entry.notes;
   const hasLongerNotes = Boolean(entry.notes) && entry.notes !== summary;
+  const hasHiddenProducts = (entry.applied_products ?? []).length > VISIBLE_PRODUCTS;
+  const canExpand = hasLongerNotes || hasHiddenProducts;
 
   return (
     <article
@@ -80,7 +83,7 @@ export function TimelineEntryCard({
         label="Produtos aplicados"
         items={entry.applied_products}
         variant="primary"
-        limit={VISIBLE_PRODUCTS}
+        limit={detailsExpanded ? undefined : VISIBLE_PRODUCTS}
       />
       <TimelineTagList
         label="Observações de pele"
@@ -88,19 +91,23 @@ export function TimelineEntryCard({
         variant="neutral"
       />
 
-      {summary && (
+      {(summary || canExpand) && (
         <div className="mt-3">
-          <p className="text-caption leading-relaxed text-neutral-600">
-            {notesExpanded ? entry.notes : summary}
-          </p>
-          {hasLongerNotes && (
+          {detailsExpanded ? (
+            <TimelineEntryDetails notes={entry.notes} />
+          ) : (
+            summary && (
+              <p className="text-caption leading-relaxed text-neutral-600">{summary}</p>
+            )
+          )}
+          {canExpand && (
             <button
               type="button"
-              aria-expanded={notesExpanded}
-              onClick={() => setNotesExpanded((expanded) => !expanded)}
+              aria-expanded={detailsExpanded}
+              onClick={() => setDetailsExpanded((expanded) => !expanded)}
               className="mt-1 text-caption font-medium text-primary-600 hover:underline"
             >
-              {notesExpanded ? "ver menos" : "ver mais"}
+              {detailsExpanded ? "ver menos" : "ver detalhes"}
             </button>
           )}
         </div>
