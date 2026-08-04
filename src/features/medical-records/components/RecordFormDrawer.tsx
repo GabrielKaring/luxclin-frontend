@@ -76,6 +76,8 @@ export function RecordFormDrawer({
     };
   }, [existingRecord]);
 
+  const noPhotos = savedPhotos.before.length === 0 && savedPhotos.after.length === 0;
+
   const busy = createRecord.isPending || updateRecord.isPending || finalizeRecord.isPending;
 
   function onSave(data: MedicalRecordSchema) {
@@ -142,12 +144,16 @@ export function RecordFormDrawer({
 
       {recordId && (
         <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4">
+          {noPhotos && (
+            <p className="text-caption text-neutral-500">Nenhuma foto registrada</p>
+          )}
           <PhotoUploader
             appointmentId={appointmentId}
             recordId={recordId}
             type="before"
             disabled={finalized}
             savedPhotos={savedPhotos.before}
+            showEmptyNotice={!noPhotos}
           />
           <PhotoUploader
             appointmentId={appointmentId}
@@ -155,6 +161,7 @@ export function RecordFormDrawer({
             type="after"
             disabled={finalized}
             savedPhotos={savedPhotos.after}
+            showEmptyNotice={!noPhotos}
           />
         </div>
       )}

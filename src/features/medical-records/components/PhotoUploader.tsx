@@ -14,6 +14,7 @@ interface PhotoUploaderProps {
   type: PhotoType;
   disabled?: boolean;
   savedPhotos?: readonly RecordPhoto[];
+  showEmptyNotice?: boolean;
 }
 
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png"]);
@@ -24,6 +25,7 @@ export function PhotoUploader({
   type,
   disabled,
   savedPhotos = [],
+  showEmptyNotice = true,
 }: Readonly<PhotoUploaderProps>) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -85,7 +87,7 @@ export function PhotoUploader({
     <div className="flex flex-col gap-2">
       <span className="text-body-sm font-medium text-neutral-800">Fotos — {PHOTO_TYPE_LABELS[type]}</span>
 
-      {savedPhotos.length > 0 ? (
+      {savedPhotos.length > 0 && (
         <div className="grid grid-cols-4 gap-2">
           {savedPhotos.map((photo) => (
             <LuxSignedImage
@@ -96,8 +98,12 @@ export function PhotoUploader({
             />
           ))}
         </div>
-      ) : (
-        <p className="text-caption text-neutral-500">Nenhuma foto registrada</p>
+      )}
+
+      {savedPhotos.length === 0 && showEmptyNotice && (
+        <p className="text-caption text-neutral-500">
+          Nenhuma foto de {PHOTO_TYPE_LABELS[type].toLowerCase()} registrada
+        </p>
       )}
 
       {!disabled && (
