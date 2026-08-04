@@ -83,6 +83,10 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const selectionComplete = selected.length === COMPARABLE_SESSIONS;
 
+  let loadMoreLabel = "Carregar mais";
+  if (isFetchingNextPage) loadMoreLabel = "Carregando...";
+  else if (isError) loadMoreLabel = "Tentar novamente";
+
   function openCompare() {
     setComparePair([selected[0].id, selected[1].id]);
     setCompareOpen(true);
@@ -117,7 +121,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
             disabled={isFetchingNextPage}
             onClick={() => fetchNextPage()}
           >
-            {isFetchingNextPage ? "Carregando..." : isError ? "Tentar novamente" : "Carregar mais"}
+            {loadMoreLabel}
           </Button>
         </div>
       )}

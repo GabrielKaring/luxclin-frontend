@@ -19,8 +19,8 @@ export interface Appointment {
   room_name?: string;
 }
 
-export const RECORD_ENABLED_STATUSES = ["in_progress", "completed"] as const satisfies readonly Appointment["status"][];
+export const RECORD_ENABLED_STATUSES: readonly Appointment["status"][] = ["in_progress", "completed"];
 
 export function allowsMedicalRecord(status: Appointment["status"] | undefined): boolean {
-  return RECORD_ENABLED_STATUSES.some((allowed) => allowed === status);
+  return !!status && RECORD_ENABLED_STATUSES.includes(status);
 }

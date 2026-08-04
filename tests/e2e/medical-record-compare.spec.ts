@@ -1490,8 +1490,9 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
   type Box = { x: number; y: number; width: number; height: number };
 
+  /** Área visível do lightbox: o container que recorta o que passa da foto. */
   function zoomViewport(scope: Locator): Locator {
-    return scope.getByRole("group", { name: `Foto ampliada: ${ZOOMED_NAME}` });
+    return zoomedPhoto(scope, ZOOMED_NAME).locator("xpath=..");
   }
 
   /** Deslocamento da foto em relação a uma medição anterior, em pixels inteiros. */
@@ -1565,6 +1566,23 @@ test.describe("comparação — deslocar a foto ampliada", () => {
     return page.evaluate(() => (window as PointerProbeWindow).__pointerDownDefaults ?? []);
   }
 
+  type ArrowProbeWindow = Window & { __arrowKeyDefaults?: boolean[] };
+
+  /** Registra, por seta pressionada, se a ação padrão do navegador foi suprimida. */
+  async function watchArrowKeys(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      const scope = window as ArrowProbeWindow;
+      scope.__arrowKeyDefaults = [];
+      document.addEventListener("keydown", (event) => {
+        if (event.key.startsWith("Arrow")) scope.__arrowKeyDefaults?.push(event.defaultPrevented);
+      });
+    });
+  }
+
+  async function arrowKeyDefaults(page: Page): Promise<boolean[]> {
+    return page.evaluate(() => (window as ArrowProbeWindow).__arrowKeyDefaults ?? []);
+  }
+
   test.beforeEach(async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
     await page.route(`**${LARGE_URL}`, async (route) => {
@@ -1626,7 +1644,7 @@ test.describe("comparação — deslocar a foto ampliada", () => {
   });
 
   test("no tamanho original nem o arraste nem as setas deslocam a foto", async ({ page }) => {
-    const { zoomed, image, viewport } = await openLargePhoto(page);
+    const { zoomed, image } = await openLargePhoto(page);
     const original = await photoBox(image);
     const start = { x: original.x + original.width / 2, y: original.y + original.height / 2 };
 
@@ -1635,23 +1653,23 @@ test.describe("comparação — deslocar a foto ampliada", () => {
     await expect(zoomLevel(zoomed)).toHaveText("100%");
     expect.soft(await shiftFrom(image, original)).toEqual({ x: 0, y: 0 });
 
-    await viewport.focus();
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowUp");
 
     expect.soft(await shiftFrom(image, original)).toEqual({ x: 0, y: 0 });
   });
 
-  test("as setas do teclado deslocam a foto ampliada nos dois sentidos", async ({ page }) => {
+  test("as setas do teclado deslocam a foto ampliada nos dois sentidos, sem passar o foco para ela", async ({
+    page,
+  }) => {
     const { zoomed, image, viewport } = await openLargePhoto(page);
     await zoomToMax(page, zoomed, image);
     const zoomedBox = await photoBox(image);
 
-    // A área da foto é alcançável pelo teclado dentro do diálogo.
-    for (let i = 0; i < 6 && !(await viewport.evaluate((el) => el === document.activeElement)); i += 1) {
-      await page.keyboard.press("Tab");
-    }
-    await expect(viewport).toBeFocused();
+    // Nenhum Tab até aqui: as setas valem a partir do foco que abrir a foto deixa.
+    expect
+      .soft(await viewport.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(false);
 
     // Ir para a esquerda revela a borda esquerda da foto: ela caminha para a direita.
     await page.keyboard.press("ArrowLeft");
@@ -1664,6 +1682,24 @@ test.describe("comparação — deslocar a foto ampliada", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowDown");
     await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: -40, y: 0 });
+  });
+
+  test("fechar a foto ampliada devolve as setas do teclado à página", async ({ page }) => {
+    const { zoomed, image } = await openLargePhoto(page);
+    await zoomToMax(page, zoomed, image);
+    await watchArrowKeys(page);
+
+    await page.keyboard.press("ArrowLeft");
+
+    // Com a foto ampliada em tela, a seta é consumida para deslocá-la.
+    expect.soft(await arrowKeyDefaults(page)).toEqual([true]);
+
+    await page.keyboard.press("Escape");
+    await expect(zoomed).toHaveCount(0);
+    await page.keyboard.press("ArrowLeft");
+
+    // Fechada, a seta volta a rolar a página em vez de continuar capturada.
+    expect.soft(await arrowKeyDefaults(page)).toEqual([true, false]);
   });
 
   test("redefinir o zoom recentraliza a foto deslocada", async ({ page }) => {
@@ -1779,7 +1815,7 @@ test.describe("comparação — foto ampliada durante a renovação da assinatur
     await scrollOverPhoto(page, image, -120, 12);
     await expect(zoomLevel(zoomed)).toHaveText("400%");
     const zoomedBox = await photoBox(image);
-    const viewport = zoomed.getByRole("group", { name: `Foto ampliada: ${ZOOMED_NAME}` });
+    const viewport = image.locator("xpath=..");
     const viewportBox = await photoBox(viewport);
     await page.mouse.move(viewportBox.x + viewportBox.width / 2, viewportBox.y + viewportBox.height / 2);
     await page.mouse.down();

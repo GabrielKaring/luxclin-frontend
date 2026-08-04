@@ -43,8 +43,8 @@ export function LuxPhotoLightbox({
       <DialogContent className="grid h-[92vh] w-[96vw] max-w-none grid-rows-[minmax(0,1fr)_auto] gap-3 bg-neutral-900 p-4 [&>button]:text-white">
         <DialogTitle className="sr-only">{alt}</DialogTitle>
         <DialogDescription className="sr-only">
-          Use a rolagem ou o gesto de pinça para ampliar a foto, e arraste para
-          alcançar as bordas quando ela estiver ampliada.
+          Use a rolagem ou o gesto de pinça para ampliar a foto. Com ela ampliada,
+          arraste ou use as setas do teclado para alcançar as bordas.
         </DialogDescription>
         <ZoomableImage src={src} alt={alt} photoId={photoId ?? src} />
       </DialogContent>
@@ -149,7 +149,8 @@ function ZoomableImage({
 
     const handlePointerMove = (event: PointerEvent) => {
       const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
+      if (!drag) return;
+      if (drag.pointerId !== event.pointerId) return;
 
       const deltaX = event.clientX - drag.x;
       const deltaY = event.clientY - drag.y;
@@ -186,14 +187,16 @@ function ZoomableImage({
     viewport.addEventListener("pointermove", handlePointerMove);
     viewport.addEventListener("pointerup", endDrag);
     viewport.addEventListener("pointercancel", endDrag);
-    viewport.addEventListener("keydown", handleKeyDown);
+    // No documento, e não no viewport: o lightbox só existe montado enquanto está
+    // aberto, e assim as setas deslocam sem exigir que se chegue à foto por Tab.
+    document.addEventListener("keydown", handleKeyDown);
     // A janela pode encolher com o zoom ativo e deixar o offset acima do limite novo.
     const reclamp = () => setOffset((current) => clampOffset(current, zoomRef.current));
     window.addEventListener("resize", reclamp);
 
     return () => {
       window.removeEventListener("resize", reclamp);
-      viewport.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown);
       viewport.removeEventListener("wheel", handleWheel);
       viewport.removeEventListener("touchstart", handleTouchStart);
       viewport.removeEventListener("touchmove", handleTouchMove);
@@ -210,12 +213,8 @@ function ZoomableImage({
     <>
       <div
         ref={viewportRef}
-        tabIndex={0}
-        role="group"
-        aria-label={`Foto ampliada: ${alt}`}
         className={cn(
           "flex min-h-0 touch-none items-center justify-center overflow-hidden",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
           zoom > MIN_ZOOM && "cursor-grab active:cursor-grabbing"
         )}
       >

@@ -9,7 +9,7 @@ interface PageProps {
   searchParams: Promise<{ appointment?: string }>;
 }
 
-export default async function Page({ params, searchParams }: PageProps) {
+export default async function Page({ params, searchParams }: Readonly<PageProps>) {
   const { id: patientId } = await params;
   const { appointment } = await searchParams;
   const user = await getCurrentUser();
