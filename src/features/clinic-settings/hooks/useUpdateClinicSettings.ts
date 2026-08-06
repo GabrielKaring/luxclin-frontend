@@ -3,17 +3,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { AGENDA_KEY, AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
+import { toPayloadDays } from "../lib/businessHours";
 import type { ClinicSettings } from "../types";
 import type { ClinicSettingsSchema } from "../schemas";
 
-/**
- * Erro de mutation que preserva o corpo bruto da resposta.
- *
- * O `useUsers` reduz falhas a `Error(string)` porque só precisa de toast; aqui o
- * formulário precisa do `details` do 422 intacto para mapear cada mensagem no
- * campo correspondente, então o corpo é carregado junto do erro em vez de ser
- * achatado.
- */
 export class ClinicSettingsUpdateError extends Error {
   constructor(
     message: string,
@@ -37,7 +30,10 @@ export function useUpdateClinicSettings() {
       const response = await api("/api/proxy/api/v1/clinic/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          timezone: data.timezone,
+          business_hours: toPayloadDays(data.business_hours),
+        }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -50,8 +46,12 @@ export function useUpdateClinicSettings() {
       const { data: settings }: ClinicSettingsResponse = await response.json();
       return settings;
     },
-    onSuccess: (settings) => {
-      queryClient.setQueryData(["clinic-settings"], settings);
+    onSuccess: (result) => {
+      queryClient.setQueryData(["clinic-settings"], {
+        id: result.id,
+        timezone: result.timezone,
+        business_hours: result.business_hours,
+      } satisfies ClinicSettings);
       // A janela de funcionamento muda o que a agenda e os horários disponíveis
       // podem oferecer; invalidar as duas faz a grade refletir sem reload.
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });

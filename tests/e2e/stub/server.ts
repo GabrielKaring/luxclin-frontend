@@ -230,10 +230,9 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/equipment": ({ body }, res) =>
     ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
 
-  // --- Configurações da clínica ---
   "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
-    ok(res, { ...CLINIC_SETTINGS, ...(body as object) }),
+    ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),

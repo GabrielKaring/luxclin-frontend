@@ -90,54 +90,368 @@ test.describe("configurações — gestão de usuários", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Horário de funcionamento — gating por papel + edição
-// ---------------------------------------------------------------------------
+const DAY_LABELS = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+] as const;
 
-test.describe("configurações — horário de funcionamento", () => {
-  test("papel privilegiado vê a seção com os horários do stub", async ({
+const SETTINGS_ROUTE = "**/api/proxy/api/v1/clinic/settings";
+
+type PayloadDay = {
+  weekday: number;
+  is_open: boolean;
+  opening_time: string | null;
+  closing_time: string | null;
+};
+
+type PutBody = { timezone?: string; business_hours?: PayloadDay[] } & Record<string, unknown>;
+
+function json(body: unknown, status = 200) {
+  return { status, contentType: "application/json", body: JSON.stringify(body) };
+}
+
+async function capturePut(page: import("@playwright/test").Page): Promise<() => PutBody | null> {
+  let captured: PutBody | null = null;
+
+  await page.route(SETTINGS_ROUTE, async (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      captured = JSON.parse(request.postData() ?? "null") as PutBody;
+    }
+    await route.continue();
+  });
+
+  return () => captured;
+}
+
+function fieldBox(page: import("@playwright/test").Page, label: string) {
+  return page.getByLabel(label).locator("..");
+}
+
+test.describe("configurações — dias e horários de atendimento", () => {
+  test("carrega os sete dias com a configuração do backend e salva as alterações de cada linha", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
+    const putBody = await capturePut(page);
     await page.goto("/settings");
 
     await expect(
-      page.getByRole("heading", { name: "Horário de funcionamento" }),
+      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
     ).toBeVisible();
 
-    // CLINIC_SETTINGS: 08:00–18:00 -> selects populados via reset().
-    await expect(page.getByLabel("Abertura")).toHaveValue("08:00");
-    await expect(page.getByLabel("Fechamento")).toHaveValue("18:00");
-  });
+    for (const label of DAY_LABELS) {
+      await expect
+        .soft(page.getByRole("checkbox", { name: label, exact: true }))
+        .toBeVisible();
+    }
+    await expect
+      .soft(page.getByRole("checkbox", { name: "Domingo", exact: true }))
+      .not.toBeChecked();
+    await expect
+      .soft(page.getByRole("checkbox", { name: "Segunda-feira", exact: true }))
+      .toBeChecked();
+    await expect
+      .soft(page.getByRole("checkbox", { name: "Sábado", exact: true }))
+      .toBeChecked();
 
-  test("salvar novo horário exibe o toast de sucesso", async ({ page, context }) => {
-    await seedAuth(context, { role: "owner" });
-    await page.goto("/settings");
+    await expect.soft(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+    await expect.soft(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+    await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
+    // Dia fechado: sem janela no payload, o select fica em branco e desabilitado.
+    await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
+    await expect.soft(page.getByLabel("Abertura de Domingo")).toBeDisabled();
 
-    await page.getByLabel("Abertura").selectOption("09:00");
-    await page.getByLabel("Fechamento").selectOption("17:00");
+    // Abrir um dia fechado e reduzir a janela de outro.
+    await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
+    await page.getByLabel("Abertura de Domingo").selectOption("09:00");
+    await page.getByLabel("Fechamento de Domingo").selectOption("13:00");
+    await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
+
     await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
-    // PUT /clinic/settings -> 200 no stub -> toast.
-    await expect(page.getByText("Horário de funcionamento atualizado.")).toBeVisible();
+    const days = putBody()?.business_hours;
+    expect(days).toHaveLength(7);
+    expect(days?.map((day) => day.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(days?.[0]).toEqual({
+      weekday: 0,
+      is_open: true,
+      opening_time: "09:00",
+      closing_time: "13:00",
+    });
+    expect(days?.[1]).toEqual({
+      weekday: 1,
+      is_open: true,
+      opening_time: "08:00",
+      closing_time: "17:00",
+    });
+    expect(days?.[6]).toEqual({
+      weekday: 6,
+      is_open: true,
+      opening_time: "08:00",
+      closing_time: "12:00",
+    });
   });
 
-  test("abertura posterior ao fechamento reprova na validação (pt-BR)", async ({
+  test("desmarcar um dia desabilita os horários, envia o dia sem janela e ele volta fechado ao recarregar", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
-    await page.goto("/settings");
 
-    await page.getByLabel("Abertura").selectOption("18:00");
-    await page.getByLabel("Fechamento").selectOption("09:00");
+    // Ida e volta contra um estado que persiste: o PUT vira o novo GET, que é o
+    // que o CA 02 cobra ao recarregar a tela.
+    let stored: { id: string; timezone: string; business_hours: PayloadDay[] } | null = null;
+    let sent: PutBody | null = null;
+
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        sent = JSON.parse(request.postData() ?? "null") as PutBody;
+        stored = {
+          id: "clinic-e2e",
+          timezone: sent.timezone as string,
+          business_hours: sent.business_hours as PayloadDay[],
+        };
+        await route.fulfill(json({ data: { ...stored, flagged_for_review: [] } }));
+        return;
+      }
+      if (stored) {
+        await route.fulfill(json({ data: stored }));
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Sexta-feira")).toHaveValue("08:00");
+
+    await page.getByRole("checkbox", { name: "Sexta-feira", exact: true }).click();
+    await expect(page.getByLabel("Abertura de Sexta-feira")).toBeDisabled();
+    await expect(page.getByLabel("Fechamento de Sexta-feira")).toBeDisabled();
+    // Os outros dias seguem editáveis.
+    await expect(page.getByLabel("Abertura de Quinta-feira")).toBeEnabled();
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
+
+    // O horário do dia desmarcado é ignorado no envio.
+    expect((sent as PutBody | null)?.business_hours?.[5]).toEqual({
+      weekday: 5,
+      is_open: false,
+      opening_time: null,
+      closing_time: null,
+    });
+
+    await page.reload();
+    await expect(
+      page.getByRole("checkbox", { name: "Sexta-feira", exact: true }),
+    ).not.toBeChecked();
+    await expect.soft(page.getByLabel("Abertura de Sexta-feira")).toBeDisabled();
+    await expect.soft(page.getByLabel("Abertura de Sexta-feira")).toHaveValue("");
+    await expect.soft(page.getByLabel("Fechamento de Sexta-feira")).toHaveValue("");
+    // Os demais dias continuam como estavam.
+    await expect.soft(page.getByLabel("Fechamento de Quinta-feira")).toHaveValue("18:00");
+  });
+
+  test("422 de um dia aparece no campo daquele dia, sem toast genérico", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+
+    // Payload que o Zod ACEITA (a grade do stub é válida) — assim a mensagem só
+    // pode ter vindo do servidor. A chave usa o índice do array: 3 = quarta.
+    const backendMessage = "O fechamento conflita com um agendamento já marcado.";
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      await route.fulfill(
+        json(
+          {
+            error: true,
+            code: "VALIDATION_ERROR",
+            message: "Os dados informados são inválidos.",
+            details: { "business_hours.3.closing_time": [backendMessage] },
+          },
+          422,
+        ),
+      );
+    });
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Quarta-feira")).toHaveValue("18:00");
+
     await page.getByRole("button", { name: "Salvar" }).click();
 
-    // clinicSettingsSchema.refine -> mensagem ancorada em closing_time.
+    // A mensagem cai no campo que a originou — fechamento de quarta.
     await expect(
-      page.getByText("O horário de abertura deve ser anterior ao de fechamento"),
+      fieldBox(page, "Fechamento de Quarta-feira").getByText(backendMessage),
     ).toBeVisible();
-    await expect(page.getByText("Horário de funcionamento atualizado.")).toHaveCount(0);
+    await expect
+      .soft(fieldBox(page, "Abertura de Quarta-feira").getByText(backendMessage))
+      .toHaveCount(0);
+    await expect
+      .soft(fieldBox(page, "Fechamento de Terça-feira").getByText(backendMessage))
+      .toHaveCount(0);
+
+    // Nada de toast genérico engolindo a validação por campo.
+    await expect.soft(page.getByText("Os dados informados são inválidos.")).toHaveCount(0);
+    await expect
+      .soft(page.getByText("Erro ao salvar as configurações da clínica."))
+      .toHaveCount(0);
+    await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
+  });
+
+  test("422 de 'pelo menos um dia' aparece acima da grade com a mensagem do backend", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+
+    // Mensagem com ponto final: distingue a do backend da do Zod (sem ponto),
+    // e a grade enviada é válida pro cliente, então o Zod não intercepta.
+    const backendMessage = "A clínica precisa atender em pelo menos um dia da semana.";
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      await route.fulfill(
+        json(
+          {
+            error: true,
+            code: "VALIDATION_ERROR",
+            message: "Os dados informados são inválidos.",
+            details: { business_hours: [backendMessage] },
+          },
+          422,
+        ),
+      );
+    });
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    const gridError = page.getByText(backendMessage, { exact: true });
+    await expect(gridError).toBeVisible();
+
+    // "Acima da grade": antes do cabeçalho de colunas e da primeira linha.
+    const errorBox = await gridError.boundingBox();
+    const headerBox = await page.getByText("Dia", { exact: true }).boundingBox();
+    const firstRowBox = await page
+      .getByRole("checkbox", { name: "Domingo", exact: true })
+      .boundingBox();
+    expect(errorBox!.y).toBeLessThan(headerBox!.y);
+    expect(errorBox!.y).toBeLessThan(firstRowBox!.y);
+
+    await expect.soft(page.getByText("Os dados informados são inválidos.")).toHaveCount(0);
+  });
+
+  test("ignora opening_time/closing_time do nível da clínica na leitura e no envio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+
+    // Payload com a janela única legada em valores que NÃO existem na grade: se
+    // a tela ainda a lesse, algum select mostraria 05:00/23:00.
+    let sent: PutBody | null = null;
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        sent = JSON.parse(request.postData() ?? "null") as PutBody;
+        return route.continue();
+      }
+      await route.fulfill(
+        json({
+          data: {
+            id: "clinic-e2e",
+            timezone: "America/Sao_Paulo",
+            opening_time: "05:00",
+            closing_time: "23:00",
+            business_hours: [
+              { weekday: 0, is_open: false, opening_time: null, closing_time: null },
+              { weekday: 1, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+              { weekday: 2, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+              { weekday: 3, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+              { weekday: 4, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+              { weekday: 5, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+              { weekday: 6, is_open: false, opening_time: null, closing_time: null },
+            ],
+          },
+        }),
+      );
+    });
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("07:00");
+
+    for (const label of DAY_LABELS) {
+      await expect.soft(page.getByLabel(`Abertura de ${label}`)).not.toHaveValue("05:00");
+      await expect.soft(page.getByLabel(`Fechamento de ${label}`)).not.toHaveValue("23:00");
+    }
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
+
+    // O PUT leva só o fuso e a grade — a janela única não volta pro backend.
+    expect(Object.keys((sent as PutBody | null) ?? {}).sort()).toEqual([
+      "business_hours",
+      "timezone",
+    ]);
+  });
+
+  test("payload sem a grade degrada para sete dias fechados e o cliente barra o envio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+
+    // Contrato antigo, sem `business_hours`: a tela não pode quebrar.
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      await route.fulfill(
+        json({ data: { id: "clinic-e2e", timezone: "America/Sao_Paulo" } }),
+      );
+    });
+
+    await page.goto("/settings");
+    await expect(
+      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
+    ).toBeVisible();
+
+    for (const label of DAY_LABELS) {
+      await expect
+        .soft(page.getByRole("checkbox", { name: label, exact: true }))
+        .not.toBeChecked();
+      await expect.soft(page.getByLabel(`Abertura de ${label}`)).toBeDisabled();
+      await expect.soft(page.getByLabel(`Abertura de ${label}`)).toHaveValue("");
+    }
+
+    // Nenhum dia aberto: o Zod barra antes de chegar no backend (mensagem sem
+    // ponto final, ao contrário da do servidor).
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(
+      page.getByText("A clínica precisa atender em pelo menos um dia da semana", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
+
+    // Reabrir um dia sem escolher horário também é barrado, campo a campo.
+    await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(
+      fieldBox(page, "Abertura de Domingo").getByText("Informe o horário de abertura"),
+    ).toBeVisible();
+    await expect
+      .soft(fieldBox(page, "Fechamento de Domingo").getByText("Informe o horário de fechamento"))
+      .toBeVisible();
+    await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
   });
 });

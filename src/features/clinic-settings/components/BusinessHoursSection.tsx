@@ -1,24 +1,25 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label } from "@/shared/ui";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Label,
+} from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
-import { clinicSettingsSchema, CLINIC_TIMEZONES, type ClinicSettingsSchema } from "../schemas";
+import { clinicSettingsSchema, CLINIC_TIMEZONES, WEEKDAYS, type ClinicSettingsSchema } from "../schemas";
+import { toFormDays } from "../lib/businessHours";
+import { SELECT_CLASS } from "../lib/styles";
 import { useClinicSettings } from "../hooks/useClinicSettings";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
-
-/** Opções `H:i` de 00:00 a 23:30 na granularidade de 30 minutos. */
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
-  const hours = String(Math.floor(i / 2)).padStart(2, "0");
-  const minutes = i % 2 === 0 ? "00" : "30";
-  return `${hours}:${minutes}`;
-});
-
-const SELECT_CLASS =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+import { BusinessHourRow } from "./BusinessHourRow";
 
 interface BusinessHoursSectionProps {
   canManage: boolean;
@@ -30,26 +31,28 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
 
   const form = useForm<ClinicSettingsSchema>({
     resolver: zodResolver(clinicSettingsSchema),
+    defaultValues: { business_hours: toFormDays(undefined) },
   });
   const { register, handleSubmit, reset, setError, formState } = form;
+  const { isDirty } = formState;
 
   useEffect(() => {
-    if (settings) {
+    if (settings && !isDirty) {
       reset({
         timezone: settings.timezone,
-        opening_time: settings.opening_time,
-        closing_time: settings.closing_time,
+        business_hours: toFormDays(settings.business_hours),
       });
     }
-  }, [settings, reset]);
+  }, [settings, isDirty, reset]);
 
   // Quem não gerencia não vê a seção.
   if (!canManage) return null;
 
   async function onSubmit(data: ClinicSettingsSchema) {
     try {
-      await updateMutation.mutateAsync(data);
-      toast.success("Horário de funcionamento atualizado.");
+      const saved = await updateMutation.mutateAsync(data);
+      reset({ timezone: saved.timezone, business_hours: toFormDays(saved.business_hours) });
+      toast.success("Dias de atendimento atualizados.");
     } catch (err) {
       // 422 vira mensagem por campo, sem toast genérico engolindo a validação.
       if (err instanceof ClinicSettingsUpdateError) {
@@ -57,21 +60,24 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
         const entries = Object.entries(fieldErrors);
         if (entries.length > 0) {
           entries.forEach(([field, message]) =>
-            setError(field as keyof ClinicSettingsSchema, { message }),
+            setError(field as FieldPath<ClinicSettingsSchema>, { message }),
           );
           return;
         }
       }
-      toast.error(err instanceof Error ? err.message : "Erro ao salvar o horário de funcionamento.");
+      toast.error(err instanceof Error ? err.message : "Erro ao salvar os dias de atendimento.");
     }
   }
+
+  const businessHoursError = formState.errors.business_hours;
+  const gridMessage = businessHoursError?.message ?? businessHoursError?.root?.message;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Horário de funcionamento</CardTitle>
+        <CardTitle className="text-lg">Dias e horários de atendimento</CardTitle>
         <CardDescription>
-          Define a janela de atendimento da clínica e o fuso usado na agenda.
+          Define, dia a dia, quando a clínica atende e o fuso usado na agenda.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -82,61 +88,43 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
             Não foi possível carregar as configurações da clínica.
           </p>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-1">
-              <Label htmlFor="timezone">Fuso horário</Label>
-              <select id="timezone" className={SELECT_CLASS} {...register("timezone")}>
-                {CLINIC_TIMEZONES.map((tz) => (
-                  <option key={tz.value} value={tz.value}>
-                    {tz.label}
-                  </option>
+          <FormProvider {...form}>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              <div className="space-y-1">
+                <Label htmlFor="timezone">Fuso horário</Label>
+                <select id="timezone" className={SELECT_CLASS} {...register("timezone")}>
+                  {CLINIC_TIMEZONES.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
+                    </option>
+                  ))}
+                </select>
+                {formState.errors.timezone && (
+                  <p className="text-sm text-destructive">{formState.errors.timezone.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                {gridMessage && <p className="text-sm text-destructive">{gridMessage}</p>}
+
+                <div className="hidden gap-3 text-sm font-medium text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                  <span>Dia</span>
+                  <span>Abertura</span>
+                  <span>Fechamento</span>
+                </div>
+
+                {WEEKDAYS.map(({ value, label }, index) => (
+                  <BusinessHourRow key={value} index={index} label={label} />
                 ))}
-              </select>
-              {formState.errors.timezone && (
-                <p className="text-sm text-destructive">{formState.errors.timezone.message}</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="opening_time">Abertura</Label>
-                <select id="opening_time" className={SELECT_CLASS} {...register("opening_time")}>
-                  {TIME_OPTIONS.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
-                    </option>
-                  ))}
-                </select>
-                {formState.errors.opening_time && (
-                  <p className="text-sm text-destructive">
-                    {formState.errors.opening_time.message}
-                  </p>
-                )}
               </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="closing_time">Fechamento</Label>
-                <select id="closing_time" className={SELECT_CLASS} {...register("closing_time")}>
-                  {TIME_OPTIONS.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
-                    </option>
-                  ))}
-                </select>
-                {formState.errors.closing_time && (
-                  <p className="text-sm text-destructive">
-                    {formState.errors.closing_time.message}
-                  </p>
-                )}
+              <div className="flex justify-end pt-2">
+                <Button type="submit" disabled={updateMutation.isPending}>
+                  {updateMutation.isPending ? "Salvando…" : "Salvar"}
+                </Button>
               </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? "Salvando…" : "Salvar"}
-              </Button>
-            </div>
-          </form>
+            </form>
+          </FormProvider>
         )}
       </CardContent>
     </Card>

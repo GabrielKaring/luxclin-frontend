@@ -233,13 +233,20 @@ export const STAFF = [
   },
 ];
 
-// Configurações da clínica (GET /clinic/settings) — renderiza a seção de
-// horário de funcionamento em /settings.
+export const CLINIC_BUSINESS_HOURS = [
+  { weekday: 0, is_open: false, opening_time: null, closing_time: null },
+  { weekday: 1, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 2, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 3, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 4, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 5, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 6, is_open: true, opening_time: "08:00", closing_time: "12:00" },
+];
+
 export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
   timezone: "America/Sao_Paulo",
-  opening_time: "08:00",
-  closing_time: "18:00",
+  business_hours: CLINIC_BUSINESS_HOURS,
 };
 
 // ---------------------------------------------------------------------------
