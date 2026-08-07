@@ -4,9 +4,10 @@ import type { FlaggedForReviewDay } from "../types";
 export function describeFlaggedDays(days: FlaggedForReviewDay[]): string {
   return days
     .map((day) => {
-      const label = WEEKDAYS.find((weekday) => weekday.value === day.weekday)?.label;
+      const known = WEEKDAYS.find((weekday) => weekday.value === day.weekday)?.label;
+      const label = known ?? `dia ${day.weekday}`;
 
-      return `${label ?? `dia ${day.weekday}`}: ${day.count}`;
+      return `${label}: ${day.count}`;
     })
     .join(" · ");
 }

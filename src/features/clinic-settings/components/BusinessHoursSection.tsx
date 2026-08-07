@@ -88,13 +88,15 @@ export function BusinessHoursSection() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Carregando configurações…</p>
-        ) : isError ? (
+        {isLoading && <p className="text-sm text-muted-foreground">Carregando configurações…</p>}
+
+        {!isLoading && isError && (
           <p className="text-sm text-destructive">
             Não foi possível carregar as configurações da clínica.
           </p>
-        ) : (
+        )}
+
+        {!isLoading && !isError && (
           <FormProvider {...form}>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div className="space-y-1">

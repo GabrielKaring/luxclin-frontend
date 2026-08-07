@@ -18,7 +18,7 @@ interface BusinessHourRowProps {
   label: string;
 }
 
-export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
+export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>) {
   const { control, register, watch, setValue, getValues, formState } =
     useFormContext<ClinicSettingsSchema>();
 

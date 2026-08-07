@@ -985,15 +985,15 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await banner.getByRole("button", { name: "Dispensar" }).click();
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
 
-    // Uma requisição em voo levaria alguns instantes para chegar ao stub, e o
-    // aviso reapareceria ao final dela — os dois sinais são checados depois da
-    // espera, em vez de logo após o clique.
-    await page.waitForTimeout(700);
+    // Uma requisição disparada pelo clique já teria saído — e voltado — quando a
+    // rede fica ociosa; o aviso reapareceria ao final dela.
+    await page.waitForLoadState("networkidle");
     expect(puts()).toBe(1);
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
 
-    // O contador realmente enxerga um save: salvar de propósito o incrementa,
-    // então o `toBe(1)` acima não passa por não estar medindo nada.
+    // Salvar de propósito é a testemunha do zero: o contador enxerga saves (vai a
+    // 2) e, como ele é incrementado no momento em que a requisição sai, um save
+    // escondido no "Dispensar" — emitido antes deste — já teria virado um 3.
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(banner).toContainText("Domingo: 2");
     expect(puts()).toBe(2);
@@ -1094,8 +1094,9 @@ function readFailureTitle(page: import("@playwright/test").Page) {
 
 /**
  * A tela de um papel sem permissão: nada das seções restritas na árvore, e
- * nenhuma das duas leituras disparada. A espera existe porque a ausência de uma
- * requisição só é afirmável depois de dar tempo dela sair.
+ * nenhuma das duas leituras disparada. A ausência de requisição só é afirmável
+ * depois que o momento de ela sair passou — daí a espera pela rede ociosa, que
+ * cobre o carregamento dos chunks e a hidratação que montaria os hooks.
  */
 async function expectGatedSettingsScreen(
   page: import("@playwright/test").Page,
@@ -1125,7 +1126,7 @@ async function expectGatedSettingsScreen(
   await expect.soft(page.getByRole("button", { name: "Convidar Usuário" })).toHaveCount(0);
   await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
-  await page.waitForTimeout(700);
+  await page.waitForLoadState("networkidle");
   expect.soft(counts().settings).toBe(0);
   expect(counts().users).toBe(0);
 }
@@ -1204,12 +1205,15 @@ test.describe("configurações — acesso por papel", () => {
     await page.goto("/settings");
 
     await expect(page).toHaveURL(/\/portal/);
+    // O portal renderizado é o marco: o redirecionamento terminou e o que carregou
+    // no lugar das configurações foi a tela do cliente.
+    await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Configurações" })).toHaveCount(0);
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
 
-    await page.waitForTimeout(700);
+    await page.waitForLoadState("networkidle");
     expect.soft(counts().settings).toBe(0);
     expect(counts().users).toBe(0);
   });
@@ -1237,7 +1241,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
-    await page.waitForTimeout(700);
+    await page.waitForLoadState("networkidle");
     expect.soft(counts().settings).toBe(0);
     expect(counts().users).toBe(0);
 
