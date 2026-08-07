@@ -207,7 +207,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await seedAuth(context, { role: "owner" });
 
     // Ida e volta contra um estado que persiste: o PUT vira o novo GET, que é o
-    // que o CA 02 cobra ao recarregar a tela.
+    // que faz o dia fechado continuar fechado ao recarregar a tela.
     let stored: { id: string; timezone: string; business_hours: PayloadDay[] } | null = null;
     let sent: PutBody | null = null;
 
@@ -453,5 +453,245 @@ test.describe("configurações — dias e horários de atendimento", () => {
       .soft(fieldBox(page, "Fechamento de Domingo").getByText("Informe o horário de fechamento"))
       .toBeVisible();
     await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
+  });
+});
+
+const BUSINESS_DAY_LABELS = [
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+] as const;
+
+/**
+ * O botão de cópia de uma linha. São sete botões com o mesmo texto visível, e o
+ * nome acessível (`aria-label`) é o que distingue de qual dia cada um copia.
+ */
+function copyButton(page: import("@playwright/test").Page, label: string) {
+  return page.getByRole("button", {
+    name: `Copiar o horário de ${label} para segunda a sexta`,
+    exact: true,
+  });
+}
+
+/**
+ * Estado do alternador "atende ou não atende" dos sete dias — o invariante da
+ * cópia: ela leva horário, nunca abre nem fecha dia.
+ */
+async function openFlags(page: import("@playwright/test").Page) {
+  const flags: Record<string, boolean> = {};
+
+  for (const label of DAY_LABELS) {
+    flags[label] = await page
+      .getByRole("checkbox", { name: label, exact: true })
+      .isChecked();
+  }
+
+  return flags;
+}
+
+test.describe("configurações — copiar horário para os dias úteis", () => {
+  test("copia abertura e fechamento da segunda para os demais dias úteis, sem tocar em sábado, domingo nem nos alternadores", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const putBody = await capturePut(page);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+
+    const flagsBefore = await openFlags(page);
+
+    // Texto visível único para as sete linhas (separador en dash), com o nome
+    // acessível dizendo de qual dia se copia.
+    await expect
+      .soft(copyButton(page, "Segunda-feira"))
+      .toHaveText("Copiar para seg–sex");
+
+    await page.getByLabel("Abertura de Segunda-feira").selectOption("07:00");
+    await page.getByLabel("Fechamento de Segunda-feira").selectOption("19:00");
+    await copyButton(page, "Segunda-feira").click();
+
+    // Terça a sexta recebem a janela da segunda…
+    for (const label of BUSINESS_DAY_LABELS) {
+      await expect.soft(page.getByLabel(`Abertura de ${label}`)).toHaveValue("07:00");
+      await expect.soft(page.getByLabel(`Fechamento de ${label}`)).toHaveValue("19:00");
+    }
+
+    // …e o que está fora de seg–sex não é alvo.
+    await expect.soft(page.getByLabel("Abertura de Sábado")).toHaveValue("08:00");
+    await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
+    await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
+    await expect.soft(page.getByLabel("Fechamento de Domingo")).toHaveValue("");
+
+    // Nenhum alternador mudou: sábado meio-período e domingo fechado seguem iguais.
+    expect(await openFlags(page)).toEqual(flagsBefore);
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
+
+    expect(putBody()?.business_hours).toEqual([
+      { weekday: 0, is_open: false, opening_time: null, closing_time: null },
+      { weekday: 1, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+      { weekday: 2, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+      { weekday: 3, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+      { weekday: 4, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+      { weekday: 5, is_open: true, opening_time: "07:00", closing_time: "19:00" },
+      { weekday: 6, is_open: true, opening_time: "08:00", closing_time: "12:00" },
+    ]);
+  });
+
+  test("copia a partir do sábado — um dia que não é útil — sem alterar o próprio sábado nem o domingo fechado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const putBody = await capturePut(page);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
+
+    const flagsBefore = await openFlags(page);
+
+    await copyButton(page, "Sábado").click();
+
+    for (const label of BUSINESS_DAY_LABELS) {
+      await expect.soft(page.getByLabel(`Abertura de ${label}`)).toHaveValue("08:00");
+      await expect.soft(page.getByLabel(`Fechamento de ${label}`)).toHaveValue("12:00");
+    }
+
+    // A origem não é alterada pela própria cópia.
+    await expect.soft(page.getByLabel("Abertura de Sábado")).toHaveValue("08:00");
+    await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
+    // Domingo não é alvo e continua fechado e sem janela.
+    await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
+    expect(await openFlags(page)).toEqual(flagsBefore);
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
+
+    expect(putBody()?.business_hours?.map((day) => day.closing_time)).toEqual([
+      null,
+      "12:00",
+      "12:00",
+      "12:00",
+      "12:00",
+      "12:00",
+      "12:00",
+    ]);
+    expect(putBody()?.business_hours?.map((day) => day.is_open)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  test("dia útil fechado recebe o horário copiado sem reabrir, e a janela não vai no envio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const putBody = await capturePut(page);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Quarta-feira")).toHaveValue("08:00");
+
+    await page.getByRole("checkbox", { name: "Quarta-feira", exact: true }).click();
+    await expect(page.getByLabel("Abertura de Quarta-feira")).toBeDisabled();
+
+    await page.getByLabel("Abertura de Segunda-feira").selectOption("09:00");
+    await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
+    await copyButton(page, "Segunda-feira").click();
+
+    await expect(page.getByLabel("Abertura de Quarta-feira")).toHaveValue("09:00");
+    await expect.soft(page.getByLabel("Fechamento de Quarta-feira")).toHaveValue("17:00");
+    await expect
+      .soft(page.getByRole("checkbox", { name: "Quarta-feira", exact: true }))
+      .not.toBeChecked();
+    await expect.soft(page.getByLabel("Abertura de Quarta-feira")).toBeDisabled();
+
+    await page.getByRole("checkbox", { name: "Quarta-feira", exact: true }).click();
+    await expect(page.getByLabel("Abertura de Quarta-feira")).toBeEnabled();
+    await expect.soft(page.getByLabel("Abertura de Quarta-feira")).toHaveValue("09:00");
+    await page.getByRole("checkbox", { name: "Quarta-feira", exact: true }).click();
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
+
+    expect(putBody()?.business_hours?.[3]).toEqual({
+      weekday: 3,
+      is_open: false,
+      opening_time: null,
+      closing_time: null,
+    });
+    expect(putBody()?.business_hours?.[2]).toEqual({
+      weekday: 2,
+      is_open: true,
+      opening_time: "09:00",
+      closing_time: "17:00",
+    });
+  });
+
+  test("botão fica desabilitado enquanto o dia de origem não tem os dois horários", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+
+    await expect(copyButton(page, "Domingo")).toBeDisabled();
+    // Um dia com os dois horários pode copiar.
+    await expect.soft(copyButton(page, "Segunda-feira")).toBeEnabled();
+
+    await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
+    await expect(page.getByLabel("Abertura de Domingo")).toBeEnabled();
+    // Aberto, mas ainda sem horário escolhido.
+    await expect(copyButton(page, "Domingo")).toBeDisabled();
+
+    await page.getByLabel("Abertura de Domingo").selectOption("09:00");
+    // Só metade da janela ainda não copia.
+    await expect(copyButton(page, "Domingo")).toBeDisabled();
+
+    await page.getByLabel("Fechamento de Domingo").selectOption("13:00");
+    await expect(copyButton(page, "Domingo")).toBeEnabled();
+
+    await copyButton(page, "Domingo").click();
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("09:00");
+    await expect.soft(page.getByLabel("Fechamento de Sexta-feira")).toHaveValue("13:00");
+  });
+
+  test("no mobile os rótulos de coluna aparecem por linha sem virar nome acessível do campo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    await page.setViewportSize({ width: 639, height: 900 });
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+
+    await expect(page.getByText("Dia", { exact: true })).toBeHidden();
+
+    const mondayOpening = page.getByLabel("Abertura de Segunda-feira");
+    const mobileLabel = mondayOpening.locator("xpath=preceding-sibling::span[1]");
+    await expect(mobileLabel).toHaveText("Abertura");
+    await expect(mobileLabel).toBeVisible();
+    await expect(mobileLabel).toHaveAttribute("aria-hidden", "true");
+
+    await expect
+      .soft(mondayOpening)
+      .toHaveAccessibleName("Abertura de Segunda-feira");
+    await expect
+      .soft(page.getByLabel("Fechamento de Segunda-feira"))
+      .toHaveAccessibleName("Fechamento de Segunda-feira");
+    // O rótulo repetido em sete linhas não torna o campo ambíguo.
+    await expect.soft(page.getByLabel("Abertura de Sábado")).toHaveCount(1);
+
+    // E a cópia de horário segue utilizável no mobile.
+    await copyButton(page, "Sábado").click();
+    await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("12:00");
   });
 });

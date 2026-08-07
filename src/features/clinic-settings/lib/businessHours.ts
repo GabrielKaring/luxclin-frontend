@@ -1,4 +1,4 @@
-import { WEEKDAYS, type ClinicSettingsSchema } from "../schemas";
+import { BUSINESS_WEEKDAYS, WEEKDAYS, type ClinicSettingsSchema } from "../schemas";
 import type { ClinicBusinessHour } from "../types";
 
 type FormDays = ClinicSettingsSchema["business_hours"];
@@ -20,4 +20,14 @@ export function toPayloadDays(days: FormDays): FormDays {
   return days.map((day) =>
     day.is_open ? day : { ...day, opening_time: null, closing_time: null },
   );
+}
+
+export function copyTargets(days: FormDays, sourceIndex: number): number[] {
+  return days.reduce<number[]>((targets, day, index) => {
+    if (index !== sourceIndex && BUSINESS_WEEKDAYS.includes(day.weekday)) {
+      targets.push(index);
+    }
+
+    return targets;
+  }, []);
 }

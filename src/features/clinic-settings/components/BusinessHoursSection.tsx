@@ -16,7 +16,7 @@ import {
 import { parseFieldErrors } from "@/shared/api";
 import { clinicSettingsSchema, CLINIC_TIMEZONES, WEEKDAYS, type ClinicSettingsSchema } from "../schemas";
 import { toFormDays } from "../lib/businessHours";
-import { SELECT_CLASS } from "../lib/styles";
+import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
 import { useClinicSettings } from "../hooks/useClinicSettings";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 import { BusinessHourRow } from "./BusinessHourRow";
@@ -107,10 +107,13 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
               <div className="space-y-3">
                 {gridMessage && <p className="text-sm text-destructive">{gridMessage}</p>}
 
-                <div className="hidden gap-3 text-sm font-medium text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <div
+                  className={`hidden gap-3 text-sm font-medium text-muted-foreground sm:grid ${HOURS_GRID_CLASS}`}
+                >
                   <span>Dia</span>
                   <span>Abertura</span>
                   <span>Fechamento</span>
+                  <span className="sr-only">Ações</span>
                 </div>
 
                 {WEEKDAYS.map(({ value, label }, index) => (

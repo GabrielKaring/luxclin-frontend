@@ -28,7 +28,9 @@ export const WEEKDAYS = [
   { value: 6, label: "Sábado" },
 ] as const;
 
-/** Horário no formato `H:i` na granularidade de 30 minutos (00:00 … 23:30). */
+
+export const BUSINESS_WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
+
 const timeField = z
   .string()
   .regex(/^([01]\d|2[0-3]):(00|30)$/, "Selecione um horário válido");

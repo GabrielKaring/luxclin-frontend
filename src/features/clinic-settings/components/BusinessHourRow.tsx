@@ -1,8 +1,9 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
-import { Checkbox, Label } from "@/shared/ui";
-import { SELECT_CLASS } from "../lib/styles";
+import { Button, Checkbox, Label } from "@/shared/ui";
+import { copyTargets } from "../lib/businessHours";
+import { HOURS_GRID_CLASS, MOBILE_COLUMN_LABEL_CLASS, SELECT_CLASS } from "../lib/styles";
 import type { ClinicSettingsSchema } from "../schemas";
 
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
@@ -17,13 +18,35 @@ interface BusinessHourRowProps {
 }
 
 export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
-  const { control, register, watch, formState } = useFormContext<ClinicSettingsSchema>();
+  const { control, register, watch, setValue, getValues, formState } =
+    useFormContext<ClinicSettingsSchema>();
 
   const isOpen = watch(`business_hours.${index}.is_open`);
+  const openingTime = watch(`business_hours.${index}.opening_time`);
+  const closingTime = watch(`business_hours.${index}.closing_time`);
   const errors = formState.errors.business_hours?.[index];
 
+  const canCopy = Boolean(openingTime && closingTime);
+
+  function copyToBusinessWeekdays() {
+    if (!openingTime || !closingTime) return;
+
+    copyTargets(getValues("business_hours"), index).forEach((target) => {
+      setValue(`business_hours.${target}.opening_time`, openingTime, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setValue(`business_hours.${target}.closing_time`, closingTime, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    });
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-3 border-b border-border pb-3 last:border-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
+    <div
+      className={`grid grid-cols-1 gap-3 border-b border-border pb-3 last:border-0 sm:items-start ${HOURS_GRID_CLASS}`}
+    >
       <div className="flex items-center gap-2 sm:h-10">
         <Controller
           control={control}
@@ -40,6 +63,9 @@ export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
       </div>
 
       <div className="space-y-1">
+        <span aria-hidden="true" className={MOBILE_COLUMN_LABEL_CLASS}>
+          Abertura
+        </span>
         <select
           aria-label={`Abertura de ${label}`}
           className={SELECT_CLASS}
@@ -58,6 +84,9 @@ export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
       </div>
 
       <div className="space-y-1">
+        <span aria-hidden="true" className={MOBILE_COLUMN_LABEL_CLASS}>
+          Fechamento
+        </span>
         <select
           aria-label={`Fechamento de ${label}`}
           className={SELECT_CLASS}
@@ -73,6 +102,19 @@ export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
         {errors?.closing_time && (
           <p className="text-sm text-destructive">{errors.closing_time.message}</p>
         )}
+      </div>
+
+      <div className="sm:h-10 sm:pt-0.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canCopy}
+          onClick={copyToBusinessWeekdays}
+          aria-label={`Copiar o horário de ${label} para segunda a sexta`}
+        >
+          Copiar para seg–sex
+        </Button>
       </div>
     </div>
   );
