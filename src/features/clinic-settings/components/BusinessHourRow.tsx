@@ -2,6 +2,7 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 import { Button, Checkbox, Label } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
 import { copyTargets } from "../lib/businessHours";
 import { HOURS_GRID_CLASS, MOBILE_COLUMN_LABEL_CLASS, SELECT_CLASS } from "../lib/styles";
 import type { ClinicSettingsSchema } from "../schemas";
@@ -26,10 +27,10 @@ export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
   const closingTime = watch(`business_hours.${index}.closing_time`);
   const errors = formState.errors.business_hours?.[index];
 
-  const canCopy = Boolean(openingTime && closingTime);
+  const canCopy = Boolean(isOpen && openingTime && closingTime);
 
   function copyToBusinessWeekdays() {
-    if (!openingTime || !closingTime) return;
+    if (!canCopy) return;
 
     copyTargets(getValues("business_hours"), index).forEach((target) => {
       setValue(`business_hours.${target}.opening_time`, openingTime, {
@@ -45,7 +46,10 @@ export function BusinessHourRow({ index, label }: BusinessHourRowProps) {
 
   return (
     <div
-      className={`grid grid-cols-1 gap-3 border-b border-border pb-3 last:border-0 sm:items-start ${HOURS_GRID_CLASS}`}
+      className={cn(
+        "grid grid-cols-1 gap-3 border-b border-border pb-3 last:border-0 sm:items-start",
+        HOURS_GRID_CLASS,
+      )}
     >
       <div className="flex items-center gap-2 sm:h-10">
         <Controller

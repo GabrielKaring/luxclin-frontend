@@ -1,9 +1,8 @@
-import { AlertTriangle } from "lucide-react";
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { getCurrentUserResult } from "@/shared/lib/get-current-user";
 import { hasPrivilegedRole } from "@/shared/types/user";
-import { LuxAccessDenied, LuxEmptyState } from "@/shared/ui";
+import { LuxAccessDenied, LuxLoadFailed } from "@/shared/ui";
 
 export default async function ConfiguracoesPage() {
   const result = await getCurrentUserResult();
@@ -17,8 +16,7 @@ export default async function ConfiguracoesPage() {
       </div>
 
       {result.status === "unavailable" ? (
-        <LuxEmptyState
-          icon={<AlertTriangle className="size-6" />}
+        <LuxLoadFailed
           title="Não foi possível carregar seu acesso"
           message="Falhou a leitura do seu perfil, então não sabemos o que liberar. Recarregue a página em alguns instantes."
         />

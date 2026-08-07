@@ -352,6 +352,100 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await expect.soft(page.getByText("Os dados informados são inválidos.")).toHaveCount(0);
   });
 
+  test("422 cuja chave não tem campo na tela avisa em toast, e o corpo sem detalhes também retorna algo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+
+    // Duas respostas 422 em sequência no mesmo formulário: a primeira aponta uma
+    // chave que a grade não desenha, a segunda nem detalha o que falhou. Em
+    // nenhuma das duas o clique em Salvar pode ficar sem retorno na tela.
+    const weekdayMessage = "O dia da semana informado não existe.";
+    let attempt = 0;
+
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      attempt += 1;
+      await route.fulfill(
+        json(
+          attempt === 1
+            ? {
+                error: true,
+                code: "VALIDATION_ERROR",
+                message: "Os dados informados são inválidos.",
+                details: { "business_hours.2.weekday": [weekdayMessage] },
+              }
+            : {
+                error: true,
+                code: "VALIDATION_ERROR",
+                message: "Os dados informados são inválidos.",
+              },
+          422,
+        ),
+      );
+    });
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Terça-feira")).toHaveValue("08:00");
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.getByText(weekdayMessage)).toBeVisible();
+    // A mensagem é do dia inteiro, não de um dos dois horários da terça.
+    await expect
+      .soft(fieldBox(page, "Abertura de Terça-feira").getByText(weekdayMessage))
+      .toHaveCount(0);
+    await expect
+      .soft(fieldBox(page, "Fechamento de Terça-feira").getByText(weekdayMessage))
+      .toHaveCount(0);
+    await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(
+      page.getByText("Erro ao salvar as configurações da clínica."),
+    ).toBeVisible();
+    await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
+    expect(attempt).toBe(2);
+  });
+
+  test("422 que mistura chave da tela com chave sem campo mostra a validação no campo que a originou", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+
+    const openingMessage = "A abertura precisa ser antes do fechamento.";
+    await page.route(SETTINGS_ROUTE, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      await route.fulfill(
+        json(
+          {
+            error: true,
+            code: "VALIDATION_ERROR",
+            message: "Os dados informados são inválidos.",
+            details: {
+              "business_hours.4.is_open": ["O dia precisa estar aberto."],
+              "business_hours.4.opening_time": [openingMessage],
+            },
+          },
+          422,
+        ),
+      );
+    });
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Quinta-feira")).toHaveValue("08:00");
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(
+      fieldBox(page, "Abertura de Quinta-feira").getByText(openingMessage),
+    ).toBeVisible();
+    await expect.soft(page.getByText("Os dados informados são inválidos.")).toHaveCount(0);
+    await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
+  });
+
   test("ignora opening_time/closing_time do nível da clínica na leitura e no envio", async ({
     page,
     context,
@@ -662,6 +756,35 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await copyButton(page, "Domingo").click();
     await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("09:00");
     await expect.soft(page.getByLabel("Fechamento de Sexta-feira")).toHaveValue("13:00");
+  });
+
+  test("dia sem atendimento não copia a própria janela, mesmo com os dois horários lembrados", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    await page.goto("/settings");
+    await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+
+    await expect(copyButton(page, "Segunda-feira")).toBeEnabled();
+
+    // Fechar o dia não apaga a janela da tela — é justamente por ela continuar
+    // lá que a cópia precisaria estar barrada: a clínica não atende nesse dia.
+    await page.getByRole("checkbox", { name: "Segunda-feira", exact: true }).click();
+    await expect.soft(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
+    await expect.soft(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+    await expect(copyButton(page, "Segunda-feira")).toBeDisabled();
+
+    // A terça (aberta) segue podendo copiar: o bloqueio é do dia fechado, não da grade.
+    await expect.soft(copyButton(page, "Terça-feira")).toBeEnabled();
+
+    // Reabrir devolve a cópia, e ela leva o horário lembrado.
+    await page.getByRole("checkbox", { name: "Segunda-feira", exact: true }).click();
+    await expect(copyButton(page, "Segunda-feira")).toBeEnabled();
+
+    await page.getByLabel("Abertura de Segunda-feira").selectOption("10:00");
+    await copyButton(page, "Segunda-feira").click();
+    await expect(page.getByLabel("Abertura de Quarta-feira")).toHaveValue("10:00");
   });
 
   test("no mobile os rótulos de coluna aparecem por linha sem virar nome acessível do campo", async ({

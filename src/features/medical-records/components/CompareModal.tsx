@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   LuxAvatar,
-  LuxEmptyState,
+  LuxLoadFailed,
   LuxPhotoLightbox,
   LuxSignedImage,
   Tabs,
@@ -65,8 +65,7 @@ export function CompareModal({
         {isLoading && <p className="text-body-sm text-neutral-500">Carregando comparação...</p>}
 
         {isError && !data && (
-          <LuxEmptyState
-            icon={<AlertTriangle className="size-6" />}
+          <LuxLoadFailed
             title={
               sessionMissing
                 ? "Uma das sessões não está mais disponível"

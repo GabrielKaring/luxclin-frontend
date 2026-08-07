@@ -1,4 +1,4 @@
-import { WEEKDAYS } from "../schemas";
+import { WEEKDAYS } from "./weekdays";
 import type { FlaggedForReviewDay } from "../types";
 
 export function describeFlaggedDays(days: FlaggedForReviewDay[]): string {

@@ -18,19 +18,6 @@ export const CLINIC_TIMEZONES = [
 
 const TIMEZONE_VALUES = CLINIC_TIMEZONES.map((tz) => tz.value) as [string, ...string[]];
 
-export const WEEKDAYS = [
-  { value: 0, label: "Domingo" },
-  { value: 1, label: "Segunda-feira" },
-  { value: 2, label: "Terça-feira" },
-  { value: 3, label: "Quarta-feira" },
-  { value: 4, label: "Quinta-feira" },
-  { value: 5, label: "Sexta-feira" },
-  { value: 6, label: "Sábado" },
-] as const;
-
-
-export const BUSINESS_WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
-
 const timeField = z
   .string()
   .regex(/^([01]\d|2[0-3]):(00|30)$/, "Selecione um horário válido");

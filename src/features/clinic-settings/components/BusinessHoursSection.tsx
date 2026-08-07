@@ -15,7 +15,9 @@ import {
   LuxConflictBanner,
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
-import { clinicSettingsSchema, CLINIC_TIMEZONES, WEEKDAYS, type ClinicSettingsSchema } from "../schemas";
+import { cn } from "@/shared/lib/utils";
+import { clinicSettingsSchema, CLINIC_TIMEZONES, type ClinicSettingsSchema } from "../schemas";
+import { WEEKDAYS } from "../lib/weekdays";
 import { toFormDays } from "../lib/businessHours";
 import { describeFlaggedDays } from "../lib/flaggedForReview";
 import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
@@ -23,6 +25,8 @@ import type { FlaggedForReviewDay } from "../types";
 import { useClinicSettings } from "../hooks/useClinicSettings";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 import { BusinessHourRow } from "./BusinessHourRow";
+
+const RENDERED_FIELD = /^(timezone|business_hours(\.\d+\.(opening_time|closing_time))?)$/;
 
 export function BusinessHoursSection() {
   const { data: settings, isLoading, isError } = useClinicSettings();
@@ -55,12 +59,16 @@ export function BusinessHoursSection() {
     } catch (err) {
       // 422 vira mensagem por campo, sem toast genérico engolindo a validação.
       if (err instanceof ClinicSettingsUpdateError) {
-        const fieldErrors = parseFieldErrors(err.body);
-        const entries = Object.entries(fieldErrors);
-        if (entries.length > 0) {
-          entries.forEach(([field, message]) =>
+        const entries = Object.entries(parseFieldErrors(err.body));
+        const onScreen = entries.filter(([field]) => RENDERED_FIELD.test(field));
+        if (onScreen.length > 0) {
+          onScreen.forEach(([field, message]) =>
             setError(field as FieldPath<ClinicSettingsSchema>, { message }),
           );
+          return;
+        }
+        if (entries.length > 0) {
+          toast.error(entries[0][1]);
           return;
         }
       }
@@ -107,7 +115,10 @@ export function BusinessHoursSection() {
                 {gridMessage && <p className="text-sm text-destructive">{gridMessage}</p>}
 
                 <div
-                  className={`hidden gap-3 text-sm font-medium text-muted-foreground sm:grid ${HOURS_GRID_CLASS}`}
+                  className={cn(
+                    "hidden gap-3 text-sm font-medium text-muted-foreground sm:grid",
+                    HOURS_GRID_CLASS,
+                  )}
                 >
                   <span>Dia</span>
                   <span>Abertura</span>
