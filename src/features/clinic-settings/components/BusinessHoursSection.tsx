@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -12,11 +12,14 @@ import {
   CardHeader,
   CardTitle,
   Label,
+  LuxConflictBanner,
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { clinicSettingsSchema, CLINIC_TIMEZONES, WEEKDAYS, type ClinicSettingsSchema } from "../schemas";
 import { toFormDays } from "../lib/businessHours";
+import { describeFlaggedDays } from "../lib/flaggedForReview";
 import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
+import type { FlaggedForReviewDay } from "../types";
 import { useClinicSettings } from "../hooks/useClinicSettings";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 import { BusinessHourRow } from "./BusinessHourRow";
@@ -36,6 +39,8 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
   const { register, handleSubmit, reset, setError, formState } = form;
   const { isDirty } = formState;
 
+  const [flagged, setFlagged] = useState<FlaggedForReviewDay[]>([]);
+
   useEffect(() => {
     if (settings && !isDirty) {
       reset({
@@ -52,6 +57,7 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
     try {
       const saved = await updateMutation.mutateAsync(data);
       reset({ timezone: saved.timezone, business_hours: toFormDays(saved.business_hours) });
+      setFlagged(saved.flagged_for_review ?? []);
       toast.success("Dias de atendimento atualizados.");
     } catch (err) {
       // 422 vira mensagem por campo, sem toast genérico engolindo a validação.
@@ -120,6 +126,13 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
                   <BusinessHourRow key={value} index={index} label={label} />
                 ))}
               </div>
+              {flagged.length > 0 && !updateMutation.isPending && (
+                <LuxConflictBanner
+                  title="Agendamentos precisam de revisão"
+                  message={`${describeFlaggedDays(flagged)} — ficaram fora do horário de atendimento e voltaram para pendente. A recepção precisa reagendar com cada paciente.`}
+                  onDismiss={() => setFlagged([])}
+                />
+              )}
 
               <div className="flex justify-end pt-2">
                 <Button type="submit" disabled={updateMutation.isPending}>

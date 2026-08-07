@@ -24,10 +24,12 @@ export function LuxConflictBanner({
         <div className="text-sm text-warning-fg/85 mt-0.5">{message}</div>
       </div>
       {onResolve && (
-        <Button variant="outline" size="sm" onClick={onResolve}>{resolveLabel}</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onResolve}>
+          {resolveLabel}
+        </Button>
       )}
       {onDismiss && (
-        <Button variant="ghost" size="icon" onClick={onDismiss} aria-label="Dispensar">
+        <Button type="button" variant="ghost" size="icon" onClick={onDismiss} aria-label="Dispensar">
           <X className="size-3.5" />
         </Button>
       )}

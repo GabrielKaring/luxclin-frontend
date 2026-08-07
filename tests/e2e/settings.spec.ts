@@ -695,3 +695,233 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("12:00");
   });
 });
+
+type FlaggedDay = { weekday: number; count: number };
+
+/**
+ * O que o servidor devolve em cada salvamento, na ordem em que eles acontecem:
+ * a lista de dias com agendamentos marcados, `"sem-campo"` para a resposta que
+ * omite `flagged_for_review` por completo, ou `"erro"` para um salvamento que
+ * não conclui. O último item se repete se o teste salvar mais vezes.
+ *
+ * O retorno é o contador de PUTs — o que permite afirmar que um clique NÃO
+ * chegou a salvar, e não só que a tela não mudou.
+ */
+type SaveOutcome = FlaggedDay[] | "sem-campo" | "erro";
+
+async function stageSaves(
+  page: import("@playwright/test").Page,
+  outcomes: SaveOutcome[],
+): Promise<() => number> {
+  let puts = 0;
+
+  await page.route(SETTINGS_ROUTE, async (route) => {
+    const request = route.request();
+    if (request.method() !== "PUT") return route.continue();
+
+    const outcome = outcomes[Math.min(puts, outcomes.length - 1)];
+    puts += 1;
+
+    if (outcome === "erro") {
+      await route.fulfill(
+        json({ error: true, code: "SERVER_ERROR", message: "Falha ao salvar." }, 500),
+      );
+      return;
+    }
+
+    // Devolve a grade que acabou de ser enviada: o formulário é reconfigurado
+    // com a resposta, então ecoar mantém a tela coerente entre dois saves.
+    const sent = JSON.parse(request.postData() ?? "null") as PutBody;
+    await route.fulfill(
+      json({
+        data: {
+          id: "clinic-e2e",
+          timezone: sent.timezone,
+          business_hours: sent.business_hours,
+          ...(outcome === "sem-campo" ? {} : { flagged_for_review: outcome }),
+        },
+      }),
+    );
+  });
+
+  return () => puts;
+}
+
+const REVIEW_TITLE = "Agendamentos precisam de revisão";
+const SAVE_ERROR_TOAST = "Erro ao salvar as configurações da clínica.";
+
+/** O aviso inteiro — título, contagem e botão de dispensar no mesmo bloco. */
+function reviewBanner(page: import("@playwright/test").Page) {
+  return page.getByText(REVIEW_TITLE, { exact: true }).locator("xpath=../..");
+}
+
+test.describe("configurações — agendamentos marcados para revisão ao salvar a grade", () => {
+  test("fechar um dia e estreitar a janela de outro produzem o mesmo aviso, com a contagem de cada dia", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    // Duas alterações de natureza diferente, uma em cada salvamento.
+    const puts = await stageSaves(page, [
+      [
+        { weekday: 5, count: 4 },
+        { weekday: 6, count: 2 },
+      ],
+      [{ weekday: 1, count: 3 }],
+    ]);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+
+    // Antes de salvar não há aviso nenhum.
+    await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
+
+    // Primeiro gatilho: um dia deixa de ser atendido.
+    await page.getByRole("checkbox", { name: "Sexta-feira", exact: true }).click();
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    const banner = reviewBanner(page);
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText("Sexta-feira: 4 · Sábado: 2");
+    await expect
+      .soft(banner)
+      .toContainText("voltaram para pendente");
+
+    // O texto fala do efeito e não afirma o que mudou na grade — nada de
+    // "ao fechar a sexta", que viraria mentira no gatilho de janela estreitada.
+    const closedDayText = (await banner.innerText()).toLowerCase();
+    expect.soft(closedDayText).not.toContain("fech");
+    expect.soft(closedDayText).not.toContain("estreit");
+    expect.soft(closedDayText).not.toContain("undefined");
+
+    // Fica colado no botão que disparou o save, depois da grade — no mobile um
+    // aviso no topo do card nasceria fora da viewport.
+    const saveButton = page.getByRole("button", { name: "Salvar" });
+    const lastRow = page.getByRole("checkbox", { name: "Sábado", exact: true });
+    const bannerBox = await banner.boundingBox();
+    expect.soft(bannerBox!.y).toBeGreaterThan((await lastRow.boundingBox())!.y);
+    expect.soft(bannerBox!.y).toBeLessThan((await saveButton.boundingBox())!.y);
+
+    // Segundo gatilho: dia segue aberto, só a janela encolhe.
+    await page.getByLabel("Fechamento de Segunda-feira").selectOption("12:00");
+    await saveButton.click();
+
+    // Mesmo aviso, mesma forma: só a contagem por dia muda.
+    await expect(banner).toContainText("Segunda-feira: 3");
+    await expect(banner).not.toContainText("Sexta-feira: 4");
+    await expect.soft(banner).toContainText("voltaram para pendente");
+    expect.soft((await banner.innerText()).toLowerCase()).not.toContain("estreit");
+
+    // A posição relativa ao botão não depende da largura da tela.
+    await page.setViewportSize({ width: 639, height: 900 });
+    await expect(banner).toBeVisible();
+    expect((await banner.boundingBox())!.y).toBeLessThan(
+      (await saveButton.boundingBox())!.y,
+    );
+
+    expect(puts()).toBe(2);
+  });
+
+  test("resposta com lista vazia e resposta sem o campo não exibem aviso nenhum", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const puts = await stageSaves(page, [[], "sem-campo"]);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
+    await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
+
+    // Contrato antigo, sem o campo na resposta: também não inventa aviso.
+    await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect.poll(() => puts()).toBe(2);
+    await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText(SAVE_ERROR_TOAST)).toHaveCount(0);
+  });
+
+  test("dispensar o aviso fecha o bloco sem disparar um novo salvamento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const puts = await stageSaves(page, [[{ weekday: 0, count: 2 }]]);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    const banner = reviewBanner(page);
+    await expect(banner).toContainText("Domingo: 2");
+    expect(puts()).toBe(1);
+
+    // O aviso mora dentro do <form>: um botão sem type explícito enviaria o
+    // formulário e salvaria de novo só por ser dispensado.
+    await banner.getByRole("button", { name: "Dispensar" }).click();
+    await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
+
+    // Uma requisição em voo levaria alguns instantes para chegar ao stub, e o
+    // aviso reapareceria ao final dela — os dois sinais são checados depois da
+    // espera, em vez de logo após o clique.
+    await page.waitForTimeout(700);
+    expect(puts()).toBe(1);
+    await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
+
+    // O contador realmente enxerga um save: salvar de propósito o incrementa,
+    // então o `toBe(1)` acima não passa por não estar medindo nada.
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(banner).toContainText("Domingo: 2");
+    expect(puts()).toBe(2);
+  });
+
+  test("salvamento que falha preserva a contagem anterior, e o sucesso seguinte sem marcados a limpa", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const puts = await stageSaves(page, [[{ weekday: 0, count: 4 }], "erro", []]);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    const banner = reviewBanner(page);
+    await expect(banner).toContainText("Domingo: 4");
+
+    // O save falhou: os agendamentos do save anterior continuam pendentes no
+    // backend, e a contagem não voltaria por nenhum outro caminho.
+    await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText(SAVE_ERROR_TOAST)).toBeVisible();
+    await expect(banner).toContainText("Domingo: 4");
+
+    // Sucesso sem nada marcado é o único caminho que apaga o aviso.
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
+    expect(puts()).toBe(3);
+  });
+
+  test("dia fora da semana na resposta ainda mostra a contagem, sem rótulo vazio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    // Contrato diz 0–6; se o backend escapar disso, o usuário não pode ler
+    // "undefined: 2" no lugar de um dia.
+    await stageSaves(page, [
+      [
+        { weekday: 9, count: 2 },
+        { weekday: 6, count: 1 },
+      ],
+    ]);
+    await page.goto("/settings");
+    await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    const banner = reviewBanner(page);
+    await expect(banner).toContainText("dia 9: 2 · Sábado: 1");
+    expect((await banner.innerText()).toLowerCase()).not.toContain("undefined");
+  });
+});
