@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedAuth } from "./fixtures/auth";
+import { clearAuth, seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 
 // ---------------------------------------------------------------------------
@@ -923,5 +923,228 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     const banner = reviewBanner(page);
     await expect(banner).toContainText("dia 9: 2 · Sábado: 1");
     expect((await banner.innerText()).toLowerCase()).not.toContain("undefined");
+  });
+});
+
+const SETTINGS_PATH = "/api/proxy/api/v1/clinic/settings";
+const USERS_PATH = "/api/proxy/api/v1/users";
+
+type GatedCounts = { settings: number; users: number };
+
+/**
+ * Conta as requisições do navegador para as duas leituras que só existem quando
+ * a tela monta as seções restritas. Contar é o que separa "a UI está escondida"
+ * de "a chamada não saiu": um gate que renderiza `null` depois do hook esconde a
+ * seção e ainda assim busca os dados — e leva 403 do backend.
+ */
+async function countGatedRequests(
+  page: import("@playwright/test").Page,
+): Promise<() => GatedCounts> {
+  const counts: GatedCounts = { settings: 0, users: 0 };
+
+  await page.route(
+    (url) => url.pathname === SETTINGS_PATH || url.pathname.startsWith(USERS_PATH),
+    async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (pathname === SETTINGS_PATH) counts.settings += 1;
+      else counts.users += 1;
+      await route.continue();
+    },
+  );
+
+  return () => ({ ...counts });
+}
+
+const ACCESS_DENIED_MESSAGE =
+  "Seu perfil não tem acesso às configurações da clínica. Fale com um administrador se precisar dele.";
+
+function accessDeniedTitle(page: import("@playwright/test").Page) {
+  return page.getByRole("heading", { name: "Sem permissão de acesso" });
+}
+
+const READ_FAILURE_MESSAGE =
+  "Falhou a leitura do seu perfil, então não sabemos o que liberar. Recarregue a página em alguns instantes.";
+
+function readFailureTitle(page: import("@playwright/test").Page) {
+  return page.getByRole("heading", { name: "Não foi possível carregar seu acesso" });
+}
+
+/**
+ * A tela de um papel sem permissão: nada das seções restritas na árvore, e
+ * nenhuma das duas leituras disparada. A espera existe porque a ausência de uma
+ * requisição só é afirmável depois de dar tempo dela sair.
+ */
+async function expectGatedSettingsScreen(
+  page: import("@playwright/test").Page,
+  counts: () => GatedCounts,
+) {
+  await expect(accessDeniedTitle(page)).toBeVisible();
+  await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toBeVisible();
+
+  // Falta de permissão e falha de leitura do perfil são diagnósticos
+  // diferentes: quem não tem o papel precisa ouvir isso, não um "tente de novo".
+  await expect.soft(readFailureTitle(page)).toHaveCount(0);
+
+  // O cabeçalho da página continua, para dar contexto de onde a pessoa está.
+  await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+
+  // A grade semanal não é montada…
+  await expect
+    .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
+    .toHaveCount(0);
+  await expect
+    .soft(page.getByRole("checkbox", { name: "Segunda-feira", exact: true }))
+    .toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: "Salvar" })).toHaveCount(0);
+
+  // …nem a seção de equipe.
+  await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: "Convidar Usuário" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
+
+  await page.waitForTimeout(700);
+  expect.soft(counts().settings).toBe(0);
+  expect(counts().users).toBe(0);
+}
+
+test.describe("configurações — acesso por papel", () => {
+  test("profissional vê o aviso de falta de permissão e a tela não busca configurações nem usuários", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expectGatedSettingsScreen(page, counts);
+  });
+
+  test("recepcionista vê o aviso de falta de permissão e a tela não busca configurações nem usuários", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expectGatedSettingsScreen(page, counts);
+  });
+
+  test("dono vê a grade e a equipe, e as duas leituras saem — é o contraste que dá sentido ao zero", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expect(
+      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
+    ).toBeVisible();
+    await expect.soft(page.getByText("Gestão de Usuários")).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
+    await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+
+    // O mesmo contador que acusa zero no papel sem permissão registra as duas
+    // leituras aqui — sem isso, o zero poderia ser um seletor que nunca casa.
+    await expect.poll(() => counts().settings).toBeGreaterThan(0);
+    await expect.poll(() => counts().users).toBeGreaterThan(0);
+  });
+
+  test("sessão que o backend não reconhece nega o acesso em vez de liberar as seções", async ({
+    page,
+    context,
+  }) => {
+    // Sem perfil, o papel é desconhecido — e desconhecido não pode valer como
+    // privilegiado: a tela precisa fechar, não abrir.
+    await context.addCookies([
+      { name: "access_token", value: "e2e.fantasma", domain: "localhost", path: "/" },
+      {
+        name: "refresh_token",
+        value: "e2e.refresh.fantasma",
+        domain: "localhost",
+        path: "/",
+      },
+    ]);
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expectGatedSettingsScreen(page, counts);
+  });
+
+  test("cliente é levado ao portal e não chega na tela de configurações", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "client" });
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expect(page).toHaveURL(/\/portal/);
+    await expect.soft(page.getByRole("heading", { name: "Configurações" })).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
+      .toHaveCount(0);
+
+    await page.waitForTimeout(700);
+    expect.soft(counts().settings).toBe(0);
+    expect(counts().users).toBe(0);
+  });
+
+  test("perfil que não pôde ser lido avisa da falha, não acusa falta de permissão, e volta ao normal na recarga", async ({
+    page,
+    context,
+  }) => {
+    // O papel é de dono, mas o /me está fora do ar: a tela não sabe o que
+    // liberar. Dizer "sem permissão" aqui seria mentir sobre o acesso da pessoa.
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expect(readFailureTitle(page)).toBeVisible();
+    await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
+    await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+
+    // Sem papel confirmado, nada de restrito é montado — a dúvida fecha a tela.
+    await expect
+      .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
+      .toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Salvar" })).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
+
+    await page.waitForTimeout(700);
+    expect.soft(counts().settings).toBe(0);
+    expect(counts().users).toBe(0);
+
+    // "Recarregue a página em alguns instantes" só é uma orientação honesta se a
+    // recarga com o perfil de volta realmente liberar a tela.
+    await clearAuth(context);
+    await seedAuth(context, { role: "owner" });
+    await page.reload();
+
+    await expect(
+      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
+    ).toBeVisible();
+    await expect.soft(readFailureTitle(page)).toHaveCount(0);
+    await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
+    await expect.poll(() => counts().settings).toBeGreaterThan(0);
+    await expect.poll(() => counts().users).toBeGreaterThan(0);
+  });
+
+  test("administrador tem o mesmo acesso do dono", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const counts = await countGatedRequests(page);
+    await page.goto("/settings");
+
+    await expect(
+      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
+    ).toBeVisible();
+    await expect.soft(page.getByText("Gestão de Usuários")).toBeVisible();
+    await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+
+    await expect.poll(() => counts().settings).toBeGreaterThan(0);
+    await expect.poll(() => counts().users).toBeGreaterThan(0);
   });
 });

@@ -24,11 +24,7 @@ import { useClinicSettings } from "../hooks/useClinicSettings";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 import { BusinessHourRow } from "./BusinessHourRow";
 
-interface BusinessHoursSectionProps {
-  canManage: boolean;
-}
-
-export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
+export function BusinessHoursSection() {
   const { data: settings, isLoading, isError } = useClinicSettings();
   const updateMutation = useUpdateClinicSettings();
 
@@ -49,9 +45,6 @@ export function BusinessHoursSection({ canManage }: BusinessHoursSectionProps) {
       });
     }
   }, [settings, isDirty, reset]);
-
-  // Quem não gerencia não vê a seção.
-  if (!canManage) return null;
 
   async function onSubmit(data: ClinicSettingsSchema) {
     try {

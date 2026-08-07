@@ -22,9 +22,11 @@ import {
   USERS,
   accessTokenFor,
   comparisonSessionFor,
+  faultFromAuthHeader,
   refreshTokenFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
+  type Fault,
   type Role,
 } from "./fixtures";
 
@@ -33,6 +35,7 @@ const PORT = Number(process.env.STUB_PORT ?? 8788);
 
 type Ctx = {
   role: Role | null;
+  fault: Fault | null;
   body: unknown;
   search: URLSearchParams;
   path: string;
@@ -157,7 +160,10 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
-  "GET /api/v1/me": ({ role }, res) => {
+  "GET /api/v1/me": ({ role, fault }, res) => {
+    if (fault === "me-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
+    }
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
     return ok(res, USERS[role]);
   },
@@ -483,6 +489,7 @@ const server = createServer(async (req, res) => {
 
   const ctx: Ctx = {
     role: roleFromAuthHeader(req.headers["authorization"]),
+    fault: faultFromAuthHeader(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
     path: pathname,
