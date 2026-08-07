@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   APPOINTMENTS,
+  APPOINTMENT_STATES,
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
@@ -21,6 +22,7 @@ import {
   TIMELINE,
   USERS,
   accessTokenFor,
+  appointmentWithStatus,
   comparisonSessionFor,
   faultFromAuthHeader,
   refreshTokenFor,
@@ -124,6 +126,19 @@ function guard(allowed: readonly Role[], handler: Handler): Handler {
     if (!allowed.includes(ctx.role)) return fail(res, 403, "FORBIDDEN", "Acesso negado.");
     return handler(ctx, res);
   };
+}
+
+function appointmentIdFrom(path: string): string {
+  return path.split("/").at(-2) ?? "";
+}
+
+function notFound(res: ServerResponse): void {
+  fail(res, 404, "NOT_FOUND", "Recurso não encontrado.");
+}
+
+
+function invalidStatus(res: ServerResponse, reason: string): void {
+  fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
 }
 
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
@@ -448,6 +463,42 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/,
     handler: guard(SCHEDULING, (_ctx, res) => ok(res, { id: IDS.appointment, status: "cancelled" })),
+  },
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/confirm$/,
+    handler: guard(SCHEDULING, ({ path }, res) => {
+      const id = appointmentIdFrom(path);
+      const state = APPOINTMENT_STATES[id];
+      if (!state) return notFound(res);
+      // A confirmação não olha o horário: só o pendente pode ser confirmado.
+      if (state !== "pending" && state !== "upcoming") {
+        return invalidStatus(res, "Apenas agendamentos pendentes podem ser confirmados.");
+      }
+      return ok(res, appointmentWithStatus(id, "confirmed"));
+    }),
+  },
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/no-show$/,
+    handler: guard(SCHEDULING, ({ path }, res) => {
+      const id = appointmentIdFrom(path);
+      const state = APPOINTMENT_STATES[id];
+      if (!state) return notFound(res);
+      if (state === "cancelled") {
+        return invalidStatus(
+          res,
+          "Apenas agendamentos pendentes ou confirmados podem ser marcados como falta.",
+        );
+      }
+      if (state === "upcoming") {
+        return invalidStatus(
+          res,
+          "Só é possível marcar falta depois do horário de início do atendimento.",
+        );
+      }
+      return ok(res, appointmentWithStatus(id, "no_show"));
+    }),
   },
   {
     method: "PATCH",
