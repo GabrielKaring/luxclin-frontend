@@ -60,6 +60,7 @@ export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
+export { LuxLoadFailed } from "./primitives/lux-load-failed";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
 export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
 export { LuxSignedImage } from "./primitives/lux-signed-image";

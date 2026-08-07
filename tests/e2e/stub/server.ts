@@ -22,9 +22,11 @@ import {
   USERS,
   accessTokenFor,
   comparisonSessionFor,
+  faultFromAuthHeader,
   refreshTokenFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
+  type Fault,
   type Role,
 } from "./fixtures";
 
@@ -33,6 +35,7 @@ const PORT = Number(process.env.STUB_PORT ?? 8788);
 
 type Ctx = {
   role: Role | null;
+  fault: Fault | null;
   body: unknown;
   search: URLSearchParams;
   path: string;
@@ -157,7 +160,10 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
-  "GET /api/v1/me": ({ role }, res) => {
+  "GET /api/v1/me": ({ role, fault }, res) => {
+    if (fault === "me-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
+    }
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
     return ok(res, USERS[role]);
   },
@@ -230,10 +236,9 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/equipment": ({ body }, res) =>
     ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
 
-  // --- Configurações da clínica ---
   "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
-    ok(res, { ...CLINIC_SETTINGS, ...(body as object) }),
+    ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
@@ -484,6 +489,7 @@ const server = createServer(async (req, res) => {
 
   const ctx: Ctx = {
     role: roleFromAuthHeader(req.headers["authorization"]),
+    fault: faultFromAuthHeader(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
     path: pathname,

@@ -1,5 +1,5 @@
 import type { BrowserContext } from "@playwright/test";
-import { accessTokenFor, refreshTokenFor, type Role } from "../stub/fixtures";
+import { accessTokenFor, refreshTokenFor, type Fault, type Role } from "../stub/fixtures";
 
 // Seed de cookies de sessão para E2E. O token codifica o papel (`e2e.<role>`):
 // o middleware libera a rota privada pela presença do `access_token`, e o stub
@@ -10,6 +10,7 @@ import { accessTokenFor, refreshTokenFor, type Role } from "../stub/fixtures";
 type SeedOptions = {
   role?: Role;
   baseUrl?: string;
+  fault?: Fault;
 };
 
 export async function seedAuth(
@@ -18,13 +19,14 @@ export async function seedAuth(
 ): Promise<void> {
   const {
     role = "admin",
+    fault,
     baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
   } = opts;
   const { hostname } = new URL(baseUrl);
   const base = { domain: hostname, path: "/", httpOnly: false as const };
 
   await context.addCookies([
-    { name: "access_token", value: accessTokenFor(role), ...base },
+    { name: "access_token", value: accessTokenFor(role, fault), ...base },
     { name: "refresh_token", value: refreshTokenFor(role), ...base },
   ]);
 }

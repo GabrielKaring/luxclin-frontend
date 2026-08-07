@@ -8,6 +8,10 @@ export type Role =
 export const ACCESS_PREFIX = "e2e.";
 export const REFRESH_PREFIX = "e2e.refresh.";
 
+export type Fault = "me-unavailable";
+
+const FAULT_SEPARATOR = "!";
+
 export const ROLES: readonly Role[] = [
   "owner",
   "admin",
@@ -44,8 +48,9 @@ export const LOGIN_CREDENTIALS: Record<string, Role> = {
 
 export const SEED_PASSWORD = "password";
 
-export function accessTokenFor(role: Role): string {
-  return `${ACCESS_PREFIX}${role}`;
+export function accessTokenFor(role: Role, fault?: Fault): string {
+  const token = `${ACCESS_PREFIX}${role}`;
+  return fault ? `${token}${FAULT_SEPARATOR}${fault}` : token;
 }
 
 export function refreshTokenFor(role: Role): string {
@@ -54,7 +59,7 @@ export function refreshTokenFor(role: Role): string {
 
 function parseRole(value: string | undefined, prefix: string): Role | null {
   if (!value || !value.startsWith(prefix)) return null;
-  const role = value.slice(prefix.length) as Role;
+  const role = value.slice(prefix.length).split(FAULT_SEPARATOR)[0] as Role;
   return ROLES.includes(role) ? role : null;
 }
 
@@ -67,6 +72,15 @@ export function roleFromAuthHeader(header: string | undefined): Role | null {
 
 export function roleFromRefreshToken(token: string | undefined): Role | null {
   return parseRole(token, REFRESH_PREFIX);
+}
+
+// Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
+// devolve um token limpo, o que também cobre a recuperação após a falha.
+export function faultFromAuthHeader(header: string | undefined): Fault | null {
+  if (!header) return null;
+  const token = header.replace(/^Bearer\s+/i, "");
+  const fault = token.split(FAULT_SEPARATOR)[1];
+  return fault === "me-unavailable" ? fault : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -233,13 +247,20 @@ export const STAFF = [
   },
 ];
 
-// Configurações da clínica (GET /clinic/settings) — renderiza a seção de
-// horário de funcionamento em /settings.
+export const CLINIC_BUSINESS_HOURS = [
+  { weekday: 0, is_open: false, opening_time: null, closing_time: null },
+  { weekday: 1, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 2, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 3, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 4, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 5, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 6, is_open: true, opening_time: "08:00", closing_time: "12:00" },
+];
+
 export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
   timezone: "America/Sao_Paulo",
-  opening_time: "08:00",
-  closing_time: "18:00",
+  business_hours: CLINIC_BUSINESS_HOURS,
 };
 
 // ---------------------------------------------------------------------------

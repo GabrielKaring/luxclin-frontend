@@ -61,6 +61,32 @@ Cover the invariants that matter here:
 
 Write only tests — **never** production code.
 
+### No Jira trace in the code (MANDATORY)
+
+The dispatch prompt hands you the task's acceptance criteria so **you** know what to cover. They are input
+to your reasoning — they are **not** to be reproduced in the files you write. Never emit, in test code:
+
+- issue keys (`LUX-167`, `(LUX-157)`) in headers, test names, comments or commit-ready text;
+- criterion labels — `CA 01`, `CA0x`, `RN 01` — whether in a `// CA 06 — …` separator, in a
+  `test.describe`/`test` name, or in a JSDoc block.
+
+Reason: the code outlives the ticket. A criterion gets renumbered, absorbed into another card or dropped in
+a refinement, and the comment becomes a lie that no test can catch. Worse, `// CA 06` explains nothing to
+whoever opens the file two sprints from now — it outsources the meaning to a system they may not have open.
+
+Say **what the behavior is**, not which line of the card asked for it:
+
+```ts
+// ❌ // CA 06 — copiar a configuração de um dia para os dias úteis
+// ✅ // Copiar o horário de um dia leva a janela, nunca abre nem fecha dia
+
+// ❌ test("CA 02 — desmarcar o dia ignora os horários", …)
+// ✅ test("dia desmarcado volta fechado depois de recarregar a tela", …)
+```
+
+The mapping test ↔ criterion belongs in the verdict you return to the Main Agent, which is where it is
+actually consumed — not in the repository.
+
 ### Group assertions by navigation
 
 **One `test()` = one flow, not one assertion.** The floor of any case in this suite is `page.goto` + SSR +
