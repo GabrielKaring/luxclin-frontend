@@ -11,6 +11,7 @@ interface LuxAppointmentCardProps {
   room?: string;
   status?: AppointmentStatus;
   onClick?: () => void;
+  action?: React.ReactNode;
 }
 
 export const statusBorderColors: Record<AppointmentStatus, string> = {
@@ -24,7 +25,7 @@ export const statusBorderColors: Record<AppointmentStatus, string> = {
 
 export function LuxAppointmentCard({
   time, duration, patient, service, professional, room,
-  status = "confirmed", onClick,
+  status = "confirmed", onClick, action,
 }: LuxAppointmentCardProps) {
   return (
     <div
@@ -59,6 +60,7 @@ export function LuxAppointmentCard({
           )}
         </div>
       </div>
+      {action && <div className="self-start">{action}</div>}
     </div>
   );
 }

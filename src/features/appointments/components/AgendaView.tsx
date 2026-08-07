@@ -5,7 +5,7 @@ import { CalendarPlus } from "lucide-react";
 import { Button, LuxAccessDenied, LuxPageHeader } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
-import { useAgenda } from "../hooks/useAppointments";
+import { useAgenda, useConfirmAppointment } from "../hooks/useAppointments";
 import { isForbidden } from "../lib/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
@@ -31,6 +31,8 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
 
   const { data: professionals = [] } = useProfessionalOptions();
   const { data: appointments = [], isLoading, error } = useAgenda(date, professionalId);
+  const confirm = useConfirmAppointment();
+  const [confirmingIds, setConfirmingIds] = useState<ReadonlySet<string>>(new Set());
 
   const columns = useMemo(
     () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
@@ -40,6 +42,21 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   function openCreate(next?: Prefill) {
     setPrefill(next);
     setCreateOpen(true);
+  }
+  
+  async function confirmPresence(appointment: Appointment) {
+    setConfirmingIds((current) => new Set(current).add(appointment.id));
+    try {
+      await confirm.mutateAsync(appointment.id);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    } finally {
+      setConfirmingIds((current) => {
+        const next = new Set(current);
+        next.delete(appointment.id);
+        return next;
+      });
+    }
   }
 
   function openEdit(appointment: Appointment) {
@@ -90,6 +107,8 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
           professionals={columns}
           onSelectSlot={canManage ? openCreate : undefined}
           onSelectAppointment={setSelected}
+          onConfirmPresence={canManage ? confirmPresence : undefined}
+          confirmingIds={confirmingIds}
         />
       )}
 
