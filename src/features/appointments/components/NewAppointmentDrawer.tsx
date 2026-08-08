@@ -18,11 +18,21 @@ interface ConflictState {
   suggestions: string[];
 }
 
+/** Pré-preenchimento ao clicar num slot livre da grade ou ao reagendar um faltoso. */
+export interface AppointmentPrefill {
+  date?: string;
+  time?: string;
+  professionalId?: string;
+  patientId?: string;
+  patientName?: string;
+  procedureId?: string;
+  procedureName?: string;
+}
+
 interface NewAppointmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Pré-preenchimento ao clicar num slot livre da grade. */
-  prefill?: { date?: string; time?: string; professionalId?: string };
+  prefill?: AppointmentPrefill;
 }
 
 export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppointmentDrawerProps) {
@@ -44,6 +54,8 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
     if (!open) return;
     reset();
     setConflict(null);
+    if (prefill?.patientId) setValue("patient_id", prefill.patientId);
+    if (prefill?.procedureId) setValue("procedure_id", prefill.procedureId);
     if (prefill?.date) setValue("date", prefill.date);
     if (prefill?.time) setValue("time", prefill.time);
     if (prefill?.professionalId) setValue("professional_id", prefill.professionalId);
@@ -106,6 +118,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
         setValue={setValue}
         patients={patients}
         procedures={procedures}
+        selectedNames={{ patient: prefill?.patientName, procedure: prefill?.procedureName }}
       />
     </LuxDrawer>
   );

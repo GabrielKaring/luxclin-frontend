@@ -19,6 +19,7 @@ interface AppointmentDetailsDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit?: (appointment: Appointment) => void;
+  onReschedule?: (appointment: Appointment) => void;
   canManage: boolean;
   canOpenMedicalRecord?: boolean;
 }
@@ -46,6 +47,7 @@ export function AppointmentDetailsDrawer({
   open,
   onOpenChange,
   onEdit,
+  onReschedule,
   canManage,
   canOpenMedicalRecord,
 }: Readonly<AppointmentDetailsDrawerProps>) {
@@ -74,6 +76,7 @@ export function AppointmentDetailsDrawer({
   const showEdit = !!onEdit && isActionable && new Date(appointment.scheduled_at) > new Date();
   const showConfirm = canManage && canConfirmPresence(appointment);
   const showNoShow = canManage && canMarkNoShow(appointment);
+  const showReschedule = !!onReschedule && canManage && appointment.status === "no_show";
 
   const showRecord = !!canOpenMedicalRecord && allowsMedicalRecord(appointment.status);
 
@@ -124,11 +127,13 @@ export function AppointmentDetailsDrawer({
           showEdit={showEdit}
           showConfirm={showConfirm}
           showNoShow={showNoShow}
+          showReschedule={showReschedule}
           confirming={confirm.isPending}
           checkingIn={checkIn.isPending}
           onEdit={() => onEdit?.(appointment)}
           onConfirm={handleConfirm}
           onNoShow={() => setMarkingNoShow(true)}
+          onReschedule={() => onReschedule?.(appointment)}
           onCheckIn={handleCheckIn}
           onCancel={() => setCancelling(true)}
           onClose={() => onOpenChange(false)}

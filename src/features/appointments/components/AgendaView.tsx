@@ -10,11 +10,9 @@ import { isForbidden } from "../lib/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
 import { StatusLegend } from "./StatusLegend";
-import { NewAppointmentDrawer } from "./NewAppointmentDrawer";
+import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
-
-type Prefill = { date: string; time: string; professionalId: string };
 
 interface AgendaViewProps {
   canManage: boolean;
@@ -25,7 +23,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [prefill, setPrefill] = useState<Prefill | undefined>();
+  const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Appointment | null>(null);
 
@@ -44,7 +42,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     [professionals, professionalId],
   );
 
-  function openCreate(next?: Prefill) {
+  function openCreate(next?: AppointmentPrefill) {
     setPrefill(next);
     setCreateOpen(true);
   }
@@ -67,6 +65,19 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   function openEdit(appointment: Appointment) {
     setSelectedId(null);
     setEditing(appointment);
+  }
+
+  // Data e horário ficam de fora: o intervalo liberado pelo faltoso já passou na maioria
+  // dos casos, e a criação exige antecedência mínima.
+  function openReschedule(appointment: Appointment) {
+    setSelectedId(null);
+    openCreate({
+      patientId: appointment.patient_id,
+      patientName: appointment.patient_name,
+      procedureId: appointment.procedure_id,
+      procedureName: appointment.procedure_name,
+      professionalId: appointment.professional_id,
+    });
   }
 
   if (isForbidden(error)) {
@@ -123,6 +134,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
         open={selected !== null}
         onOpenChange={(open) => !open && setSelectedId(null)}
         onEdit={canManage ? openEdit : undefined}
+        onReschedule={canManage ? openReschedule : undefined}
         canManage={canManage}
         canOpenMedicalRecord={canOpenMedicalRecord}
       />

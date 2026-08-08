@@ -30,6 +30,7 @@ interface AppointmentFormFieldsProps {
   procedures: Procedure[] | undefined;
   lockPatient?: boolean;
   editing?: EditingSlot;
+  selectedNames?: { patient?: string; procedure?: string };
 }
 
 export interface EditingSlot {
@@ -64,6 +65,7 @@ export function AppointmentFormFields({
   procedures,
   lockPatient,
   editing,
+  selectedNames,
 }: Readonly<AppointmentFormFieldsProps>) {
   const procedureId = useWatch({ control, name: "procedure_id" });
   const professionalId = useWatch({ control, name: "professional_id" });
@@ -113,6 +115,7 @@ export function AppointmentFormFields({
         placeholder="Selecione o paciente"
         options={(patients ?? []).map((p) => ({ value: p.id, label: p.full_name }))}
         error={errors.patient_id?.message}
+        fallbackLabel={selectedNames?.patient}
         disabled={lockPatient}
         hint={lockPatient ? "O paciente não pode ser alterado na edição." : undefined}
       />
@@ -124,6 +127,7 @@ export function AppointmentFormFields({
         placeholder="Selecione o procedimento"
         options={(procedures ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.duration_minutes}min)` }))}
         error={errors.procedure_id?.message}
+        fallbackLabel={selectedNames?.procedure}
       />
 
       <div className="grid grid-cols-2 gap-3">

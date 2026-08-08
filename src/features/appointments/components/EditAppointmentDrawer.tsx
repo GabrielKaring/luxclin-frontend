@@ -130,6 +130,7 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
         setValue={setValue}
         patients={patients}
         procedures={procedures}
+        selectedNames={{ patient: appointment.patient_name, procedure: appointment.procedure_name }}
         lockPatient
         editing={editing}
       />

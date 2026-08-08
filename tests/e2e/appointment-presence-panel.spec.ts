@@ -365,6 +365,13 @@ test.describe("painel de detalhes para perfil sem gestão de agendamento", () =>
       end: 120,
       patient: "Por Vir Do Profissional",
     };
+    const missed: Planned = {
+      id: "66666666-6666-4666-8666-0000000000c3",
+      status: "no_show",
+      start: -20,
+      end: 40,
+      patient: "Faltou Do Profissional",
+    };
     const finished: Planned = {
       id: IDS.appointment,
       status: "completed",
@@ -373,7 +380,7 @@ test.describe("painel de detalhes para perfil sem gestão de agendamento", () =>
       patient: "Atendido Do Profissional",
     };
 
-    await serveAgenda(page, [late, upcoming, finished]);
+    await serveAgenda(page, [late, upcoming, finished, missed]);
     await page.goto("/appointments");
 
     await openPanel(page, late);
@@ -394,6 +401,12 @@ test.describe("painel de detalhes para perfil sem gestão de agendamento", () =>
     await expect.soft(action(page, upcoming.patient, "Editar")).toBeHidden();
     await expect(action(page, upcoming.patient, "Fechar")).toBeVisible();
     await closePanel(page, upcoming.patient);
+
+    // Reagendar cria um agendamento novo: é gestão de agenda, não leitura.
+    await openPanel(page, missed);
+    await expect.soft(action(page, missed.patient, "Reagendar paciente")).toBeHidden();
+    await expect(action(page, missed.patient, "Fechar")).toBeVisible();
+    await closePanel(page, missed.patient);
 
     // A leitura do prontuário não depende da gestão da agenda.
     await openPanel(page, finished);

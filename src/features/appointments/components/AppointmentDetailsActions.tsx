@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, FileText, Pencil, PlayCircle, UserX, XCircle } from "lucide-react";
+import { CalendarPlus, CheckCircle2, FileText, Pencil, PlayCircle, UserX, XCircle } from "lucide-react";
 import { Button } from "@/shared/ui";
 
 interface AppointmentDetailsActionsProps {
@@ -10,11 +10,13 @@ interface AppointmentDetailsActionsProps {
   showEdit: boolean;
   showConfirm: boolean;
   showNoShow: boolean;
+  showReschedule: boolean;
   confirming: boolean;
   checkingIn: boolean;
   onEdit: () => void;
   onConfirm: () => void;
   onNoShow: () => void;
+  onReschedule: () => void;
   onCheckIn: () => void;
   onCancel: () => void;
   onClose: () => void;
@@ -26,11 +28,13 @@ export function AppointmentDetailsActions({
   showEdit,
   showConfirm,
   showNoShow,
+  showReschedule,
   confirming,
   checkingIn,
   onEdit,
   onConfirm,
   onNoShow,
+  onReschedule,
   onCheckIn,
   onCancel,
   onClose,
@@ -43,6 +47,13 @@ export function AppointmentDetailsActions({
             <FileText className="size-4" />
             Prontuário
           </Link>
+        </Button>
+      )}
+
+      {showReschedule && (
+        <Button variant="outline" onClick={onReschedule}>
+          <CalendarPlus className="size-4" />
+          Reagendar paciente
         </Button>
       )}
 
