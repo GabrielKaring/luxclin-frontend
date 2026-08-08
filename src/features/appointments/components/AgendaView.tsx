@@ -26,13 +26,18 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<Prefill | undefined>();
-  const [selected, setSelected] = useState<Appointment | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions();
   const { data: appointments = [], isLoading, error } = useAgenda(date, professionalId);
   const confirm = useConfirmAppointment();
   const [confirmingIds, setConfirmingIds] = useState<ReadonlySet<string>>(new Set());
+
+  const selected = useMemo(
+    () => appointments.find((a) => a.id === selectedId) ?? null,
+    [appointments, selectedId],
+  );
 
   const columns = useMemo(
     () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
@@ -60,7 +65,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   }
 
   function openEdit(appointment: Appointment) {
-    setSelected(null);
+    setSelectedId(null);
     setEditing(appointment);
   }
 
@@ -106,7 +111,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
           appointments={appointments}
           professionals={columns}
           onSelectSlot={canManage ? openCreate : undefined}
-          onSelectAppointment={setSelected}
+          onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
           onConfirmPresence={canManage ? confirmPresence : undefined}
           confirmingIds={confirmingIds}
         />
@@ -116,8 +121,9 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
       <AppointmentDetailsDrawer
         appointment={selected}
         open={selected !== null}
-        onOpenChange={(open) => !open && setSelected(null)}
+        onOpenChange={(open) => !open && setSelectedId(null)}
         onEdit={canManage ? openEdit : undefined}
+        canManage={canManage}
         canOpenMedicalRecord={canOpenMedicalRecord}
       />
       <EditAppointmentDrawer
