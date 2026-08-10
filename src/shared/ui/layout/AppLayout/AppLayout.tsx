@@ -5,13 +5,14 @@ interface AppLayoutProps {
   children: React.ReactNode;
   counts?: Record<string, number>;
   user?: { name: string; role: string; avatarSrc?: string };
+  roles?: string[];
   onLogout?: () => void | Promise<void>;
 }
 
-export function AppLayout({ children, counts, user, onLogout }: AppLayoutProps) {
+export function AppLayout({ children, counts, user, roles, onLogout }: AppLayoutProps) {
   return (
     <div className="flex h-screen overflow-hidden bg-neutral-50">
-      <Sidebar counts={counts} user={user} onLogout={onLogout} />
+      <Sidebar counts={counts} user={user} roles={roles} onLogout={onLogout} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar user={user} />
         <main className="flex-1 overflow-auto p-6 px-7">{children}</main>
