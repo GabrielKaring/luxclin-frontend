@@ -5,7 +5,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
   counts?: Record<string, number>;
   user?: { name: string; role: string; avatarSrc?: string };
-  onLogout?: () => void;
+  onLogout?: () => void | Promise<void>;
 }
 
 export function AppLayout({ children, counts, user, onLogout }: AppLayoutProps) {

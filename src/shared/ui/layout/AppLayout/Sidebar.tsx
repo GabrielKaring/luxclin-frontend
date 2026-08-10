@@ -15,7 +15,7 @@ interface SidebarUser {
 interface SidebarProps {
   counts?: Record<string, number>;
   user?: SidebarUser;
-  onLogout?: () => void;
+  onLogout?: () => void | Promise<void>;
 }
 
 export function Sidebar({ counts = {}, user, onLogout }: SidebarProps) {
@@ -64,7 +64,9 @@ export function Sidebar({ counts = {}, user, onLogout }: SidebarProps) {
           </div>
           {onLogout && (
             <button
-              onClick={onLogout}
+              // Chamada sem argumento de propósito: `onLogout` pode ser uma server action,
+              // e o evento de clique do React não é serializável para o servidor.
+              onClick={() => void onLogout()}
               className="shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-600 transition-colors"
               aria-label="Sair"
             >

@@ -140,6 +140,14 @@ function invalidStatus(res: ServerResponse, reason: string): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
 }
 
+/**
+ * Papéis cujos tokens foram revogados via POST /api/v1/auth/logout.
+ * A revogação parte do servidor do Next (server action), fora do alcance do
+ * `page.route` do Playwright — o teste consulta `GET /__e2e/logout-calls` para
+ * confirmar que o logout chegou ao backend, e não só apagou o cookie.
+ */
+const logoutCalls: string[] = [];
+
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
 const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professional"];
 
@@ -170,7 +178,13 @@ const routes: Record<string, Handler> = {
     });
   },
 
-  "POST /api/v1/auth/logout": (_ctx, res) => send(res, 204),
+  "POST /api/v1/auth/logout": ({ role }, res) => {
+    logoutCalls.push(role ?? "anonymous");
+    return send(res, 204);
+  },
+
+  // Espelho de inspeção do stub (não existe no backend real).
+  "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
