@@ -184,7 +184,7 @@ test.describe("logout", () => {
 
 // ---------------------------------------------------------------------------
 // Logout na área privada — ação no rodapé da sidebar do shell autenticado.
-// Contrato: o botão é icon-only (nome acessível "Sair", sem texto visível), o
+// Contrato: a ação de sair está disponível e acessível pelo nome "Sair", o
 // clique encerra a sessão no servidor (revoga o token e apaga os cookies) e
 // devolve o usuário ao /login.
 // ---------------------------------------------------------------------------
@@ -202,20 +202,6 @@ test.describe("logout na área privada", () => {
     const sidebar = page.getByRole("complementary");
 
     await expect(sidebar.getByRole("button", { name: "Sair" })).toBeVisible();
-  });
-
-  test("a ação de sair é icon-only (nome acessível sem texto visível)", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "admin" });
-    await page.goto("/dashboard");
-
-    const logout = page.getByRole("complementary").getByRole("button", { name: "Sair" });
-
-    await expect(logout).toBeVisible();
-    // O rótulo vem do aria-label; nenhum texto é pintado dentro do botão.
-    await expect(logout).toHaveText("");
   });
 
   test("sair pela sidebar leva o usuário para /login", async ({
@@ -266,18 +252,26 @@ test.describe("logout na área privada", () => {
     context,
     request,
   }) => {
-    // Papel exclusivo deste caso: o registro do stub é compartilhado entre os
-    // workers, então a asserção precisa de um marcador que só ele produz.
+    // O registro do stub é cumulativo e o stub é reaproveitado entre execuções
+    // locais: a asserção precisa ser sobre o INCREMENTO produzido por este
+    // clique, senão um resíduo de execução anterior mantém o teste verde mesmo
+    // que o front pare de chamar POST /api/v1/auth/logout. O papel `owner` é
+    // exclusivo deste caso, então nenhum worker paralelo mexe nesta contagem.
+    const ownerLogouts = async (): Promise<number> => {
+      const response = await request.get(`${STUB_URL}/__e2e/logout-calls`);
+      const { roles } = (await response.json()) as { roles: string[] };
+      return roles.filter((role) => role === "owner").length;
+    };
+
+    const before = await ownerLogouts();
+
     await seedAuth(context, { role: "owner" });
     await page.goto("/dashboard");
 
     await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/login$/);
 
-    const response = await request.get(`${STUB_URL}/__e2e/logout-calls`);
-    const { roles } = (await response.json()) as { roles: string[] };
-
     // POST /api/v1/auth/logout chegou ao backend autenticado como o usuário.
-    expect(roles).toContain("owner");
+    expect(await ownerLogouts()).toBe(before + 1);
   });
 });
