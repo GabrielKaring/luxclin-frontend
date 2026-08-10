@@ -270,6 +270,24 @@ test.describe("atalho de confirmar presença na grade", () => {
   });
 });
 
+/**
+ * Card da lista estreita, pelo nome acessível: começa no horário e traz o paciente.
+ * Na largura de celular a grade fica com `display:none`, fora da árvore de
+ * acessibilidade, então só o card da lista responde à busca por papel.
+ */
+function listCard(page: Page, iso: string, patient: string): Locator {
+  return page.getByRole("button", { name: new RegExp(`^${label(iso)} .*${patient}`) });
+}
+
+/** Navega por Tab até o alvo receber o foco; devolve 0 se não foi alcançado. */
+async function tabTo(page: Page, target: Locator, maxTabs = 40): Promise<number> {
+  for (let i = 1; i <= maxTabs; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return i;
+  }
+  return 0;
+}
+
 test.describe("atalho de confirmar presença na lista mobile", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -299,6 +317,37 @@ test.describe("atalho de confirmar presença na lista mobile", () => {
     // O card da lista continua abrindo os detalhes, com o status atualizado.
     await page.getByText(TARGET.patient, { exact: true }).filter({ visible: true }).click();
     await expect(statusBadge(page)).toHaveText("Confirmado");
+  });
+
+  test("o card da lista é alcançado pelo Tab e abre os detalhes por Enter e por Espaço", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+    await page.clock.setFixedTime(NOW);
+
+    await serveAgenda(page, [targetEntry(IDS.appointmentUpcoming, "pending")]);
+    const confirmed = await trackConfirm(page);
+
+    await page.goto("/appointments");
+    const card = listCard(page, fromNow(TARGET.offset), TARGET.patient);
+    await expect(card).toBeVisible();
+
+    expect(await tabTo(page, card), "Tabs gastos até focar o card").toBeGreaterThan(0);
+
+    await page.keyboard.press("Enter");
+    await expect(statusBadge(page)).toHaveText("Agendado");
+    // A ação de confirmar é irmã do card: acionar o card pelo teclado não a dispara.
+    expect.soft(confirmed).toEqual([]);
+    await expect.soft(page.getByText("Presença confirmada.")).toBeHidden();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // Espaço também aciona: é o contrato do botão nativo, que uma div com
+    // handler de clique não cumpre.
+    await card.press(" ");
+    await expect(statusBadge(page)).toHaveText("Agendado");
   });
 });
 

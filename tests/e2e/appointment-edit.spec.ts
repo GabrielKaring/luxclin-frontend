@@ -657,7 +657,8 @@ test.describe("o status exibido na agenda depois de salvar", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   // Na largura estreita o bloco da grade continua no DOM, porém oculto — daí o
-  // filtro por visibilidade. O card da lista é uma div clicável, sem role.
+  // filtro por visibilidade. O nome do paciente é um span dentro do botão do
+  // card, e o clique nele borbulha para o botão.
   const patientOnList = (page: Page): Locator =>
     page.getByText("Paciente E2E", { exact: true }).filter({ visible: true });
 

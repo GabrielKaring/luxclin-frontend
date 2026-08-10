@@ -43,7 +43,7 @@ export function ControlledSelect<T extends FieldValues>({
   disabled,
   hint,
   fallbackLabel,
-}: ControlledSelectProps<T>) {
+}: Readonly<ControlledSelectProps<T>>) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label>{label}</Label>

@@ -34,45 +34,49 @@ export function isDimmedStatus(status: AppointmentStatus): boolean {
 export function LuxAppointmentCard({
   time, duration, patient, service, professional, room,
   status = "confirmed", onClick, action,
-}: LuxAppointmentCardProps) {
+}: Readonly<LuxAppointmentCardProps>) {
   // Aplicado por elemento, e não no container: opacidade em ancestral multiplica na
   // subárvore e levaria o selo de status junto.
   const dim = isDimmedStatus(status) ? "opacity-60" : undefined;
 
   return (
     <div
-      onClick={onClick}
       className={cn(
         "flex gap-3 rounded-md border border-l-[3px] bg-white p-3 px-4",
         "transition-colors hover:bg-neutral-50",
         dim ? "border-neutral-100" : "border-neutral-200",
         statusBorderColors[status],
-        onClick && "cursor-pointer",
       )}
     >
-      <div className={cn("min-w-16", dim)}>
-        <div className="lux-num text-[15px] font-bold">{time}</div>
-        <div className="text-caption">{duration}</div>
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-0.5">
-          <span className={cn("text-h2 text-sm", dim)}>{patient}</span>
-          <LuxStatusBadge status={status} dot={false} />
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex min-w-0 flex-1 cursor-pointer gap-3 text-left"
+      >
+        <div className={cn("min-w-16", dim)}>
+          <div className="lux-num text-[15px] font-bold">{time}</div>
+          <div className="text-caption">{duration}</div>
         </div>
-        <div className={cn("text-sm text-neutral-600", dim)}>{service}</div>
-        <div className={cn("flex items-center gap-3 mt-1.5 text-xs text-neutral-400", dim)}>
-          {professional && (
-            <span className="flex items-center gap-1">
-              <UserCheck className="size-3" />{professional}
-            </span>
-          )}
-          {room && (
-            <span className="flex items-center gap-1">
-              <DoorOpen className="size-3" />{room}
-            </span>
-          )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className={cn("text-h2 text-sm", dim)}>{patient}</span>
+            <LuxStatusBadge status={status} dot={false} />
+          </div>
+          <div className={cn("text-sm text-neutral-600", dim)}>{service}</div>
+          <div className={cn("flex items-center gap-3 mt-1.5 text-xs text-neutral-400", dim)}>
+            {professional && (
+              <span className="flex items-center gap-1">
+                <UserCheck className="size-3" />{professional}
+              </span>
+            )}
+            {room && (
+              <span className="flex items-center gap-1">
+                <DoorOpen className="size-3" />{room}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      </button>
       {action && <div className="self-start">{action}</div>}
     </div>
   );

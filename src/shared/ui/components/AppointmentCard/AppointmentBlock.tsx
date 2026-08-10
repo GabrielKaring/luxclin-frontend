@@ -23,7 +23,7 @@ export function LuxAppointmentBlock({
   status = "confirmed",
   onClick,
   action,
-}: LuxAppointmentBlockProps) {
+}: Readonly<LuxAppointmentBlockProps>) {
   const dimmed = isDimmedStatus(status);
 
   return (

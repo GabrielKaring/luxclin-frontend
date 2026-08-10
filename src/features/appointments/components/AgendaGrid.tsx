@@ -36,7 +36,7 @@ export function AgendaGrid({
   onSelectAppointment,
   onConfirmPresence,
   confirmingIds,
-}: AgendaGridProps) {
+}: Readonly<AgendaGridProps>) {
   function confirmAction(appointment: Appointment) {
     if (!onConfirmPresence || !canConfirmPresence(appointment)) return undefined;
 
