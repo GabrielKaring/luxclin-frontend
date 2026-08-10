@@ -46,7 +46,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     setPrefill(next);
     setCreateOpen(true);
   }
-  
+
   async function confirmPresence(appointment: Appointment) {
     setConfirmingIds((current) => new Set(current).add(appointment.id));
     try {

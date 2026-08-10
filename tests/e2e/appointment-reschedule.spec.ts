@@ -100,6 +100,28 @@ async function captureCreate(page: Page): Promise<Record<string, unknown>[]> {
   return bodies;
 }
 
+/**
+ * Registra toda escrita dirigida a um agendamento existente. O faltoso é o
+ * registro de que o paciente não compareceu: reagendar cria outro atendimento e
+ * não pode reescrever nem encerrar esse histórico.
+ */
+async function captureWritesToExisting(page: Page): Promise<string[]> {
+  const writes: string[] = [];
+
+  await page.route(
+    (url) => /^\/api\/proxy\/api\/v1\/appointments\/.+/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+      if (method === "GET") return route.fallback();
+      const path = new URL(route.request().url()).pathname.replace("/api/proxy/api/v1/", "");
+      writes.push(`${method} ${path}`);
+      await route.fallback();
+    },
+  );
+
+  return writes;
+}
+
 const block = (page: Page, plan: Planned): Locator =>
   page.getByRole("button", {
     name: new RegExp(`^${label(fromNow(plan.start))} ${plan.patient}`),
@@ -285,6 +307,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
     };
     await serveAgenda(page, [outsider]);
     const bodies = await captureCreate(page);
+    const writes = await captureWritesToExisting(page);
 
     await page.goto("/appointments");
     await openPanel(page, outsider);
@@ -311,6 +334,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
       professional_id: IDS.professional,
       room_id: IDS.room,
     });
+    expect.soft(writes, "o agendamento faltoso precisa sair intacto").toEqual([]);
   });
 
   test("a criação pela grade continua vindo com data e horário, e sem o paciente do faltoso", async ({

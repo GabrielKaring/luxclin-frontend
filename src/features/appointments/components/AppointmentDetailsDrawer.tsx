@@ -82,14 +82,22 @@ export function AppointmentDetailsDrawer({
 
   async function handleCancel() {
     if (!appointment) return;
-    await cancel.mutateAsync({ id: appointment.id, reason });
-    onOpenChange(false);
+    try {
+      await cancel.mutateAsync({ id: appointment.id, reason });
+      onOpenChange(false);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    }
   }
 
   async function handleCheckIn() {
     if (!appointment) return;
-    await checkIn.mutateAsync(appointment.id);
-    onOpenChange(false);
+    try {
+      await checkIn.mutateAsync(appointment.id);
+      onOpenChange(false);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    }
   }
 
   async function handleConfirm() {

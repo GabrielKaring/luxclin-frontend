@@ -136,7 +136,6 @@ function notFound(res: ServerResponse): void {
   fail(res, 404, "NOT_FOUND", "Recurso não encontrado.");
 }
 
-
 function invalidStatus(res: ServerResponse, reason: string): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
 }

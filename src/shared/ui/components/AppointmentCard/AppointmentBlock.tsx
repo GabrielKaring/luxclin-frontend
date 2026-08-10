@@ -1,5 +1,5 @@
 import { cn } from "@/shared/lib/utils";
-import { statusBorderColors } from ".";
+import { isDimmedStatus, statusBorderColors } from ".";
 import type { AppointmentStatus } from "../StatusBadge";
 
 interface LuxAppointmentBlockProps {
@@ -24,12 +24,15 @@ export function LuxAppointmentBlock({
   onClick,
   action,
 }: LuxAppointmentBlockProps) {
+  const dimmed = isDimmedStatus(status);
+
   return (
     <div
       className={cn(
-        "relative rounded border border-neutral-200 border-l-[3px] bg-white",
+        "relative rounded border border-l-[3px] bg-white",
         "transition-colors hover:bg-neutral-50",
-        (status === "cancelled" || status === "no_show") && "[&>button]:opacity-60",
+        dimmed && "[&>button]:opacity-60",
+        dimmed ? "border-neutral-100" : "border-neutral-200",
         statusBorderColors[status],
       )}
     >
