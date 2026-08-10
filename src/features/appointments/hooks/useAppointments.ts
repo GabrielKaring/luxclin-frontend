@@ -140,3 +140,41 @@ export function useCheckInAppointment() {
     onError: (error: Error) => toast.error(error.message),
   });
 }
+
+export function useConfirmAppointment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}/confirm`, {
+        method: "PATCH",
+      });
+      if (!response.ok) return parseError(response);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Presença confirmada.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
+export function useMarkNoShow() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}/no-show`, {
+        method: "PATCH",
+      });
+      if (!response.ok) return parseError(response);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Falta registrada.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}

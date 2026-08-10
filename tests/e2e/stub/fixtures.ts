@@ -98,6 +98,10 @@ export const IDS = {
   appointment: "55555555-5555-4555-8555-555555555555",
   appointmentNoAddenda: "55555555-5555-4555-8555-555555555556",
   appointmentDraft: "55555555-5555-4555-8555-555555555557",
+  appointmentPending: "55555555-5555-4555-8555-555555555558",
+  appointmentUpcoming: "55555555-5555-4555-8555-555555555559",
+  appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
+  appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
   userOwner: "88888888-8888-4888-8888-888888888881",
@@ -454,3 +458,26 @@ export const APPOINTMENTS = [
     created_at: "2026-08-01T12:00:00",
   },
 ];
+
+/**
+ * Situação do agendamento conhecida pelo stub. Confirmação e falta respondem
+ * a partir dela — indexada por id, e não pelo relógio ou por estado mutável,
+ * para que cada teste escolha o desfecho pelo id que usa. `upcoming` é um
+ * pendente cujo horário de início ainda não chegou; id fora do mapa é 404.
+ */
+export type StubAppointmentState = "pending" | "confirmed" | "upcoming" | "cancelled";
+
+export const APPOINTMENT_STATES: Record<string, StubAppointmentState> = {
+  [IDS.appointment]: "confirmed",
+  [IDS.appointmentPending]: "pending",
+  [IDS.appointmentUpcoming]: "upcoming",
+  [IDS.appointmentCancelled]: "cancelled",
+};
+
+export function appointmentWithStatus(
+  id: string,
+  status: string,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return { ...APPOINTMENTS[0], id, status, ...overrides };
+}

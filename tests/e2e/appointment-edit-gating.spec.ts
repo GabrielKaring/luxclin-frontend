@@ -202,20 +202,28 @@ test.describe("sessão cujo perfil não pode ser lido", () => {
     await expect(detailsDrawer(page).getByText("Limpeza de Pele")).toBeVisible();
   });
 
-  test("continua oferecendo Iniciar atendimento", async ({ page }) => {
+  // Sem papel legível o canManage cai para falso, e a própria listagem da agenda é
+  // restrita a papéis de agendamento: oferecer os botões só renderia um 403 em toast.
+  test("não oferece Iniciar atendimento", async ({ page }) => {
     await openDetails(page);
 
     await expect(
       detailsDrawer(page).getByRole("button", { name: "Iniciar atendimento" }),
-    ).toBeVisible();
+    ).toBeHidden();
   });
 
-  test("continua oferecendo Cancelar agendamento", async ({ page }) => {
+  test("não oferece Cancelar agendamento", async ({ page }) => {
     await openDetails(page);
 
     await expect(
       detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
-    ).toBeVisible();
+    ).toBeHidden();
+  });
+
+  test("oferece apenas Fechar como ação do painel", async ({ page }) => {
+    await openDetails(page);
+
+    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
   });
 });
 

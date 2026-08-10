@@ -1,8 +1,10 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
+import { canConfirmPresence } from "../lib/eligibility";
 import { slotTime } from "../lib/datetime";
 
 interface Professional {
@@ -16,6 +18,8 @@ interface AgendaGridProps {
   professionals: Professional[];
   onSelectSlot?: (prefill: { date: string; time: string; professionalId: string }) => void;
   onSelectAppointment: (appointment: Appointment) => void;
+  onConfirmPresence?: (appointment: Appointment) => void;
+  confirmingIds?: ReadonlySet<string>;
 }
 
 const HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08h–18h
@@ -30,14 +34,35 @@ export function AgendaGrid({
   professionals,
   onSelectSlot,
   onSelectAppointment,
-}: AgendaGridProps) {
+  onConfirmPresence,
+  confirmingIds,
+}: Readonly<AgendaGridProps>) {
+  function confirmAction(appointment: Appointment) {
+    if (!onConfirmPresence || !canConfirmPresence(appointment)) return undefined;
+
+    return (
+      <button
+        type="button"
+        aria-label={`Confirmar presença de ${appointment.patient_name ?? "paciente"}`}
+        title="Confirmar presença"
+        disabled={confirmingIds?.has(appointment.id)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onConfirmPresence(appointment);
+        }}
+        className="cursor-pointer rounded p-1 text-accent-600 transition-colors hover:bg-accent-50 disabled:cursor-default disabled:opacity-50"
+      >
+        <Check className="size-4" />
+      </button>
+    );
+  }
+
   if (professionals.length === 0) {
     return <LuxEmptyState title="Sem profissionais" message="Cadastre profissionais para visualizar a agenda." />;
   }
 
   return (
     <>
-      {/* Grade desktop — colunas por profissional, linhas por hora */}
       <div className="hidden overflow-x-auto rounded-md border border-neutral-200 bg-white lg:block">
         <div
           className="grid min-w-[720px]"
@@ -87,6 +112,7 @@ export function AgendaGrid({
                         service={a.procedure_name}
                         status={a.status}
                         onClick={() => onSelectAppointment(a)}
+                        action={confirmAction(a)}
                       />
                     ))}
                   </div>
@@ -96,8 +122,6 @@ export function AgendaGrid({
           ))}
         </div>
       </div>
-
-      {/* Lista mobile */}
       <div className="flex flex-col gap-2 lg:hidden">
         {appointments.length === 0 ? (
           <LuxEmptyState title="Sem agendamentos" message="Nenhum agendamento para este dia." />
@@ -115,6 +139,7 @@ export function AgendaGrid({
                 room={a.room_name}
                 status={a.status}
                 onClick={() => onSelectAppointment(a)}
+                action={confirmAction(a)}
               />
             ))
         )}
