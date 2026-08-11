@@ -18,12 +18,15 @@ import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
 import { clinicSettingsSchema, CLINIC_TIMEZONES, type ClinicSettingsSchema } from "../schemas";
 import { WEEKDAYS } from "../lib/weekdays";
-import { toFormDays } from "../lib/businessHours";
+import { toFormDays, toPayloadDays } from "../lib/businessHours";
 import { describeFlaggedDays } from "../lib/flaggedForReview";
 import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
-import type { FlaggedForReviewDay } from "../types";
-import { useClinicSettings } from "../hooks/useClinicSettings";
-import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
+import type { FlaggedForReviewDay } from "@/shared/types/clinic";
+import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
+import {
+  ClinicSettingsUpdateError,
+  useUpdateClinicSettings,
+} from "@/shared/hooks/useUpdateClinicSettings";
 import { BusinessHourRow } from "./BusinessHourRow";
 
 const RENDERED_FIELD = /^(timezone|business_hours(\.\d+\.(opening_time|closing_time))?)$/;
@@ -52,7 +55,10 @@ export function BusinessHoursSection() {
 
   async function onSubmit(data: ClinicSettingsSchema) {
     try {
-      const saved = await updateMutation.mutateAsync(data);
+      const saved = await updateMutation.mutateAsync({
+        timezone: data.timezone,
+        business_hours: toPayloadDays(data.business_hours),
+      });
       reset({ timezone: saved.timezone, business_hours: toFormDays(saved.business_hours) });
       setFlagged(saved.flagged_for_review ?? []);
       toast.success("Dias de atendimento atualizados.");

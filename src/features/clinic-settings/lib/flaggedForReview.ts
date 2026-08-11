@@ -1,5 +1,5 @@
 import { WEEKDAYS } from "./weekdays";
-import type { FlaggedForReviewDay } from "../types";
+import type { FlaggedForReviewDay } from "@/shared/types/clinic";
 
 export function describeFlaggedDays(days: FlaggedForReviewDay[]): string {
   return days

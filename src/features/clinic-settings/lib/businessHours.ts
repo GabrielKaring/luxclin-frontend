@@ -1,6 +1,6 @@
 import type { ClinicSettingsSchema } from "../schemas";
 import { BUSINESS_WEEKDAYS, WEEKDAYS } from "./weekdays";
-import type { ClinicBusinessHour } from "../types";
+import type { ClinicBusinessHour } from "@/shared/types/clinic";
 
 type FormDays = ClinicSettingsSchema["business_hours"];
 

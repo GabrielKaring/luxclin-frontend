@@ -47,6 +47,7 @@ src/
 │       └── schemas/      # Zod schemas for this feature
 └── shared/            # Bottom layer — no imports from features or app
     ├── api/           # HTTP client (api() with auto token refresh)
+    ├── hooks/         # TanStack Query hooks shared by more than one feature
     ├── lib/           # Utilities (session, cn())
     ├── providers/     # React context providers
     ├── stores/        # Zustand stores
@@ -96,7 +97,9 @@ Never call the backend URL directly from the client.
 
 ## Data Fetching Patterns
 
-- All queries and mutations live in `features/<feature>/hooks/`
+- All queries and mutations live in `features/<feature>/hooks/`. When a second feature needs the same
+  endpoint, move the hook to `shared/hooks/` instead of importing across slices — cross-feature imports
+  are forbidden
 - Use TanStack Query (`useQuery`, `useMutation`) — no raw fetches in components
 - Invalidate by query key on mutation success: `queryClient.invalidateQueries({ queryKey: ["resource"] })`
 - Query keys follow `["resource", ...filters]` convention
