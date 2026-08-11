@@ -53,9 +53,17 @@ export function normalizeCommission(commission: ApiCommission): Commission {
   };
 }
 
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function requirePeriod(value: string): string {
+  if (!PERIOD.test(value)) throw new CommissionPayloadError("período");
+
+  return value;
+}
+
 export function normalizeTotals(meta: ApiCommissionMeta): CommissionTotals {
   return {
-    period: meta.period,
+    period: requirePeriod(meta.period),
     total_amount: toAmount("total do período", meta.total_amount),
     commissions_count: toAmount("quantidade de comissões", meta.commissions_count),
     period_status: meta.period_status,

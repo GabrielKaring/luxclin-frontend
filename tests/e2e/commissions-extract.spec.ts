@@ -50,11 +50,14 @@ function trackRequests(page: Page): URLSearchParams[] {
 
 const isCommissionsRequest = (url: URL): boolean => url.pathname === COMMISSIONS_PATH;
 
+const NOW = new Date("2026-08-11T10:00:00.000-03:00");
+
 test("cada comissão traz data, procedimento, valor cobrado, comissão pactuada e valor creditado", async ({
   page,
   context,
 }) => {
   await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
   await page.goto(EXTRACT_URL);
 
   await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
@@ -100,6 +103,7 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
   context,
 }) => {
   await seedAuth(context, { role: "owner" });
+  await page.clock.setFixedTime(NOW);
   await page.goto(EXTRACT_URL);
 
   await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
@@ -132,6 +136,7 @@ test("a navegação de páginas anuncia a posição e pede a página sem tamanho
   context,
 }) => {
   await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
   const calls = trackRequests(page);
   await page.goto(EXTRACT_URL);
 
@@ -163,6 +168,7 @@ test("o extrato avisa que está carregando antes da resposta da busca", async ({
   context,
 }) => {
   await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
 
   let release = (): void => {};
   const held = new Promise<void>((resolve) => {
@@ -224,6 +230,46 @@ test("valor creditado ilegível leva o extrato ao erro em vez de exibir zero", a
     // Zero seria indistinguível de uma comissão legítima de R$ 0,00.
     await expect.soft(page.getByText("R$ 0,00")).toHaveCount(0);
     await expect.soft(commissionRows(page)).toHaveCount(0);
+  }
+});
+
+test("período ilegível no resumo leva o extrato ao erro em vez de rotular o mês errado", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  let period: unknown = undefined;
+  await page.route(isCommissionsRequest, async (route) => {
+    const body = commissionsBody([COMMISSIONS[0]], "2026-08", 1) as {
+      data: unknown[];
+      meta: Record<string, unknown>;
+    };
+    // O período pode faltar ou vir fora do formato; o tipo do stub não prevê.
+    if (period === undefined) delete body.meta.period;
+    else body.meta.period = period;
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+
+  // Ausente quebraria o render; "2026-13" viraria janeiro de 2027 e "agosto/2026"
+  // um "Invalid Date" — todos rotulariam um mês que não foi o consultado.
+  for (const unreadable of [undefined, "2026-13", "2026-00", "2026-8", "agosto/2026", ""]) {
+    period = unreadable;
+    await page.goto(EXTRACT_URL);
+
+    const label = `período ${JSON.stringify(unreadable)}`;
+    await expect.soft(loadFailedHeading(page), label).toBeVisible();
+    await expect.soft(page.getByText("Invalid Date"), label).toHaveCount(0);
+    await expect.soft(page.getByText("NaN"), label).toHaveCount(0);
+    await expect.soft(commissionRows(page), label).toHaveCount(0);
+    // A tela continua de pé: o seletor de período segue no mês consultado.
+    await expect.soft(page.getByRole("combobox", { name: "Mês" }), label).toHaveText("agosto");
   }
 });
 

@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { COMMISSION_PAGE_SIZE, PRIOR_PERIOD_COMMISSIONS } from "./stub/fixtures";
+import {
+  COMMISSION_PAGE_SIZE,
+  COMMISSIONS,
+  PRIOR_PERIOD,
+  PRIOR_PERIOD_COMMISSIONS,
+} from "./stub/fixtures";
 
 // O extrato abre no mês corrente e o seletor de período só olha para trás:
 // comissão de mês que ainda não aconteceu não existe. Trocar o mês é uma nova
@@ -86,6 +91,99 @@ test("a tela abre no mês corrente e trocar de mês refaz a busca sem recarregar
     ["2026-07", "1"],
   ]);
   expect.soft(await stillSamePage(page), "trocar o mês recarregou a página").toBe(true);
+});
+
+/**
+ * Segura as buscas do extrato que casam com o predicado até o `release`; as
+ * outras seguem normalmente. É o que abre a janela entre o clique e a resposta,
+ * onde a tela decide o que mostrar enquanto não sabe os valores novos.
+ */
+async function holdRequests(
+  page: Page,
+  matches: (params: URLSearchParams) => boolean,
+): Promise<() => void> {
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  await page.route(
+    (url) => url.pathname === COMMISSIONS_PATH,
+    async (route) => {
+      if (matches(new URL(route.request().url()).searchParams)) await held;
+      await route.continue();
+    },
+  );
+
+  return () => release();
+}
+
+test("trocar o mês limpa a tabela e avisa que está carregando antes da resposta nova", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  const release = await holdRequests(page, (params) => params.get("period") === PRIOR_PERIOD);
+
+  await page.goto(EXTRACT_URL);
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(statCard(page, "Total de comissões")).toContainText("agosto de 2026");
+
+  await previousMonth(page).click();
+  await expect(monthSelect(page)).toHaveText("julho");
+
+  // Enquanto o extrato de julho não chega, nada de agosto pode continuar em
+  // tela: valores financeiros de um mês sob o rótulo de outro são indistinguíveis
+  // dos valores certos.
+  await expect.soft(page.getByText("Carregando...")).toBeVisible();
+  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect
+    .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
+    .toHaveCount(0);
+  await expect.soft(statCard(page, "Total de comissões")).not.toContainText("agosto de 2026");
+  await expect.soft(statCard(page, "Total de comissões")).not.toContainText("R$ 575,00");
+
+  release();
+
+  await expect(commissionRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
+  await expect.soft(page.getByText("Carregando...")).toHaveCount(0);
+  await expect.soft(statCard(page, "Total de comissões")).toContainText("julho de 2026");
+  await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 60,00");
+});
+
+test("trocar de página mantém as linhas do mesmo mês em tela até a próxima chegar", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  const release = await holdRequests(page, (params) => params.get("page") === "2");
+
+  await page.goto(EXTRACT_URL);
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+
+  await page.getByRole("button", { name: "Próxima", exact: true }).click();
+
+  // Mesmo mês: a página em tela continua legível e coerente com o rótulo, sem
+  // piscar entre uma página e a outra.
+  await expect.soft(page.getByText("Página 1 de 2 —", { exact: false })).toBeVisible();
+  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect
+    .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
+    .toBeVisible();
+  await expect.soft(page.getByText("Carregando...")).toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: "Próxima", exact: true })).toBeDisabled();
+
+  release();
+
+  await expect(page.getByText("Página 2 de 2 —", { exact: false })).toBeVisible();
+  await expect(commissionRows(page)).toHaveCount(COMMISSIONS.length - COMMISSION_PAGE_SIZE);
+  await expect
+    .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
+    .toHaveCount(0);
 });
 
 test("o seletor de período não deixa passar do mês corrente", async ({ page, context }) => {
