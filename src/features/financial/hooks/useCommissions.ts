@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { COMMISSIONS_KEY } from "@/shared/lib/queryKeys";
 import type { CommissionExtract } from "@/shared/types/financial";
@@ -36,5 +36,6 @@ export function useCommissions(period: string, page = 1) {
       };
     },
     retry: (count, error) => isRetryable(error) && count < 1,
+    placeholderData: keepPreviousData,
   });
 }

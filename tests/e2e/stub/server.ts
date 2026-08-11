@@ -6,11 +6,13 @@ import {
   CLIENTS,
   CLIENT_APPOINTMENTS,
   CLINIC_SETTINGS,
+  COMMISSIONS,
   EQUIPMENT,
   FINALIZED_RECORD_IDS,
   IDS,
   LOGIN_CREDENTIALS,
   MEDICAL_RECORD,
+  OWN_COMMISSIONS,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
   PROCEDURES,
@@ -20,9 +22,11 @@ import {
   SEED_PASSWORD,
   STAFF,
   TIMELINE,
+  UNREADABLE_COMMISSIONS,
   USERS,
   accessTokenFor,
   appointmentWithStatus,
+  commissionsBody,
   comparisonSessionFor,
   faultFromAuthHeader,
   refreshTokenFor,
@@ -150,6 +154,8 @@ const logoutCalls: string[] = [];
 
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
 const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professional"];
+// O profissional consulta o próprio extrato; a gestão consulta o da clínica.
+const COMMISSION_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
 
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
@@ -267,6 +273,29 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
+
+  // --- Financeiro: extrato de comissões ---
+  "GET /api/v1/commissions": guard(COMMISSION_VIEWERS, ({ role, fault, search }, res) => {
+    if (fault === "commissions-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado ao módulo financeiro.");
+    }
+    if (fault === "commissions-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar as comissões.");
+    }
+
+    const own = role === "professional" ? OWN_COMMISSIONS : COMMISSIONS;
+    const items =
+      fault === "commissions-empty"
+        ? []
+        : fault === "commissions-unreadable"
+          ? UNREADABLE_COMMISSIONS
+          : own;
+
+    const requested = Number(search.get("page"));
+    const currentPage = Number.isFinite(requested) && requested >= 1 ? Math.trunc(requested) : 1;
+
+    return raw(res, commissionsBody(items, search.get("period") ?? "", currentPage));
+  }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
