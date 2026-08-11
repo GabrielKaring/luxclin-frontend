@@ -52,6 +52,17 @@ const isCommissionsRequest = (url: URL): boolean => url.pathname === COMMISSIONS
 
 const NOW = new Date("2026-08-11T10:00:00.000-03:00");
 
+/**
+ * Avança os temporizadores da página o bastante para qualquer nova tentativa
+ * agendada disparar — em vez de esperar tempo real — e fecha um round trip com a
+ * página para que as requisições já emitidas tenham chegado ao teste.
+ * Exige `page.clock.install()` antes da navegação.
+ */
+async function flushPendingRetries(page: Page): Promise<void> {
+  await page.clock.runFor(30_000);
+  await page.evaluate(() => undefined);
+}
+
 test("cada comissão traz data, procedimento, valor cobrado, comissão pactuada e valor creditado", async ({
   page,
   context,
@@ -278,6 +289,9 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   context,
 }) => {
   const calls = trackRequests(page);
+  // Relógio da página sob controle do teste: as novas tentativas só acontecem
+  // quando o teste as adianta, nunca por tempo real decorrido.
+  await page.clock.install({ time: NOW });
 
   await seedAuth(context, { role: "admin", fault: "commissions-forbidden" });
   await page.goto(EXTRACT_URL);
@@ -289,7 +303,7 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   await expect.soft(retryButton(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
   // Permissão negada não muda sozinha: insistir na chamada só faria barulho.
-  await page.waitForTimeout(2_000);
+  await flushPendingRetries(page);
   expect.soft(calls, "falha de permissão").toHaveLength(1);
 
   calls.length = 0;
@@ -300,7 +314,7 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   await expect(loadFailedHeading(page)).toBeVisible();
   await expect.soft(page.getByText("R$ 0,00")).toHaveCount(0);
   // Payload ilegível também não se conserta sozinho.
-  await page.waitForTimeout(2_000);
+  await flushPendingRetries(page);
   expect.soft(calls, "payload ilegível").toHaveLength(1);
 
   calls.length = 0;
@@ -310,7 +324,10 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
 
   await expect(loadFailedHeading(page)).toBeVisible();
   await expect(page.getByText("Não foi possível carregar o extrato de comissões.")).toBeVisible();
-  await page.waitForTimeout(2_000);
+  // A falha do servidor pode ser transitória: uma segunda tentativa acontece.
+  // Ela também é a prova de que adiantar o relógio dispara o que estava agendado
+  // — sem isso, as duas asserções acima passariam sem esperar nada.
+  await flushPendingRetries(page);
   expect.soft(calls, "falha do servidor").toHaveLength(2);
 });
 

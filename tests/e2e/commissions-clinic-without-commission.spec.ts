@@ -87,7 +87,10 @@ test("a tela avisa que a clínica não trabalha com comissão, e não que o mês
   await expect.soft(page.getByText("Total de comissões")).toHaveCount(0);
   await expect.soft(commissionRows(page)).toHaveCount(0);
 
-  await page.waitForTimeout(1_000);
+  // Sair só funciona com a página já interativa; uma busca disparada na montagem
+  // do extrato teria aparecido antes disso.
+  await sidebar(page).getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
   expect.soft(calls, "buscas de comissões").toEqual([]);
 });
 
