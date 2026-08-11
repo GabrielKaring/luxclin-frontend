@@ -6,13 +6,12 @@ import {
   CLIENTS,
   CLIENT_APPOINTMENTS,
   CLINIC_SETTINGS,
-  COMMISSIONS,
+  COMMISSIONS_PAID_AT,
   EQUIPMENT,
   FINALIZED_RECORD_IDS,
   IDS,
   LOGIN_CREDENTIALS,
   MEDICAL_RECORD,
-  OWN_COMMISSIONS,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
   PROCEDURES,
@@ -27,6 +26,8 @@ import {
   accessTokenFor,
   appointmentWithStatus,
   commissionsBody,
+  commissionsFor,
+  ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
   refreshTokenFor,
@@ -283,7 +284,9 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar as comissões.");
     }
 
-    const own = role === "professional" ? OWN_COMMISSIONS : COMMISSIONS;
+    const period = search.get("period") ?? "";
+    const inPeriod = commissionsFor(period);
+    const own = role === "professional" ? ownCommissions(inPeriod) : inPeriod;
     const items =
       fault === "commissions-empty"
         ? []
@@ -293,8 +296,12 @@ const routes: Record<string, Handler> = {
 
     const requested = Number(search.get("page"));
     const currentPage = Number.isFinite(requested) && requested >= 1 ? Math.trunc(requested) : 1;
+    const closed =
+      fault === "commissions-paid"
+        ? { period_status: "paid" as const, paid_at: COMMISSIONS_PAID_AT }
+        : {};
 
-    return raw(res, commissionsBody(items, search.get("period") ?? "", currentPage));
+    return raw(res, commissionsBody(items, period, currentPage, closed));
   }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---

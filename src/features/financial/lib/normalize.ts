@@ -57,7 +57,7 @@ export function normalizeTotals(meta: ApiCommissionMeta): CommissionTotals {
   return {
     period: meta.period,
     total_amount: toAmount("total do período", meta.total_amount),
-    commissions_count: meta.commissions_count,
+    commissions_count: toAmount("quantidade de comissões", meta.commissions_count),
     period_status: meta.period_status,
     paid_at: meta.paid_at,
   };

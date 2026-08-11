@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib/utils";
 
 interface LuxStatCardProps {
   label: string;
-  value: string;
+  value: React.ReactNode;
   delta?: string;
   deltaDir?: "up" | "down";
   sub?: string;

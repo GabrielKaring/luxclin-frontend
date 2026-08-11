@@ -13,6 +13,11 @@ import {
   normalizeTotals,
 } from "../lib/normalize";
 
+export function useCommissionsSummary(period: string) {
+  const { data } = useCommissions(period, 1);
+  return data?.totals;
+}
+
 export function useCommissions(period: string, page = 1) {
   return useQuery<CommissionExtract>({
     queryKey: [COMMISSIONS_KEY, period, page],

@@ -12,6 +12,7 @@ export type Fault =
   | "me-unavailable"
   | "commissions-empty"
   | "commissions-forbidden"
+  | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable";
 
@@ -19,6 +20,7 @@ const FAULTS: readonly Fault[] = [
   "me-unavailable",
   "commissions-empty",
   "commissions-forbidden",
+  "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
 ];
@@ -576,19 +578,57 @@ export const COMMISSIONS: readonly StubCommission[] = [
 ];
 
 /** Só as comissões do próprio profissional, como o backend devolve para ele. */
-export const OWN_COMMISSIONS: readonly StubCommission[] = COMMISSIONS.filter(
-  (commission) => commission.professional_name === USERS.professional.name,
-);
+export function ownCommissions(items: readonly StubCommission[]): readonly StubCommission[] {
+  return items.filter((commission) => commission.professional_name === USERS.professional.name);
+}
+
+export const OWN_COMMISSIONS: readonly StubCommission[] = ownCommissions(COMMISSIONS);
+
+/**
+ * Coleção própria de um único período: qualquer outro mês cai na coleção padrão.
+ * É o que permite distinguir "a tela consultou o outro mês" de "a tela nem
+ * refez a busca" — as duas mostrariam a mesma tabela se a resposta não mudasse.
+ */
+export const PRIOR_PERIOD = "2026-07";
+
+export const PRIOR_PERIOD_COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(90),
+    appointment_date: "2026-07-14T17:00:00.000Z",
+    procedure_name: "Drenagem linfática",
+    professional_name: USERS.professional.name,
+    price: "300.00",
+    commission_type: "percentage",
+    commission_value: "20",
+    amount: "60.00",
+    status: "open",
+  },
+];
+
+export function commissionsFor(period: string): readonly StubCommission[] {
+  return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
+}
+
+/** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
+export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
 
 /** Valor creditado vazio: o extrato não tem como exibir a linha. */
 export const UNREADABLE_COMMISSIONS: readonly StubCommission[] = [
   { ...COMMISSIONS[0], amount: "" },
 ];
 
+export type StubCommissionMeta = {
+  period_status?: "open" | "paid";
+  paid_at?: string | null;
+  total_amount?: string;
+  commissions_count?: number;
+};
+
 export function commissionsBody(
   items: readonly StubCommission[],
   period: string,
   currentPage: number,
+  meta: StubCommissionMeta = {},
 ): unknown {
   const lastPage = Math.max(1, Math.ceil(items.length / COMMISSION_PAGE_SIZE));
   const start = (currentPage - 1) * COMMISSION_PAGE_SIZE;
@@ -605,6 +645,7 @@ export function commissionsBody(
       commissions_count: items.length,
       period_status: "open",
       paid_at: null,
+      ...meta,
     },
   };
 }
