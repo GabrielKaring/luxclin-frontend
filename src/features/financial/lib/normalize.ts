@@ -32,7 +32,7 @@ export interface ApiCommissionMeta {
 
 function toAmount(field: string, value: string | number | null | undefined): number {
   const raw = typeof value === "string" ? value.trim() : value;
-  const parsed = raw === "" || raw === null || raw === undefined ? NaN : Number(raw);
+  const parsed = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
 
   if (!Number.isFinite(parsed)) throw new CommissionPayloadError(field);
 
