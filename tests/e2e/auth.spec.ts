@@ -181,3 +181,97 @@ test.describe("logout", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Logout na área privada — ação no rodapé da sidebar do shell autenticado.
+// Contrato: a ação de sair está disponível e acessível pelo nome "Sair", o
+// clique encerra a sessão no servidor (revoga o token e apaga os cookies) e
+// devolve o usuário ao /login.
+// ---------------------------------------------------------------------------
+
+const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
+
+test.describe("logout na área privada", () => {
+  test("o rodapé da sidebar oferece a ação de sair ao usuário autenticado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/dashboard");
+
+    const sidebar = page.getByRole("complementary");
+
+    await expect(sidebar.getByRole("button", { name: "Sair" })).toBeVisible();
+  });
+
+  test("sair pela sidebar leva o usuário para /login", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/dashboard");
+
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("depois de sair, a sessão acabou e a rota privada volta a ser barrada", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/dashboard");
+
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    // Sem sessão, o middleware barra a rota privada de novo.
+    await page.goto("/dashboard");
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("sair apaga os cookies de sessão do navegador", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+    await page.goto("/dashboard");
+
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    const names = (await context.cookies()).map((cookie) => cookie.name);
+    expect(names).not.toContain("access_token");
+    expect(names).not.toContain("refresh_token");
+  });
+
+  test("sair revoga o token no backend, não só apaga o cookie", async ({
+    page,
+    context,
+    request,
+  }) => {
+    // O registro do stub é cumulativo e o stub é reaproveitado entre execuções
+    // locais: a asserção precisa ser sobre o INCREMENTO produzido por este
+    // clique, senão um resíduo de execução anterior mantém o teste verde mesmo
+    // que o front pare de chamar POST /api/v1/auth/logout. O papel `owner` é
+    // exclusivo deste caso, então nenhum worker paralelo mexe nesta contagem.
+    const ownerLogouts = async (): Promise<number> => {
+      const response = await request.get(`${STUB_URL}/__e2e/logout-calls`);
+      const { roles } = (await response.json()) as { roles: string[] };
+      return roles.filter((role) => role === "owner").length;
+    };
+
+    const before = await ownerLogouts();
+
+    await seedAuth(context, { role: "owner" });
+    await page.goto("/dashboard");
+
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    // POST /api/v1/auth/logout chegou ao backend autenticado como o usuário.
+    expect(await ownerLogouts()).toBe(before + 1);
+  });
+});

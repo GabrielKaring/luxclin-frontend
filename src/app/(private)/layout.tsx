@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AppLayout } from "@/shared/ui";
+import { signOutAction } from "@/features/auth/actions";
 import { getCurrentUser } from "@/shared/lib/get-current-user";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
 
@@ -19,7 +20,7 @@ export default async function PrivateLayout({
   }
 
   return (
-    <AppLayout user={layoutUser}>
+    <AppLayout user={layoutUser} roles={roles} onLogout={signOutAction}>
       {children}
     </AppLayout>
   );

@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 import { Separator } from "@/shared/ui/primitives/separator";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
-import { NAV } from "./nav-config";
+import { visibleNav } from "./nav-config";
 import { NavLink } from "./NavLink";
 
 interface SidebarUser {
@@ -15,10 +15,13 @@ interface SidebarUser {
 interface SidebarProps {
   counts?: Record<string, number>;
   user?: SidebarUser;
-  onLogout?: () => void;
+  roles?: string[];
+  onLogout?: () => void | Promise<void>;
 }
 
-export function Sidebar({ counts = {}, user, onLogout }: SidebarProps) {
+export function Sidebar({ counts = {}, user, roles, onLogout }: Readonly<SidebarProps>) {
+  const groups = visibleNav(roles);
+
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden bg-neutral-100">
       {/* Logo */}
@@ -36,7 +39,7 @@ export function Sidebar({ counts = {}, user, onLogout }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-        {NAV.map((group) => (
+        {groups.map((group) => (
           <div key={group.label}>
             <div className="text-h3 px-3 mb-1">{group.label}</div>
             <div className="space-y-0.5">
@@ -64,7 +67,10 @@ export function Sidebar({ counts = {}, user, onLogout }: SidebarProps) {
           </div>
           {onLogout && (
             <button
-              onClick={onLogout}
+              type="button"
+              // Chamada sem argumento de propósito: `onLogout` pode ser uma server action,
+              // e o evento de clique do React não é serializável para o servidor.
+              onClick={() => void onLogout()}
               className="shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-600 transition-colors"
               aria-label="Sair"
             >

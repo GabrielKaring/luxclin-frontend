@@ -6,21 +6,26 @@ import {
   CreditCard,
   UserCog,
   DoorOpen,
+  Wrench,
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import { PRIVILEGED_ROLES, type UserRole } from "@/shared/types/user";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
   countKey?: string;
+  roles?: UserRole[];
 }
 
 export interface NavGroup {
   label: string;
   items: NavItem[];
 }
+
+const COMMISSION_ROLES: UserRole[] = [...PRIVILEGED_ROLES, "professional"];
 
 export const NAV: NavGroup[] = [
   {
@@ -35,15 +40,29 @@ export const NAV: NavGroup[] = [
   {
     label: "GESTÃO",
     items: [
-      { href: "/financial",    label: "Repasses",         icon: CreditCard },
-      { href: "/professionals",label: "Profissionais",    icon: UserCog },
-      { href: "/rooms",        label: "Salas & Recursos", icon: DoorOpen },
+      { href: "/financial",    label: "Comissões",        icon: CreditCard, roles: COMMISSION_ROLES },
+      { href: "/professionals",label: "Profissionais",    icon: UserCog,    roles: PRIVILEGED_ROLES },
+      { href: "/rooms",        label: "Salas & Recursos", icon: DoorOpen,   roles: PRIVILEGED_ROLES },
+      { href: "/equipment",    label: "Equipamentos",     icon: Wrench,     roles: PRIVILEGED_ROLES },
     ],
   },
   {
     label: "AJUSTES",
     items: [
-      { href: "/settings", label: "Configurações", icon: Settings },
+      { href: "/settings", label: "Configurações", icon: Settings, roles: PRIVILEGED_ROLES },
     ],
   },
 ];
+
+function isVisibleTo(item: NavItem, roles: string[]): boolean {
+  return !item.roles || item.roles.some((role) => roles.includes(role));
+}
+
+export function visibleNav(roles: string[] | undefined): NavGroup[] {
+  const userRoles = roles ?? [];
+
+  return NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isVisibleTo(item, userRoles)),
+  })).filter((group) => group.items.length > 0);
+}
