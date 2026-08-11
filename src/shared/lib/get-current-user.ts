@@ -4,6 +4,7 @@ import { serverApi } from "@/shared/api/server";
 export interface CurrentUser {
   name: string;
   roles: string[];
+  usesCommission: boolean;
 }
 
 export type CurrentUserResult =
@@ -17,8 +18,18 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
     if (res.status === 401 || res.status === 403) return { status: "unidentified" };
     if (!res.ok) return { status: "unavailable" };
 
-    const { data } = (await res.json()) as { data?: { name?: string; roles?: string[] } };
-    return { status: "ok", user: { name: data?.name ?? "", roles: data?.roles ?? [] } };
+    const { data } = (await res.json()) as {
+      data?: { name?: string; roles?: string[]; clinic?: { uses_commission?: boolean } };
+    };
+
+    return {
+      status: "ok",
+      user: {
+        name: data?.name ?? "",
+        roles: data?.roles ?? [],
+        usesCommission: data?.clinic?.uses_commission !== false,
+      },
+    };
   } catch {
     return { status: "unavailable" };
   }

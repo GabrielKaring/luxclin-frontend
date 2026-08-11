@@ -200,6 +200,11 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
     }
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    // Sem `clinic` no payload é o que a API devolve hoje; a clínica que não
+    // trabalha com comissão traz a flag desligada.
+    if (fault === "clinic-without-commission") {
+      return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
+    }
     return ok(res, USERS[role]);
   },
 

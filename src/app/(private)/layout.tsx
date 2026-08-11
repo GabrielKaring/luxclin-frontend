@@ -20,7 +20,12 @@ export default async function PrivateLayout({
   }
 
   return (
-    <AppLayout user={layoutUser} roles={roles} onLogout={signOutAction}>
+    <AppLayout
+      user={layoutUser}
+      roles={roles}
+      features={{ usesCommission: user?.usesCommission ?? true }}
+      onLogout={signOutAction}
+    >
       {children}
     </AppLayout>
   );

@@ -10,6 +10,7 @@ export const REFRESH_PREFIX = "e2e.refresh.";
 
 export type Fault =
   | "me-unavailable"
+  | "clinic-without-commission"
   | "commissions-empty"
   | "commissions-forbidden"
   | "commissions-paid"
@@ -18,6 +19,7 @@ export type Fault =
 
 const FAULTS: readonly Fault[] = [
   "me-unavailable",
+  "clinic-without-commission",
   "commissions-empty",
   "commissions-forbidden",
   "commissions-paid",
