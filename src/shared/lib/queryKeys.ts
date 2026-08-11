@@ -9,3 +9,5 @@
 export const AGENDA_KEY = "appointments";
 
 export const AVAILABILITY_KEY = "availability";
+
+export const COMMISSIONS_KEY = "commissions";
