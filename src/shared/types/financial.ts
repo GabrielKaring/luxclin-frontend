@@ -1,20 +1,36 @@
-export interface Transaction {
-  id: string;
-  type: "income" | "expense";
-  amount: number;
-  description: string;
-  category?: string;
-  date: string;
-  created_at: string;
-  updated_at: string;
-}
+export type CommissionType = "percentage" | "fixed";
+
+/** Aberta até o gestor fechar o período; a partir daí o valor é imutável. */
+export type CommissionStatus = "open" | "paid";
 
 export interface Commission {
   id: string;
-  professional_id: string;
-  appointment_id: string;
+  appointment_date: string;
+  procedure_name: string;
+  professional_name: string;
+  price: number;
+  commission_type: CommissionType;
+  commission_value: number;
   amount: number;
-  percentage: number;
-  status: "pending" | "paid";
-  paid_at?: string;
+  status: CommissionStatus;
+}
+
+export interface CommissionTotals {
+  period: string;
+  total_amount: number;
+  commissions_count: number;
+  period_status: CommissionStatus;
+  paid_at: string | null;
+}
+
+export interface CommissionPage {
+  current_page: number;
+  last_page: number;
+  total: number;
+}
+
+export interface CommissionExtract {
+  commissions: Commission[];
+  totals: CommissionTotals;
+  page: CommissionPage;
 }

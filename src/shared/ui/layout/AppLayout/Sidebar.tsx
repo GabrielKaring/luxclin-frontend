@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 import { Separator } from "@/shared/ui/primitives/separator";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
-import { visibleNav } from "./nav-config";
+import { visibleNav, type NavFeatures } from "./nav-config";
 import { NavLink } from "./NavLink";
 
 interface SidebarUser {
@@ -16,11 +16,12 @@ interface SidebarProps {
   counts?: Record<string, number>;
   user?: SidebarUser;
   roles?: string[];
+  features?: NavFeatures;
   onLogout?: () => void | Promise<void>;
 }
 
-export function Sidebar({ counts = {}, user, roles, onLogout }: Readonly<SidebarProps>) {
-  const groups = visibleNav(roles);
+export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readonly<SidebarProps>) {
+  const groups = visibleNav(roles, features);
 
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden bg-neutral-100">

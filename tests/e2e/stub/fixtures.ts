@@ -8,7 +8,24 @@ export type Role =
 export const ACCESS_PREFIX = "e2e.";
 export const REFRESH_PREFIX = "e2e.refresh.";
 
-export type Fault = "me-unavailable";
+export type Fault =
+  | "me-unavailable"
+  | "clinic-without-commission"
+  | "commissions-empty"
+  | "commissions-forbidden"
+  | "commissions-paid"
+  | "commissions-unavailable"
+  | "commissions-unreadable";
+
+const FAULTS: readonly Fault[] = [
+  "me-unavailable",
+  "clinic-without-commission",
+  "commissions-empty",
+  "commissions-forbidden",
+  "commissions-paid",
+  "commissions-unavailable",
+  "commissions-unreadable",
+];
 
 const FAULT_SEPARATOR = "!";
 
@@ -79,8 +96,8 @@ export function roleFromRefreshToken(token: string | undefined): Role | null {
 export function faultFromAuthHeader(header: string | undefined): Fault | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
-  const fault = token.split(FAULT_SEPARATOR)[1];
-  return fault === "me-unavailable" ? fault : null;
+  const fault = token.split(FAULT_SEPARATOR)[1] as Fault;
+  return FAULTS.includes(fault) ? fault : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -480,4 +497,157 @@ export function appointmentWithStatus(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return { ...APPOINTMENTS[0], id, status, ...overrides };
+}
+
+// ---------------------------------------------------------------------------
+// Extrato de comissões (GET /api/v1/commissions).
+// Os monetários vêm em STRING, como o backend serializa decimais, e o mesmo
+// `meta` carrega paginação e totais do período.
+// ---------------------------------------------------------------------------
+
+export type StubCommission = {
+  id: string;
+  appointment_date: string;
+  procedure_name: string;
+  professional_name: string;
+  price: string;
+  commission_type: "percentage" | "fixed";
+  commission_value: string;
+  amount: string;
+  status: "open" | "paid";
+};
+
+/** O backend pagina o extrato em blocos fixos e ignora `per_page`. */
+export const COMMISSION_PAGE_SIZE = 20;
+
+const OTHER_PROFESSIONAL = "Dra. Helena Prado";
+
+function commissionId(index: number): string {
+  return `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(index).padStart(2, "0")}`;
+}
+
+/** Comissões de manutenção que completam a coleção além da primeira página. */
+function filler(index: number): StubCommission {
+  return {
+    id: commissionId(index),
+    // 17:00Z = 14:00 em America/Sao_Paulo: um dia por comissão, sem virada.
+    appointment_date: `2026-08-${String(index + 6).padStart(2, "0")}T17:00:00.000Z`,
+    procedure_name: `Sessão de manutenção ${index}`,
+    professional_name: OTHER_PROFESSIONAL,
+    price: "100.00",
+    commission_type: "percentage",
+    commission_value: "10",
+    amount: "10.00",
+    status: "open",
+  };
+}
+
+export const COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(1),
+    appointment_date: "2026-08-03T17:00:00.000Z",
+    procedure_name: "Limpeza de pele profunda",
+    professional_name: USERS.professional.name,
+    price: "150.00",
+    commission_type: "percentage",
+    commission_value: "30",
+    amount: "45.00",
+    status: "open",
+  },
+  {
+    id: commissionId(2),
+    appointment_date: "2026-08-05T13:30:00.000Z",
+    procedure_name: "Aplicação de toxina botulínica",
+    professional_name: OTHER_PROFESSIONAL,
+    price: "1200.50",
+    commission_type: "fixed",
+    commission_value: "80.00",
+    amount: "80.00",
+    status: "open",
+  },
+  {
+    id: commissionId(3),
+    appointment_date: "2026-08-07T20:45:00.000Z",
+    procedure_name: "Peeling de diamante",
+    professional_name: USERS.professional.name,
+    price: "2000.00",
+    commission_type: "percentage",
+    commission_value: "12.5",
+    amount: "250.00",
+    status: "open",
+  },
+  ...Array.from({ length: 20 }, (_, position) => filler(position + 4)),
+];
+
+/** Só as comissões do próprio profissional, como o backend devolve para ele. */
+export function ownCommissions(items: readonly StubCommission[]): readonly StubCommission[] {
+  return items.filter((commission) => commission.professional_name === USERS.professional.name);
+}
+
+export const OWN_COMMISSIONS: readonly StubCommission[] = ownCommissions(COMMISSIONS);
+
+/**
+ * Coleção própria de um único período: qualquer outro mês cai na coleção padrão.
+ * É o que permite distinguir "a tela consultou o outro mês" de "a tela nem
+ * refez a busca" — as duas mostrariam a mesma tabela se a resposta não mudasse.
+ */
+export const PRIOR_PERIOD = "2026-07";
+
+export const PRIOR_PERIOD_COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(90),
+    appointment_date: "2026-07-14T17:00:00.000Z",
+    procedure_name: "Drenagem linfática",
+    professional_name: USERS.professional.name,
+    price: "300.00",
+    commission_type: "percentage",
+    commission_value: "20",
+    amount: "60.00",
+    status: "open",
+  },
+];
+
+export function commissionsFor(period: string): readonly StubCommission[] {
+  return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
+}
+
+/** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
+export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
+
+/** Valor creditado vazio: o extrato não tem como exibir a linha. */
+export const UNREADABLE_COMMISSIONS: readonly StubCommission[] = [
+  { ...COMMISSIONS[0], amount: "" },
+];
+
+export type StubCommissionMeta = {
+  period_status?: "open" | "paid";
+  paid_at?: string | null;
+  total_amount?: string;
+  commissions_count?: number;
+};
+
+export function commissionsBody(
+  items: readonly StubCommission[],
+  period: string,
+  currentPage: number,
+  meta: StubCommissionMeta = {},
+): unknown {
+  const lastPage = Math.max(1, Math.ceil(items.length / COMMISSION_PAGE_SIZE));
+  const start = (currentPage - 1) * COMMISSION_PAGE_SIZE;
+  const total = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    data: items.slice(start, start + COMMISSION_PAGE_SIZE),
+    meta: {
+      current_page: currentPage,
+      last_page: lastPage,
+      total: items.length,
+      period,
+      total_amount: total.toFixed(2),
+      commissions_count: items.length,
+      period_status: "open",
+      paid_at: null,
+      ...meta,
+    },
+  };
 }

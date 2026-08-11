@@ -1,0 +1,364 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { clearAuth, seedAuth } from "./fixtures/auth";
+import { apiError } from "./fixtures/proxy-mock";
+import {
+  COMMISSIONS,
+  COMMISSION_PAGE_SIZE,
+  OWN_COMMISSIONS,
+  type StubCommission,
+  commissionsBody,
+} from "./stub/fixtures";
+
+// O extrato lista as comissões do mês corrente em páginas fixas do servidor.
+// Os valores chegam do backend como string decimal: a tela precisa exibi-los em
+// BRL ou, quando ilegíveis, recusar a linha inteira — um "R$ 0,00" inventado
+// seria indistinguível de uma comissão legítima de zero.
+
+const EXTRACT_URL = "/financial";
+const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
+
+const commissionRows = (page: Page): Locator =>
+  page.getByRole("row").filter({ hasText: "R$" });
+
+const rowOf = (page: Page, procedure: string): Locator =>
+  page.getByRole("row").filter({ hasText: procedure });
+
+const professionalColumn = (page: Page): Locator =>
+  page.getByRole("columnheader", { name: "Profissional", exact: true });
+
+const previousButton = (page: Page): Locator =>
+  page.getByRole("button", { name: "Anterior", exact: true });
+
+const nextButton = (page: Page): Locator =>
+  page.getByRole("button", { name: "Próxima", exact: true });
+
+const retryButton = (page: Page): Locator =>
+  page.getByRole("button", { name: "Tentar novamente", exact: true });
+
+const loadFailedHeading = (page: Page): Locator =>
+  page.getByRole("heading", { name: "Não foi possível carregar" });
+
+/** Query string de cada busca do extrato feita pelo browser, na ordem. */
+function trackRequests(page: Page): URLSearchParams[] {
+  const calls: URLSearchParams[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === COMMISSIONS_PATH) calls.push(url.searchParams);
+  });
+  return calls;
+}
+
+const isCommissionsRequest = (url: URL): boolean => url.pathname === COMMISSIONS_PATH;
+
+const NOW = new Date("2026-08-11T10:00:00.000-03:00");
+
+/**
+ * Avança os temporizadores da página o bastante para qualquer nova tentativa
+ * agendada disparar — em vez de esperar tempo real — e fecha um round trip com a
+ * página para que as requisições já emitidas tenham chegado ao teste.
+ * Exige `page.clock.install()` antes da navegação.
+ */
+async function flushPendingRetries(page: Page): Promise<void> {
+  await page.clock.runFor(30_000);
+  await page.evaluate(() => undefined);
+}
+
+test("cada comissão traz data, procedimento, valor cobrado, comissão pactuada e valor creditado", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+  await page.goto(EXTRACT_URL);
+
+  await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+
+  // Percentual pactuado, monetários vindos como string ("150.00" → R$ 150,00).
+  await expect
+    .soft(rowOf(page, "Limpeza de pele profunda").getByRole("cell"))
+    .toHaveText([
+      "03/08/2026",
+      "Limpeza de pele profunda",
+      "Profissional E2E",
+      "R$ 150,00",
+      "30%",
+      "R$ 45,00",
+    ]);
+  // Comissão pactuada em valor fixo aparece em BRL, não como percentual.
+  await expect
+    .soft(rowOf(page, "Aplicação de toxina botulínica").getByRole("cell"))
+    .toHaveText([
+      "05/08/2026",
+      "Aplicação de toxina botulínica",
+      "Dra. Helena Prado",
+      "R$ 1.200,50",
+      "R$ 80,00",
+      "R$ 80,00",
+    ]);
+  await expect
+    .soft(rowOf(page, "Peeling de diamante").getByRole("cell"))
+    .toHaveText([
+      "07/08/2026",
+      "Peeling de diamante",
+      "Profissional E2E",
+      "R$ 2.000,00",
+      "12,5%",
+      "R$ 250,00",
+    ]);
+  await expect.soft(page.getByText("NaN")).toHaveCount(0);
+});
+
+test("a coluna Profissional aparece para a gestão e não para o profissional", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "owner" });
+  await page.clock.setFixedTime(NOW);
+  await page.goto(EXTRACT_URL);
+
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(professionalColumn(page)).toBeVisible();
+  await expect
+    .soft(rowOf(page, "Aplicação de toxina botulínica").getByRole("cell").nth(2))
+    .toHaveText("Dra. Helena Prado");
+
+  await clearAuth(context);
+  await seedAuth(context, { role: "professional" });
+  await page.goto(EXTRACT_URL);
+
+  await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);
+  await expect.soft(professionalColumn(page)).toHaveCount(0);
+  await expect.soft(rowOf(page, "Limpeza de pele profunda").getByRole("cell")).toHaveText([
+    "03/08/2026",
+    "Limpeza de pele profunda",
+    "R$ 150,00",
+    "30%",
+    "R$ 45,00",
+  ]);
+  // Extrato de página única: nada de navegação nem contador de páginas.
+  await expect.soft(nextButton(page)).toHaveCount(0);
+  await expect.soft(previousButton(page)).toHaveCount(0);
+  await expect.soft(page.getByText(/Página \d+ de/)).toHaveCount(0);
+});
+
+test("a navegação de páginas anuncia a posição e pede a página sem tamanho próprio", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+  const calls = trackRequests(page);
+  await page.goto(EXTRACT_URL);
+
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(page.getByText(`Página 1 de 2 — ${COMMISSIONS.length} comissões`)).toBeVisible();
+  await expect(previousButton(page)).toBeDisabled();
+
+  await nextButton(page).click();
+
+  await expect(page.getByText(`Página 2 de 2 — ${COMMISSIONS.length} comissões`)).toBeVisible();
+  await expect(commissionRows(page)).toHaveCount(COMMISSIONS.length - COMMISSION_PAGE_SIZE);
+  await expect(
+    page.getByRole("cell", { name: "Sessão de manutenção 21", exact: true }),
+  ).toBeVisible();
+  await expect(nextButton(page)).toBeDisabled();
+
+  await previousButton(page).click();
+
+  await expect(page.getByText("Página 1 de 2 —", { exact: false })).toBeVisible();
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+
+  // O tamanho da página é do servidor: a tela pede só qual página quer.
+  expect(calls.filter((params) => params.get("per_page") !== null)).toEqual([]);
+  expect(calls.map((params) => params.get("page")).slice(0, 2)).toEqual(["1", "2"]);
+});
+
+test("o extrato avisa que está carregando antes da resposta da busca", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(isCommissionsRequest, async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto(EXTRACT_URL);
+
+  await expect(page.getByText("Carregando...")).toBeVisible();
+  await expect(commissionRows(page)).toHaveCount(0);
+
+  release();
+
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(page.getByText("Carregando...")).toHaveCount(0);
+});
+
+test("período sem comissões mostra o aviso de extrato vazio", async ({ page, context }) => {
+  await seedAuth(context, { role: "admin", fault: "commissions-empty" });
+  await page.goto(EXTRACT_URL);
+
+  await expect(
+    page.getByRole("heading", { name: "Nenhuma comissão registrada neste período" }),
+  ).toBeVisible();
+  await expect(commissionRows(page)).toHaveCount(0);
+  await expect(nextButton(page)).toHaveCount(0);
+  await expect(loadFailedHeading(page)).toHaveCount(0);
+});
+
+test("valor creditado ilegível leva o extrato ao erro em vez de exibir zero", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+
+  let amount: string | null = "";
+  await page.route(isCommissionsRequest, async (route) => {
+    const period = new URL(route.request().url()).searchParams.get("period") ?? "";
+    // O backend pode devolver o valor vazio ou nulo; o tipo do stub não prevê.
+    const broken = { ...COMMISSIONS[0], amount } as StubCommission;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(commissionsBody([broken], period, 1)),
+    });
+  });
+
+  for (const unreadable of ["", " ", null]) {
+    amount = unreadable;
+    await page.goto(EXTRACT_URL);
+
+    await expect.soft(loadFailedHeading(page), `valor creditado ${JSON.stringify(unreadable)}`)
+      .toBeVisible();
+    await expect.soft(retryButton(page)).toBeVisible();
+    // Zero seria indistinguível de uma comissão legítima de R$ 0,00.
+    await expect.soft(page.getByText("R$ 0,00")).toHaveCount(0);
+    await expect.soft(commissionRows(page)).toHaveCount(0);
+  }
+});
+
+test("período ilegível no resumo leva o extrato ao erro em vez de rotular o mês errado", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  let period: unknown = undefined;
+  await page.route(isCommissionsRequest, async (route) => {
+    const body = commissionsBody([COMMISSIONS[0]], "2026-08", 1) as {
+      data: unknown[];
+      meta: Record<string, unknown>;
+    };
+    // O período pode faltar ou vir fora do formato; o tipo do stub não prevê.
+    if (period === undefined) delete body.meta.period;
+    else body.meta.period = period;
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+
+  // Ausente quebraria o render; "2026-13" viraria janeiro de 2027 e "agosto/2026"
+  // um "Invalid Date" — todos rotulariam um mês que não foi o consultado.
+  for (const unreadable of [undefined, "2026-13", "2026-00", "2026-8", "agosto/2026", ""]) {
+    period = unreadable;
+    await page.goto(EXTRACT_URL);
+
+    const label = `período ${JSON.stringify(unreadable)}`;
+    await expect.soft(loadFailedHeading(page), label).toBeVisible();
+    await expect.soft(page.getByText("Invalid Date"), label).toHaveCount(0);
+    await expect.soft(page.getByText("NaN"), label).toHaveCount(0);
+    await expect.soft(commissionRows(page), label).toHaveCount(0);
+    // A tela continua de pé: o seletor de período segue no mês consultado.
+    await expect.soft(page.getByRole("combobox", { name: "Mês" }), label).toHaveText("agosto");
+  }
+});
+
+test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo", async ({
+  page,
+  context,
+}) => {
+  const calls = trackRequests(page);
+  // Relógio da página sob controle do teste: as novas tentativas só acontecem
+  // quando o teste as adianta, nunca por tempo real decorrido.
+  await page.clock.install({ time: NOW });
+
+  await seedAuth(context, { role: "admin", fault: "commissions-forbidden" });
+  await page.goto(EXTRACT_URL);
+
+  await expect(
+    page.getByRole("heading", { name: "Você não tem acesso ao módulo financeiro" }),
+  ).toBeVisible();
+  await expect.soft(page.getByText("Não foi possível carregar o extrato de comissões.")).toHaveCount(0);
+  await expect.soft(retryButton(page)).toHaveCount(0);
+  await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
+  // Permissão negada não muda sozinha: insistir na chamada só faria barulho.
+  await flushPendingRetries(page);
+  expect.soft(calls, "falha de permissão").toHaveLength(1);
+
+  calls.length = 0;
+  await clearAuth(context);
+  await seedAuth(context, { role: "admin", fault: "commissions-unreadable" });
+  await page.goto(EXTRACT_URL);
+
+  await expect(loadFailedHeading(page)).toBeVisible();
+  await expect.soft(page.getByText("R$ 0,00")).toHaveCount(0);
+  // Payload ilegível também não se conserta sozinho.
+  await flushPendingRetries(page);
+  expect.soft(calls, "payload ilegível").toHaveLength(1);
+
+  calls.length = 0;
+  await clearAuth(context);
+  await seedAuth(context, { role: "admin", fault: "commissions-unavailable" });
+  await page.goto(EXTRACT_URL);
+
+  await expect(loadFailedHeading(page)).toBeVisible();
+  await expect(page.getByText("Não foi possível carregar o extrato de comissões.")).toBeVisible();
+  // A falha do servidor pode ser transitória: uma segunda tentativa acontece.
+  // Ela também é a prova de que adiantar o relógio dispara o que estava agendado
+  // — sem isso, as duas asserções acima passariam sem esperar nada.
+  await flushPendingRetries(page);
+  expect.soft(calls, "falha do servidor").toHaveLength(2);
+});
+
+test("tentar novamente refaz a busca do mesmo período depois de falha do servidor", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(new Date("2026-04-17T15:00:00.000-03:00"));
+  const calls = trackRequests(page);
+
+  let remainingFailures = 2;
+  await page.route(isCommissionsRequest, async (route) => {
+    if (remainingFailures > 0) {
+      remainingFailures -= 1;
+      return route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify(apiError("SERVER_ERROR", "Erro interno.")),
+      });
+    }
+    return route.continue();
+  });
+
+  await page.goto(EXTRACT_URL);
+  await expect(retryButton(page)).toBeVisible();
+
+  await retryButton(page).click();
+
+  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  // O período consultado é o mês corrente e sobrevive à nova tentativa.
+  expect(calls.map((params) => params.get("period"))).toEqual(["2026-04", "2026-04", "2026-04"]);
+  expect(calls.at(-1)?.get("page")).toBe("1");
+});

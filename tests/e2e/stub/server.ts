@@ -6,6 +6,7 @@ import {
   CLIENTS,
   CLIENT_APPOINTMENTS,
   CLINIC_SETTINGS,
+  COMMISSIONS_PAID_AT,
   EQUIPMENT,
   FINALIZED_RECORD_IDS,
   IDS,
@@ -20,9 +21,13 @@ import {
   SEED_PASSWORD,
   STAFF,
   TIMELINE,
+  UNREADABLE_COMMISSIONS,
   USERS,
   accessTokenFor,
   appointmentWithStatus,
+  commissionsBody,
+  commissionsFor,
+  ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
   refreshTokenFor,
@@ -150,6 +155,8 @@ const logoutCalls: string[] = [];
 
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
 const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professional"];
+// O profissional consulta o próprio extrato; a gestão consulta o da clínica.
+const COMMISSION_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
 
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
@@ -193,6 +200,11 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
     }
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    // Sem `clinic` no payload é o que a API devolve hoje; a clínica que não
+    // trabalha com comissão traz a flag desligada.
+    if (fault === "clinic-without-commission") {
+      return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
+    }
     return ok(res, USERS[role]);
   },
 
@@ -267,6 +279,35 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
+
+  // --- Financeiro: extrato de comissões ---
+  "GET /api/v1/commissions": guard(COMMISSION_VIEWERS, ({ role, fault, search }, res) => {
+    if (fault === "commissions-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado ao módulo financeiro.");
+    }
+    if (fault === "commissions-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar as comissões.");
+    }
+
+    const period = search.get("period") ?? "";
+    const inPeriod = commissionsFor(period);
+    const own = role === "professional" ? ownCommissions(inPeriod) : inPeriod;
+    const items =
+      fault === "commissions-empty"
+        ? []
+        : fault === "commissions-unreadable"
+          ? UNREADABLE_COMMISSIONS
+          : own;
+
+    const requested = Number(search.get("page"));
+    const currentPage = Number.isFinite(requested) && requested >= 1 ? Math.trunc(requested) : 1;
+    const closed =
+      fault === "commissions-paid"
+        ? { period_status: "paid" as const, paid_at: COMMISSIONS_PAID_AT }
+        : {};
+
+    return raw(res, commissionsBody(items, period, currentPage, closed));
+  }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
