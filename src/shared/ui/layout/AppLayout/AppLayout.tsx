@@ -9,7 +9,13 @@ interface AppLayoutProps {
   onLogout?: () => void | Promise<void>;
 }
 
-export function AppLayout({ children, counts, user, roles, onLogout }: AppLayoutProps) {
+export function AppLayout({
+  children,
+  counts,
+  user,
+  roles,
+  onLogout,
+}: Readonly<AppLayoutProps>) {
   return (
     <div className="flex h-screen overflow-hidden bg-neutral-50">
       <Sidebar counts={counts} user={user} roles={roles} onLogout={onLogout} />

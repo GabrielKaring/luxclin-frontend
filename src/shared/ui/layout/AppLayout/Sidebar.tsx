@@ -19,7 +19,7 @@ interface SidebarProps {
   onLogout?: () => void | Promise<void>;
 }
 
-export function Sidebar({ counts = {}, user, roles, onLogout }: SidebarProps) {
+export function Sidebar({ counts = {}, user, roles, onLogout }: Readonly<SidebarProps>) {
   const groups = visibleNav(roles);
 
   return (
@@ -67,6 +67,7 @@ export function Sidebar({ counts = {}, user, roles, onLogout }: SidebarProps) {
           </div>
           {onLogout && (
             <button
+              type="button"
               // Chamada sem argumento de propósito: `onLogout` pode ser uma server action,
               // e o evento de clique do React não é serializável para o servidor.
               onClick={() => void onLogout()}
