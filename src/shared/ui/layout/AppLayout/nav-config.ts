@@ -23,6 +23,7 @@ export interface NavItem {
   countKey?: string;
   roles?: UserRole[];
   feature?: keyof NavFeatures;
+  withoutFeature?: { label: string; roles: UserRole[] };
 }
 
 export interface NavGroup {
@@ -45,7 +46,8 @@ export const NAV: NavGroup[] = [
   {
     label: "GESTÃO",
     items: [
-      { href: "/financial",    label: "Comissões",        icon: CreditCard, roles: COMMISSION_ROLES, feature: "usesCommission" },
+      { href: "/financial",    label: "Comissões",        icon: CreditCard, roles: COMMISSION_ROLES, feature: "usesCommission",
+        withoutFeature: { label: "Financeiro", roles: PRIVILEGED_ROLES } },
       { href: "/professionals",label: "Profissionais",    icon: UserCog,    roles: PRIVILEGED_ROLES },
       { href: "/rooms",        label: "Salas & Recursos", icon: DoorOpen,   roles: PRIVILEGED_ROLES },
       { href: "/equipment",    label: "Equipamentos",     icon: Wrench,     roles: PRIVILEGED_ROLES },
@@ -63,8 +65,14 @@ function hasRole(item: NavItem, roles: string[]): boolean {
   return !item.roles || item.roles.some((role) => roles.includes(role));
 }
 
-function hasFeature(item: NavItem, features: NavFeatures): boolean {
-  return !item.feature || features[item.feature] !== false;
+function resolveItem(item: NavItem, roles: string[], features: NavFeatures): NavItem | null {
+  if (!hasRole(item, roles)) return null;
+  if (!item.feature || features[item.feature] !== false) return item;
+
+  const fallback = item.withoutFeature;
+  if (!fallback?.roles.some((role) => roles.includes(role))) return null;
+
+  return { ...item, label: fallback.label };
 }
 
 export function visibleNav(roles: string[] | undefined, features: NavFeatures = {}): NavGroup[] {
@@ -72,6 +80,8 @@ export function visibleNav(roles: string[] | undefined, features: NavFeatures = 
 
   return NAV.map((group) => ({
     ...group,
-    items: group.items.filter((item) => hasRole(item, userRoles) && hasFeature(item, features)),
+    items: group.items
+      .map((item) => resolveItem(item, userRoles, features))
+      .filter((item): item is NavItem => item !== null),
   })).filter((group) => group.items.length > 0);
 }

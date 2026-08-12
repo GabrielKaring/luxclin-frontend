@@ -1,4 +1,5 @@
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
+import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { getCurrentUserResult, type CurrentUserResult } from "@/shared/lib/get-current-user";
 import { hasPrivilegedRole } from "@/shared/types/user";
@@ -18,6 +19,8 @@ function renderContent(result: CurrentUserResult) {
   return (
     <>
       <BusinessHoursSection />
+
+      <CommissionModeSection />
 
       <section className="space-y-4">
         <div>

@@ -281,7 +281,11 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/equipment": ({ body }, res) =>
     ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
 
-  "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
+  "GET /api/v1/clinic/settings": ({ fault }, res) =>
+    ok(res, {
+      ...CLINIC_SETTINGS,
+      uses_commission: fault !== "clinic-without-commission",
+    }),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
 

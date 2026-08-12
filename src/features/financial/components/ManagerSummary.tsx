@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPeriod } from "@/shared/lib/period";
-import { formatCurrency } from "@/shared/lib/utils";
+import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { FinancialSummary } from "@/shared/types/financial";
 import { LuxLoadFailed, LuxStatCard } from "@/shared/ui";
 
@@ -11,9 +11,15 @@ interface ManagerSummaryProps {
   summary?: FinancialSummary;
   period: string;
   isError: boolean;
+  usesCommission: boolean;
 }
 
-export function ManagerSummary({ summary, period, isError }: Readonly<ManagerSummaryProps>) {
+export function ManagerSummary({
+  summary,
+  period,
+  isError,
+  usesCommission,
+}: Readonly<ManagerSummaryProps>) {
   if (isError) {
     return (
       <LuxLoadFailed
@@ -31,14 +37,20 @@ export function ManagerSummary({ summary, period, isError }: Readonly<ManagerSum
       <div>
         <h2 className="text-lg font-semibold">Resumo da clínica</h2>
         <p className="text-sm text-muted-foreground">
-          Consolidado de {formatPeriod(period)}, somando todos os profissionais.
+          {usesCommission
+            ? `Consolidado de ${formatPeriod(period)}, somando todos os profissionais.`
+            : `Faturamento de ${formatPeriod(period)}, somando os atendimentos concluídos.`}
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={cn("grid gap-4", usesCommission ? "sm:grid-cols-3" : "sm:max-w-xs")}>
         <LuxStatCard label="Faturamento bruto" value={value(summary?.gross_revenue)} />
-        <LuxStatCard label="Comissões do período" value={value(summary?.total_commissions)} />
-        <LuxStatCard label="Resultado líquido" value={value(summary?.net_profit)} />
+        {usesCommission && (
+          <>
+            <LuxStatCard label="Comissões do período" value={value(summary?.total_commissions)} />
+            <LuxStatCard label="Resultado líquido" value={value(summary?.net_profit)} />
+          </>
+        )}
       </div>
     </section>
   );
