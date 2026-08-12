@@ -29,6 +29,14 @@ export interface CommissionPage {
   total: number;
 }
 
+export interface FinancialSummary {
+  period: string;
+  gross_revenue: number;
+  total_commissions: number;
+  net_profit: number;
+  uses_commission: boolean;
+}
+
 export interface CommissionExtract {
   commissions: Commission[];
   totals: CommissionTotals;

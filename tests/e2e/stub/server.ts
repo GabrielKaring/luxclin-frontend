@@ -27,6 +27,7 @@ import {
   appointmentWithStatus,
   commissionsBody,
   commissionsFor,
+  financialSummaryFor,
   ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
@@ -158,6 +159,9 @@ const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professiona
 // O profissional consulta o próprio extrato; a gestão consulta o da clínica.
 const COMMISSION_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
 
+/** `financial.view-reports`: a visão consolidada da clínica é só da gestão. */
+const FINANCIAL_MANAGERS: readonly Role[] = ["admin", "owner"];
+
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
 
@@ -279,6 +283,17 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
+
+  "GET /api/v1/financial/summary": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
+    if (fault === "summary-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o resumo do período.");
+    }
+
+    return ok(
+      res,
+      financialSummaryFor(search.get("period") ?? "", fault === "clinic-without-commission"),
+    );
+  }),
 
   // --- Financeiro: extrato de comissões ---
   "GET /api/v1/commissions": guard(COMMISSION_VIEWERS, ({ role, fault, search }, res) => {

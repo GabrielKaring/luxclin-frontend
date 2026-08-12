@@ -36,7 +36,7 @@ const retryButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Tentar novamente", exact: true });
 
 const loadFailedHeading = (page: Page): Locator =>
-  page.getByRole("heading", { name: "Não foi possível carregar" });
+  page.getByRole("heading", { name: "Não foi possível carregar", exact: true });
 
 /** Query string de cada busca do extrato feita pelo browser, na ordem. */
 function trackRequests(page: Page): URLSearchParams[] {

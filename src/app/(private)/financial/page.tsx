@@ -1,5 +1,5 @@
 import { Percent } from "lucide-react";
-import { CommissionsExtract } from "@/features/financial/components/CommissionsExtract";
+import { FinancialView } from "@/features/financial/components/FinancialView";
 import { getCurrentUser } from "@/shared/lib/get-current-user";
 import { LuxEmptyState, LuxPageHeader } from "@/shared/ui";
 import { hasPrivilegedRole } from "@/shared/types/user";
@@ -19,7 +19,7 @@ export default async function Page() {
         }
       />
       {usesCommission ? (
-        <CommissionsExtract showProfessional={hasPrivilegedRole(user?.roles)} />
+        <FinancialView isManager={hasPrivilegedRole(user?.roles)} />
       ) : (
         <LuxEmptyState
           icon={<Percent className="size-6" />}

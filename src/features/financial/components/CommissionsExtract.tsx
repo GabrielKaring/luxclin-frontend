@@ -1,43 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { currentPeriod } from "@/shared/lib/period";
-import { Button, LuxAccessDenied, LuxLoadFailed, LuxPeriodPicker } from "@/shared/ui";
+import { Button, LuxLoadFailed } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
-import { CommissionPayloadError, isForbidden } from "../lib/errors";
+import { CommissionPayloadError } from "../lib/errors";
 import { CommissionsSummary } from "./CommissionsSummary";
 import { CommissionsTable } from "./CommissionsTable";
 
 interface CommissionsExtractProps {
+  period: string;
   showProfessional: boolean;
 }
 
-export function CommissionsExtract({ showProfessional }: Readonly<CommissionsExtractProps>) {
-  const [period, setPeriod] = useState(currentPeriod);
+export function CommissionsExtract({ period, showProfessional }: Readonly<CommissionsExtractProps>) {
   const [page, setPage] = useState(1);
-  const { data, isPending, isFetching, isError, error, refetch } = useCommissions(period, page);
-  const totals = useCommissionsSummary(period);
+  const [pagedPeriod, setPagedPeriod] = useState(period);
 
-  if (isError && isForbidden(error)) {
-    return (
-      <LuxAccessDenied
-        title="Você não tem acesso ao módulo financeiro"
-        message="Fale com um administrador da clínica se precisar deste acesso."
-      />
-    );
+  if (period !== pagedPeriod) {
+    setPagedPeriod(period);
+    setPage(1);
   }
 
-  const changePeriod = (next: string) => {
-    setPeriod(next);
-    setPage(1);
-  };
+  const { data, isPending, isFetching, isError, error, refetch } = useCommissions(period, page);
+  const totals = useCommissionsSummary(period);
 
   const lastPage = data?.page.last_page ?? 1;
 
   return (
-    <div className="space-y-6">
-      <LuxPeriodPicker value={period} onChange={changePeriod} />
-
+    <>
       {isError ? (
         <LuxLoadFailed
           message={
@@ -84,6 +74,6 @@ export function CommissionsExtract({ showProfessional }: Readonly<CommissionsExt
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

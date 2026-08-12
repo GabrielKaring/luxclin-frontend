@@ -4,6 +4,7 @@ import type {
   CommissionStatus,
   CommissionTotals,
   CommissionType,
+  FinancialSummary,
 } from "@/shared/types/financial";
 import { CommissionPayloadError } from "./errors";
 
@@ -68,6 +69,24 @@ export function normalizeTotals(meta: ApiCommissionMeta): CommissionTotals {
     commissions_count: toAmount("quantidade de comissões", meta.commissions_count),
     period_status: meta.period_status,
     paid_at: meta.paid_at,
+  };
+}
+
+export interface ApiFinancialSummary {
+  period: string;
+  gross_revenue: string | number;
+  total_commissions: string | number;
+  net_profit: string | number;
+  uses_commission: boolean;
+}
+
+export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary {
+  return {
+    period: requirePeriod(summary.period),
+    gross_revenue: toAmount("faturamento bruto", summary.gross_revenue),
+    total_commissions: toAmount("total de comissões", summary.total_commissions),
+    net_profit: toAmount("resultado líquido", summary.net_profit),
+    uses_commission: summary.uses_commission,
   };
 }
 

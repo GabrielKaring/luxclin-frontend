@@ -15,7 +15,8 @@ export type Fault =
   | "commissions-forbidden"
   | "commissions-paid"
   | "commissions-unavailable"
-  | "commissions-unreadable";
+  | "commissions-unreadable"
+  | "summary-unavailable";
 
 const FAULTS: readonly Fault[] = [
   "me-unavailable",
@@ -25,6 +26,7 @@ const FAULTS: readonly Fault[] = [
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "summary-unavailable",
 ];
 
 const FAULT_SEPARATOR = "!";
@@ -610,6 +612,23 @@ export const PRIOR_PERIOD_COMMISSIONS: readonly StubCommission[] = [
 
 export function commissionsFor(period: string): readonly StubCommission[] {
   return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
+}
+
+/** Faturamento do período, independente de a clínica trabalhar com comissão. */
+export const GROSS_REVENUE = "4200.00";
+
+export function financialSummaryFor(period: string, withoutCommission = false): unknown {
+  const commissions = withoutCommission
+    ? 0
+    : commissionsFor(period).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    period,
+    gross_revenue: GROSS_REVENUE,
+    total_commissions: commissions.toFixed(2),
+    net_profit: (Number(GROSS_REVENUE) - commissions).toFixed(2),
+    uses_commission: !withoutCommission,
+  };
 }
 
 /** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
