@@ -31,8 +31,10 @@ If it is not `true`, **stop** and instruct running `/review` before `/qa`.
 
 1. **Dispatch the `qa-tester` subagent** (Agent tool, `subagent_type: qa-tester`), passing in the prompt:
    - The mode, what changed (summary + touched files), and the behaviors to cover. QA **writes** the missing
-     tests (happy/failure/weird, expectations derived from the spec — not the implementation), runs the suite
-     (`npm run test:e2e` **+** `npm run typecheck` **+** `npm run lint`), and records `qa_pass` via `dev-state.mjs`.
+     tests (happy/failure/weird, expectations derived from the spec — not the implementation) e roda em duas
+     fases: **só os arquivos que ele escreveu** enquanto itera, e a suíte inteira
+     (`npm run test:e2e` **+** `npm run typecheck` **+** `npm run lint`) **uma vez só, no fim**. Registra
+     `qa_pass` via `dev-state.mjs`.
    - O Playwright já está configurado (LUX-97): o E2E é **obrigatório** no gate — o `qa-tester` sobe o stub +
      `next dev` via `webServer` do Playwright e roda os specs. Não há mais o fallback "só typecheck+lint".
 2. **Act on the verdict:**

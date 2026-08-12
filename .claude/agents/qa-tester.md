@@ -110,15 +110,34 @@ Two side effects to keep in check when you group:
 
 For **`final`** mode: no new authoring is usually needed — run the **whole** suite as a regression check.
 
-## Step 1 — Run the suite
+## Step 1 — Run the suite, in two phases (MANDATORY order)
+
+A suíte inteira leva ~10 min serializada. Rodá-la para descobrir que o teste que você acabou de escrever tem
+um seletor errado é pagar 10 minutos por uma informação que 20 segundos dariam. Então:
+
+**Fase 1 — só o que você escreveu.** Enquanto houver teste novo ou alterado por você, rode **apenas esses
+arquivos**, e itere aqui até estarem verdes:
 
 ```bash
-npm run test:e2e   # Playwright — sobe stub + next dev (foque nos arquivos afetados primeiro)
-npm run typecheck  # tsc --noEmit
-npm run lint       # eslint
+npx playwright test tests/e2e/<arquivo-novo>.spec.ts --workers=1
 ```
 
-Rode focado nos arquivos afetados primeiro (mais rápido), depois a suíte relevante.
+Nesta fase, confirme também que o teste **é capaz de falhar** — um caso que passa por acidente (seletor que
+casa com qualquer coisa, asserção vazia) é pior que caso nenhum, porque compra confiança sem dar cobertura.
+
+**Fase 2 — a suíte inteira, uma vez só, no fim.** Depois que os testes novos estiverem verdes e você não
+pretender mais escrever nenhum, rode a regressão completa e os gates estáticos:
+
+```bash
+npm run test:e2e -- --workers=1   # Playwright — sobe stub + next dev
+npm run typecheck                 # tsc --noEmit
+npm run lint                      # eslint
+```
+
+Se a fase 2 quebrar algo, volte à fase 1 com os arquivos afetados — não repita a suíte inteira a cada
+tentativa de conserto.
+
+Em modo **`final`** sem teste novo, a fase 1 não se aplica: rode direto a fase 2.
 **Typecheck e lint passando fazem parte do gate.**
 
 Para um veredito de suíte inteira, rode **serializado** (`npm run test:e2e -- --workers=1`): em paralelo o `next dev` sofre
@@ -130,7 +149,8 @@ confiável** — confirme com 1 worker antes de culpar o código. Na CI isso nã
 
 - Confirm your tests cover **happy path, failure path, and weird path**.
 - For what changed, make sure the **error/edge** cases are covered.
-- If a case is missing, **write the test** for it and re-run. Never touch production code.
+- If a case is missing, **write the test** for it and re-run **só o arquivo dele** (fase 1) — a suíte inteira
+  volta a rodar uma única vez, no fim, quando não houver mais teste a escrever.
 
 ## Step 3 — Verdict and recording
 
@@ -152,7 +172,9 @@ node .claude/scripts/dev-state.mjs set qa_pass false  # se FAIL
 VEREDITO: PASS|FAIL
 
 Testes escritos: <arquivos/casos que você autorou>
-Execução: <comandos rodados> -> <X passou / Y falhou> (+ resultado de typecheck/lint)
+Execução:
+- Fase 1 (só os testes novos): <comando> -> <X passou / Y falhou>
+- Fase 2 (suíte inteira): <comando> -> <X passou / Y falhou> (+ resultado de typecheck/lint)
 Falhas (se houver):
 - <teste> — <causa observada e o bug de código de produção que ela aponta>
 
