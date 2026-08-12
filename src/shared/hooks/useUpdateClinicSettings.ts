@@ -45,7 +45,6 @@ export function useUpdateClinicSettings() {
       const settings: ClinicSettings = { ...result };
       delete settings.flagged_for_review;
       queryClient.setQueryData([CLINIC_SETTINGS_KEY], settings);
-      // A janela de funcionamento muda o que a agenda e os horários disponíveis
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
       queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
     },

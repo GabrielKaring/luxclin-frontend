@@ -1,6 +1,6 @@
 /**
  * Chaves de query usadas por mais de uma feature.
- * Ficam no shared porque quem invalida nem sempre é quem consulta: 
+ * Ficam no shared porque quem invalida nem sempre é quem consulta.
  */
 export const AGENDA_KEY = "appointments";
 

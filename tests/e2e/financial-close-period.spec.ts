@@ -1,7 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { clearAuth, seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
-import { COMMISSIONS, COMMISSION_PAGE_SIZE, commissionsBody } from "./stub/fixtures";
+import {
+  COMMISSIONS,
+  COMMISSIONS_PAID_AT,
+  COMMISSION_PAGE_SIZE,
+  commissionsBody,
+} from "./stub/fixtures";
 
 // Fechar o período é a única ação destrutiva da tela financeira: as comissões
 // passam a pagas e o valor deixa de mudar. Por isso ela é sempre precedida de
@@ -140,6 +145,68 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
   await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
+test("depois do fechamento o período aparece pago com a data e a ação some da tela", async ({
+  page,
+  context,
+}) => {
+  // O extrato responde conforme o fechamento já ter acontecido ou não: só assim
+  // o "depois" da ação é o estado real do período, e não a mesma tela de antes.
+  let closed = false;
+  await page.route(
+    (url) => url.pathname === COMMISSIONS_PATH,
+    (route) => {
+      const period = new URL(route.request().url()).searchParams.get("period") ?? PERIOD;
+      const items = COMMISSIONS.map((commission) => ({
+        ...commission,
+        status: closed ? ("paid" as const) : ("open" as const),
+      }));
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          commissionsBody(
+            items,
+            period,
+            1,
+            closed ? { period_status: "paid", paid_at: COMMISSIONS_PAID_AT } : {},
+          ),
+        ),
+      });
+    },
+  );
+  await page.route(isClosePath, async (route) => {
+    closed = true;
+    await route.continue();
+  });
+
+  await openFinancialAs(page, context);
+
+  await expect(statCard(page, "Estado do período")).toContainText("Em aberto");
+  await markPage(page);
+
+  await closeButton(page).click();
+  await confirmButton(page).click();
+
+  await expect(toasts(page).first()).toContainText(PERIOD_TOTAL);
+
+  // Quem acabou de fechar precisa ver o período fechado sem recarregar: um
+  // "Em aberto" remanescente convidaria a fechar de novo o que já foi pago.
+  await expect(statCard(page, "Estado do período")).toContainText(
+    /Pago em 31\/08\/2026,? 18:15/,
+  );
+  await expect.soft(statCard(page, "Estado do período")).not.toContainText("Em aberto");
+  await expect(closeButton(page)).toHaveCount(0);
+  await expect
+    .soft(page.getByText(/Período fechado — comissões pagas não podem ser alteradas/i))
+    .toBeVisible();
+  await expect.soft(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
+  expect.soft(await stillSamePage(page), "a tela foi recarregada").toBe(true);
+  // O extrato continua legível depois do fechamento — as comissões viraram pagas,
+  // não sumiram.
+  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(statCard(page, "Total de comissões")).toContainText(PERIOD_TOTAL);
+});
+
 test("período já fechado informa o fechamento e não oferece a ação", async ({ page, context }) => {
   await openFinancialAs(page, context, { fault: "commissions-paid" });
 
@@ -171,7 +238,8 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
   page,
   context,
 }) => {
-  // Primeira recusa vem do backend de verdade (422 com detalhes de período).
+  // As duas primeiras recusas vêm do backend de verdade: 422 com detalhes de
+  // período e 500 sem detalhe algum.
   await openFinancialAs(page, context, { fault: "close-rejected" });
 
   await closeButton(page).click();
@@ -181,6 +249,15 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
   // A mensagem crua do backend não fala a língua da tela.
   await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
 
+  await clearAuth(context);
+  await openFinancialAs(page, context, { fault: "close-unavailable" });
+
+  await closeButton(page).click();
+  await confirmButton(page).click();
+
+  await expect(page.getByText("Não foi possível fechar o período. Tente novamente.")).toBeVisible();
+  await expect.soft(page.getByText("Falha ao fechar o período.")).toHaveCount(0);
+
   const codes: { status: number; code: string; message: string; expected: RegExp }[] = [
     {
       status: 403,
@@ -189,9 +266,9 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
       expected: /Você não tem permissão para fechar o período\./,
     },
     {
-      status: 500,
-      code: "SERVER_ERROR",
-      message: "Falha ao fechar o período.",
+      status: 502,
+      code: "BAD_GATEWAY",
+      message: "upstream indisponível",
       expected: /Não foi possível fechar o período\. Tente novamente\./,
     },
   ];

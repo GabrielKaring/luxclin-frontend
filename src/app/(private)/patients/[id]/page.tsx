@@ -10,9 +10,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const result = await getCurrentUserResult();
 
-  if (result.status === "unavailable") {
-    return <LuxProfileUnavailable />;
-  }
+  if (result.status === "unavailable") return <LuxProfileUnavailable />;
 
   const user = result.status === "ok" ? result.user : null;
 

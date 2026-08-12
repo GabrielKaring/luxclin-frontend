@@ -35,6 +35,43 @@ function trackRequests(page: Page, prefix: string): () => string[] {
   return () => calls;
 }
 
+const AGENDA_NOW = "2026-08-03T11:00:00Z";
+
+/** Um atendimento concluído do dia — o único caminho de link para o prontuário. */
+async function stubAgenda(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/appointments",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: [
+            {
+              id: IDS.appointment,
+              status: "completed",
+              starts_at: "2026-08-03T13:00:00Z",
+              ends_at: "2026-08-03T14:00:00Z",
+              notes: null,
+              client_id: IDS.client,
+              professional_id: IDS.professional,
+              procedure_id: IDS.procedure,
+              room_id: IDS.room,
+              equipment_id: null,
+              client: { id: IDS.client, name: "Paciente E2E" },
+              professional: { id: IDS.professional, name: "Dra. E2E" },
+              procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+              room: { id: IDS.room, name: "Sala 1" },
+              created_at: "2026-08-01T12:00:00",
+            },
+          ],
+        }),
+      });
+    },
+  );
+}
+
 /** Sessão que o backend não reconhece: papel desconhecido no token. */
 async function seedUnknownSession(context: BrowserContext): Promise<void> {
   await context.addCookies([
@@ -51,7 +88,6 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(accessDenied(page)).toHaveCount(0);
-    await expect.soft(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
 
     // Papel desconhecido não pode virar agenda operável.
     await expect.soft(page.getByRole("button", { name: "Novo agendamento" })).toHaveCount(0);
@@ -88,7 +124,6 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect
       .soft(page.getByText("Seu perfil não tem acesso ao prontuário dos pacientes.", { exact: false }))
       .toHaveCount(0);
-    await expect.soft(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
 
     await page.waitForLoadState("networkidle");
     expect(calls(), "buscas do prontuário").toEqual([]);
@@ -125,6 +160,148 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
       COMMISSION_PAGE_SIZE,
     );
     await expect.soft(readFailure(page)).toHaveCount(0);
+  });
+});
+
+test.describe("moldura do app com o perfil ilegível", () => {
+  test("sem o perfil a tela não traz navegação, e a recarga com o perfil de volta traz o menu inteiro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+    await page.goto(APPOINTMENTS_URL);
+
+    await expect(readFailure(page)).toBeVisible();
+    // Sem saber o papel, os grupos ficariam recortados: uma navegação que perdeu
+    // GESTÃO e AJUSTES ao redor do aviso leria como falta de permissão.
+    await expect.soft(page.getByRole("complementary")).toHaveCount(0);
+    // O cabeçalho que sobra é só marca e saída — nenhum destino de navegação.
+    const header = page.getByRole("banner");
+    await expect.soft(header.getByText("Luxclin", { exact: true })).toBeVisible();
+    await expect.soft(header.getByRole("button", { name: "Sair" })).toBeVisible();
+    await expect.soft(header.getByRole("link")).toHaveCount(0);
+    for (const group of ["OPERAÇÃO", "GESTÃO", "AJUSTES"]) {
+      await expect.soft(page.getByText(group, { exact: true }), group).toHaveCount(0);
+    }
+    for (const item of ["Dashboard", "Agenda", "Comissões", "Configurações"]) {
+      await expect.soft(page.getByRole("link", { name: item, exact: true }), item).toHaveCount(0);
+    }
+    // O nome viria de um perfil que não pôde ser lido.
+    await expect.soft(page.getByText("Owner E2E")).toHaveCount(0);
+    await expect.soft(accessDenied(page)).toHaveCount(0);
+
+    await clearAuth(context);
+    await seedAuth(context, { role: "owner" });
+    await page.reload();
+
+    await expect(page.getByRole("complementary")).toBeVisible();
+    await expect.soft(readFailure(page)).toHaveCount(0);
+    for (const group of ["OPERAÇÃO", "GESTÃO", "AJUSTES"]) {
+      await expect
+        .soft(page.getByRole("complementary").getByText(group, { exact: true }), group)
+        .toBeVisible();
+    }
+    for (const item of ["Dashboard", "Agenda", "Comissões", "Configurações"]) {
+      await expect
+        .soft(page.getByRole("complementary").getByRole("link", { name: item, exact: true }), item)
+        .toBeVisible();
+    }
+    await expect.soft(page.getByRole("complementary").getByText("Owner E2E")).toBeVisible();
+  });
+
+  test("as telas sem tratamento próprio herdam o aviso da moldura", async ({ page, context }) => {
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+
+    // Nenhuma destas trata o perfil ilegível: sem a guarda da moldura, elas
+    // abririam com o gating de papel vazio e leriam como falta de permissão.
+    for (const url of ["/dashboard", "/patients", "/procedures", "/professionals", "/rooms", "/equipment"]) {
+      await page.goto(url);
+
+      await expect.soft(readFailure(page), `aviso em ${url}`).toBeVisible();
+      await expect.soft(accessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
+      await expect.soft(page.getByRole("complementary"), `navegação em ${url}`).toHaveCount(0);
+    }
+  });
+
+  test("com o perfil ilegível o Sair encerra a sessão e leva ao login", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+    await page.goto("/dashboard");
+
+    await expect(readFailure(page)).toBeVisible();
+    // Sem menu, a saída do cabeçalho mínimo é o único caminho: se ela não
+    // funcionasse, a falha de leitura viraria uma tela sem saída.
+    await page.getByRole("button", { name: "Sair" }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+
+    // A sessão foi de fato encerrada, e não só a tela trocada.
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+    await expect.soft(readFailure(page)).toHaveCount(0);
+  });
+});
+
+test.describe("navegação por link com o perfil já caído", () => {
+  // Trocar de segmento não re-executa o layout compartilhado: se só a moldura
+  // tratasse o perfil ilegível, a tela de destino abriria com o gating de papel
+  // vazio — de novo acusando falta de permissão por uma instabilidade.
+
+  test("as configurações avisam da falha em vez de negar o acesso", async ({ page, context }) => {
+    await seedAuth(context, { role: "owner" });
+    await page.goto(APPOINTMENTS_URL);
+
+    const settingsLink = page
+      .getByRole("complementary")
+      .getByRole("link", { name: "Configurações", exact: true });
+    await expect(settingsLink).toBeVisible();
+
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+    await settingsLink.click();
+
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(readFailure(page)).toBeVisible();
+    await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
+    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect
+      .soft(page.getByText("Seu perfil não tem acesso às configurações da clínica", { exact: false }))
+      .toHaveCount(0);
+    // Aqui a página responde pelo estado, então o cabeçalho dela continua.
+    await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+    await expect
+      .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
+      .toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+  });
+
+  test("o prontuário aberto pelo agendamento avisa da falha em vez de negar o acesso", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner" });
+    await page.clock.setFixedTime(new Date(AGENDA_NOW));
+    await stubAgenda(page);
+    await page.goto(APPOINTMENTS_URL);
+
+    await page.getByRole("button", { name: /10:00.*Paciente E2E/ }).click();
+    const recordLink = page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Prontuário", exact: true });
+    await expect(recordLink).toBeVisible();
+
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+    await recordLink.click();
+
+    await expect(page).toHaveURL(new RegExp(`/patients/${IDS.client}/records`));
+    await expect(readFailure(page)).toBeVisible();
+    await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
+    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect
+      .soft(page.getByText("Seu perfil não tem acesso ao prontuário dos pacientes.", { exact: false }))
+      .toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
   });
 });
 

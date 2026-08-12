@@ -35,7 +35,3 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
   }
 });
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const result = await getCurrentUserResult();
-  return result.status === "ok" ? result.user : null;
-}

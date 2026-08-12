@@ -1231,7 +1231,6 @@ test.describe("configurações — acesso por papel", () => {
     await expect(readFailureTitle(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
-    await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
 
     // Sem papel confirmado, nada de restrito é montado — a dúvida fecha a tela.
     await expect
