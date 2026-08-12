@@ -7,6 +7,8 @@ import {
   CLIENT_APPOINTMENTS,
   CLINIC_SETTINGS,
   COMMISSIONS_PAID_AT,
+  COMMISSION_OFF_PAID_AT,
+  COMMISSION_OFF_PAID_PERIOD,
   EQUIPMENT,
   FINALIZED_RECORD_IDS,
   IDS,
@@ -28,6 +30,7 @@ import {
   commissionsBody,
   commissionsClosedFor,
   commissionsFor,
+  commissionsWithModeOff,
   financialSummaryFor,
   ownCommissions,
   comparisonSessionFor,
@@ -325,7 +328,8 @@ const routes: Record<string, Handler> = {
     }
 
     const period = search.get("period") ?? "";
-    const inPeriod = commissionsFor(period);
+    const modeOff = fault === "clinic-without-commission";
+    const inPeriod = modeOff ? commissionsWithModeOff(period) : commissionsFor(period);
     const own = role === "professional" ? ownCommissions(inPeriod) : inPeriod;
     const items =
       fault === "commissions-empty"
@@ -339,7 +343,9 @@ const routes: Record<string, Handler> = {
     const closed =
       fault === "commissions-paid"
         ? { period_status: "paid" as const, paid_at: COMMISSIONS_PAID_AT }
-        : {};
+        : modeOff && period === COMMISSION_OFF_PAID_PERIOD
+          ? { period_status: "paid" as const, paid_at: COMMISSION_OFF_PAID_AT }
+          : {};
 
     return raw(res, commissionsBody(items, period, currentPage, closed));
   }),

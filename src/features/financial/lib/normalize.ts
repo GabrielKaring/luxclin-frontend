@@ -78,7 +78,6 @@ export interface ApiFinancialSummary {
   gross_revenue: string | number;
   total_commissions: string | number;
   net_profit: string | number;
-  uses_commission: boolean;
 }
 
 export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary {
@@ -87,7 +86,6 @@ export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary
     gross_revenue: toAmount("faturamento bruto", summary.gross_revenue),
     total_commissions: toAmount("total de comissões", summary.total_commissions),
     net_profit: toAmount("resultado líquido", summary.net_profit),
-    uses_commission: summary.uses_commission,
   };
 }
 

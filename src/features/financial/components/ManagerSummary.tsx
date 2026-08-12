@@ -5,7 +5,7 @@ import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { FinancialSummary } from "@/shared/types/financial";
 import { LuxLoadFailed, LuxStatCard } from "@/shared/ui";
 
-const EMPTY = "-";
+const EMPTY = "—";
 
 interface ManagerSummaryProps {
   summary?: FinancialSummary;
@@ -24,7 +24,11 @@ export function ManagerSummary({
     return (
       <LuxLoadFailed
         title="Não foi possível carregar o resumo da clínica"
-        message="Os números do período não puderam ser lidos. O extrato abaixo continua disponível."
+        message={
+          usesCommission
+            ? "Os números do período não puderam ser lidos. O extrato abaixo continua disponível."
+            : "Os números do período não puderam ser lidos. Escolha outro mês ou recarregue a página."
+        }
       />
     );
   }

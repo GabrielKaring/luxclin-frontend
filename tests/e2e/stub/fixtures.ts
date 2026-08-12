@@ -618,13 +618,35 @@ export function commissionsFor(period: string): readonly StubCommission[] {
   return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
 }
 
+export const COMMISSION_OFF_PAID_PERIOD = "2026-06";
+export const COMMISSION_OFF_PAID_AT = "2026-06-30T21:15:00.000Z";
+
+export const COMMISSION_OFF_PAID_COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(80),
+    appointment_date: "2026-06-09T17:00:00.000Z",
+    procedure_name: "Massagem modeladora",
+    professional_name: USERS.professional.name,
+    price: "250.00",
+    commission_type: "percentage",
+    commission_value: "30",
+    amount: "75.00",
+    status: "paid",
+  },
+];
+
+export function commissionsWithModeOff(period: string): readonly StubCommission[] {
+  if (period === COMMISSION_OFF_PAID_PERIOD) return COMMISSION_OFF_PAID_COMMISSIONS;
+  if (period === PRIOR_PERIOD) return PRIOR_PERIOD_COMMISSIONS;
+  return [];
+}
+
 /** Faturamento do período, independente de a clínica trabalhar com comissão. */
 export const GROSS_REVENUE = "4200.00";
 
 export function financialSummaryFor(period: string, withoutCommission = false): unknown {
-  const commissions = withoutCommission
-    ? 0
-    : commissionsFor(period).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const source = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+  const commissions = source.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
   return {
     period,
