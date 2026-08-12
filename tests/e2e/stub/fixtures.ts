@@ -11,6 +11,8 @@ export const REFRESH_PREFIX = "e2e.refresh.";
 export type Fault =
   | "me-unavailable"
   | "clinic-without-commission"
+  | "close-rejected"
+  | "close-unavailable"
   | "commissions-empty"
   | "commissions-forbidden"
   | "commissions-paid"
@@ -21,6 +23,8 @@ export type Fault =
 const FAULTS: readonly Fault[] = [
   "me-unavailable",
   "clinic-without-commission",
+  "close-rejected",
+  "close-unavailable",
   "commissions-empty",
   "commissions-forbidden",
   "commissions-paid",
@@ -633,6 +637,18 @@ export function financialSummaryFor(period: string, withoutCommission = false): 
 
 /** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
 export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
+
+/** Resposta do fechamento: descreve só as comissões fechadas naquela chamada. */
+export function commissionsClosedFor(period: string): unknown {
+  const closed = commissionsFor(period).filter((item) => item.status === "open");
+  const total = closed.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    total_commissions: closed.length,
+    total_amount: total.toFixed(2),
+    professionals_count: new Set(closed.map((item) => item.professional_name)).size,
+  };
+}
 
 /** Valor creditado vazio: o extrato não tem como exibir a linha. */
 export const UNREADABLE_COMMISSIONS: readonly StubCommission[] = [

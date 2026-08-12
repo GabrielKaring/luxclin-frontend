@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { currentPeriod } from "@/shared/lib/period";
 import { LuxAccessDenied, LuxPeriodPicker } from "@/shared/ui";
-import { useCommissions } from "../hooks/useCommissions";
+import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { useFinancialSummary } from "../hooks/useFinancialSummary";
 import { isForbidden } from "../lib/errors";
+import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExtract } from "./CommissionsExtract";
 import { ManagerSummary } from "./ManagerSummary";
 
@@ -39,8 +40,14 @@ export function FinancialView({ isManager }: Readonly<FinancialViewProps>) {
 
 function ManagerPanel({ period }: Readonly<{ period: string }>) {
   const { data, isError, error } = useFinancialSummary(period);
+  const totals = useCommissionsSummary(period);
 
   if (isError && isForbidden(error)) return null;
 
-  return <ManagerSummary summary={data} period={period} isError={isError} />;
+  return (
+    <div className="space-y-4">
+      <ManagerSummary summary={data} period={period} isError={isError} />
+      <ClosePeriodAction period={period} totals={totals} />
+    </div>
+  );
 }

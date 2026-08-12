@@ -26,6 +26,7 @@ import {
   accessTokenFor,
   appointmentWithStatus,
   commissionsBody,
+  commissionsClosedFor,
   commissionsFor,
   financialSummaryFor,
   ownCommissions,
@@ -293,6 +294,21 @@ const routes: Record<string, Handler> = {
       res,
       financialSummaryFor(search.get("period") ?? "", fault === "clinic-without-commission"),
     );
+  }),
+
+  "POST /api/v1/commissions/close": guard(FINANCIAL_MANAGERS, ({ fault, body }, res) => {
+    if (fault === "close-rejected") {
+      return fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        period: ["Não há comissão em aberto neste período."],
+      });
+    }
+    if (fault === "close-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao fechar o período.");
+    }
+
+    const { period } = (body ?? {}) as { period?: string };
+
+    return ok(res, commissionsClosedFor(period ?? ""));
   }),
 
   // --- Financeiro: extrato de comissões ---

@@ -4,6 +4,7 @@ import type {
   CommissionStatus,
   CommissionTotals,
   CommissionType,
+  CommissionsClosed,
   FinancialSummary,
 } from "@/shared/types/financial";
 import { CommissionPayloadError } from "./errors";
@@ -88,6 +89,35 @@ export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary
     net_profit: toAmount("resultado líquido", summary.net_profit),
     uses_commission: summary.uses_commission,
   };
+}
+
+export interface ApiCommissionsClosed {
+  total_commissions: string | number;
+  total_amount: string | number;
+  professionals_count: string | number;
+}
+
+function toNumber(value: string | number | null | undefined): number | undefined {
+  const raw = typeof value === "string" ? value.trim() : value;
+  const parsed = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
+
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export function normalizeClosed(closed: ApiCommissionsClosed): CommissionsClosed | undefined {
+  const total_commissions = toNumber(closed.total_commissions);
+  const total_amount = toNumber(closed.total_amount);
+  const professionals_count = toNumber(closed.professionals_count);
+
+  if (
+    total_commissions === undefined ||
+    total_amount === undefined ||
+    professionals_count === undefined
+  ) {
+    return undefined;
+  }
+
+  return { total_commissions, total_amount, professionals_count };
 }
 
 export function normalizePage(meta: ApiCommissionMeta): CommissionPage {

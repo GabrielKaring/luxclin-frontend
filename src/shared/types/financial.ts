@@ -37,6 +37,12 @@ export interface FinancialSummary {
   uses_commission: boolean;
 }
 
+export interface CommissionsClosed {
+  total_commissions: number;
+  total_amount: number;
+  professionals_count: number;
+}
+
 export interface CommissionExtract {
   commissions: Commission[];
   totals: CommissionTotals;
