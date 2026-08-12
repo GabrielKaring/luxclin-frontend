@@ -1,32 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { serverApi } from "@/shared/api/server";
+import { getCurrentUserResult } from "@/shared/lib/get-current-user";
 import { signOutAction } from "@/features/auth/actions";
+import { LuxProfileUnavailable } from "@/shared/ui";
 
-export default async function ClientPortalLayout({
+function PortalShell({
+  userName,
   children,
-}: {
-  children: React.ReactNode;
-}) {
-  let userName = "";
-  let roles: string[] = [];
-
-  try {
-    const res = await serverApi("api/v1/me");
-    if (res.ok) {
-      const { data } = await res.json();
-      userName = data.name ?? "";
-      roles = data.roles ?? [];
-    }
-  } catch {
-    // sessão inválida — o middleware redirecionará na próxima requisição protegida
-  }
-
-  if (!roles.includes("client")) {
-    redirect("/dashboard");
-  }
-
+}: Readonly<{ userName?: string; children: React.ReactNode }>) {
   return (
     <div className="min-h-screen bg-neutral-50">
       <header className="border-b border-neutral-200 bg-white">
@@ -64,4 +46,26 @@ export default async function ClientPortalLayout({
       </div>
     </div>
   );
+}
+
+export default async function ClientPortalLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const result = await getCurrentUserResult();
+
+  if (result.status === "unavailable") {
+    return (
+      <PortalShell>
+        <LuxProfileUnavailable />
+      </PortalShell>
+    );
+  }
+
+  if (result.status !== "ok" || !result.user.roles.includes("client")) {
+    redirect("/dashboard");
+  }
+
+  return <PortalShell userName={result.user.name}>{children}</PortalShell>;
 }
