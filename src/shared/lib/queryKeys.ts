@@ -1,5 +1,7 @@
 export const AGENDA_KEY = "appointments";
 
+export const APPLIED_PRODUCTS_KEY = "applied-products";
+
 export const AVAILABILITY_KEY = "availability";
 
 export const COMMISSIONS_KEY = "commissions";

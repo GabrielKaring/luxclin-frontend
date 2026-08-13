@@ -7,10 +7,11 @@ import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import {
+  useClinicProductVocabulary,
   usePatientRecordForAppointment,
   usePatientTimeline,
 } from "../hooks/useMedicalRecords";
-import { productSuggestions } from "../lib/productSuggestions";
+import { mergeProductSuggestions, productSuggestions } from "../lib/productSuggestions";
 
 interface MedicalRecordsViewProps {
   patientId: string;
@@ -30,12 +31,18 @@ export function MedicalRecordsView({
   const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
   const { data: timeline } = usePatientTimeline(patientId);
+
+  const { data: clinicProducts } = useClinicProductVocabulary(drawerOpen && Boolean(appointmentId));
+
   const suggestedProducts = useMemo(
     () =>
-      productSuggestions(
-        (timeline?.entries ?? []).filter((entry) => entry.appointment_id !== appointmentId)
+      mergeProductSuggestions(
+        productSuggestions(
+          (timeline?.entries ?? []).filter((entry) => entry.appointment_id !== appointmentId)
+        ),
+        clinicProducts ?? []
       ),
-    [timeline, appointmentId]
+    [timeline, appointmentId, clinicProducts]
   );
 
   return (

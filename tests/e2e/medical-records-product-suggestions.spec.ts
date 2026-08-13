@@ -866,7 +866,7 @@ test.describe("produtos aplicados — acessibilidade e rede", () => {
     expect(await field.evaluate((node) => node.tagName)).toBe("INPUT");
   });
 
-  test("abrir o formulário e digitar não dispara nenhuma requisição extra", async ({
+  test("digitar no campo não dispara requisição: as sugestões já estão em memória", async ({
     page,
     context,
   }) => {
@@ -880,9 +880,16 @@ test.describe("produtos aplicados — acessibilidade e rede", () => {
     await stubTimeline(page, HISTORY);
     await gotoRecords(page, FRESH_APPOINTMENT, HISTORY.length);
     await page.waitForLoadState("networkidle");
-    const before = [...proxyCalls];
     // Garante que o contador enxerga o tráfego do BFF (o histórico já passou por ele).
-    expect(before).toContain(`GET ${TIMELINE_URL_PATH}`);
+    expect(proxyCalls).toContain(`GET ${TIMELINE_URL_PATH}`);
+
+    // Abrir o formulário busca o vocabulário da clínica uma vez; daí em diante
+    // o filtro é local.
+    await openDrawer(page);
+    await page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith("/api/v1/clinical/applied-products"),
+    );
+    const before = [...proxyCalls];
 
     // A espera é pelo próprio evento de rede: resolve assim que qualquer chamada
     // nova ao BFF aparecer — inclusive uma disparada com atraso por debounce —
@@ -894,7 +901,6 @@ test.describe("produtos aplicados — acessibilidade e rede", () => {
       .then((request) => new URL(request.url()).pathname)
       .catch(() => null);
 
-    await openDrawer(page);
     await productField(page).pressSequentially("vit");
     await expect(suggestion(page, "Vitamina C")).toBeVisible();
 
