@@ -75,17 +75,12 @@ function RevenueView({
 
   const totals = history.data?.totals;
   const hasHistory = (totals?.commissions_count ?? 0) > 0;
-  // Dizer que o mês não teve comissão exige o backend ter dito isso. Carregar e
-  // falhar não são ausência, e afirmá-la é o engano que esta tela veio desfazer.
   const unread = history.isPending || (history.isError && !forbidden);
 
   return (
     <div className="space-y-6">
       <LuxPeriodPicker value={period} onChange={onPeriodChange} />
 
-      {/* Os números de comissão descrevem o período, não o modo de hoje: o mês
-          que gerou comissão mostra os dele; o que não gerou fica só no
-          faturamento. Fechar, não — com a chave desligada não há o que fechar. */}
       {isManager && <ClinicRevenueCard period={period} showCommissions={hasHistory} />}
 
       {isManager && hasHistory && totals?.period_status !== "paid" && (

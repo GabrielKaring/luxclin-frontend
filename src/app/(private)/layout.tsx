@@ -7,9 +7,9 @@ import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
 
 export default async function PrivateLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   const result = await getCurrentUserResult();
 
   if (result.status === "unavailable") {

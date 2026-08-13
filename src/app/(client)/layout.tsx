@@ -50,9 +50,9 @@ function PortalShell({
 
 export default async function ClientPortalLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   const result = await getCurrentUserResult();
 
   if (result.status === "unavailable") {
