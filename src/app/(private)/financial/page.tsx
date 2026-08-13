@@ -1,32 +1,54 @@
-import { Percent } from "lucide-react";
-import { CommissionsExtract } from "@/features/financial/components/CommissionsExtract";
-import { getCurrentUser } from "@/shared/lib/get-current-user";
-import { LuxEmptyState, LuxPageHeader } from "@/shared/ui";
+import { FinancialView } from "@/features/financial/components/FinancialView";
+import { getCurrentUserResult, type CurrentUserResult } from "@/shared/lib/get-current-user";
+import { LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasPrivilegedRole } from "@/shared/types/user";
 
-export const metadata = { title: "Comissões · LuxClin" };
+// O nome da tela acompanha o do menu: sem comissão, o que sobra ali é o
+// faturamento. Perfil ilegível cai no neutro, porque nem se sabe qual vale.
+function financialTitle(result: CurrentUserResult): string {
+  if (result.status === "unavailable") return "Financeiro";
+
+  return result.status === "ok" && !result.user.usesCommission ? "Financeiro" : "Comissões";
+}
+
+export async function generateMetadata() {
+  // O cache() do getCurrentUserResult evita a segunda leitura do /me.
+  return { title: `${financialTitle(await getCurrentUserResult())} · LuxClin` };
+}
 
 export default async function Page() {
-  const user = await getCurrentUser();
+  const result = await getCurrentUserResult();
+
+  // O layout privado barra a entrada direta, mas não a navegação por link: o
+  // Next não re-renderiza o layout compartilhado ao trocar só de segmento.
+  if (result.status === "unavailable") {
+    return (
+      <div>
+        <LuxPageHeader title={financialTitle(result)} />
+        <LuxProfileUnavailable />
+      </div>
+    );
+  }
+
+  const user = result.status === "ok" ? result.user : null;
   const usesCommission = user?.usesCommission ?? true;
+  const isManager = hasPrivilegedRole(user?.roles);
 
   return (
     <div>
       <LuxPageHeader
-        title="Comissões"
-        subtitle={
-          usesCommission ? "Extrato das comissões geradas pelos atendimentos do período." : undefined
-        }
+        title={financialTitle(result)}
+        subtitle={subtitle(usesCommission, isManager)}
       />
-      {usesCommission ? (
-        <CommissionsExtract showProfessional={hasPrivilegedRole(user?.roles)} />
-      ) : (
-        <LuxEmptyState
-          icon={<Percent className="size-6" />}
-          title="Esta clínica não trabalha com comissão"
-          message="Os atendimentos não geram comissão, por isso não há extrato para nenhum período."
-        />
-      )}
+      <FinancialView isManager={isManager} usesCommission={usesCommission} />
     </div>
   );
+}
+
+function subtitle(usesCommission: boolean, isManager: boolean): string | undefined {
+  if (usesCommission) return "Extrato das comissões geradas pelos atendimentos do período.";
+
+  // Sem comissão, o faturamento é da gestão — prometê-lo ao profissional seria
+  // falso. O que ele ainda alcança depende do mês, e daí não cabe em subtítulo.
+  return isManager ? "Faturamento gerado pelos atendimentos concluídos do período." : undefined;
 }

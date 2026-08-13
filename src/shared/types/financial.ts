@@ -29,6 +29,20 @@ export interface CommissionPage {
   total: number;
 }
 
+/** O modo de remuneração não vem daqui: quem decide é o `/me`, lido no servidor. */
+export interface FinancialSummary {
+  period: string;
+  gross_revenue: number;
+  total_commissions: number;
+  net_profit: number;
+}
+
+export interface CommissionsClosed {
+  total_commissions: number;
+  total_amount: number;
+  professionals_count: number;
+}
+
 export interface CommissionExtract {
   commissions: Commission[];
   totals: CommissionTotals;

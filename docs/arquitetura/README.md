@@ -36,4 +36,5 @@ ser atualizada.
 - Imports via path alias `@/*`; componentes de UI sempre pelo barrel `@/shared/ui`.
 - Ícones via `lucide-react`; toasts via `sonner`; classes condicionais via `cn()`
   (`src/shared/lib/utils.ts`).
-- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`.
+- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`
+  (e `npm run test:e2e:prod` para veredito de suíte inteira).

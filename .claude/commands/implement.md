@@ -60,7 +60,8 @@ For the current checkpoint `n`:
    - **PASS** → continue to step 4.
    - **FAIL** → run `/fix`, then re-run the checkpoint `/review`. Only continue on PASS.
 4. **Mandatory checkpoint `/qa`** — the QA Agent **writes** this checkpoint's tests and **runs** the suite
-   (+ typecheck + lint).
+   (+ typecheck + lint). O fechamento do checkpoint inclui a **suíte inteira**, não só os testes novos: é o
+   que garante que este CP não quebrou os specs de outra feature enquanto a causa ainda está à mão.
    - **PASS** → continue to step 5.
    - **FAIL** → run `/fix` (you fix production code); this resets the gates → re-run `/review` → `/qa`.
 5. **Suggest the commit — do NOT touch git.** With both gates green, show a **summary of the diff** for this

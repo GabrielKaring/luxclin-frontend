@@ -12,6 +12,8 @@ const baseURL = `http://localhost:${PORT}`;
 const STUB_PORT = Number(process.env.STUB_PORT ?? 8788);
 const stubURL = `http://localhost:${STUB_PORT}`;
 
+const prodServer = !!process.env.CI || !!process.env.E2E_PROD;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -35,18 +37,16 @@ export default defineConfig({
     {
       command: "npm run test:e2e:stub",
       url: `${stubURL}/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !prodServer,
       timeout: 30_000,
       env: { STUB_PORT: String(STUB_PORT) },
     },
     {
-      // Na CI roda o build de produção (mais estável e rápido no cold start que
-      // o `next dev` com Turbopack); localmente usa o dev server.
-      command: process.env.CI
+      command: prodServer
         ? `npm run start -- --port ${PORT}`
         : `npm run dev -- --port ${PORT}`,
       url: baseURL,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !prodServer,
       timeout: 180_000,
       // O app fala com o stub em vez de um backend real. O `TZ` casa o processo do
       // Next com o `timezoneId` do browser: hoje nenhuma data é formatada em render

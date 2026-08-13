@@ -331,7 +331,7 @@ test.describe("prontuário — acesso pela URL", () => {
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
   });
 
-  test("sessão cujo perfil não pode ser lido recebe o acesso negado", async ({
+  test("sessão que o backend não identifica recebe o acesso negado", async ({
     page,
     context,
   }) => {

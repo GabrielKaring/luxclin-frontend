@@ -11,20 +11,28 @@ export const REFRESH_PREFIX = "e2e.refresh.";
 export type Fault =
   | "me-unavailable"
   | "clinic-without-commission"
+  | "close-rejected"
+  | "close-unavailable"
+  | "close-without-commission"
   | "commissions-empty"
   | "commissions-forbidden"
   | "commissions-paid"
   | "commissions-unavailable"
-  | "commissions-unreadable";
+  | "commissions-unreadable"
+  | "summary-unavailable";
 
 const FAULTS: readonly Fault[] = [
   "me-unavailable",
   "clinic-without-commission",
+  "close-rejected",
+  "close-unavailable",
+  "close-without-commission",
   "commissions-empty",
   "commissions-forbidden",
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "summary-unavailable",
 ];
 
 const FAULT_SEPARATOR = "!";
@@ -281,6 +289,7 @@ export const CLINIC_BUSINESS_HOURS = [
 export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
   timezone: "America/Sao_Paulo",
+  uses_commission: true,
   business_hours: CLINIC_BUSINESS_HOURS,
 };
 
@@ -611,8 +620,59 @@ export function commissionsFor(period: string): readonly StubCommission[] {
   return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
 }
 
+export const COMMISSION_OFF_PAID_PERIOD = "2026-06";
+export const COMMISSION_OFF_PAID_AT = "2026-06-30T21:15:00.000Z";
+
+export const COMMISSION_OFF_PAID_COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(80),
+    appointment_date: "2026-06-09T17:00:00.000Z",
+    procedure_name: "Massagem modeladora",
+    professional_name: USERS.professional.name,
+    price: "250.00",
+    commission_type: "percentage",
+    commission_value: "30",
+    amount: "75.00",
+    status: "paid",
+  },
+];
+
+export function commissionsWithModeOff(period: string): readonly StubCommission[] {
+  if (period === COMMISSION_OFF_PAID_PERIOD) return COMMISSION_OFF_PAID_COMMISSIONS;
+  if (period === PRIOR_PERIOD) return PRIOR_PERIOD_COMMISSIONS;
+  return [];
+}
+
+/** Faturamento do período, independente de a clínica trabalhar com comissão. */
+export const GROSS_REVENUE = "4200.00";
+
+export function financialSummaryFor(period: string, withoutCommission = false): unknown {
+  const source = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+  const commissions = source.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    period,
+    gross_revenue: GROSS_REVENUE,
+    total_commissions: commissions.toFixed(2),
+    net_profit: (Number(GROSS_REVENUE) - commissions).toFixed(2),
+    uses_commission: !withoutCommission,
+  };
+}
+
 /** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
 export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
+
+/** Resposta do fechamento: descreve só as comissões fechadas naquela chamada. */
+export function commissionsClosedFor(period: string): unknown {
+  const closed = commissionsFor(period).filter((item) => item.status === "open");
+  const total = closed.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    total_commissions: closed.length,
+    total_amount: total.toFixed(2),
+    professionals_count: new Set(closed.map((item) => item.professional_name)).size,
+  };
+}
 
 /** Valor creditado vazio: o extrato não tem como exibir a linha. */
 export const UNREADABLE_COMMISSIONS: readonly StubCommission[] = [

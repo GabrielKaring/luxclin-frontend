@@ -1,17 +1,13 @@
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
+import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { getCurrentUserResult, type CurrentUserResult } from "@/shared/lib/get-current-user";
 import { hasPrivilegedRole } from "@/shared/types/user";
-import { LuxAccessDenied, LuxLoadFailed } from "@/shared/ui";
+import { LuxAccessDenied, LuxProfileUnavailable } from "@/shared/ui";
 
 function renderContent(result: CurrentUserResult) {
   if (result.status === "unavailable") {
-    return (
-      <LuxLoadFailed
-        title="Não foi possível carregar seu acesso"
-        message="Falhou a leitura do seu perfil, então não sabemos o que liberar. Recarregue a página em alguns instantes."
-      />
-    );
+    return <LuxProfileUnavailable />;
   }
 
   if (result.status !== "ok" || !hasPrivilegedRole(result.user.roles)) {
@@ -23,6 +19,8 @@ function renderContent(result: CurrentUserResult) {
   return (
     <>
       <BusinessHoursSection />
+
+      <CommissionModeSection />
 
       <section className="space-y-4">
         <div>

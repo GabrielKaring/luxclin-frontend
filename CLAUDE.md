@@ -20,7 +20,8 @@ npm run dev       # start dev server on :3000
 npm run build     # production build
 npm run lint      # eslint
 npm run typecheck # tsc --noEmit
-npm run test:e2e  # Playwright E2E (sobe o stub HTTP + o Next automaticamente)
+npm run test:e2e       # Playwright E2E contra o next dev — para iterar em poucos specs
+npm run test:e2e:prod  # E2E contra o build de produção — para veredito de suíte inteira
 ```
 
 O E2E não precisa de backend: o `webServer` do Playwright sobe o stub
@@ -28,6 +29,10 @@ O E2E não precisa de backend: o `webServer` do Playwright sobe o stub
 Se a :3000 já estiver ocupada por outro projeto, rode em outra porta —
 `E2E_PORT=3001 npm run test:e2e` — senão o `reuseExistingServer` reaproveita o
 servidor errado. `STUB_PORT` muda a porta do stub (padrão 8788).
+
+Para fechar o gate use o `test:e2e:prod`: a instabilidade em paralelo vem do `next dev`
+compilando sob demanda, então serializar com `--workers=1` trata o sintoma errado.
+Detalhes em `docs/arquitetura/07-testes-e2e.md`.
 
 ## Architecture — Feature-Sliced Design (FSD)
 
@@ -96,7 +101,14 @@ Never call the backend URL directly from the client.
 
 ## Data Fetching Patterns
 
-- All queries and mutations live in `features/<feature>/hooks/`
+- All queries and mutations live in `features/<feature>/hooks/`. When a second feature needs the same
+  endpoint, move the hook to `shared/hooks/` instead of importing across slices — cross-feature imports
+  are forbidden. Promote on the second consumer, never in anticipation: a hook in the slice has an owner,
+  and in `shared/` it becomes public contract for the whole project. `shared/hooks/` does not exist yet —
+  create it at the moment of the first real promotion
+- Map API errors by `code`, never by the backend message. Exception: when the backend reuses one `code`
+  for distinct reasons, `details` is what disambiguates — use `parseApiError` from `shared/api`
+  (`useCloseCommissionsPeriod` is the precedent)
 - Use TanStack Query (`useQuery`, `useMutation`) — no raw fetches in components
 - Invalidate by query key on mutation success: `queryClient.invalidateQueries({ queryKey: ["resource"] })`
 - Query keys follow `["resource", ...filters]` convention

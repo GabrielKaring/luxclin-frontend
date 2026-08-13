@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import type { ClinicSettings } from "../types";
+import { CLINIC_SETTINGS_KEY } from "@/shared/lib/queryKeys";
+import type { ClinicSettings } from "@/shared/types/clinic";
 
 interface ClinicSettingsResponse {
   data: ClinicSettings;
@@ -10,7 +11,7 @@ interface ClinicSettingsResponse {
 
 export function useClinicSettings() {
   return useQuery<ClinicSettings>({
-    queryKey: ["clinic-settings"],
+    queryKey: [CLINIC_SETTINGS_KEY],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/clinic/settings");
       if (!response.ok) throw new Error("Erro ao carregar as configurações da clínica.");

@@ -62,6 +62,7 @@ export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
 export { LuxLoadFailed } from "./primitives/lux-load-failed";
+export { LuxProfileUnavailable } from "./primitives/lux-profile-unavailable";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
 export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
 export { LuxSignedImage } from "./primitives/lux-signed-image";
