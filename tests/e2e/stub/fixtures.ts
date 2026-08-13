@@ -13,6 +13,7 @@ export type Fault =
   | "clinic-without-commission"
   | "close-rejected"
   | "close-unavailable"
+  | "close-without-commission"
   | "commissions-empty"
   | "commissions-forbidden"
   | "commissions-paid"
@@ -25,6 +26,7 @@ const FAULTS: readonly Fault[] = [
   "clinic-without-commission",
   "close-rejected",
   "close-unavailable",
+  "close-without-commission",
   "commissions-empty",
   "commissions-forbidden",
   "commissions-paid",

@@ -309,6 +309,11 @@ const routes: Record<string, Handler> = {
         period: ["Não há comissão em aberto neste período."],
       });
     }
+    if (fault === "close-without-commission") {
+      return fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        period: ["Esta clínica não trabalha com comissão."],
+      });
+    }
     if (fault === "close-unavailable") {
       return fail(res, 500, "SERVER_ERROR", "Falha ao fechar o período.");
     }

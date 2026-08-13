@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
 import { COMMISSIONS_KEY, FINANCIAL_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import { formatCurrency } from "@/shared/lib/utils";
@@ -10,11 +10,16 @@ import type { CommissionsClosed } from "@/shared/types/financial";
 import { type ApiCommissionsClosed, normalizeClosed } from "../lib/normalize";
 
 const MESSAGES: Record<string, string> = {
-  VALIDATION_ERROR: "Não há comissão em aberto neste período.",
   FORBIDDEN: "Você não tem permissão para fechar o período.",
 };
 
 const FALLBACK = "Não foi possível fechar o período. Tente novamente.";
+
+function closeErrorMessage(body: ApiErrorBody): string {
+  if (body.code === "VALIDATION_ERROR") return parseApiError(body, FALLBACK);
+
+  return MESSAGES[body.code ?? ""] ?? FALLBACK;
+}
 
 function plural(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -42,7 +47,7 @@ export function useCloseCommissionsPeriod() {
 
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-        throw new Error(MESSAGES[body.code ?? ""] ?? FALLBACK);
+        throw new Error(closeErrorMessage(body));
       }
 
       const body = (await response.json()) as { data: ApiCommissionsClosed };

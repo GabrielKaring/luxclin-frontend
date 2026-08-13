@@ -295,6 +295,33 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
   await expect(statCard(page, "Estado do período")).toContainText("Em aberto");
 });
 
+test("clínica que deixou de usar comissão com a tela aberta é recusada por esse motivo, não por falta de comissão em aberto", async ({
+  page,
+  context,
+}) => {
+  // Corrida real: a tela abriu com a remuneração por comissão ligada — por isso a
+  // ação existe — e alguém desligou a chave antes do clique. O backend recusa com
+  // o mesmo código de validação do período sem comissão em aberto, e só o detalhe
+  // do período distingue os dois. Exibir o motivo errado manda o gestor procurar
+  // comissão em aberto num período que nem aceita comissão.
+  await openFinancialAs(page, context, { fault: "close-without-commission" });
+
+  await expect(closeButton(page)).toBeVisible();
+  await closeButton(page).click();
+  await confirmButton(page).click();
+
+  await expect(page.getByText("Esta clínica não trabalha com comissão.")).toBeVisible();
+  await expect.soft(page.getByText("Não há comissão em aberto neste período.")).toHaveCount(0);
+  // Nem a mensagem crua do backend nem o genérico: os dois perdem o motivo.
+  await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
+  await expect.soft(page.getByText(/Não foi possível fechar o período/)).toHaveCount(0);
+
+  // A recusa não é sucesso: nada foi fechado e o período segue como estava.
+  await expect.soft(page.getByText(/^Período fechado/)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(statCard(page, "Estado do período")).toContainText("Em aberto");
+});
+
 test("enquanto o fechamento está em voo a ação carrega e não dispara de novo", async ({
   page,
   context,
