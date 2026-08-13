@@ -91,10 +91,23 @@ afirmar que uma tela estática não depende de rede.
 ## Rodando local
 
 ```bash
-npm run test:e2e            # suíte completa
+npm run test:e2e            # contra o next dev — para iterar em poucos arquivos
+npm run test:e2e:prod       # build de produção + next start — para veredito de suíte inteira
 npm run test:e2e:ui         # modo interativo
 npm run test:e2e:report     # abre o último relatório HTML
 ```
+
+**Qual dos dois usar.** Para iterar num spec, `test:e2e`: o dev server não paga build. Para um
+veredito da suíte inteira, `test:e2e:prod`, que é o mesmo terreno da CI — a instabilidade em paralelo
+vem da compilação sob demanda do `next dev`, não da CPU, e desaparece contra o build. Serializar com
+`--workers=1` trata o sintoma errado: esconde a causa e multiplica o tempo do veredito. Medido em
+12/08/2026: 758 casos em 2,2 min com 6 workers no modo prod, contra ~10,7 min serializado no dev.
+
+O `test:e2e:prod` faz o `next build` com `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_APP_URL` apontando para o
+stub e a porta do Playwright (as duas variáveis são inlinadas no build — ver armadilhas da CI abaixo)
+e roda o Playwright com `E2E_PROD=1`, que troca `next dev` por `next start`. **Efeito colateral:** o
+`.next` fica com um bundle que fala com o stub, então um `npm run start` manual depois disso serve um
+app apontado para o stub — refaça o build antes de usar o app de verdade.
 
 **Se a :3000 já estiver ocupada por outro projeto**, use outra porta:
 
@@ -102,9 +115,11 @@ npm run test:e2e:report     # abre o último relatório HTML
 E2E_PORT=3001 npm run test:e2e
 ```
 
-Isso não é preciosismo. Localmente `reuseExistingServer` é `true`, então um `next dev` de outro
-projeto na :3000 seria **reaproveitado em silêncio** e a suíte rodaria contra a aplicação errada.
-`STUB_PORT` muda a porta do stub (padrão 8788).
+Isso não é preciosismo. No modo dev `reuseExistingServer` é `true`, então um `next dev` de outro
+projeto na :3000 seria **reaproveitado em silêncio** e a suíte rodaria contra a aplicação errada. No
+modo prod o reaproveitamento do Next é desligado justamente por isso — o `npm run start` falha ao
+subir na porta ocupada, o que é ruído alto e correto. `STUB_PORT` muda a porta do stub (padrão 8788);
+o `test:e2e:prod` propaga as duas portas para o build.
 
 ## Na CI — `.github/workflows/ci.yml`
 
@@ -136,11 +151,12 @@ Três armadilhas resolvidas ali, que reaparecem em qualquer mudança nesse arqui
 Com `CI=true`, o `playwright.config.ts` troca `next dev` por `next start`, usa 2 workers e habilita
 2 retries. O paralelismo é seguro ali porque a contenção que torna a suíte instável vem da
 compilação sob demanda do `next dev`: em dev frio com Turbopack, o primeiro teste de cada rota
-compete com o compilador e estoura o timeout de 5s — flaky de timing, não bug. Reproduzindo o
-ambiente da CI (build de produção, `CI=true`, sem retries), 1, 2 e 4 workers deram a suíte inteira
-verde sem nenhum flaky. O teto de 2 é o número de cores do runner; é o sharding que traz o resto do
-ganho. **Localmente o default segue paralelo** — para um veredito de suíte inteira, serialize com
-`npm run test:e2e -- --workers=1`.
+compete com o compilador e estoura o timeout de 5s — flaky de timing, não bug. O teto de 2 é o número
+de cores do runner; é o sharding que traz o resto do ganho.
+
+Localmente, `E2E_PROD=1` (o que o `test:e2e:prod` faz) seleciona o mesmo servidor de produção **sem**
+passar por `CI=true`, de propósito: o `CI=true` arrastaria `retries: 2` e mascararia flake justamente
+na medição que existe para detectá-lo.
 
 ## Fuso horário
 

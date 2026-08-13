@@ -112,38 +112,59 @@ For **`final`** mode: no new authoring is usually needed — run the **whole** s
 
 ## Step 1 — Run the suite, in two phases (MANDATORY order)
 
-A suíte inteira leva ~10 min serializada. Rodá-la para descobrir que o teste que você acabou de escrever tem
-um seletor errado é pagar 10 minutos por uma informação que 20 segundos dariam. Então:
+Rodar a suíte inteira para descobrir que o teste que você acabou de escrever tem um seletor errado é pagar
+minutos por uma informação que segundos dariam. Mas rodar **só** o que você escreveu nunca é veredito: os
+seus casos novos passam enquanto o refactor do checkpoint quebrou os specs de outra feature, e você não veria.
+Então as duas fases têm papéis diferentes — a fase 1 é o loop de autoria, a fase 2 é o veredito.
 
-**Fase 1 — só o que você escreveu.** Enquanto houver teste novo ou alterado por você, rode **apenas esses
-arquivos**, e itere aqui até estarem verdes:
+**Fase 1 — loop de autoria: só o que você escreveu.** Enquanto houver teste novo ou alterado por você, rode
+**apenas esses arquivos**, e itere aqui até estarem verdes:
 
 ```bash
-npx playwright test tests/e2e/<arquivo-novo>.spec.ts --workers=1
+npx playwright test tests/e2e/<arquivo-novo>.spec.ts
 ```
+
+Aqui o `next dev` é o certo: iterar em poucos arquivos não paga um build. Esta fase **não é veredito** e não
+autoriza `qa_pass` — ela só diz que os seus casos estão de pé.
 
 Nesta fase, confirme também que o teste **é capaz de falhar** — um caso que passa por acidente (seletor que
 casa com qualquer coisa, asserção vazia) é pior que caso nenhum, porque compra confiança sem dar cobertura.
 
-**Fase 2 — a suíte inteira, uma vez só, no fim.** Depois que os testes novos estiverem verdes e você não
-pretender mais escrever nenhum, rode a regressão completa e os gates estáticos:
+**Fase 2 — veredito: a suíte inteira, uma vez só, no fechamento do checkpoint.** Quando não houver mais teste
+a escrever, rode a regressão completa e os gates estáticos:
 
 ```bash
-npm run test:e2e -- --workers=1   # Playwright — sobe stub + next dev
-npm run typecheck                 # tsc --noEmit
-npm run lint                      # eslint
+npm run test:e2e:prod   # build de produção + stub, em paralelo
+npm run typecheck       # tsc --noEmit
+npm run lint            # eslint
 ```
 
+**Isto vale em `checkpoint`, não só no `final`.** O custo é ~2,5 min (14s de build + ~2,3 min de suíte, medido
+em 12/08/2026 com 759 casos), e é o que dá **atribuição**: verde no fechamento do CP significa que aquele CP
+não quebrou mais nada, então qualquer quebra que apareça depois pertence a um CP posterior. A mesma quebra
+descoberta quatro CPs adiante custa um bisect, e o refactor é justamente o caso em que ela aparece longe de
+onde nasceu. Não existe atalho de "subconjunto impactado": os specs dirigem o navegador pelo app inteiro, uma
+mudança em `shared/` ou no layout alcança qualquer um deles, e não há grafo de arquivo-fonte para spec. Ou é a
+suíte inteira, ou não é sinal de regressão.
+
+**Reporte a contagem de casos** no veredito e compare com a do checkpoint anterior. A suíte encolhendo é o
+sintoma que nenhum "todos passaram" mostra — um spec que deixou de ser coletado (arquivo renomeado, `describe`
+órfão) sai da contagem em silêncio.
+
 Se a fase 2 quebrar algo, volte à fase 1 com os arquivos afetados — não repita a suíte inteira a cada
-tentativa de conserto.
+tentativa de conserto; ela volta uma vez, quando o conserto estiver de pé.
 
 Em modo **`final`** sem teste novo, a fase 1 não se aplica: rode direto a fase 2.
 **Typecheck e lint passando fazem parte do gate.**
 
-Para um veredito de suíte inteira, rode **serializado** (`npm run test:e2e -- --workers=1`): em paralelo o `next dev` sofre
-contenção de compilação e a suíte falha de forma intermitente, então **falha em paralelo não é sinal
-confiável** — confirme com 1 worker antes de culpar o código. Na CI isso não se aplica (build de produção +
-`next start`, 2 workers por shard). Se a :3000 estiver ocupada por outro projeto, use `E2E_PORT`.
+Para um veredito de suíte inteira use `npm run test:e2e:prod`, **não** `npm run test:e2e`. A flakiness em
+paralelo vem do `next dev` compilando sob demanda, não da CPU: contra o build de produção a suíte roda em
+paralelo sem intermitência, do mesmo jeito que na CI. Serializar com `--workers=1` trata o sintoma errado —
+esconde a causa e multiplica o tempo do veredito.
+
+O `test:e2e:prod` faz o build apontando para o stub e sobe `next start`; ele **não** reaproveita servidor na
+porta, então derrube qualquer `next dev` antes ou use `E2E_PORT` (que o script propaga para o build). Se a
+suíte falhar nesse modo, **é sinal confiável** — investigue o código, não o runner.
 
 ## Step 2 — Confirm behavior and edge coverage
 
@@ -154,7 +175,7 @@ confiável** — confirme com 1 worker antes de culpar o código. Na CI isso nã
 
 ## Step 3 — Verdict and recording
 
-- **PASS** if the relevant suite (`npm run test:e2e` + typecheck + lint) passes **and** the expected
+- **PASS** if the relevant suite (`npm run test:e2e:prod` + typecheck + lint) passes **and** the expected
   behaviors are covered.
 - **FAIL** if a test fails exposing a **production-code bug** (Main Agent fixes in `/fix`), or a relevant
   error/edge case remains genuinely uncoverable without a code change, or typecheck/lint fails on production code.
