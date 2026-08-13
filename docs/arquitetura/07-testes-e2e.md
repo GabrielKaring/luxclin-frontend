@@ -100,8 +100,7 @@ npm run test:e2e:report     # abre o último relatório HTML
 **Qual dos dois usar.** Para iterar num spec, `test:e2e`: o dev server não paga build. Para um
 veredito da suíte inteira, `test:e2e:prod`, que é o mesmo terreno da CI — a instabilidade em paralelo
 vem da compilação sob demanda do `next dev`, não da CPU, e desaparece contra o build. Serializar com
-`--workers=1` trata o sintoma errado: esconde a causa e multiplica o tempo do veredito. Medido em
-12/08/2026: 758 casos em 2,2 min com 6 workers no modo prod, contra ~10,7 min serializado no dev.
+`--workers=1` trata o sintoma errado: esconde a causa e multiplica o tempo do veredito.
 
 O `test:e2e:prod` faz o `next build` com `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_APP_URL` apontando para o
 stub e a porta do Playwright (as duas variáveis são inlinadas no build — ver armadilhas da CI abaixo)
@@ -116,10 +115,13 @@ E2E_PORT=3001 npm run test:e2e
 ```
 
 Isso não é preciosismo. No modo dev `reuseExistingServer` é `true`, então um `next dev` de outro
-projeto na :3000 seria **reaproveitado em silêncio** e a suíte rodaria contra a aplicação errada. No
-modo prod o reaproveitamento do Next é desligado justamente por isso — o `npm run start` falha ao
-subir na porta ocupada, o que é ruído alto e correto. `STUB_PORT` muda a porta do stub (padrão 8788);
-o `test:e2e:prod` propaga as duas portas para o build.
+projeto na :3000 seria **reaproveitado em silêncio** e a suíte rodaria contra a aplicação errada.
+
+No modo prod o reaproveitamento é desligado — **para o Next e para o stub**. O `npm run start` falha ao
+subir na porta ocupada, o que é ruído alto e correto; o mesmo vale para o stub, e por um motivo próprio:
+um stub que já estava de pé serve as fixtures de antes da última edição. Consequência prática: se você
+mantém o `npm run test:e2e:stub` rodando à parte, derrube-o antes do `test:e2e:prod`. `STUB_PORT` muda a
+porta do stub (padrão 8788); o `test:e2e:prod` propaga as duas portas para o build.
 
 ## Na CI — `.github/workflows/ci.yml`
 

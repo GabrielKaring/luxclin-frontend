@@ -140,7 +140,7 @@ npm run lint            # eslint
 ```
 
 **Isto vale em `checkpoint`, não só no `final`.** O custo é ~2,5 min (14s de build + ~2,3 min de suíte, medido
-em 12/08/2026 com 759 casos), e é o que dá **atribuição**: verde no fechamento do CP significa que aquele CP
+em 13/08/2026 com 759 casos), e é o que dá **atribuição**: verde no fechamento do CP significa que aquele CP
 não quebrou mais nada, então qualquer quebra que apareça depois pertence a um CP posterior. A mesma quebra
 descoberta quatro CPs adiante custa um bisect, e o refactor é justamente o caso em que ela aparece longe de
 onde nasceu. Não existe atalho de "subconjunto impactado": os specs dirigem o navegador pelo app inteiro, uma
