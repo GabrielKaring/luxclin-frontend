@@ -19,7 +19,9 @@ export type Fault =
   | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable"
-  | "summary-unavailable";
+  | "summary-unavailable"
+  | "vocabulary-seeded"
+  | "vocabulary-unavailable";
 
 const FAULTS: readonly Fault[] = [
   "me-unavailable",
@@ -33,6 +35,8 @@ const FAULTS: readonly Fault[] = [
   "commissions-unavailable",
   "commissions-unreadable",
   "summary-unavailable",
+  "vocabulary-seeded",
+  "vocabulary-unavailable",
 ];
 
 const FAULT_SEPARATOR = "!";
@@ -356,6 +360,24 @@ export const DRAFT_NOTES =
   "Primeira sessão de microagulhamento; rascunho em aberto. Profundidade de 0,5 mm na região malar e 0,25 mm na periorbital, sem intercorrências.";
 export const DRAFT_OBSERVATION = "Ressecada";
 export const DRAFT_PRODUCT = "Vitamina C";
+
+// Vocabulário da clínica: só responde assim sob a falha `vocabulary-seeded`,
+// porque lista não vazia por padrão quebraria as contagens já asseguradas nas
+// sugestões vindas do histórico do paciente.
+export const CLINIC_PRODUCT_VOCABULARY = [
+  { name: "Ácido hialurônico", uses: 12 },
+  { name: "Vitamina C", uses: 9 },
+  { name: "Ácido glicólico", uses: 8 },
+  { name: "Peeling de cristal", uses: 7 },
+  { name: "Máscara de argila", uses: 6 },
+  { name: "Protetor solar FPS 50", uses: 5 },
+  { name: "Sérum de niacinamida", uses: 4 },
+  { name: "Toxina botulínica", uses: 4 },
+  { name: "Bioestimulador de colágeno", uses: 3 },
+  { name: "Enzima recombinante", uses: 2 },
+  { name: "Ácido mandélico", uses: 2 },
+  { name: "Gel de calêndula", uses: 1 },
+];
 
 export const TIMELINE = [
   {

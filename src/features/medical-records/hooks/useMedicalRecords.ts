@@ -3,7 +3,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { APPLIED_PRODUCTS_KEY } from "@/shared/lib/queryKeys";
 import type {
+  AppliedProduct,
   MedicalRecord,
   PhotoType,
   RecordAddendum,
@@ -92,6 +94,25 @@ export function usePatientRecordForAppointment(patientId: string, appointmentId:
     },
   });
 }
+const CLINIC_VOCABULARY_FRESHNESS = 5 * 60 * 1000;
+
+export function useClinicProductVocabulary(enabled: boolean) {
+  return useQuery<string[]>({
+    queryKey: [APPLIED_PRODUCTS_KEY],
+    enabled,
+    staleTime: CLINIC_VOCABULARY_FRESHNESS,
+    queryFn: async () => {
+      const response = await api("/api/proxy/api/v1/clinical/applied-products");
+      if (!response.ok) throw new Error("Erro ao carregar os produtos da clínica.");
+
+      const json = await response.json();
+      const products: AppliedProduct[] = json.data ?? [];
+
+      return products.map((product) => product.name);
+    },
+  });
+}
+
 const PHOTO_URL_REVALIDATION = 30 * 60 * 1000;
 
 export function useCompareSessions(

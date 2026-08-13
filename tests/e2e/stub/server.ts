@@ -5,6 +5,7 @@ import {
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
   COMMISSIONS_PAID_AT,
   COMMISSION_OFF_PAID_AT,
@@ -291,6 +292,13 @@ const routes: Record<string, Handler> = {
     }),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
+
+  "GET /api/v1/clinical/applied-products": ({ fault }, res) => {
+    if (fault === "vocabulary-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar os produtos da clínica.");
+    }
+    return ok(res, fault === "vocabulary-seeded" ? CLINIC_PRODUCT_VOCABULARY : []);
+  },
 
   "GET /api/v1/financial/summary": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
     if (fault === "summary-unavailable") {
