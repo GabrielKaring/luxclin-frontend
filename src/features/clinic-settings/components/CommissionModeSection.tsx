@@ -14,8 +14,8 @@ import {
   LuxConfirmDialog,
   LuxLoadFailed,
 } from "@/shared/ui";
-import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
-import { useUpdateClinicSettings } from "@/shared/hooks/useUpdateClinicSettings";
+import { useClinicSettings } from "../hooks/useClinicSettings";
+import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
 export function CommissionModeSection() {
   const router = useRouter();
