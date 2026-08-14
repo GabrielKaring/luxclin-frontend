@@ -130,12 +130,13 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect(page).toHaveURL(/\/portal/);
   });
 
-  test("perfil recusado por permissão a caminho da agenda não oferece o botão Prontuário", async ({
+  test("perfil recusado por permissão a caminho da agenda não abre entrada nenhuma para o prontuário", async ({
     page,
     context,
   }) => {
-    // O painel abre por link, que não re-renderiza o layout: é o único estado em que
-    // a grade carrega sem papel conhecido, e nele a entrada tem de falhar fechada.
+    // Chegar por link não re-renderiza o layout, então quem decide é a página — e
+    // sem conseguir ler as permissões ela não tem como oferecer o prontuário: não
+    // há grade, não há painel, não há botão.
     await seedAuth(context, { role: "admin" });
     await page.clock.setFixedTime(new Date(NOW));
     await stubAgenda(page, { status: "completed" });
@@ -155,10 +156,18 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
       },
     ]);
     await agendaLink.click();
-    await agendaBlock(page).click();
-    await expect(detailsDrawer(page)).toBeVisible();
 
-    await expect(recordButton(page)).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
+    ).toBeVisible();
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
+    await expect.soft(detailsDrawer(page)).toHaveCount(0);
+    await expect.soft(recordButton(page)).toHaveCount(0);
+    // Nem por URL: a rota do prontuário responde o mesmo com o perfil recusado.
+    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
+    await expect(
+      page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
+    ).toBeVisible();
   });
 
   test("sessão que o backend não identifica não chega à agenda", async ({ page, context }) => {

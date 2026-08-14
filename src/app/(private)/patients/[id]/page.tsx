@@ -1,7 +1,7 @@
 import { ClientProfile } from "@/features/patients/components/ClientProfile";
 import { PatientTimeline } from "@/features/medical-records/components/PatientTimeline";
 import { requireSession } from "@/shared/lib/require-session";
-import { LuxProfileUnavailable } from "@/shared/ui";
+import { LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
 export const metadata = { title: "Cliente · LuxClin" };
@@ -10,15 +10,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const result = await requireSession();
 
+  if (result.status === "forbidden") return <LuxAccessUnconfirmed />;
+
   if (result.status === "unavailable") return <LuxProfileUnavailable />;
 
-  const user = result.status === "ok" ? result.user : null;
+  const { roles } = result.user;
 
   return (
     <ClientProfile
       clientId={id}
-      canDeactivate={hasPrivilegedRole(user?.roles)}
-      recordSlot={hasMedicalRecordsRole(user?.roles) ? <PatientTimeline patientId={id} /> : undefined}
+      canDeactivate={hasPrivilegedRole(roles)}
+      recordSlot={hasMedicalRecordsRole(roles) ? <PatientTimeline patientId={id} /> : undefined}
     />
   );
 }

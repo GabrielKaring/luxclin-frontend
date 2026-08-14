@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { requireSession } from "@/shared/lib/require-session";
 import { signOutAction } from "@/features/auth/actions";
-import { Button, LuxAccessDenied, LuxProfileUnavailable } from "@/shared/ui";
+import { Button, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 
 function PortalShell({
   userName,
@@ -59,10 +59,7 @@ export default async function ClientPortalLayout({
   if (result.status === "forbidden") {
     return (
       <PortalShell>
-        <LuxAccessDenied
-          title="Não conseguimos confirmar seu acesso"
-          message="Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões. Tente novamente em alguns instantes ou fale com a clínica."
-        />
+        <LuxAccessUnconfirmed message="Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões. Tente novamente em alguns instantes ou fale com a clínica." />
       </PortalShell>
     );
   }

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { AppLayout, Button, LuxAccessDenied, LuxProfileUnavailable } from "@/shared/ui";
+import { AppLayout, Button, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { requireSession } from "@/shared/lib/require-session";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
@@ -35,10 +35,7 @@ export default async function PrivateLayout({
   if (result.status === "forbidden") {
     return (
       <FallbackShell>
-        <LuxAccessDenied
-          title="Não conseguimos confirmar seu acesso"
-          message="Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões. Tente novamente em alguns instantes ou fale com quem administra a clínica."
-        />
+        <LuxAccessUnconfirmed />
       </FallbackShell>
     );
   }

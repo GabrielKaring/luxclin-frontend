@@ -18,6 +18,10 @@ const NO_PERMISSION_TITLE = "Sem permissão de acesso";
 const UNCONFIRMED_ACCESS_MESSAGE =
   "Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões.";
 const NO_PERMISSION_MESSAGE = "Seu perfil não tem acesso a esta área.";
+// A orientação que só cabe quando a permissão foi lida e negada. O texto do
+// acesso não confirmado manda "falar com quem administra a clínica", então este
+// trecho não casa com ele por acidente.
+const ADMIN_ORIENTATION = /Fale com um administrador/;
 const READ_FAILURE_TITLE = "Não foi possível carregar seu acesso";
 
 async function seedCookies(
@@ -222,6 +226,10 @@ test.describe("perfil recusado por permissão", () => {
     // A moldura não verificou permissão nenhuma: afirmar que o perfil não tem
     // acesso manda procurar administrador por uma leitura que falhou.
     await expect.soft(page.getByText(NO_PERMISSION_MESSAGE, { exact: false })).toHaveCount(0);
+    await expect.soft(page.getByText(ADMIN_ORIENTATION)).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("heading", { name: NO_PERMISSION_TITLE, exact: true }))
+      .toHaveCount(0);
     // Também não é falha de leitura do perfil: aqui o backend respondeu.
     await expect.soft(readFailure(page)).toHaveCount(0);
     // Ninguém é expulso, e a rota pedida continua na barra.
@@ -262,9 +270,19 @@ test.describe("perfil recusado por permissão", () => {
     await settingsLink.click();
 
     await expect(page).toHaveURL(`${baseURL}/settings`);
-    // Trocar de segmento não re-executa a moldura: quem nega aqui é a página, com
-    // o texto dela — o que importa é a tela negar, e não abrir o que é restrito.
-    await expect(anyAccessDenied(page)).toBeVisible();
+    // Trocar de segmento não re-executa a moldura, então quem responde é a
+    // página — e ela tem de dizer o mesmo que a moldura diria. Afirmar que o
+    // perfil não tem acesso às configurações inventaria uma verificação: as
+    // permissões não foram lidas.
+    await expect(unconfirmedAccess(page)).toBeVisible();
+    await expect.soft(page.getByText(UNCONFIRMED_ACCESS_MESSAGE, { exact: false })).toBeVisible();
+    await expect
+      .soft(page.getByText("Seu perfil não tem acesso às configurações", { exact: false }))
+      .toHaveCount(0);
+    await expect.soft(page.getByText(ADMIN_ORIENTATION)).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("heading", { name: NO_PERMISSION_TITLE, exact: true }))
+      .toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
     // Nada das seções restritas: papel desconhecido não pode valer como privilegiado.
     await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
@@ -402,6 +420,9 @@ test.describe("acesso vencido no portal do cliente", () => {
     await expect(unconfirmedAccess(page)).toBeVisible();
     await expect.soft(page.getByText(UNCONFIRMED_ACCESS_MESSAGE, { exact: false })).toBeVisible();
     await expect.soft(page.getByText(NO_PERMISSION_MESSAGE, { exact: false })).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("heading", { name: NO_PERMISSION_TITLE, exact: true }))
+      .toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
     // O cliente fica onde estava: nem dashboard, nem login.
     await expect(page).toHaveURL(`${baseURL}/portal`);

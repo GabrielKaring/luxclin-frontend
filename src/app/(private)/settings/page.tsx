@@ -3,14 +3,18 @@ import { CommissionModeSection } from "@/features/clinic-settings/components/Com
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { requireSession, type SessionResult } from "@/shared/lib/require-session";
 import { hasPrivilegedRole } from "@/shared/types/user";
-import { LuxAccessDenied, LuxProfileUnavailable } from "@/shared/ui";
+import { LuxAccessDenied, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 
 function renderContent(result: SessionResult) {
   if (result.status === "unavailable") {
     return <LuxProfileUnavailable />;
   }
 
-  if (result.status !== "ok" || !hasPrivilegedRole(result.user.roles)) {
+  if (result.status === "forbidden") {
+    return <LuxAccessUnconfirmed />;
+  }
+
+  if (!hasPrivilegedRole(result.user.roles)) {
     return (
       <LuxAccessDenied message="Seu perfil não tem acesso às configurações da clínica. Fale com um administrador se precisar dele." />
     );

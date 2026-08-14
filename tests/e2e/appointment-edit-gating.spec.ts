@@ -118,8 +118,7 @@ async function seedUnidentifiedSession(context: BrowserContext): Promise<void> {
 
 /**
  * Chega à agenda por link com o perfil recusado por permissão no meio do caminho.
- * Trocar de segmento não re-renderiza o layout, então é por aqui que a grade abre
- * sem papel conhecido — e é onde a UI de escrita tem de falhar fechado.
+ * Trocar de segmento não re-renderiza o layout, então quem decide aqui é a página.
  */
 async function openAgendaWithForbiddenProfile(
   page: Page,
@@ -144,7 +143,6 @@ async function openAgendaWithForbiddenProfile(
     },
   ]);
   await agendaLink.click();
-  await expect(agendaBlock(page)).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------
@@ -209,32 +207,29 @@ test.describe("profissional com a agenda visível", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Perfil sem papel conhecido: a grade carrega, mas a UI de escrita fica fechada
+// Perfil sem papel conhecido: a agenda não abre, nem para ler nem para escrever
 // ---------------------------------------------------------------------------
 
 test.describe("perfil recusado por permissão no meio da navegação", () => {
-  test("o painel do agendamento abre em leitura, sem nenhuma ação de escrita", async ({
+  test("a agenda não abre a grade nem oferece escrita quando as permissões não puderam ser lidas", async ({
     page,
     context,
   }) => {
     await openAgendaWithForbiddenProfile(page, context);
 
-    await agendaBlock(page).click();
-    await expect(detailsDrawer(page)).toBeVisible();
-    // Ler continua valendo: esconder os dados aqui não protege nada e só cega quem
-    // já estava com a agenda aberta.
-    await expect.soft(detailsDrawer(page).getByText("Limpeza de Pele")).toBeVisible();
-
-    // Sem papel conhecido, qualquer botão de escrita só renderia um 403 em toast.
-    await expect.soft(editButton(page)).toBeHidden();
-    await expect
-      .soft(detailsDrawer(page).getByRole("button", { name: "Iniciar atendimento" }))
-      .toBeHidden();
-    await expect
-      .soft(detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }))
-      .toBeHidden();
-    // Fechar é o que sobra — sem ele o painel viraria uma tela sem saída.
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
+    ).toBeVisible();
+    // Nada da agenda da clínica: mostrar paciente, procedimento e horário com as
+    // permissões ilegíveis é expor dado sem autorização verificada.
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
+    await expect.soft(page.getByText("Limpeza de Pele")).toHaveCount(0);
+    await expect.soft(detailsDrawer(page)).toHaveCount(0);
+    // E nenhuma porta de escrita, que só renderia um 403 em toast.
+    await expect.soft(newAppointmentButton(page)).toHaveCount(0);
+    await expect.soft(freeSlots(page)).toHaveCount(0);
+    await expect.soft(editButton(page)).toHaveCount(0);
+    await expect.soft(createDrawer(page)).toHaveCount(0);
   });
 });
 
@@ -387,22 +382,6 @@ test.describe("criação de agendamento", () => {
     });
   }
 
-  test("perfil recusado por permissão não oferece criação: nem botão, nem célula clicável", async ({
-    page,
-    context,
-  }) => {
-    await openAgendaWithForbiddenProfile(page, context);
-
-    await expect.soft(newAppointmentButton(page)).toBeHidden();
-    await expect.soft(freeSlots(page)).toHaveCount(0);
-
-    // A célula das 11:00 existe visualmente, mas é inerte: clicar não cria nada.
-    // O seletor pega a célula qualquer que seja a tag, para falhar se ela voltar
-    // a ser um botão de criação.
-    await cellAt(page, "11:00").click();
-
-    await expect(createDrawer(page)).toBeHidden();
-  });
 });
 
 // ---------------------------------------------------------------------------
