@@ -118,7 +118,8 @@ export type RefreshShape =
   | "only-access"
   | "only-refresh"
   | "unreadable-body"
-  | "aborted-connection";
+  | "aborted-connection"
+  | "no-response";
 
 const REFRESH_SHAPES: readonly RefreshShape[] = [
   "envelope",
@@ -132,6 +133,7 @@ const REFRESH_SHAPES: readonly RefreshShape[] = [
   "only-refresh",
   "unreadable-body",
   "aborted-connection",
+  "no-response",
 ];
 
 const SHAPE_PREFIX = `${REFRESH_PREFIX}shape.`;

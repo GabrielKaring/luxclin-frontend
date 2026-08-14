@@ -10,12 +10,12 @@ async function refreshToken(): Promise<void> {
     credentials: "include",
   });
 
-  if (response.status === 503) {
-    throw new Error("Serviço indisponível. Tente novamente em instantes.");
+  if (response.status === 401) {
+    throw new SessionExpiredError("Sessão expirada. Faça login novamente.");
   }
 
   if (!response.ok) {
-    throw new SessionExpiredError("Sessão expirada. Faça login novamente.");
+    throw new Error("Não foi possível renovar sua sessão. Tente novamente em instantes.");
   }
 }
 

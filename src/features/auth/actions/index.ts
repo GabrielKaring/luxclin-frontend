@@ -33,6 +33,7 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   const store = await cookies();
   store.set(COOKIE_NAMES.ACCESS_TOKEN, access_token, cookieOptions);
   store.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
+  store.delete(COOKIE_NAMES.SESSION_RETRY);
 
   const destination = (await isClientRole(access_token)) ? "/portal" : "/dashboard";
   redirect(destination);

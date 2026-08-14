@@ -65,7 +65,9 @@ export async function GET(request: NextRequest) {
     return response;
   }
 
-  if (result.status === "unavailable") return dropAccessToken(request);
+  if (result.status === "unavailable" || result.status === "invalid") {
+    return dropAccessToken(request);
+  }
 
   return endSession(request);
 }

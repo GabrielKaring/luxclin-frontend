@@ -3,6 +3,8 @@ import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+const REFRESH_TIMEOUT_MS = 5_000;
+
 export interface AuthTokens {
   access_token: string;
   refresh_token: string;
@@ -25,6 +27,7 @@ export async function refreshAuthTokens(refreshToken: string): Promise<RefreshRe
         Accept: "application/json",
       },
       body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
     });
   } catch {
     return { status: "unavailable" };

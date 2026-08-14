@@ -8,7 +8,9 @@ export async function POST() {
   const refreshToken = store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
   if (!refreshToken) {
-    return NextResponse.json({ error: "Sem refresh token." }, { status: 401 });
+    const res = NextResponse.json({ error: "Sem refresh token." }, { status: 401 });
+    clearAuthCookies(res);
+    return res;
   }
 
   const result = await refreshAuthTokens(refreshToken);

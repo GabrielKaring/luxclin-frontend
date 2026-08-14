@@ -196,6 +196,8 @@ function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
     case "aborted-connection":
       res.destroy();
       return;
+    case "no-response":
+      return;
   }
 }
 

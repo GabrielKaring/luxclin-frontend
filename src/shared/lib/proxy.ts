@@ -79,7 +79,7 @@ async function handleUnauthenticated(
       return response;
     }
 
-    if (result.status === "unavailable") {
+    if (result.status === "unavailable" || result.status === "invalid") {
       return redirectToLoginKeepingSession(request);
     }
   }

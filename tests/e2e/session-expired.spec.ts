@@ -14,33 +14,6 @@ import {
   taggedRefreshToken,
 } from "./stub/fixtures";
 
-/*
- * GET /api/auth/session-expired — a saída que um layout server component tem para
- * renovar ou encerrar a sessão, já que ele não pode escrever cookie.
- *
- * O contrato é avaliado nesta ordem, e o que distingue cada desfecho é QUAL cookie
- * sobrevive:
- *  - `Sec-Fetch-Site: cross-site`   -> 307 /login SEM tentar renovar, sessão
- *                                      preservada — de outra origem um terceiro
- *                                      rotacionaria a sessão por link;
- *  - sem `refresh_token`            -> 307 /login, sessão encerrada (nada sobra);
- *  - com o marcador `session_retry` -> 307 /login SEM tentar renovar, sessão
- *                                      preservada: refresh token e marcador ficam;
- *  - renovação aceita               -> 307 para o destino validado, os dois cookies
- *                                      regravados e o marcador gravado por 15s;
- *  - backend indisponível           -> 307 /login, sessão preservada;
- *  - renovação recusada ou resposta
- *    inválida                       -> 307 /login, sessão encerrada.
- *
- * O marcador é o freio do ciclo: com ele no jar a passada seguinte não renova, então
- * duas passadas terminam no login em vez de rotacionar a sessão indefinidamente. Só o
- * encerramento completo o apaga — preservar a sessão preserva o freio, e é isso que
- * mantém o custo em uma rotação por navegação, não uma por passada.
- *
- * O destino vem de `?next=` e só vale se for rota privada conhecida; qualquer outra
- * coisa — inclusive URL absoluta ou pathname com duas barras — cai em /dashboard e
- * nunca sai da origem do app.
- */
 
 const ACCESS_COOKIE = "access_token";
 const REFRESH_COOKIE = "refresh_token";
@@ -216,7 +189,37 @@ test.describe("GET /api/auth/session-expired", () => {
     }
   });
 
-  test("renovação recusada ou resposta inválida encerra a sessão", async ({
+  test("resposta de renovação inválida manda para o login sem descartar o refresh token", async ({
+    context,
+    baseURL,
+  }) => {
+    const malformed = [
+      refreshTokenWithShape("only-access"),
+      refreshTokenWithShape("only-refresh"),
+      refreshTokenWithShape("data-array"),
+      refreshTokenWithShape("unreadable-body"),
+    ];
+
+    for (const refresh of malformed) {
+      await context.clearCookies();
+      await seedCookies(context, { access: accessTokenFor("admin"), refresh });
+
+      const response = await passThrough(context, "/settings");
+
+      expect.soft(response.status(), refresh).toBe(307);
+      // Sem access token o usuário para no login, mesmo tendo pedido /settings.
+      expect.soft(response.headers()["location"], refresh).toBe(`${baseURL}/login`);
+      // Preservar a sessão inclui preservar o freio: nem plantar, nem apagar.
+      expect.soft(setCookieFor(response, RETRY_COOKIE), refresh).toBeUndefined();
+
+      const jar = await cookieJar(context);
+      expect.soft(jar, refresh).not.toHaveProperty(ACCESS_COOKIE);
+      // Quando o backend voltar ao contrato, a próxima passada renova sozinha.
+      expect.soft(jar[REFRESH_COOKIE], refresh).toBe(refresh);
+    }
+  });
+
+  test("renovação recusada pelo backend encerra a sessão", async ({
     context,
     baseURL,
   }) => {
@@ -225,10 +228,6 @@ test.describe("GET /api/auth/session-expired", () => {
       refreshTokenWithStatus(400),
       refreshTokenWithStatus(403),
       refreshTokenWithStatus(422),
-      refreshTokenWithShape("only-access"),
-      refreshTokenWithShape("only-refresh"),
-      refreshTokenWithShape("data-array"),
-      refreshTokenWithShape("unreadable-body"),
     ];
 
     for (const refresh of unrenewable) {
