@@ -140,6 +140,18 @@ export function refreshShapeFrom(token: string | undefined): RefreshShape | null
   return REFRESH_SHAPES.includes(shape) ? shape : null;
 }
 
+const STATUS_PREFIX = `${REFRESH_PREFIX}status.`;
+
+export function refreshTokenWithStatus(status: number): string {
+  return `${STATUS_PREFIX}${status}`;
+}
+
+export function refreshStatusFrom(token: string | undefined): number | null {
+  if (!token || !token.startsWith(STATUS_PREFIX)) return null;
+  const status = Number(token.slice(STATUS_PREFIX.length));
+  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
+}
+
 export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
 
 // Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh

@@ -52,6 +52,10 @@ function redirectToLogin(request: NextRequest): NextResponse {
   return response;
 }
 
+function redirectToLoginKeepingSession(request: NextRequest): NextResponse {
+  return NextResponse.redirect(new URL("/login", request.url));
+}
+
 // ============================================================================
 // SESSION CONTEXT — estado lido dos cookies uma única vez por request
 // ============================================================================
@@ -92,6 +96,10 @@ async function handleUnauthenticated(
       const response = NextResponse.redirect(request.url);
       setAuthCookies(response, result.tokens);
       return response;
+    }
+
+    if (result.status === "unavailable") {
+      return redirectToLoginKeepingSession(request);
     }
   }
 

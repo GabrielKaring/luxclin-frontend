@@ -19,11 +19,15 @@ export async function POST() {
     return res;
   }
 
+  if (result.status === "unavailable") {
+    return NextResponse.json({ error: "Serviço indisponível." }, { status: 503 });
+  }
+
   if (result.status === "invalid") {
     return NextResponse.json({ error: "Resposta de autenticação inválida." }, { status: 502 });
   }
 
-  const res = NextResponse.json({ ok: true, data: result.tokens });
+  const res = NextResponse.json({ ok: true });
   setAuthCookies(res, result.tokens);
   return res;
 }

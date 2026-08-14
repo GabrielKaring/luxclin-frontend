@@ -44,8 +44,12 @@ concentra a lógica de sessão de borda:
 - **Sem sessão em rota privada** → redirect para `/login`, limpando cookies órfãos.
 - **Access token ausente mas refresh token presente** em rota privada → o middleware tenta
   renovar direto no backend (`POST /api/v1/auth/refresh`); sucesso grava os novos cookies e
-  redireciona para a própria URL (a navegação continua como se nada tivesse acontecido); falha
-  cai no redirect para login.
+  redireciona para a própria URL (a navegação continua como se nada tivesse acontecido).
+- **Falha na renovação** → o desfecho depende de quem falhou. Refresh **recusado** pelo backend
+  (4xx) é sessão morta: redirect para `/login` limpando os cookies. Backend **indisponível**
+  (5xx, timeout, throttle, conexão recusada) redireciona para `/login` **preservando os cookies** —
+  o refresh token ainda pode valer quando o backend voltar, e apagá-lo cobraria login novo por
+  causa de um blip.
 - **Autenticado tentando acessar `/login`** → redirect para `/dashboard` (não faz sentido logar
   duas vezes).
 - Assets e `/api/*` são ignorados (`shouldSkipMiddleware` + o `matcher` do `middleware.ts`) — a
@@ -63,7 +67,12 @@ O refresh acontece em **duas camadas complementares**:
 
 A rota interna `POST /api/auth/refresh-token` (`src/app/api/auth/refresh-token/route.ts`) faz a
 ponte para o cliente: lê o refresh token do cookie (que o JS não pode ler), chama o backend e
-regrava os cookies renovados.
+regrava os cookies renovados. A resposta **não devolve os tokens** — eles só existem como cookie
+httpOnly, e repeti-los no corpo os exporia ao JavaScript sem nenhum consumidor.
+
+Os desfechos da rota distinguem de quem é a falha: `401` limpando os cookies quando a sessão morreu,
+`503` com os cookies **intactos** quando o backend está indisponível, e `502` quando ele responde
+`2xx` sem os tokens. O cliente `api()` só manda o usuário para `/login` no primeiro caso.
 
 ## O fluxo completo
 
@@ -72,7 +81,8 @@ Login → backend emite tokens → gravados como cookies httpOnly
   │
   ├─ Navegação: middleware valida/renova antes de renderizar rota privada
   ├─ Dados: api() → proxy BFF injeta Bearer; 401 → refresh transparente → repete
-  └─ Refresh impossível (7 dias expirados / revogado) → cookies limpos → /login
+  ├─ Refresh recusado (7 dias expirados / revogado) → cookies limpos → /login
+  └─ Backend indisponível → cookies preservados; a sessão volta quando ele voltar
 ```
 
 O componente de feature não participa de nenhum passo — autenticação é infraestrutura

@@ -11,13 +11,14 @@ export interface AuthTokens {
 export type RefreshResult =
   | { status: "ok"; tokens: AuthTokens }
   | { status: "rejected" }
+  | { status: "unavailable" }
   | { status: "invalid" };
 
 export async function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> {
-  let payload: unknown;
+  let response: Response;
 
   try {
-    const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+    response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -25,12 +26,22 @@ export async function refreshAuthTokens(refreshToken: string): Promise<RefreshRe
       },
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
+  } catch {
+    return { status: "unavailable" };
+  }
 
-    if (!response.ok) return { status: "rejected" };
+  if (response.status >= 500 || response.status === 408 || response.status === 429) {
+    return { status: "unavailable" };
+  }
 
+  if (!response.ok) return { status: "rejected" };
+
+  let payload: unknown;
+
+  try {
     payload = await response.json();
   } catch {
-    return { status: "rejected" };
+    return { status: "invalid" };
   }
 
   const tokens = unwrapTokens(payload);

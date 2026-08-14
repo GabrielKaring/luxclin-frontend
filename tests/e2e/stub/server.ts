@@ -37,6 +37,7 @@ import {
   comparisonSessionFor,
   faultFromAuthHeader,
   refreshShapeFrom,
+  refreshStatusFrom,
   refreshTokenFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
@@ -214,6 +215,8 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/refresh": ({ body }, res) => {
     const { refresh_token } = (body ?? {}) as { refresh_token?: string };
+    const status = refreshStatusFrom(refresh_token);
+    if (status) return fail(res, status, "SERVER_ERROR", "Falha ao renovar a sessão.");
     const shape = refreshShapeFrom(refresh_token);
     if (shape) return refreshWithShape(res, shape);
     const role = roleFromRefreshToken(refresh_token);
