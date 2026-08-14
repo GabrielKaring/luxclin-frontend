@@ -8,7 +8,7 @@ import {
   refreshAuthTokens,
   setAuthCookies,
 } from "@/shared/lib/auth-tokens";
-import { isPrivateRoute } from "@/shared/lib/proxy";
+import { isPrivateRoute } from "@/shared/lib/routes";
 
 const FALLBACK_ROUTE = "/dashboard";
 
@@ -39,6 +39,10 @@ function dropAccessToken(request: NextRequest): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return dropAccessToken(request);
+  }
+
   const store = await cookies();
   const refreshToken = store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 

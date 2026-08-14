@@ -79,5 +79,4 @@ export function clearAuthCookies(response: NextResponse): void {
 
 export function clearAccessCookie(response: NextResponse): void {
   response.cookies.delete(COOKIE_NAMES.ACCESS_TOKEN);
-  response.cookies.delete(COOKIE_NAMES.SESSION_RETRY);
 }

@@ -2,37 +2,11 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_NAMES } from "@/shared/lib/session";
 import { clearAuthCookies, refreshAuthTokens, setAuthCookies } from "@/shared/lib/auth-tokens";
-
-// ============================================================================
-// CONFIGURAÇÃO DE ROTAS
-// ============================================================================
-
-const AUTH_ROUTES = ["/login", "/register", "/set-password"];
-
-const PRIVATE_ROUTE_PREFIXES = [
-  "/dashboard",
-  "/appointments",
-  "/patients",
-  "/professionals",
-  "/rooms",
-  "/equipment",
-  "/procedures",
-  "/financial",
-  "/settings",
-  "/portal",
-];
+import { isAuthRoute, isPrivateRoute } from "@/shared/lib/routes";
 
 // ============================================================================
 // FUNÇÕES AUXILIARES
 // ============================================================================
-
-function isAuthRoute(pathname: string): boolean {
-  return AUTH_ROUTES.some((route) => pathname.startsWith(route));
-}
-
-export function isPrivateRoute(pathname: string): boolean {
-  return PRIVATE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
 
 function shouldSkipMiddleware(pathname: string): boolean {
   return (

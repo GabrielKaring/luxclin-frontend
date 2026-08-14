@@ -20,9 +20,12 @@ import {
  *
  * O contrato é avaliado nesta ordem, e o que distingue cada desfecho é QUAL cookie
  * sobrevive:
+ *  - `Sec-Fetch-Site: cross-site`   -> 307 /login SEM tentar renovar, sessão
+ *                                      preservada — de outra origem um terceiro
+ *                                      rotacionaria a sessão por link;
  *  - sem `refresh_token`            -> 307 /login, sessão encerrada (nada sobra);
  *  - com o marcador `session_retry` -> 307 /login SEM tentar renovar, sessão
- *                                      preservada: o refresh token continua no jar;
+ *                                      preservada: refresh token e marcador ficam;
  *  - renovação aceita               -> 307 para o destino validado, os dois cookies
  *                                      regravados e o marcador gravado por 15s;
  *  - backend indisponível           -> 307 /login, sessão preservada;
@@ -30,7 +33,9 @@ import {
  *    inválida                       -> 307 /login, sessão encerrada.
  *
  * O marcador é o freio do ciclo: com ele no jar a passada seguinte não renova, então
- * duas passadas terminam no login em vez de rotacionar a sessão indefinidamente.
+ * duas passadas terminam no login em vez de rotacionar a sessão indefinidamente. Só o
+ * encerramento completo o apaga — preservar a sessão preserva o freio, e é isso que
+ * mantém o custo em uma rotação por navegação, não uma por passada.
  *
  * O destino vem de `?next=` e só vale se for rota privada conhecida; qualquer outra
  * coisa — inclusive URL absoluta ou pathname com duas barras — cai em /dashboard e
@@ -74,8 +79,15 @@ function sessionExpiredPath(next?: string): string {
 }
 
 /** A passada do layout: 307 sem seguir o redirect, para ler destino e cookies. */
-function passThrough(context: BrowserContext, next?: string): Promise<APIResponse> {
-  return context.request.get(sessionExpiredPath(next), { maxRedirects: 0 });
+function passThrough(
+  context: BrowserContext,
+  next?: string,
+  fetchSite?: string,
+): Promise<APIResponse> {
+  return context.request.get(sessionExpiredPath(next), {
+    maxRedirects: 0,
+    headers: fetchSite ? { "Sec-Fetch-Site": fetchSite } : {},
+  });
 }
 
 /**
@@ -130,7 +142,10 @@ test.describe("GET /api/auth/session-expired", () => {
     // dentro da área privada; o refresh token fica, porque outra aba pode ter
     // acabado de renovar e derrubá-lo mataria aquela sessão também.
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
-    expect(jar[REFRESH_COOKIE]).toBe(refresh);
+    expect.soft(jar[REFRESH_COOKIE]).toBe(refresh);
+    // O freio sobrevive à passada que ele freou: apagá-lo devolveria à navegação
+    // seguinte o direito de renovar, e a cadeia voltaria a custar duas rotações.
+    expect(jar[RETRY_COOKIE]).toBe("1");
   });
 
   test("renovação aceita devolve o destino, regrava a sessão e marca a passada por 15s", async ({
@@ -190,6 +205,10 @@ test.describe("GET /api/auth/session-expired", () => {
       // O destino pedido não sobrevive: sem access token o usuário para no login.
       expect.soft(response.headers()["location"], refresh).toBe(`${baseURL}/login`);
 
+      // Preservar a sessão inclui preservar o freio: a resposta não pode mexer no
+      // marcador — nem plantar, nem apagar um que já estivesse no jar.
+      expect.soft(setCookieFor(response, RETRY_COOKIE), refresh).toBeUndefined();
+
       const jar = await cookieJar(context);
       expect.soft(jar, refresh).not.toHaveProperty(ACCESS_COOKIE);
       // Quando o backend voltar, a próxima passada ainda tem com o que renovar.
@@ -225,6 +244,11 @@ test.describe("GET /api/auth/session-expired", () => {
       expect.soft(jar, refresh).not.toHaveProperty(ACCESS_COOKIE);
       expect.soft(jar, refresh).not.toHaveProperty(REFRESH_COOKIE);
       expect.soft(jar, refresh).not.toHaveProperty(RETRY_COOKIE);
+      // Encerrar leva o freio junto, senão o próximo login herdaria um marcador que
+      // frearia a primeira renovação legítima da sessão nova.
+      expect
+        .soft(setCookieFor(response, RETRY_COOKIE), refresh)
+        .toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/i);
     }
   });
 
@@ -250,9 +274,92 @@ test.describe("GET /api/auth/session-expired", () => {
     // O freio fechou o ciclo: uma renovação nas duas passadas, não uma por passada.
     expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
 
+    // Terceira passada dentro da janela do marcador: ele sobreviveu à passada que
+    // freou, então nem esta renova. Sem essa sobrevivência a cadeia rotacionaria a
+    // sessão a cada duas passadas em vez de parar de vez.
+    const third = await passThrough(context, "/dashboard");
+    expect.soft(third.headers()["location"]).toBe(`${baseURL}/login`);
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
+
     const jar = await cookieJar(context);
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
+    expect.soft(jar[REFRESH_COOKIE]).toBe(refresh);
+    expect(jar[RETRY_COOKIE]).toBe("1");
+  });
+});
+
+test.describe("origem da requisição", () => {
+  test("vinda de outra origem não renova, não planta o freio e preserva o refresh token", async ({
+    context,
+    request,
+    baseURL,
+  }) => {
+    const refresh = taggedRefreshToken("admin", `crossite-${test.info().testId}`);
+    await seedCookies(context, { access: "stale-access-token", refresh });
+
+    const response = await passThrough(context, "/financial", "cross-site");
+
+    expect.soft(response.status()).toBe(307);
+    // Nem o destino pedido: quem chega de fora para no login.
+    expect.soft(response.headers()["location"]).toBe(`${baseURL}/login`);
+    // A propriedade inteira do guard: o backend não foi consultado. Se esta contagem
+    // não for zero, um terceiro rotaciona a sessão da vítima por link.
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(0);
+    // E não pode plantar o freio de fora: com o marcador no jar, a próxima expiração
+    // legítima do usuário deixaria de renovar e ele cairia no login.
+    expect.soft(setCookieFor(response, RETRY_COOKIE)).toBeUndefined();
+
+    const jar = await cookieJar(context);
+    expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
+    expect.soft(jar).not.toHaveProperty(RETRY_COOKIE);
+    // A sessão não é encerrada: a navegação seguinte, já da própria origem, renova.
     expect(jar[REFRESH_COOKIE]).toBe(refresh);
+  });
+
+  test("navegação da própria origem, digitada ou entre sites do mesmo domínio, renova", async ({
+    context,
+    request,
+    baseURL,
+  }) => {
+    // Só `cross-site` é recusado. `none` é URL digitada na barra e `same-site` é
+    // subdomínio do próprio app — barrar qualquer um deles seria bloqueio geral, não
+    // guard, e o teste acima passaria do mesmo jeito.
+    const allowed = ["same-origin", "none", "same-site"];
+
+    for (const site of allowed) {
+      const refresh = taggedRefreshToken("admin", `site-${site}-${test.info().testId}`);
+      await context.clearCookies();
+      await seedCookies(context, { access: "stale-access-token", refresh });
+
+      const response = await passThrough(context, "/patients", site);
+
+      expect.soft(response.status(), site).toBe(307);
+      expect.soft(response.headers()["location"], site).toBe(`${baseURL}/patients`);
+      expect.soft(await refreshCallsWith(request, refresh), site).toBe(1);
+
+      const jar = await cookieJar(context);
+      expect.soft(jar[ACCESS_COOKIE], site).toBe(accessTokenFor("admin"));
+      expect.soft(jar[RETRY_COOKIE], site).toBe("1");
+    }
+  });
+
+  test("de outra origem sem refresh token a sessão não é encerrada e o freio fica de pé", async ({
+    context,
+    baseURL,
+  }) => {
+    // A origem é avaliada antes de ler cookie: se fosse depois, este jar (sem refresh
+    // token) cairia no encerramento e um link externo apagaria o freio de quem já
+    // estava no meio de uma renovação.
+    await seedCookies(context, { access: accessTokenFor("admin"), retry: "1" });
+
+    const response = await passThrough(context, "/dashboard", "cross-site");
+
+    expect.soft(response.status()).toBe(307);
+    expect.soft(response.headers()["location"]).toBe(`${baseURL}/login`);
+
+    const jar = await cookieJar(context);
+    expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
+    expect(jar[RETRY_COOKIE]).toBe("1");
   });
 });
 
@@ -293,6 +400,64 @@ test.describe("destino do redirect de sessão renovada", () => {
       expect.soft(location, `next=${next} (${why})`).toBe(`${baseURL}${expected}`);
       // Nem o valor mais criativo pode tirar o usuário da origem do app.
       expect.soft(new URL(location).origin, `next=${next} (${why})`).toBe(baseURL);
+    }
+  });
+});
+
+/*
+ * O conjunto de rotas privadas é o mesmo que o middleware usa para gatear e que esta
+ * rota usa para validar `?next=`. Um prefixo que saia do conjunto deixa de ser gateado
+ * em silêncio — a página abre sem sessão em vez de mandar para o login.
+ */
+test.describe("allowlist de rotas privadas", () => {
+  const PRIVATE_ROUTES = [
+    "/dashboard",
+    "/appointments",
+    "/patients",
+    "/patients/123",
+    "/professionals",
+    "/rooms",
+    "/equipment",
+    "/procedures",
+    "/financial",
+    "/settings",
+    "/portal",
+  ];
+
+  test("toda rota privada é gateada sem sessão e o que está fora do conjunto não é", async ({
+    request,
+    baseURL,
+  }) => {
+    for (const route of PRIVATE_ROUTES) {
+      const response = await request.get(route, { maxRedirects: 0 });
+
+      expect.soft(response.status(), route).toBe(307);
+      // O middleware responde com Location relativo; resolver contra a origem do app
+      // mantém a asserção sensível a um redirect que saísse dela.
+      expect
+        .soft(new URL(response.headers()["location"], baseURL).href, route)
+        .toBe(`${baseURL}/login`);
+    }
+
+    // Rota inexistente não é privada: o middleware a deixa passar e ela morre em 404,
+    // em vez de virar um redirect que esconderia o erro.
+    const unknown = await request.get("/naoexiste", { maxRedirects: 0 });
+    expect(unknown.status()).toBe(404);
+  });
+
+  test("usuário com sessão é tirado das rotas de autenticação", async ({
+    context,
+    baseURL,
+  }) => {
+    await seedCookies(context, { access: accessTokenFor("admin") });
+
+    for (const route of ["/login", "/register", "/set-password"]) {
+      const response = await context.request.get(route, { maxRedirects: 0 });
+
+      expect.soft(response.status(), route).toBe(307);
+      expect
+        .soft(new URL(response.headers()["location"], baseURL).href, route)
+        .toBe(`${baseURL}/dashboard`);
     }
   });
 });
