@@ -36,10 +36,12 @@ import {
   ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
+  refreshShapeFrom,
   refreshTokenFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
   type Fault,
+  type RefreshShape,
   type Role,
 } from "./fixtures";
 
@@ -151,13 +153,39 @@ function invalidStatus(res: ServerResponse, reason: string): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
 }
 
-/**
- * Papéis cujos tokens foram revogados via POST /api/v1/auth/logout.
- * A revogação parte do servidor do Next (server action), fora do alcance do
- * `page.route` do Playwright — o teste consulta `GET /__e2e/logout-calls` para
- * confirmar que o logout chegou ao backend, e não só apagou o cookie.
- */
 const logoutCalls: string[] = [];
+
+function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
+  const tokens = {
+    access_token: accessTokenFor("admin"),
+    refresh_token: refreshTokenFor("admin"),
+  };
+
+  switch (shape) {
+    case "envelope":
+      return ok(res, tokens);
+    case "root":
+      return raw(res, tokens);
+    case "data-null-root":
+      return raw(res, { data: null, ...tokens });
+    case "data-string":
+      return raw(res, { data: "sessão renovada" });
+    case "data-array":
+      return raw(res, { data: [] });
+    case "body-null":
+      return raw(res, null);
+    case "scalar":
+      return raw(res, 42);
+    case "only-access":
+      return ok(res, { access_token: tokens.access_token });
+    case "only-refresh":
+      return ok(res, { refresh_token: tokens.refresh_token });
+    case "unreadable-body":
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end("<html>Bad Gateway</html>");
+      return;
+  }
+}
 
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
 const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professional"];
@@ -186,6 +214,8 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/refresh": ({ body }, res) => {
     const { refresh_token } = (body ?? {}) as { refresh_token?: string };
+    const shape = refreshShapeFrom(refresh_token);
+    if (shape) return refreshWithShape(res, shape);
     const role = roleFromRefreshToken(refresh_token);
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
     return ok(res, {

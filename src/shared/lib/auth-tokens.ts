@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export interface AuthTokens {
+  access_token: string;
+  refresh_token: string;
+}
+
+export type RefreshResult =
+  | { status: "ok"; tokens: AuthTokens }
+  | { status: "rejected" }
+  | { status: "invalid" };
+
+export async function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> {
+  let payload: unknown;
+
+  try {
+    const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+
+    if (!response.ok) return { status: "rejected" };
+
+    payload = await response.json();
+  } catch {
+    return { status: "rejected" };
+  }
+
+  const tokens = unwrapTokens(payload);
+
+  if (!tokens?.access_token || !tokens.refresh_token) return { status: "invalid" };
+
+  return {
+    status: "ok",
+    tokens: { access_token: tokens.access_token, refresh_token: tokens.refresh_token },
+  };
+}
+
+function unwrapTokens(payload: unknown): Partial<AuthTokens> | null {
+  if (!payload || typeof payload !== "object") return null;
+
+  const envelope = payload as { data?: unknown };
+
+  if (envelope.data && typeof envelope.data === "object") {
+    return envelope.data as Partial<AuthTokens>;
+  }
+
+  return payload as Partial<AuthTokens>;
+}
+
+export function setAuthCookies(response: NextResponse, tokens: AuthTokens): void {
+  response.cookies.set(COOKIE_NAMES.ACCESS_TOKEN, tokens.access_token, cookieOptions);
+  response.cookies.set(COOKIE_NAMES.REFRESH_TOKEN, tokens.refresh_token, cookieOptions);
+}
+
+export function clearAuthCookies(response: NextResponse): void {
+  response.cookies.delete(COOKIE_NAMES.ACCESS_TOKEN);
+  response.cookies.delete(COOKIE_NAMES.REFRESH_TOKEN);
+}

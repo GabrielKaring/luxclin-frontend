@@ -291,11 +291,14 @@ test.describe("produtos aplicados — vocabulário indisponível", () => {
     ]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
     await expect(page.getByText("2 atendimento(s)")).toBeVisible();
-    await openDrawer(page);
     // Espera a resposta de erro do vocabulário chegar antes de julgar a tela.
-    await page.waitForResponse(
+    // Registrada antes do clique: se ela chegar durante a abertura do drawer, um
+    // `waitForResponse` posterior perde o evento e trava até o timeout.
+    const vocabulary = page.waitForResponse(
       (response) => new URL(response.url()).pathname === VOCABULARY_URL_PATH,
     );
+    await openDrawer(page);
+    await vocabulary;
 
     await productField(page).click();
     await expect(suggestions(page)).toHaveText(["Ácido salicílico", "Niacinamida"]);

@@ -103,6 +103,45 @@ export function roleFromRefreshToken(token: string | undefined): Role | null {
   return parseRole(token, REFRESH_PREFIX);
 }
 
+export type RefreshShape =
+  | "envelope"
+  | "root"
+  | "data-null-root"
+  | "data-string"
+  | "data-array"
+  | "body-null"
+  | "scalar"
+  | "only-access"
+  | "only-refresh"
+  | "unreadable-body";
+
+const REFRESH_SHAPES: readonly RefreshShape[] = [
+  "envelope",
+  "root",
+  "data-null-root",
+  "data-string",
+  "data-array",
+  "body-null",
+  "scalar",
+  "only-access",
+  "only-refresh",
+  "unreadable-body",
+];
+
+const SHAPE_PREFIX = `${REFRESH_PREFIX}shape.`;
+
+export function refreshTokenWithShape(shape: RefreshShape): string {
+  return `${SHAPE_PREFIX}${shape}`;
+}
+
+export function refreshShapeFrom(token: string | undefined): RefreshShape | null {
+  if (!token || !token.startsWith(SHAPE_PREFIX)) return null;
+  const shape = token.slice(SHAPE_PREFIX.length) as RefreshShape;
+  return REFRESH_SHAPES.includes(shape) ? shape : null;
+}
+
+export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
+
 // Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
 // devolve um token limpo, o que também cobre a recuperação após a falha.
 export function faultFromAuthHeader(header: string | undefined): Fault | null {

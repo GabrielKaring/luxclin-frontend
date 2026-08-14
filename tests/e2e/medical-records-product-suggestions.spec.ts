@@ -884,11 +884,14 @@ test.describe("produtos aplicados — acessibilidade e rede", () => {
     expect(proxyCalls).toContain(`GET ${TIMELINE_URL_PATH}`);
 
     // Abrir o formulário busca o vocabulário da clínica uma vez; daí em diante
-    // o filtro é local.
-    await openDrawer(page);
-    await page.waitForResponse((response) =>
+    // o filtro é local. A espera é registrada ANTES do clique: a resposta pode
+    // chegar enquanto o drawer abre, e um `waitForResponse` posterior perderia
+    // o evento e esperaria até o timeout.
+    const vocabulary = page.waitForResponse((response) =>
       new URL(response.url()).pathname.endsWith("/api/v1/clinical/applied-products"),
     );
+    await openDrawer(page);
+    await vocabulary;
     const before = [...proxyCalls];
 
     // A espera é pelo próprio evento de rede: resolve assim que qualquer chamada
