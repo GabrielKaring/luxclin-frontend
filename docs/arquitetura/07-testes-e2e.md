@@ -138,7 +138,9 @@ Cinco jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
 Três armadilhas resolvidas ali, que reaparecem em qualquer mudança nesse arquivo:
 
 1. **`NEXT_PUBLIC_*` é inlinado em tempo de build.** Apontar o app para o stub exige a variável no
-   `next build` do job de E2E — o `env` do `webServer` sozinho não basta.
+   `next build` do job de E2E — o `env` do `webServer` sozinho não basta. Em modo dev ele basta, porque
+   o Next compila sob demanda com o `process.env` do próprio servidor; por isso as variáveis aparecem
+   nos dois lugares, e não é duplicação a ser "limpa".
 2. **`NEXT_PUBLIC_APP_URL` precisa casar com a porta do Playwright.**
    `src/features/appointments/actions/index.ts` interpola essa variável para montar uma URL absoluta
    do BFF, sem fallback; se ficar indefinida, vira `undefined/api/proxy/...`.

@@ -48,11 +48,11 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: !prodServer,
       timeout: 180_000,
-      // O app fala com o stub em vez de um backend real. O `TZ` casa o processo do
-      // Next com o `timezoneId` do browser: hoje nenhuma data é formatada em render
-      // de servidor, mas se passar a ser, a divergência apareceria como mismatch de
-      // hidratação em vez de asserção vermelha.
-      env: { NEXT_PUBLIC_API_URL: stubURL, TZ: "America/Sao_Paulo" },
+      env: {
+        NEXT_PUBLIC_API_URL: stubURL,
+        NEXT_PUBLIC_APP_URL: baseURL,
+        TZ: "America/Sao_Paulo",
+      },
     },
   ],
 });

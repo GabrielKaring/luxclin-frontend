@@ -1,4 +1,10 @@
-import { expect, test, type APIResponse, type BrowserContext } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIResponse,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import {
   REVOKED_REFRESH_TOKEN,
@@ -393,12 +399,17 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("api() no browser diante de sessão não renovável", () => {
-  // O cliente resolve o refresh contra `NEXT_PUBLIC_APP_URL` (default :3000): em
-  // outra porta a chamada nem chega ao route handler e o desfecho não existe.
-  test.skip(
-    ({ baseURL }) => !!baseURL && !baseURL.endsWith(":3000"),
-    "o refresh do cliente aponta para a porta padrão (:3000)",
-  );
+  // O desfecho só existe se o 401 realmente virou uma chamada ao route handler de
+  // refresh do app sob teste — daí guardar a URL cheia, e não só a contagem.
+  function trackRefreshCalls(page: Page): string[] {
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/auth/refresh-token") {
+        calls.push(request.url());
+      }
+    });
+    return calls;
+  }
 
   const roomsList = {
     data: ROOMS,
@@ -408,7 +419,9 @@ test.describe("api() no browser diante de sessão não renovável", () => {
   test("backend indisponível avisa o usuário sem deslogar nem repetir a requisição", async ({
     page,
     context,
+    baseURL,
   }) => {
+    const refreshCalls = trackRefreshCalls(page);
     const refresh = refreshTokenWithStatus(500);
     await seedCookies(context, { access: accessTokenFor("admin"), refresh });
 
@@ -437,10 +450,12 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     await expect(page.getByText("Sala criada com sucesso.")).toHaveCount(0);
     // Repetir a requisição com a mesma sessão só gastaria outro 401.
     expect.soft(attempts).toHaveLength(1);
+    expect.soft(refreshCalls).toEqual([`${baseURL}/api/auth/refresh-token`]);
     expect((await cookieJar(context))[REFRESH_COOKIE]).toBe(refresh);
   });
 
-  test("sessão recusada pelo backend leva ao login", async ({ page, context }) => {
+  test("sessão recusada pelo backend leva ao login", async ({ page, context, baseURL }) => {
+    const refreshCalls = trackRefreshCalls(page);
     await seedCookies(context, {
       access: accessTokenFor("admin"),
       refresh: REVOKED_REFRESH_TOKEN,
@@ -461,6 +476,7 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     await page.getByRole("button", { name: "Criar Sala" }).click();
 
     await expect(page).toHaveURL(/\/login$/);
+    expect.soft(refreshCalls).toEqual([`${baseURL}/api/auth/refresh-token`]);
     const jar = await cookieJar(context);
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
     expect(jar).not.toHaveProperty(REFRESH_COOKIE);
