@@ -30,7 +30,7 @@ function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some((route) => pathname.startsWith(route));
 }
 
-function isPrivateRoute(pathname: string): boolean {
+export function isPrivateRoute(pathname: string): boolean {
   return PRIVATE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 

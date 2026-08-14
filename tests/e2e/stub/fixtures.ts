@@ -88,7 +88,7 @@ export function refreshTokenFor(role: Role): string {
 
 function parseRole(value: string | undefined, prefix: string): Role | null {
   if (!value || !value.startsWith(prefix)) return null;
-  const role = value.slice(prefix.length).split(FAULT_SEPARATOR)[0] as Role;
+  const role = value.slice(prefix.length).split(/[!~]/)[0] as Role;
   return ROLES.includes(role) ? role : null;
 }
 
@@ -113,7 +113,8 @@ export type RefreshShape =
   | "scalar"
   | "only-access"
   | "only-refresh"
-  | "unreadable-body";
+  | "unreadable-body"
+  | "aborted-connection";
 
 const REFRESH_SHAPES: readonly RefreshShape[] = [
   "envelope",
@@ -126,6 +127,7 @@ const REFRESH_SHAPES: readonly RefreshShape[] = [
   "only-access",
   "only-refresh",
   "unreadable-body",
+  "aborted-connection",
 ];
 
 const SHAPE_PREFIX = `${REFRESH_PREFIX}shape.`;
@@ -153,6 +155,23 @@ export function refreshStatusFrom(token: string | undefined): number | null {
 }
 
 export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
+
+const TAG_SEPARATOR = "~";
+
+/**
+ * Refresh token válido de um papel, carimbado com um rótulo exclusivo do teste.
+ * O stub registra cada renovação pelo token recebido e devolve o token marcado
+ * inalterado, então a contagem de chamadas continua atribuível a um caso só —
+ * o que a contagem global não dá, com os workers dividindo o mesmo stub.
+ */
+export function taggedRefreshToken(role: Role, tag: string): string {
+  return `${REFRESH_PREFIX}${role}${TAG_SEPARATOR}${tag}`;
+}
+
+export function refreshTagFrom(token: string | undefined): string | null {
+  if (!token?.startsWith(REFRESH_PREFIX)) return null;
+  return token.split(TAG_SEPARATOR)[1] ?? null;
+}
 
 // Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
 // devolve um token limpo, o que também cobre a recuperação após a falha.

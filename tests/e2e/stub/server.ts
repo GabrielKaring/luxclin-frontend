@@ -38,6 +38,7 @@ import {
   faultFromAuthHeader,
   refreshShapeFrom,
   refreshStatusFrom,
+  refreshTagFrom,
   refreshTokenFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
@@ -156,6 +157,9 @@ function invalidStatus(res: ServerResponse, reason: string): void {
 
 const logoutCalls: string[] = [];
 
+// Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
+const refreshCalls: string[] = [];
+
 function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
   const tokens = {
     access_token: accessTokenFor("admin"),
@@ -184,6 +188,11 @@ function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
     case "unreadable-body":
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end("<html>Bad Gateway</html>");
+      return;
+    // Conexão derrubada sem resposta: é o backend fora do ar visto de dentro do
+    // fetch, o único jeito de exercitar a falha de rede sem parar o stub.
+    case "aborted-connection":
+      res.destroy();
       return;
   }
 }
@@ -215,6 +224,7 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/refresh": ({ body }, res) => {
     const { refresh_token } = (body ?? {}) as { refresh_token?: string };
+    refreshCalls.push(refresh_token ?? "");
     const status = refreshStatusFrom(refresh_token);
     if (status) return fail(res, status, "SERVER_ERROR", "Falha ao renovar a sessão.");
     const shape = refreshShapeFrom(refresh_token);
@@ -223,7 +233,9 @@ const routes: Record<string, Handler> = {
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
     return ok(res, {
       access_token: accessTokenFor(role),
-      refresh_token: refreshTokenFor(role),
+      // O token carimbado volta inalterado para que a rotação não apague de qual
+      // teste vem cada renovação registrada acima.
+      refresh_token: refreshTagFrom(refresh_token) ? refresh_token : refreshTokenFor(role),
     });
   },
 
@@ -232,8 +244,9 @@ const routes: Record<string, Handler> = {
     return send(res, 204);
   },
 
-  // Espelho de inspeção do stub (não existe no backend real).
+  // Espelhos de inspeção do stub (não existem no backend real).
   "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
+  "GET /__e2e/refresh-calls": (_ctx, res) => raw(res, { tokens: refreshCalls }),
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 

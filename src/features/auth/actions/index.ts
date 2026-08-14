@@ -85,6 +85,7 @@ export async function signOutAction(): Promise<void> {
 
   store.delete(COOKIE_NAMES.ACCESS_TOKEN);
   store.delete(COOKIE_NAMES.REFRESH_TOKEN);
+  store.delete(COOKIE_NAMES.SESSION_RETRY);
 
   redirect("/login");
 }
