@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_NAMES } from "@/shared/lib/session";
 import { clearAuthCookies, refreshAuthTokens, setAuthCookies } from "@/shared/lib/auth-tokens";
-import { isAuthRoute, isPrivateRoute } from "@/shared/lib/routes";
+import { isAuthRoute, isPrivateRoute, PATHNAME_HEADER } from "@/shared/lib/routes";
 
 // ============================================================================
 // FUNÇÕES AUXILIARES
@@ -19,6 +19,13 @@ function shouldSkipMiddleware(pathname: string): boolean {
 // ============================================================================
 // HELPERS DE REDIRECT
 // ============================================================================
+
+function forward(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set(PATHNAME_HEADER, request.nextUrl.pathname + request.nextUrl.search);
+
+  return NextResponse.next({ request: { headers } });
+}
 
 function redirectToLogin(request: NextRequest): NextResponse {
   const response = NextResponse.redirect(new URL("/login", request.url));
@@ -81,7 +88,7 @@ async function handleUnauthenticated(
     return redirectToLogin(request);
   }
 
-  return NextResponse.next();
+  return forward(request);
 }
 
 // ============================================================================
@@ -96,7 +103,7 @@ function handleAuthenticated(
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  return NextResponse.next();
+  return forward(request);
 }
 
 

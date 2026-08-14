@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, type Role } from "./stub/fixtures";
+import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const NOW = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
@@ -130,18 +130,48 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect(page).toHaveURL(/\/portal/);
   });
 
-  test("sessão cujo perfil não pode ser lido não oferece o botão Prontuário", async ({
+  test("perfil recusado por permissão a caminho da agenda não oferece o botão Prontuário", async ({
     page,
     context,
   }) => {
-    await openDetails(page, context, {
-      seedSession: () =>
-        context.addCookies([
-          { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
-        ]),
-    });
+    // O painel abre por link, que não re-renderiza o layout: é o único estado em que
+    // a grade carrega sem papel conhecido, e nele a entrada tem de falhar fechada.
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(new Date(NOW));
+    await stubAgenda(page, { status: "completed" });
+    await page.goto("/dashboard");
+
+    const agendaLink = page
+      .getByRole("complementary")
+      .getByRole("link", { name: "Agenda", exact: true });
+    await expect(agendaLink).toBeVisible();
+
+    await context.addCookies([
+      {
+        name: "access_token",
+        value: accessTokenFor("admin", "me-forbidden"),
+        domain: "localhost",
+        path: "/",
+      },
+    ]);
+    await agendaLink.click();
+    await agendaBlock(page).click();
+    await expect(detailsDrawer(page)).toBeVisible();
 
     await expect(recordButton(page)).toBeHidden();
+  });
+
+  test("sessão que o backend não identifica não chega à agenda", async ({ page, context }) => {
+    await context.addCookies([
+      { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
+    ]);
+    await page.clock.setFixedTime(new Date(NOW));
+    await stubAgenda(page, { status: "completed" });
+
+    await page.goto("/appointments");
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
   });
 });
 

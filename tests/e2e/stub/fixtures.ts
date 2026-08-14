@@ -9,6 +9,7 @@ export const ACCESS_PREFIX = "e2e.";
 export const REFRESH_PREFIX = "e2e.refresh.";
 
 export type Fault =
+  | "me-forbidden"
   | "me-unavailable"
   | "clinic-without-commission"
   | "close-rejected"
@@ -24,6 +25,7 @@ export type Fault =
   | "vocabulary-unavailable";
 
 const FAULTS: readonly Fault[] = [
+  "me-forbidden",
   "me-unavailable",
   "clinic-without-commission",
   "close-rejected",
@@ -155,6 +157,29 @@ export function refreshStatusFrom(token: string | undefined): number | null {
 }
 
 export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
+
+/**
+ * Access token que nenhum papel reconhece: `GET /me` responde 401 com ele. É o
+ * que o refresh abaixo devolve, e o que faz a sessão continuar não identificada
+ * depois de uma renovação bem-sucedida.
+ */
+export const UNRECOGNIZED_ACCESS_TOKEN = `${ACCESS_PREFIX}nao-reconhecido`;
+
+const STALE_RENEWAL_PREFIX = `${REFRESH_PREFIX}stale.`;
+
+/**
+ * Refresh token que renova sempre, mas para uma sessão que o backend segue não
+ * identificando — o cenário em que o ciclo "renova e tenta de novo" só termina
+ * se alguém o interromper. O rótulo mantém a contagem de renovações atribuível
+ * a um teste só.
+ */
+export function refreshTokenRenewingIntoStale(tag: string): string {
+  return `${STALE_RENEWAL_PREFIX}${tag}`;
+}
+
+export function renewsIntoStale(token: string | undefined): boolean {
+  return Boolean(token?.startsWith(STALE_RENEWAL_PREFIX));
+}
 
 const TAG_SEPARATOR = "~";
 

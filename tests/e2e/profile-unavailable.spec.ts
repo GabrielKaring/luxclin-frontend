@@ -305,27 +305,35 @@ test.describe("navegação por link com o perfil já caído", () => {
   });
 });
 
-test.describe("sessão não identificada — o diagnóstico continua sendo de acesso", () => {
-  test("o prontuário nega o acesso e não fala em falha de leitura", async ({ page, context }) => {
-    await seedUnknownSession(context);
-    await page.goto(RECORDS_URL);
-
-    await expect(accessDenied(page)).toBeVisible();
-    await expect.soft(readFailure(page)).toHaveCount(0);
-    await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toHaveCount(0);
-  });
-
-  test("agenda, ficha do cliente e comissões não confundem sessão inválida com falha de leitura", async ({
+test.describe("sessão que o backend não identifica", () => {
+  // Não é falta de permissão nem falha de leitura: é sessão sem dono. Sem refresh
+  // token não há o que renovar, então o único desfecho é o login com a sessão
+  // encerrada — mostrar "sem permissão" mandava o usuário procurar administrador
+  // por uma sessão que só precisava ser refeita.
+  test("cada tela privada termina no login com a sessão encerrada, e nenhuma libera acesso", async ({
     page,
     context,
   }) => {
-    await seedUnknownSession(context);
+    for (const url of [RECORDS_URL, APPOINTMENTS_URL, PROFILE_URL, FINANCIAL_URL]) {
+      // Reseed a cada volta: sem isso, a partir da segunda o gate nem seria
+      // exercitado — o middleware barraria antes, sem sessão nenhuma no jar.
+      await clearAuth(context);
+      await seedUnknownSession(context);
 
-    for (const url of [APPOINTMENTS_URL, PROFILE_URL, FINANCIAL_URL]) {
       await page.goto(url);
-      await page.waitForLoadState("networkidle");
+
+      await expect(page, url).toHaveURL(/\/login$/);
+      await expect(page.getByRole("button", { name: "Entrar" }), url).toBeVisible();
+      await expect.soft(accessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
       await expect.soft(readFailure(page), `aviso de falha em ${url}`).toHaveCount(0);
       await expect.soft(page.getByText(READ_FAILURE_MESSAGE), `mensagem em ${url}`).toHaveCount(0);
+
+      // O que não pode acontecer em nenhuma delas: sessão não reconhecida virar
+      // acesso liberado. Nada do conteúdo privado, e nem sobra sessão no jar.
+      await expect.soft(page.getByRole("complementary"), `navegação em ${url}`).toHaveCount(0);
+      const jar = Object.fromEntries((await context.cookies()).map((c) => [c.name, c.value]));
+      expect.soft(jar, `access_token em ${url}`).not.toHaveProperty("access_token");
+      expect.soft(jar, `refresh_token em ${url}`).not.toHaveProperty("refresh_token");
     }
   });
 });

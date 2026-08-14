@@ -40,8 +40,10 @@ import {
   refreshStatusFrom,
   refreshTagFrom,
   refreshTokenFor,
+  renewsIntoStale,
   roleFromAuthHeader,
   roleFromRefreshToken,
+  UNRECOGNIZED_ACCESS_TOKEN,
   type Fault,
   type RefreshShape,
   type Role,
@@ -229,6 +231,12 @@ const routes: Record<string, Handler> = {
     if (status) return fail(res, status, "SERVER_ERROR", "Falha ao renovar a sessão.");
     const shape = refreshShapeFrom(refresh_token);
     if (shape) return refreshWithShape(res, shape);
+    if (renewsIntoStale(refresh_token)) {
+      return ok(res, {
+        access_token: UNRECOGNIZED_ACCESS_TOKEN,
+        refresh_token: refresh_token ?? "",
+      });
+    }
     const role = roleFromRefreshToken(refresh_token);
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
     return ok(res, {
@@ -251,6 +259,11 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
   "GET /api/v1/me": ({ role, fault }, res) => {
+    // Sessão viva que o backend recusa por permissão. O backend real não produz
+    // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
+    if (fault === "me-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado.");
+    }
     if (fault === "me-unavailable") {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
     }

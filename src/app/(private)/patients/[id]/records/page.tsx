@@ -1,5 +1,5 @@
 import { MedicalRecordsScreen } from "@/features/medical-records/components/MedicalRecordsScreen";
-import { getCurrentUserResult } from "@/shared/lib/get-current-user";
+import { requireSession } from "@/shared/lib/require-session";
 import { LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
@@ -13,7 +13,7 @@ interface PageProps {
 export default async function Page({ params, searchParams }: Readonly<PageProps>) {
   const { id: patientId } = await params;
   const { appointment } = await searchParams;
-  const result = await getCurrentUserResult();
+  const result = await requireSession();
 
   if (result.status === "unavailable") {
     return (

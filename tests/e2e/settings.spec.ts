@@ -1175,12 +1175,13 @@ test.describe("configurações — acesso por papel", () => {
     await expect.poll(() => counts().users).toBeGreaterThan(0);
   });
 
-  test("sessão que o backend não reconhece nega o acesso em vez de liberar as seções", async ({
+  test("sessão que o backend não reconhece termina no login em vez de liberar as seções", async ({
     page,
     context,
   }) => {
-    // Sem perfil, o papel é desconhecido — e desconhecido não pode valer como
-    // privilegiado: a tela precisa fechar, não abrir.
+    // Sessão que ninguém reconhece, e um refresh token que o backend recusa: não há
+    // como renovar, então o desfecho é o login com a sessão encerrada. O que não pode
+    // é o papel desconhecido valer como privilegiado e a tela abrir.
     await context.addCookies([
       { name: "access_token", value: "e2e.fantasma", domain: "localhost", path: "/" },
       {
@@ -1193,7 +1194,22 @@ test.describe("configurações — acesso por papel", () => {
     const counts = await countGatedRequests(page);
     await page.goto("/settings");
 
-    await expectGatedSettingsScreen(page, counts);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Configurações" })).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
+
+    // Nem no caminho do login as leituras restritas saem: um papel desconhecido não
+    // pode custar uma consulta de configurações ou de equipe.
+    await page.waitForLoadState("networkidle");
+    expect.soft(counts().settings).toBe(0);
+    expect.soft(counts().users).toBe(0);
+
+    // A sessão foi encerrada, não só a tela trocada.
+    const names = (await context.cookies()).map((cookie) => cookie.name);
+    expect.soft(names).not.toContain("access_token");
+    expect(names).not.toContain("refresh_token");
   });
 
   test("cliente é levado ao portal e não chega na tela de configurações", async ({

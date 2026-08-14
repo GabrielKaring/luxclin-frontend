@@ -1,3 +1,5 @@
+export const PATHNAME_HEADER = "x-pathname";
+
 const AUTH_ROUTES = ["/login", "/register", "/set-password"];
 
 const PRIVATE_ROUTE_PREFIXES = [

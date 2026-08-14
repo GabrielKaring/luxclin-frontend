@@ -1,14 +1,15 @@
 import { FinancialView } from "@/features/financial/components/FinancialView";
 import { getCurrentUserResult, type CurrentUserResult } from "@/shared/lib/get-current-user";
+import { requireSession } from "@/shared/lib/require-session";
 import { LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasPrivilegedRole } from "@/shared/types/user";
 
 // O nome da tela acompanha o do menu: sem comissão, o que sobra ali é o
 // faturamento. Perfil ilegível cai no neutro, porque nem se sabe qual vale.
 function financialTitle(result: CurrentUserResult): string {
-  if (result.status === "unavailable") return "Financeiro";
+  if (result.status !== "ok") return "Financeiro";
 
-  return result.status === "ok" && !result.user.usesCommission ? "Financeiro" : "Comissões";
+  return result.user.usesCommission ? "Comissões" : "Financeiro";
 }
 
 export async function generateMetadata() {
@@ -17,10 +18,8 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-  const result = await getCurrentUserResult();
+  const result = await requireSession();
 
-  // O layout privado barra a entrada direta, mas não a navegação por link: o
-  // Next não re-renderiza o layout compartilhado ao trocar só de segmento.
   if (result.status === "unavailable") {
     return (
       <div>

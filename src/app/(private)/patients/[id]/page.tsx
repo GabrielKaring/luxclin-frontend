@@ -1,6 +1,6 @@
 import { ClientProfile } from "@/features/patients/components/ClientProfile";
 import { PatientTimeline } from "@/features/medical-records/components/PatientTimeline";
-import { getCurrentUserResult } from "@/shared/lib/get-current-user";
+import { requireSession } from "@/shared/lib/require-session";
 import { LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "Cliente · LuxClin" };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const result = await getCurrentUserResult();
+  const result = await requireSession();
 
   if (result.status === "unavailable") return <LuxProfileUnavailable />;
 

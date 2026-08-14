@@ -1,10 +1,10 @@
 import { AgendaView } from "@/features/appointments/components/AgendaView";
-import { getCurrentUserResult } from "@/shared/lib/get-current-user";
+import { requireSession } from "@/shared/lib/require-session";
 import { LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasSchedulingRole } from "@/shared/types/user";
 
 export default async function AppointmentsPage() {
-  const result = await getCurrentUserResult();
+  const result = await requireSession();
 
   if (result.status === "unavailable") {
     return (
