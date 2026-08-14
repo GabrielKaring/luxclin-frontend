@@ -16,14 +16,22 @@ const FINANCIAL_URL = "/financial";
 const READ_FAILURE_TITLE = "Não foi possível carregar seu acesso";
 const READ_FAILURE_MESSAGE =
   "Falhou a leitura do seu perfil, então não sabemos o que liberar. Recarregue a página em alguns instantes.";
-const ACCESS_DENIED_TITLE = "Sem permissão de acesso";
+// Negar acesso tem duas origens de texto diferentes: a moldura, que não conseguiu
+// ler as permissões, e a página ou feature, que negam depois de tê-las lido e usam
+// o texto padrão do primitive. Asserção de ausência tem de cobrir as duas, senão
+// procura um texto que ninguém produz e passa sem testar nada.
+const UNCONFIRMED_ACCESS_TITLE = "Não conseguimos confirmar seu acesso";
+const NO_PERMISSION_TITLE = "Sem permissão de acesso";
 const CLINIC_WITHOUT_COMMISSION = "Esta clínica não trabalha com comissão";
 
 const readFailure = (page: Page): Locator =>
   page.getByRole("heading", { name: READ_FAILURE_TITLE, exact: true });
 
-const accessDenied = (page: Page): Locator =>
-  page.getByRole("heading", { name: ACCESS_DENIED_TITLE, exact: true });
+/** Qualquer negativa de acesso, venha da moldura, da página ou da feature. */
+const anyAccessDenied = (page: Page): Locator =>
+  page.getByRole("heading", {
+    name: new RegExp(`^(${UNCONFIRMED_ACCESS_TITLE}|${NO_PERMISSION_TITLE})$`),
+  });
 
 /** Requisições do browser cujo caminho começa com o prefixo, na ordem. */
 function trackRequests(page: Page, prefix: string): () => string[] {
@@ -87,7 +95,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
 
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
     // Papel desconhecido não pode virar agenda operável.
     await expect.soft(page.getByRole("button", { name: "Novo agendamento" })).toHaveCount(0);
@@ -105,7 +113,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
 
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
     await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toHaveCount(0);
     await expect.soft(page.getByText("Paciente E2E")).toHaveCount(0);
@@ -120,7 +128,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
 
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect
       .soft(page.getByText("Seu perfil não tem acesso ao prontuário dos pacientes.", { exact: false }))
       .toHaveCount(0);
@@ -139,7 +147,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
 
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
     // Sem o perfil, o modelo da clínica é desconhecido: nem extrato, nem a
     // afirmação de que ela não trabalha com comissão.
@@ -188,7 +196,7 @@ test.describe("moldura do app com o perfil ilegível", () => {
     }
     // O nome viria de um perfil que não pôde ser lido.
     await expect.soft(page.getByText("Owner E2E")).toHaveCount(0);
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
     await clearAuth(context);
     await seedAuth(context, { role: "owner" });
@@ -218,7 +226,7 @@ test.describe("moldura do app com o perfil ilegível", () => {
       await page.goto(url);
 
       await expect.soft(readFailure(page), `aviso em ${url}`).toBeVisible();
-      await expect.soft(accessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
+      await expect.soft(anyAccessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
       await expect.soft(page.getByRole("complementary"), `navegação em ${url}`).toHaveCount(0);
     }
   });
@@ -264,7 +272,7 @@ test.describe("navegação por link com o perfil já caído", () => {
     await expect(page).toHaveURL(/\/settings$/);
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect
       .soft(page.getByText("Seu perfil não tem acesso às configurações da clínica", { exact: false }))
       .toHaveCount(0);
@@ -297,7 +305,7 @@ test.describe("navegação por link com o perfil já caído", () => {
     await expect(page).toHaveURL(new RegExp(`/patients/${IDS.client}/records`));
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect
       .soft(page.getByText("Seu perfil não tem acesso ao prontuário dos pacientes.", { exact: false }))
       .toHaveCount(0);
@@ -314,7 +322,9 @@ test.describe("sessão que o backend não identifica", () => {
     page,
     context,
   }) => {
-    for (const url of [RECORDS_URL, APPOINTMENTS_URL, PROFILE_URL, FINANCIAL_URL]) {
+    // O portal entra na lista porque o desfecho dele é o mesmo: sessão sem dono
+    // não vira nem tela de cliente nem desvio para a área de staff.
+    for (const url of [RECORDS_URL, APPOINTMENTS_URL, PROFILE_URL, FINANCIAL_URL, "/portal"]) {
       // Reseed a cada volta: sem isso, a partir da segunda o gate nem seria
       // exercitado — o middleware barraria antes, sem sessão nenhuma no jar.
       await clearAuth(context);
@@ -324,7 +334,7 @@ test.describe("sessão que o backend não identifica", () => {
 
       await expect(page, url).toHaveURL(/\/login$/);
       await expect(page.getByRole("button", { name: "Entrar" }), url).toBeVisible();
-      await expect.soft(accessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
+      await expect.soft(anyAccessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
       await expect.soft(readFailure(page), `aviso de falha em ${url}`).toHaveCount(0);
       await expect.soft(page.getByText(READ_FAILURE_MESSAGE), `mensagem em ${url}`).toHaveCount(0);
 
@@ -354,6 +364,9 @@ test.describe("portal do cliente", () => {
     await expect.soft(page.getByText("PORTAL DO CLIENTE")).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toHaveCount(0);
     await expect.soft(page.getByRole("complementary")).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    // Sem o perfil, a moldura do portal também não oferece destino de navegação.
+    await expect.soft(page.getByRole("navigation")).toHaveCount(0);
 
     // A página de dados do cliente segue o mesmo caminho: avisa, não redireciona.
     await page.goto("/portal/privacy");
@@ -372,6 +385,15 @@ test.describe("portal do cliente", () => {
     await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
     await expect.soft(page.getByText("Cliente E2E")).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    // Com o perfil lido, o caminho para os dados do cliente fica na moldura.
+    await expect
+      .soft(
+        page
+          .getByRole("navigation")
+          .getByRole("link", { name: "Privacidade / Meus dados", exact: true }),
+      )
+      .toBeVisible();
     await expect(page).toHaveURL(/\/portal$/);
   });
 
@@ -382,5 +404,8 @@ test.describe("portal do cliente", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect.soft(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    // Chegou à área interna de verdade, com a navegação de staff.
+    await expect.soft(page.getByRole("complementary")).toBeVisible();
   });
 });

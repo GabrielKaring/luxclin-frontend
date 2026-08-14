@@ -3,6 +3,7 @@ import {
   accessTokenFor,
   refreshTokenFor,
   refreshTokenRenewingIntoStale,
+  REVOKED_REFRESH_TOKEN,
   taggedRefreshToken,
 } from "./stub/fixtures";
 
@@ -12,7 +13,11 @@ const RETRY_COOKIE = "session_retry";
 const STALE_ACCESS = "stale-access-token";
 const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
 
-const ACCESS_DENIED_TITLE = "Sem permissão de acesso";
+const UNCONFIRMED_ACCESS_TITLE = "Não conseguimos confirmar seu acesso";
+const NO_PERMISSION_TITLE = "Sem permissão de acesso";
+const UNCONFIRMED_ACCESS_MESSAGE =
+  "Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões.";
+const NO_PERMISSION_MESSAGE = "Seu perfil não tem acesso a esta área.";
 const READ_FAILURE_TITLE = "Não foi possível carregar seu acesso";
 
 async function seedCookies(
@@ -46,8 +51,28 @@ function tagFor(name: string): string {
   return `${name}-${test.info().testId}`;
 }
 
-const accessDenied = (page: Page) =>
-  page.getByRole("heading", { name: ACCESS_DENIED_TITLE, exact: true });
+/**
+ * Caminhos de todas as navegações de documento, incluindo cada salto de redirect.
+ * É o que distingue "terminou no lugar certo" de "passou pela área interna no
+ * caminho" — a URL final não conta a sequência.
+ */
+function documentPaths(page: Page): () => string[] {
+  const paths: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "document") paths.push(new URL(request.url()).pathname);
+  });
+  return () => paths;
+}
+
+/** A negativa da moldura: sessão viva, permissões ilegíveis. */
+const unconfirmedAccess = (page: Page) =>
+  page.getByRole("heading", { name: UNCONFIRMED_ACCESS_TITLE, exact: true });
+
+/** Qualquer negativa de acesso, venha da moldura, da página ou da feature. */
+const anyAccessDenied = (page: Page) =>
+  page.getByRole("heading", {
+    name: new RegExp(`^(${UNCONFIRMED_ACCESS_TITLE}|${NO_PERMISSION_TITLE})$`),
+  });
 
 const readFailure = (page: Page) =>
   page.getByRole("heading", { name: READ_FAILURE_TITLE, exact: true });
@@ -72,7 +97,7 @@ test.describe("acesso vencido em rota privada", () => {
     // quem tinha uma sessão renovável.
     await expect(page).toHaveURL(`${baseURL}/financial?period=2026-08`);
     await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
     // A tela abriu com o perfil de verdade, não com um papel vazio.
     await expect.soft(page.getByRole("complementary").getByText("Admin E2E")).toBeVisible();
@@ -108,7 +133,7 @@ test.describe("acesso vencido em rota privada", () => {
     // página — e o desfecho tem de ser o mesmo da carga direta.
     await expect(page).toHaveURL(new RegExp("/appointments(\\?|$)"));
     await expect(page.getByRole("button", { name: "Novo agendamento" })).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     expect.soft(new URL(page.url()).pathname).toBe("/appointments");
 
     expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
@@ -190,12 +215,14 @@ test.describe("perfil recusado por permissão", () => {
 
     await page.goto("/appointments");
 
-    await expect(accessDenied(page)).toBeVisible();
+    await expect(unconfirmedAccess(page)).toBeVisible();
     await expect
-      .soft(page.getByText("Seu perfil não tem acesso a esta área.", { exact: false }))
+      .soft(page.getByText(UNCONFIRMED_ACCESS_MESSAGE, { exact: false }))
       .toBeVisible();
-    // Falta de permissão não é falha de leitura: mandar "recarregue em alguns
-    // instantes" para quem nunca vai ter acesso é orientação falsa.
+    // A moldura não verificou permissão nenhuma: afirmar que o perfil não tem
+    // acesso manda procurar administrador por uma leitura que falhou.
+    await expect.soft(page.getByText(NO_PERMISSION_MESSAGE, { exact: false })).toHaveCount(0);
+    // Também não é falha de leitura do perfil: aqui o backend respondeu.
     await expect.soft(readFailure(page)).toHaveCount(0);
     // Ninguém é expulso, e a rota pedida continua na barra.
     await expect(page).toHaveURL(`${baseURL}/appointments`);
@@ -235,7 +262,9 @@ test.describe("perfil recusado por permissão", () => {
     await settingsLink.click();
 
     await expect(page).toHaveURL(`${baseURL}/settings`);
-    await expect(accessDenied(page)).toBeVisible();
+    // Trocar de segmento não re-executa a moldura: quem nega aqui é a página, com
+    // o texto dela — o que importa é a tela negar, e não abrir o que é restrito.
+    await expect(anyAccessDenied(page)).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
     // Nada das seções restritas: papel desconhecido não pode valer como privilegiado.
     await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
@@ -266,7 +295,7 @@ test.describe("perfil que não pôde ser lido", () => {
     await page.goto("/appointments");
 
     await expect(readFailure(page)).toBeVisible();
-    await expect.soft(accessDenied(page)).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     // A instabilidade não pode custar a sessão de quem estava trabalhando.
     await expect(page).toHaveURL(`${baseURL}/appointments`);
 
@@ -286,5 +315,138 @@ test.describe("perfil que não pôde ser lido", () => {
 
     await expect(page.getByRole("button", { name: "Novo agendamento" })).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Portal do cliente — o gate do portal termina no portal, nunca na área interna
+// ---------------------------------------------------------------------------
+
+test.describe("acesso vencido no portal do cliente", () => {
+  test("a renovação devolve o cliente ao portal, e à sub-rota que ele pediu", async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    const refresh = taggedRefreshToken("client", tagFor("portal"));
+    await seedCookies(context, { access: STALE_ACCESS, refresh });
+    const visited = documentPaths(page);
+
+    await page.goto("/portal");
+
+    // O destino de quem entra pelo portal é o portal: levar o cliente ao
+    // dashboard o joga numa área que não é dele, com a sessão já renovada.
+    await expect(page).toHaveURL(`${baseURL}/portal`);
+    await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
+    expect.soft(visited(), "navegações até o portal").not.toContain("/dashboard");
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    await expect.soft(readFailure(page)).toHaveCount(0);
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
+    expect.soft((await cookieJar(context))[ACCESS_COOKIE]).toBe(accessTokenFor("client"));
+
+    // O freio da renovação vale por 15s: sem soltá-lo, a segunda sessão morta
+    // seria expulsa pelo freio, e não pelo destino que este caso mede.
+    await context.clearCookies({ name: RETRY_COOKIE });
+    await seedCookies(context, { access: STALE_ACCESS });
+
+    await page.goto("/portal/privacy");
+
+    // O caminho pedido tem de sobreviver à renovação: cair no /portal já seria
+    // perder a sub-rota, e cair no dashboard seria o defeito de novo.
+    await expect(page).toHaveURL(`${baseURL}/portal/privacy`);
+    await expect(page.getByRole("heading", { name: "Privacidade / Meus dados" })).toBeVisible();
+    expect.soft(visited(), "navegações até a sub-rota").not.toContain("/dashboard");
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(2);
+
+    const jar = await cookieJar(context);
+    expect.soft(jar[ACCESS_COOKIE]).toBe(accessTokenFor("client"));
+    expect(jar[REFRESH_COOKIE]).toBe(refresh);
+  });
+
+  test("sem renovação possível o portal termina no login, com a sessão encerrada", async ({
+    page,
+    context,
+  }) => {
+    await seedCookies(context, { access: STALE_ACCESS, refresh: REVOKED_REFRESH_TOKEN });
+    const visited = documentPaths(page);
+
+    await page.goto("/portal");
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+    // Nem de passagem: um salto pela área interna renderizaria o dashboard para
+    // uma sessão que o backend já não reconhece.
+    expect.soft(visited(), "navegações da expulsão").not.toContain("/dashboard");
+    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toHaveCount(0);
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+
+    const jar = await cookieJar(context);
+    expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
+    expect(jar).not.toHaveProperty(REFRESH_COOKIE);
+  });
+
+  test("o portal nega o acesso não confirmado sem mexer na sessão do cliente", async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    const access = accessTokenFor("client", "me-forbidden");
+    const refresh = taggedRefreshToken("client", tagFor("portal-forbidden"));
+    await seedCookies(context, { access, refresh });
+
+    await page.goto("/portal");
+
+    await expect(unconfirmedAccess(page)).toBeVisible();
+    await expect.soft(page.getByText(UNCONFIRMED_ACCESS_MESSAGE, { exact: false })).toBeVisible();
+    await expect.soft(page.getByText(NO_PERMISSION_MESSAGE, { exact: false })).toHaveCount(0);
+    await expect.soft(readFailure(page)).toHaveCount(0);
+    // O cliente fica onde estava: nem dashboard, nem login.
+    await expect(page).toHaveURL(`${baseURL}/portal`);
+    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toHaveCount(0);
+    // Sem as permissões, a moldura não oferece destino — só a saída.
+    await expect.soft(page.getByRole("navigation")).toHaveCount(0);
+    await expect.soft(page.getByRole("banner").getByRole("button", { name: "Sair" })).toBeVisible();
+
+    // Renovar não traria permissão: gastaria a rotação da sessão por nada.
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(0);
+
+    const jar = await cookieJar(context);
+    expect.soft(jar[ACCESS_COOKIE]).toBe(access);
+    expect.soft(jar[REFRESH_COOKIE]).toBe(refresh);
+    expect(jar).not.toHaveProperty(RETRY_COOKIE);
+  });
+
+  test("cliente sem nome no cadastro continua com a navegação do portal", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    // Nome vazio é dado que falta, não permissão que falta: esconder a navegação
+    // junto com o nome tiraria do cliente o único caminho para os seus dados.
+    await seedCookies(context, {
+      access: accessTokenFor("client", "me-nameless"),
+      refresh: refreshTokenFor("client"),
+    });
+
+    await page.goto("/portal");
+
+    const navLink = page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Privacidade / Meus dados", exact: true });
+    await expect(navLink).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    await expect.soft(readFailure(page)).toHaveCount(0);
+    // Só o nome desaparece do cabeçalho — e nenhum outro nome entra no lugar.
+    await expect.soft(page.getByRole("banner").getByText("Cliente E2E")).toHaveCount(0);
+    await expect.soft(page.getByRole("banner").getByText("Portal do cliente")).toBeVisible();
+
+    await navLink.click();
+
+    await expect(page).toHaveURL(`${baseURL}/portal/privacy`);
+    await expect(page.getByRole("heading", { name: "Privacidade / Meus dados" })).toBeVisible();
   });
 });

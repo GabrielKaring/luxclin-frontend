@@ -10,6 +10,7 @@ export const REFRESH_PREFIX = "e2e.refresh.";
 
 export type Fault =
   | "me-forbidden"
+  | "me-nameless"
   | "me-unavailable"
   | "clinic-without-commission"
   | "close-rejected"
@@ -26,6 +27,7 @@ export type Fault =
 
 const FAULTS: readonly Fault[] = [
   "me-forbidden",
+  "me-nameless",
   "me-unavailable",
   "clinic-without-commission",
   "close-rejected",

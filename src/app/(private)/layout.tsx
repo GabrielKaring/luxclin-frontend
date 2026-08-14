@@ -35,7 +35,10 @@ export default async function PrivateLayout({
   if (result.status === "forbidden") {
     return (
       <FallbackShell>
-        <LuxAccessDenied />
+        <LuxAccessDenied
+          title="Não conseguimos confirmar seu acesso"
+          message="Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões. Tente novamente em alguns instantes ou fale com quem administra a clínica."
+        />
       </FallbackShell>
     );
   }
