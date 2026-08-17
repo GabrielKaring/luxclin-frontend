@@ -31,7 +31,10 @@ export async function seedAuth(
   ]);
 }
 
-// Limpa a sessão (estado deslogado).
-export async function clearAuth(context: BrowserContext): Promise<void> {
-  await context.clearCookies();
+export async function switchAuth(
+  context: BrowserContext,
+  opts: SeedOptions = {},
+): Promise<void> {
+  await seedAuth(context, opts);
+  await context.clearCookies({ name: "session_retry" });
 }
