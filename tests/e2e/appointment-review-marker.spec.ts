@@ -59,6 +59,17 @@ const atTime = (page: Page, time: string) =>
 // para provar a ausência — inclusive de um espaço reservado sem rótulo.
 const markerIn = (appointment: Locator) => appointment.locator("[class*='bg-warning-bg']");
 
+// "Em revisão" também aparece na legenda e nos cards, que continuam no DOM sob o
+// overlay do Sheet — daí o escopo pelo drawer.
+const drawer = (page: Page, patient: string) =>
+  page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: patient, exact: true }) });
+
+const detailValue = (scope: Locator, label: string) =>
+  scope
+    .locator("dt")
+    .filter({ hasText: new RegExp(`^${label}$`) })
+    .locator("xpath=following-sibling::dd[1]");
+
 test.describe("marcador de revisão na agenda", () => {
   test.beforeEach(async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
@@ -130,5 +141,75 @@ test.describe("marcador de revisão na agenda", () => {
     await expect.soft(appointment).toHaveAccessibleName(/Ana Revisada/);
     await expect.soft(appointment).not.toHaveAccessibleName(/Em revisão/);
     await expect.soft(markerIn(appointment)).toHaveCount(0);
+  });
+});
+
+// A frase é redigida pela clínica e chega pronta da API: o teste usa uma
+// sentença longa justamente para provar que o front não a reescreve nem a corta.
+const LONG_REASON =
+  "A clínica encurtou o atendimento nas quartas e este horário ficou de fora. Combine um novo horário com o cliente.";
+
+test.describe("motivo da revisão no detalhe do agendamento", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(new Date(`${DAY}T12:00:00Z`));
+  });
+
+  test("o detalhe mostra a frase do motivo na íntegra, sem ação de resolver nem dispensar", async ({
+    page,
+  }) => {
+    await stubAgenda(page, [{ ...IN_REVIEW, review_reason: LONG_REASON }]);
+    await page.goto("/appointments");
+
+    await atTime(page, "09:00").click();
+
+    const details = drawer(page, "Ana Revisada");
+    await expect(details).toBeVisible();
+
+    const banner = markerIn(details);
+    await expect(banner).toBeVisible();
+    await expect.soft(banner).toContainText("Em revisão");
+
+    // A frase da API, palavra por palavra: nada de resumo, reordenação ou "...".
+    const message = details.getByText(LONG_REASON, { exact: true });
+    await expect.soft(message).toBeVisible();
+
+    // Texto completo no DOM ainda pode estar cortado por line-clamp/truncate.
+    const clipped = await message.evaluate(
+      (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+    );
+    expect.soft(clipped, "a frase do motivo está visualmente cortada").toBe(false);
+
+    // O banner só informa: resolver a revisão não é feito daqui.
+    await expect.soft(banner.getByRole("button")).toHaveCount(0);
+
+    // A extração da linha de detalhe não mexeu nos quatro campos do drawer.
+    await expect.soft(detailValue(details, "Horário")).toHaveText("09:00 – 10:00");
+    await expect.soft(detailValue(details, "Procedimento")).toHaveText("Limpeza de Pele");
+    await expect.soft(detailValue(details, "Profissional")).toHaveText("Dra. E2E");
+    await expect.soft(detailValue(details, "Sala")).toHaveText("Sala 1");
+  });
+
+  test("agendamento sem motivo abre o detalhe sem banner e sem espaço reservado", async ({
+    page,
+  }) => {
+    await stubAgenda(page, [{ ...AWAITING, ends_at: null, procedure: null, room: null }]);
+    await page.goto("/appointments");
+
+    await atTime(page, "10:00").click();
+
+    const details = drawer(page, "Bruno Aguardando");
+    await expect(details).toBeVisible();
+
+    await expect.soft(markerIn(details)).toHaveCount(0);
+    await expect.soft(details.getByText("Em revisão")).toHaveCount(0);
+    await expect.soft(details.getByText(/revisão/i)).toHaveCount(0);
+
+    // O detalhe segue completo, com "—" onde a API não expandiu o relacionamento.
+    await expect.soft(details.getByText("Agendado")).toBeVisible();
+    await expect.soft(detailValue(details, "Horário")).toHaveText("10:00");
+    await expect.soft(detailValue(details, "Procedimento")).toHaveText("—");
+    await expect.soft(detailValue(details, "Profissional")).toHaveText("Dra. E2E");
+    await expect.soft(detailValue(details, "Sala")).toHaveText("—");
   });
 });

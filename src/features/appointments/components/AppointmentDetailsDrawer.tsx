@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
-import { LuxConfirmDialog, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
+import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
 import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
 import {
@@ -12,6 +12,7 @@ import {
   useMarkNoShow,
 } from "../hooks/useAppointments";
 import { AppointmentCancelForm } from "./AppointmentCancelForm";
+import { AppointmentDetailRow } from "./AppointmentDetailRow";
 import { AppointmentDetailsActions } from "./AppointmentDetailsActions";
 
 interface AppointmentDetailsDrawerProps {
@@ -153,13 +154,17 @@ export function AppointmentDetailsDrawer({
         {isPast && !showNoShow && <span className="text-caption">Somente leitura</span>}
       </div>
 
+      {appointment.review_reason && (
+        <LuxConflictBanner title="Em revisão" message={appointment.review_reason} />
+      )}
+
       <Separator />
 
       <dl className="flex flex-col gap-3 text-sm">
-        <Detail icon={<Clock className="size-4" />} label="Horário" value={formatRange(appointment)} />
-        <Detail icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
-        <Detail icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
-        <Detail icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
+        <AppointmentDetailRow icon={<Clock className="size-4" />} label="Horário" value={formatRange(appointment)} />
+        <AppointmentDetailRow icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
+        <AppointmentDetailRow icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
+        <AppointmentDetailRow icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
       </dl>
 
       {appointment.notes && (
@@ -201,19 +206,5 @@ export function AppointmentDetailsDrawer({
         onConfirm={handleNoShow}
       />
     </LuxDrawer>
-  );
-}
-
-function Detail({
-  icon,
-  label,
-  value,
-}: Readonly<{ icon: React.ReactNode; label: string; value?: string }>) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-neutral-400">{icon}</span>
-      <dt className="text-neutral-500 w-28">{label}</dt>
-      <dd className="text-neutral-800 flex-1">{value ?? "—"}</dd>
-    </div>
   );
 }
