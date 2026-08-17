@@ -6,6 +6,7 @@ import { Button, LuxAccessDenied, LuxPageHeader } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda, useConfirmAppointment } from "../hooks/useAppointments";
+import { todayDate } from "../lib/datetime";
 import { isForbidden } from "../lib/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
@@ -20,7 +21,7 @@ interface AgendaViewProps {
 }
 
 export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaViewProps>) {
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayDate);
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();

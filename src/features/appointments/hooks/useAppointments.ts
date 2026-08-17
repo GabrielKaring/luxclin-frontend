@@ -6,6 +6,7 @@ import { api, parseApiError } from "@/shared/api";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import type { Appointment } from "@/shared/types/appointment";
 import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
+import { shiftDate, slotDate, todayDate } from "../lib/datetime";
 import {
   AgendaLoadError,
   AppointmentConflictError,
@@ -27,6 +28,39 @@ export function useAgenda(date: string, professionalId?: string) {
 
       const body = (await response.json()) as { data: ApiAppointment[] };
       return body.data.map(normalizeAppointment);
+    },
+    retry: (count, error) => !isForbidden(error) && count < 1,
+  });
+}
+
+const REVIEW_WINDOW_DAYS = 28;
+
+export interface AppointmentsInReview {
+  count: number;
+  firstDate?: string;
+}
+
+export function useAppointmentsInReview(professionalId?: string) {
+  return useQuery<AppointmentsInReview>({
+    queryKey: [AGENDA_KEY, "in-review", professionalId ?? "all"],
+    queryFn: async () => {
+      const from = todayDate();
+      const params = new URLSearchParams({ date: from, to: shiftDate(from, REVIEW_WINDOW_DAYS) });
+      if (professionalId) params.set("professional_id", professionalId);
+
+      const response = await api(`/api/proxy/api/v1/appointments?${params}`);
+      if (!response.ok) {
+        throw new AgendaLoadError(response.status, "Erro ao carregar os agendamentos em revisão.");
+      }
+
+      const body = (await response.json()) as { data: ApiAppointment[] };
+      const inReview = body.data
+        .map(normalizeAppointment)
+        .filter((appointment) => appointment.review_reason)
+        .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+
+      const first = inReview[0];
+      return { count: inReview.length, firstDate: first && slotDate(first.scheduled_at) };
     },
     retry: (count, error) => !isForbidden(error) && count < 1,
   });
