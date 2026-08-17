@@ -1,12 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { COMMISSION_PAGE_SIZE, IDS } from "./stub/fixtures";
-
-// Falhar a leitura do perfil (`GET /me` fora do ar) não é o mesmo que não ter
-// permissão: sem o perfil, a tela não sabe o que a pessoa pode. Acusar falta de
-// acesso manda o usuário procurar um administrador por causa de uma
-// instabilidade que uma recarga resolve — e, no portal, chegava a expulsar o
-// cliente para a área de staff.
 
 const APPOINTMENTS_URL = "/appointments";
 const PROFILE_URL = `/patients/${IDS.client}`;
@@ -15,11 +9,7 @@ const FINANCIAL_URL = "/financial";
 
 const READ_FAILURE_TITLE = "Não foi possível carregar seu acesso";
 const READ_FAILURE_MESSAGE =
-  "Falhou a leitura do seu perfil, então não sabemos o que liberar. Recarregue a página em alguns instantes.";
-// Negar acesso tem duas origens de texto diferentes: a moldura, que não conseguiu
-// ler as permissões, e a página ou feature, que negam depois de tê-las lido e usam
-// o texto padrão do primitive. Asserção de ausência tem de cobrir as duas, senão
-// procura um texto que ninguém produz e passa sem testar nada.
+  "Falhou a leitura do seu perfil, então não sabemos o que liberar.";
 const UNCONFIRMED_ACCESS_TITLE = "Não conseguimos confirmar seu acesso";
 const NO_PERMISSION_TITLE = "Sem permissão de acesso";
 const CLINIC_WITHOUT_COMMISSION = "Esta clínica não trabalha com comissão";
@@ -41,6 +31,30 @@ function trackRequests(page: Page, prefix: string): () => string[] {
     if (pathname.startsWith(prefix)) calls.push(pathname);
   });
   return () => calls;
+}
+
+/** Quantas navegações de documento saíram para este caminho. */
+function countDocumentLoads(page: Page, pathname: string): () => number {
+  let loads = 0;
+  page.on("request", (request) => {
+    if (request.resourceType() !== "document") return;
+    if (new URL(request.url()).pathname === pathname) loads += 1;
+  });
+  return () => loads;
+}
+
+/**
+ * Aciona o botão do aviso e devolve o controle quando a navegação nova saiu. O
+ * clique é reenviado enquanto nada sai porque recarregar depende de JavaScript
+ * ligado ao botão: um clique que chegue antes da hidratação se perde no vazio, e
+ * esperar em silêncio transformaria isso em falha do produto.
+ */
+async function reloadFromNotice(page: Page, loads: () => number): Promise<void> {
+  const before = loads();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Recarregar", exact: true }).click();
+    await expect.poll(loads, { timeout: 2_000 }).toBeGreaterThan(before);
+  }).toPass({ timeout: 15_000 });
 }
 
 const AGENDA_NOW = "2026-08-03T11:00:00Z";
@@ -80,11 +94,16 @@ async function stubAgenda(page: Page): Promise<void> {
   );
 }
 
-/** Sessão que o backend não reconhece: papel desconhecido no token. */
+/**
+ * Sessão que o backend não reconhece: papel desconhecido no token, e nada com que
+ * renovar. O access token é reescrito por cima em vez de o jar ser esvaziado — sem
+ * ele, uma requisição em vôo faria o middleware apagar a sessão recém-plantada.
+ */
 async function seedUnknownSession(context: BrowserContext): Promise<void> {
   await context.addCookies([
     { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
   ]);
+  await context.clearCookies({ name: "refresh_token" });
 }
 
 test.describe("perfil que não pôde ser lido — telas de staff", () => {
@@ -158,11 +177,11 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await page.waitForLoadState("networkidle");
     expect.soft(calls(), "buscas de comissões").toEqual([]);
 
-    // "Recarregue em alguns instantes" só é orientação honesta se a recarga com
-    // o perfil de volta realmente liberar a tela.
-    await clearAuth(context);
-    await seedAuth(context, { role: "admin" });
+    // Oferecer recarregar só é orientação honesta se a recarga com o perfil de
+    // volta realmente liberar a tela.
+    await switchAuth(context, { role: "admin" });
     await page.reload();
+
 
     await expect(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(
       COMMISSION_PAGE_SIZE,
@@ -198,8 +217,7 @@ test.describe("moldura do app com o perfil ilegível", () => {
     await expect.soft(page.getByText("Owner E2E")).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
-    await clearAuth(context);
-    await seedAuth(context, { role: "owner" });
+    await switchAuth(context, { role: "owner" });
     await page.reload();
 
     await expect(page.getByRole("complementary")).toBeVisible();
@@ -229,6 +247,33 @@ test.describe("moldura do app com o perfil ilegível", () => {
       await expect.soft(anyAccessDenied(page), `negativa de acesso em ${url}`).toHaveCount(0);
       await expect.soft(page.getByRole("complementary"), `navegação em ${url}`).toHaveCount(0);
     }
+  });
+
+  test("o aviso traz a ação de recarregar, e ela só abre a tela quando o perfil volta", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+    const loads = countDocumentLoads(page, APPOINTMENTS_URL);
+    await page.goto(APPOINTMENTS_URL);
+
+    // Sem a ação na tela, retomar dependia de a pessoa saber recarregar na mão.
+    await expect(page.getByRole("button", { name: "Recarregar", exact: true })).toBeVisible();
+    // A navegação nova é o que prova que o botão recarrega de fato; sem contá-la,
+    // o aviso ainda visível poderia ser só o DOM antigo intacto.
+    await reloadFromNotice(page, loads);
+
+    // O perfil segue fora do ar: insistir repete o aviso, não vira negativa de
+    // acesso nem tela vazia.
+    await expect(readFailure(page)).toBeVisible();
+    await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+
+    await switchAuth(context, { role: "owner" });
+    await reloadFromNotice(page, loads);
+
+    await expect(page.getByRole("button", { name: "Novo agendamento" })).toBeVisible();
+    await expect.soft(readFailure(page)).toHaveCount(0);
+    await expect.soft(page.getByRole("complementary").getByText("Owner E2E")).toBeVisible();
   });
 
   test("com o perfil ilegível o Sair encerra a sessão e leva ao login", async ({
@@ -327,7 +372,6 @@ test.describe("sessão que o backend não identifica", () => {
     for (const url of [RECORDS_URL, APPOINTMENTS_URL, PROFILE_URL, FINANCIAL_URL, "/portal"]) {
       // Reseed a cada volta: sem isso, a partir da segunda o gate nem seria
       // exercitado — o middleware barraria antes, sem sessão nenhuma no jar.
-      await clearAuth(context);
       await seedUnknownSession(context);
 
       await page.goto(url);

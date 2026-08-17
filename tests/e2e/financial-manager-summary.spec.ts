@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSION_PAGE_SIZE,
@@ -7,12 +7,6 @@ import {
   PRIOR_PERIOD_COMMISSIONS,
   financialSummaryFor,
 } from "./stub/fixtures";
-
-// O consolidado da clínica é uma leitura à parte do extrato: vem de outra rota,
-// só a gestão tem permissão para ele e ele responde ao mesmo período escolhido
-// na tela. Por isso as duas leituras precisam falhar de forma independente — um
-// resumo indisponível que levasse o extrato junto (ou vice-versa) esconderia
-// dados que o usuário tem direito de ver.
 
 const FINANCIAL_URL = "/financial";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
@@ -129,8 +123,7 @@ test("o consolidado é da gestão: o proprietário vê e o profissional não", a
   await expect(summarySection(page)).toBeVisible();
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "professional" });
+  await switchAuth(context, { role: "professional" });
   await page.goto(FINANCIAL_URL);
 
   await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);

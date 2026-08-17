@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSIONS,
@@ -8,11 +8,6 @@ import {
   type StubCommission,
   commissionsBody,
 } from "./stub/fixtures";
-
-// O extrato lista as comissões do mês corrente em páginas fixas do servidor.
-// Os valores chegam do backend como string decimal: a tela precisa exibi-los em
-// BRL ou, quando ilegíveis, recusar a linha inteira — um "R$ 0,00" inventado
-// seria indistinguível de uma comissão legítima de zero.
 
 const EXTRACT_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
@@ -123,8 +118,7 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
     .soft(rowOf(page, "Aplicação de toxina botulínica").getByRole("cell").nth(2))
     .toHaveText("Dra. Helena Prado");
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "professional" });
+  await switchAuth(context, { role: "professional" });
   await page.goto(EXTRACT_URL);
 
   await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);
@@ -307,8 +301,7 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   expect.soft(calls, "falha de permissão").toHaveLength(1);
 
   calls.length = 0;
-  await clearAuth(context);
-  await seedAuth(context, { role: "admin", fault: "commissions-unreadable" });
+  await switchAuth(context, { role: "admin", fault: "commissions-unreadable" });
   await page.goto(EXTRACT_URL);
 
   await expect(loadFailedHeading(page)).toBeVisible();
@@ -318,8 +311,7 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   expect.soft(calls, "payload ilegível").toHaveLength(1);
 
   calls.length = 0;
-  await clearAuth(context);
-  await seedAuth(context, { role: "admin", fault: "commissions-unavailable" });
+  await switchAuth(context, { role: "admin", fault: "commissions-unavailable" });
   await page.goto(EXTRACT_URL);
 
   await expect(loadFailedHeading(page)).toBeVisible();
