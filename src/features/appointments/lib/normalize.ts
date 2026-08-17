@@ -6,6 +6,7 @@ export interface ApiAppointment {
   starts_at: string;
   ends_at: string | null;
   notes: string | null;
+  review_reason: string | null;
   client_id: string;
   professional_id: string;
   procedure_id: string;
@@ -52,6 +53,7 @@ export function normalizeAppointment(dto: ApiAppointment): Appointment {
     duration_minutes: durationMinutes(dto.starts_at, dto.ends_at),
     status: mapStatus(dto.status),
     notes: dto.notes ?? undefined,
+    review_reason: dto.review_reason ?? undefined,
     created_at: dto.created_at,
     updated_at: dto.created_at,
     patient_name: dto.client?.name,

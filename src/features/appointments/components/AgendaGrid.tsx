@@ -111,6 +111,7 @@ export function AgendaGrid({
                         patient={a.patient_name ?? "Paciente"}
                         service={a.procedure_name}
                         status={a.status}
+                        inReview={!!a.review_reason}
                         onClick={() => onSelectAppointment(a)}
                         action={confirmAction(a)}
                       />
@@ -138,6 +139,7 @@ export function AgendaGrid({
                 professional={a.professional_name}
                 room={a.room_name}
                 status={a.status}
+                inReview={!!a.review_reason}
                 onClick={() => onSelectAppointment(a)}
                 action={confirmAction(a)}
               />

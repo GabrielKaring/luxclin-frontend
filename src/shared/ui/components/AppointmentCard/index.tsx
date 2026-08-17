@@ -1,5 +1,6 @@
 import { UserCheck, DoorOpen } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { LuxReviewMarker } from "../ReviewMarker";
 import { LuxStatusBadge, type AppointmentStatus } from "../StatusBadge";
 
 interface LuxAppointmentCardProps {
@@ -10,6 +11,7 @@ interface LuxAppointmentCardProps {
   professional?: string;
   room?: string;
   status?: AppointmentStatus;
+  inReview?: boolean;
   onClick?: () => void;
   action?: React.ReactNode;
 }
@@ -33,7 +35,7 @@ export function isDimmedStatus(status: AppointmentStatus): boolean {
 
 export function LuxAppointmentCard({
   time, duration, patient, service, professional, room,
-  status = "confirmed", onClick, action,
+  status = "confirmed", inReview, onClick, action,
 }: Readonly<LuxAppointmentCardProps>) {
   // Aplicado por elemento, e não no container: opacidade em ancestral multiplica na
   // subárvore e levaria o selo de status junto.
@@ -61,6 +63,7 @@ export function LuxAppointmentCard({
           <div className="flex items-center gap-2 mb-0.5">
             <span className={cn("text-h2 text-sm", dim)}>{patient}</span>
             <LuxStatusBadge status={status} dot={false} />
+            {inReview && <LuxReviewMarker />}
           </div>
           <div className={cn("text-sm text-neutral-600", dim)}>{service}</div>
           <div className={cn("flex items-center gap-3 mt-1.5 text-xs text-neutral-400", dim)}>

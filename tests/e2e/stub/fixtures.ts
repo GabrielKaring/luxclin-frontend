@@ -593,6 +593,7 @@ export const APPOINTMENTS = [
     starts_at: "2026-08-03T09:00:00",
     ends_at: "2026-08-03T10:00:00",
     notes: null,
+    review_reason: null,
     client_id: IDS.client,
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
