@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
-import type { LoginSchema, RegisterSchema } from "../schemas";
+import type { LoginSchema } from "../schemas";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -55,22 +55,6 @@ async function isClientRole(accessToken: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-export async function signUpAction(
-  data: Omit<RegisterSchema, "confirmPassword">
-): Promise<ActionResult> {
-  const response = await fetch(`${API_URL}/api/v1/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    return { success: false, message: "Não foi possível criar sua conta." };
-  }
-
-  redirect("/login");
 }
 
 export async function signOutAction(): Promise<void> {
