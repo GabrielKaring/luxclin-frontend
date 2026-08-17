@@ -22,3 +22,24 @@ export function isAuthRoute(pathname: string): boolean {
 export function isPrivateRoute(pathname: string): boolean {
   return PRIVATE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
+
+export const SESSION_UNAVAILABLE_ROUTE = "/session-unavailable";
+
+export function requestedPath(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete("_rsc");
+
+  const query = params.toString();
+
+  return pathname + (query ? `?${query}` : "");
+}
+
+const FALLBACK_ROUTE = "/dashboard";
+
+export function safeNext(raw: string | null): string {
+  if (!raw?.startsWith("/")) return FALLBACK_ROUTE;
+
+  const [pathname] = raw.split(/[?#]/);
+
+  return isPrivateRoute(pathname) ? raw : FALLBACK_ROUTE;
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 
 // ---------------------------------------------------------------------------
@@ -1086,7 +1086,7 @@ function accessDeniedTitle(page: import("@playwright/test").Page) {
 }
 
 const READ_FAILURE_MESSAGE =
-  "Falhou a leitura do seu perfil, então não sabemos o que liberar. Recarregue a página em alguns instantes.";
+  "Falhou a leitura do seu perfil, então não sabemos o que liberar.";
 
 function readFailureTitle(page: import("@playwright/test").Page) {
   return page.getByRole("heading", { name: "Não foi possível carregar seu acesso" });
@@ -1240,15 +1240,18 @@ test.describe("configurações — acesso por papel", () => {
     expect.soft(counts().settings).toBe(0);
     expect(counts().users).toBe(0);
 
-    // "Recarregue a página em alguns instantes" só é uma orientação honesta se a
-    // recarga com o perfil de volta realmente liberar a tela.
-    await clearAuth(context);
-    await seedAuth(context, { role: "owner" });
-    await page.reload();
+    // Oferecer recarregar só é honesto se a recarga com o perfil de volta liberar a
+    // tela — e é o próprio botão do aviso que tem de fazer isso, não um F5 do teste.
+    await switchAuth(context, { role: "owner" });
+    // O clique é reenviado enquanto a tela não vem: recarregar depende do
+    // JavaScript ligado ao botão, e um clique anterior à hidratação se perde.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Recarregar", exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: "Dias e horários de atendimento" }),
+      ).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
 
-    await expect(
-      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
-    ).toBeVisible();
     await expect.soft(readFailureTitle(page)).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
     await expect.poll(() => counts().settings).toBeGreaterThan(0);

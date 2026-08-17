@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSION_PAGE_SIZE,
@@ -129,8 +129,7 @@ test("o consolidado é da gestão: o proprietário vê e o profissional não", a
   await expect(summarySection(page)).toBeVisible();
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "professional" });
+  await switchAuth(context, { role: "professional" });
   await page.goto(FINANCIAL_URL);
 
   await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);

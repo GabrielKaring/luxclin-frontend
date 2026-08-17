@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 
 // A clínica escolhe se o atendimento concluído gera comissão, e a escolha vale
@@ -247,8 +247,7 @@ test("quem não é gestão não alcança o modelo de remuneração", async ({ pa
   await expect.soft(modeButton(page, TURN_OFF)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "receptionist" });
+  await switchAuth(context, { role: "receptionist" });
   await page.goto(SETTINGS_URL);
 
   await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();

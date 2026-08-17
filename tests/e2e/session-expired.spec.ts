@@ -46,6 +46,10 @@ function setCookieFor(response: APIResponse, name: string): string | undefined {
     .find((header) => header.value.startsWith(`${name}=`))?.value;
 }
 
+function unavailableUrl(baseURL: string | undefined, next: string): string {
+  return `${baseURL}/session-unavailable?next=${encodeURIComponent(next)}`;
+}
+
 function sessionExpiredPath(next?: string): string {
   const query = next === undefined ? "" : `?${new URLSearchParams({ next })}`;
   return `/api/auth/session-expired${query}`;
@@ -153,12 +157,13 @@ test.describe("GET /api/auth/session-expired", () => {
     expect(jar[RETRY_COOKIE]).toBe("1");
   });
 
-  test("backend indisponível manda para o login sem descartar o refresh token", async ({
+  test("backend indisponível guarda o destino no aviso de acesso não renovado, sem descartar o refresh token", async ({
     context,
     baseURL,
   }) => {
     // 5xx é o caso óbvio; 408 e 429 são transitórios, e a conexão derrubada é o
-    // backend fora do ar visto de dentro do fetch. Todos preservam a sessão.
+    // backend fora do ar visto de dentro do fetch. Em nenhum deles o backend disse
+    // que a sessão acabou, então nenhum deles termina na tela de senha.
     const transient = [
       refreshTokenWithStatus(500),
       refreshTokenWithStatus(502),
@@ -175,8 +180,11 @@ test.describe("GET /api/auth/session-expired", () => {
       const response = await passThrough(context, "/appointments");
 
       expect.soft(response.status(), refresh).toBe(307);
-      // O destino pedido não sobrevive: sem access token o usuário para no login.
-      expect.soft(response.headers()["location"], refresh).toBe(`${baseURL}/login`);
+      // O destino pedido sobrevive na tela do aviso, para a nova tentativa devolver
+      // a pessoa onde ela estava.
+      expect
+        .soft(response.headers()["location"], refresh)
+        .toBe(unavailableUrl(baseURL, "/appointments"));
 
       // Preservar a sessão inclui preservar o freio: a resposta não pode mexer no
       // marcador — nem plantar, nem apagar um que já estivesse no jar.
@@ -189,10 +197,12 @@ test.describe("GET /api/auth/session-expired", () => {
     }
   });
 
-  test("resposta de renovação inválida manda para o login sem descartar o refresh token", async ({
+  test("resposta de renovação sem os tokens também guarda o destino no aviso, sem descartar o refresh token", async ({
     context,
     baseURL,
   }) => {
+    // 2xx sem os dois tokens é contrato quebrado do backend, não sessão revogada:
+    // ele não disse que a sessão acabou, respondeu o que não dá para usar.
     const malformed = [
       refreshTokenWithShape("only-access"),
       refreshTokenWithShape("only-refresh"),
@@ -207,8 +217,9 @@ test.describe("GET /api/auth/session-expired", () => {
       const response = await passThrough(context, "/settings");
 
       expect.soft(response.status(), refresh).toBe(307);
-      // Sem access token o usuário para no login, mesmo tendo pedido /settings.
-      expect.soft(response.headers()["location"], refresh).toBe(`${baseURL}/login`);
+      expect
+        .soft(response.headers()["location"], refresh)
+        .toBe(unavailableUrl(baseURL, "/settings"));
       // Preservar a sessão inclui preservar o freio: nem plantar, nem apagar.
       expect.soft(setCookieFor(response, RETRY_COOKIE), refresh).toBeUndefined();
 
@@ -216,6 +227,41 @@ test.describe("GET /api/auth/session-expired", () => {
       expect.soft(jar, refresh).not.toHaveProperty(ACCESS_COOKIE);
       // Quando o backend voltar ao contrato, a próxima passada renova sozinha.
       expect.soft(jar[REFRESH_COOKIE], refresh).toBe(refresh);
+    }
+  });
+
+  test("o destino levado ao aviso passa pelo mesmo filtro do destino da renovação", async ({
+    context,
+    baseURL,
+  }) => {
+    // O `next` do aviso alimenta o link "Tentar novamente". Se um valor forjado
+    // atravessasse a indisponibilidade sem filtro, a tela ofereceria à pessoa um
+    // botão que a tira do app — e a falha de renovação viraria o vetor.
+    const destinations: { next?: string; expected: string; why: string }[] = [
+      { next: "/patients/123", expected: "/patients/123", why: "sub-rota privada" },
+      {
+        next: "/financial?period=2026-08",
+        expected: "/financial?period=2026-08",
+        why: "a query do destino sobrevive",
+      },
+      { next: "//evil.com", expected: "/dashboard", why: "duas barras viram host" },
+      { next: "https://evil.com", expected: "/dashboard", why: "URL absoluta" },
+      { next: "/naoexiste", expected: "/dashboard", why: "rota fora do allowlist" },
+      { next: undefined, expected: "/dashboard", why: "next ausente" },
+    ];
+
+    for (const { next, expected, why } of destinations) {
+      await context.clearCookies();
+      await seedCookies(context, {
+        access: accessTokenFor("admin"),
+        refresh: refreshTokenWithStatus(503),
+      });
+
+      const response = await passThrough(context, next);
+      const location = response.headers()["location"];
+
+      expect.soft(location, `next=${next} (${why})`).toBe(unavailableUrl(baseURL, expected));
+      expect.soft(new URL(location).origin, `next=${next} (${why})`).toBe(baseURL);
     }
   });
 

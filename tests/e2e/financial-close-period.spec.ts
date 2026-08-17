@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSIONS,
@@ -72,10 +72,10 @@ const stillSamePage = (page: Page): Promise<boolean> =>
 
 async function openFinancialAs(
   page: Page,
-  context: Parameters<typeof seedAuth>[0],
-  options: Parameters<typeof seedAuth>[1] = {},
+  context: Parameters<typeof switchAuth>[0],
+  options: Parameters<typeof switchAuth>[1] = {},
 ): Promise<void> {
-  await seedAuth(context, { role: "admin", ...options });
+  await switchAuth(context, { role: "admin", ...options });
   await page.clock.setFixedTime(NOW);
   await page.goto(FINANCIAL_URL);
 }
@@ -249,7 +249,6 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
   // A mensagem crua do backend não fala a língua da tela.
   await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
 
-  await clearAuth(context);
   await openFinancialAs(page, context, { fault: "close-unavailable" });
 
   await closeButton(page).click();
@@ -376,7 +375,6 @@ test("a ação de fechar é da gestão: profissional e recepção não a alcanç
   await expect.soft(page.getByText(/comissões pagas não podem ser alteradas/i)).toHaveCount(0);
   await expect.soft(page.getByText(/nada a fechar/i)).toHaveCount(0);
 
-  await clearAuth(context);
   await openFinancialAs(page, context, { role: "receptionist" });
 
   await expect(

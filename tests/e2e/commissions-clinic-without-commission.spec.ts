@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clearAuth, seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSION_PAGE_SIZE,
@@ -348,8 +348,7 @@ test("sem comissão, o atalho da gestão continua no menu com o rótulo Financei
   await expect.soft(sidebar(page).getByText("Comissões")).toHaveCount(0);
   await expect.soft(navItem(page, "Profissionais")).toBeVisible();
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "owner", fault: "clinic-without-commission" });
+  await switchAuth(context, { role: "owner", fault: "clinic-without-commission" });
   await page.goto("/dashboard");
 
   await expect(navItem(page, "Financeiro")).toBeVisible();
@@ -367,8 +366,7 @@ test("sem comissão, o financeiro some do menu de quem não é gestão", async (
   await expect.soft(sidebar(page).getByText("GESTÃO", { exact: true })).toHaveCount(0);
   await expect.soft(sidebar(page).getByText("OPERAÇÃO", { exact: true })).toBeVisible();
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "receptionist", fault: "clinic-without-commission" });
+  await switchAuth(context, { role: "receptionist", fault: "clinic-without-commission" });
   await page.goto("/dashboard");
 
   await expect(navItem(page, "Agenda")).toBeVisible();
@@ -465,8 +463,7 @@ test("recepcionista não alcança a visão de gestão em nenhum dos dois modos",
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
   await expect.soft(navItem(page, "Comissões")).toHaveCount(0);
 
-  await clearAuth(context);
-  await seedAuth(context, { role: "receptionist", fault: "clinic-without-commission" });
+  await switchAuth(context, { role: "receptionist", fault: "clinic-without-commission" });
   calls.summary.length = 0;
   calls.commissions.length = 0;
   await page.goto(FINANCIAL_URL);

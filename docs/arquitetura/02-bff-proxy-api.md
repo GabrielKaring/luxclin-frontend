@@ -57,10 +57,12 @@ O que ele acrescenta sobre o `fetch`:
 2. **Refresh transparente em 401**: se o backend responde 401, o cliente chama
    `POST /api/auth/refresh-token`, renova os cookies e **repete a requisição original uma vez**
    (`retry = false` na repetição — sem loop infinito).
-3. **Fila anti-corrida** (`isRefreshing` + `refreshQueue`): se cinco queries recebem 401 ao mesmo
-   tempo, apenas **uma** dispara o refresh; as outras aguardam na fila e repetem depois. Sem isso,
-   cinco refreshes paralelos invalidariam os tokens uns dos outros.
-4. Se o refresh falha, os componentes não tratam nada: o cliente redireciona para `/login`.
+3. **Single-flight anti-corrida** (`refreshPromise`): se cinco queries recebem 401 ao mesmo tempo,
+   apenas **uma** dispara o refresh e as outras aguardam a mesma promise. Sem isso, cinco refreshes
+   paralelos invalidariam os tokens uns dos outros.
+4. O desfecho da falha depende de quem falhou. Só o `401` da rota interna é sessão morta
+   (`SessionExpiredError`) e leva o cliente a `/login`. Backend indisponível (`503`) ou fora do
+   contrato (`502`) sobem como erro comum: a tela mostra a falha e **ninguém é deslogado**.
 
 ## A regra que decorre disso
 
