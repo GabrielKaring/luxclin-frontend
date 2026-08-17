@@ -1,19 +1,22 @@
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-let refreshPromise: Promise<string> | null = null;
+let refreshPromise: Promise<void> | null = null;
 
-async function refreshToken(): Promise<string> {
+class SessionExpiredError extends Error {}
+
+async function refreshToken(): Promise<void> {
   const response = await fetch(`${APP_URL}/api/auth/refresh-token`, {
     method: "POST",
     credentials: "include",
   });
 
-  if (!response.ok) {
-    throw new Error("Sessão expirada. Faça login novamente.");
+  if (response.status === 401) {
+    throw new SessionExpiredError("Sessão expirada. Faça login novamente.");
   }
 
-  const data = await response.json();
-  return data.access_token as string;
+  if (!response.ok) {
+    throw new Error("Não foi possível renovar sua sessão. Tente novamente em instantes.");
+  }
 }
 
 /**
@@ -21,7 +24,7 @@ async function refreshToken(): Promise<string> {
  * andamento. Com rotação de refresh token no backend, dois refreshes
  * simultâneos invalidariam a sessão.
  */
-function refreshTokenOnce(): Promise<string> {
+function refreshTokenOnce(): Promise<void> {
   if (!refreshPromise) {
     refreshPromise = refreshToken().finally(() => {
       refreshPromise = null;
@@ -33,11 +36,11 @@ function refreshTokenOnce(): Promise<string> {
 async function refreshOrRedirect(): Promise<void> {
   try {
     await refreshTokenOnce();
-  } catch {
-    if (typeof window !== "undefined") {
+  } catch (error) {
+    if (error instanceof SessionExpiredError && typeof window !== "undefined") {
       window.location.href = "/login";
     }
-    throw new Error("Sessão expirada.");
+    throw error;
   }
 }
 

@@ -38,6 +38,45 @@ test.describe("login com sucesso", () => {
     // isClientRole(client) === true via stub -> destino /portal.
     await expect(page).toHaveURL(/\/portal$/);
   });
+
+  test("entrar de novo solta o freio de renovação deixado pela sessão anterior", async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      {
+        name: "session_retry",
+        value: "1",
+        domain: "localhost",
+        path: "/",
+        httpOnly: false,
+      },
+    ]);
+
+    await page.goto("/login");
+    await page.getByLabel("E-mail").fill("admin@luxclin.dev");
+    await page.getByLabel("Senha").fill("password");
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    const jar = Object.fromEntries((await context.cookies()).map((c) => [c.name, c.value]));
+    expect.soft(jar).not.toHaveProperty("session_retry");
+    
+    await context.addCookies([
+      {
+        name: "access_token",
+        value: "stale-access-token",
+        domain: "localhost",
+        path: "/",
+        httpOnly: false,
+      },
+    ]);
+
+    await page.goto("/appointments");
+
+    await expect(page).toHaveURL(/\/appointments(\?|$)/);
+    await expect(page.getByRole("button", { name: "Novo agendamento" })).toBeVisible();
+  });
 });
 
 // ---------------------------------------------------------------------------

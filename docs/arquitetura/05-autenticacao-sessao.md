@@ -8,12 +8,13 @@ token expirado sem incomodar o usuário e **como impedir** acesso a rotas privad
 
 ## Onde os tokens vivem: cookies httpOnly
 
-`src/shared/lib/session.ts` define os dois cookies e suas opções:
+`src/shared/lib/session.ts` define os cookies e suas opções:
 
 ```ts
 export const COOKIE_NAMES = {
   ACCESS_TOKEN: "access_token",
   REFRESH_TOKEN: "refresh_token",
+  SESSION_RETRY: "session_retry",
 } as const;
 
 export const cookieOptions = {
@@ -38,32 +39,91 @@ export const cookieOptions = {
 O `middleware.ts` é fino — delega tudo para a função `proxy()` em `src/shared/lib/proxy.ts`, que
 concentra a lógica de sessão de borda:
 
-- **Listas explícitas de rotas**: `AUTH_ROUTES` (`/login`, `/register`, `/set-password`) e
-  `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`, `/patients`, ...). Rota privada nova
-  precisa entrar na lista — proteção é opt-in declarado, não adivinhação.
+- **Listas explícitas de rotas** em `src/shared/lib/routes.ts`: `AUTH_ROUTES` (`/login`,
+  `/register`, `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
+  `/patients`, ...). Rota privada nova precisa entrar na lista — proteção é opt-in declarado, não
+  adivinhação. As listas moram fora do `proxy.ts` porque o route handler de sessão expirada também
+  as consulta, para validar o destino do redirect.
+- **`x-pathname` no request que segue** (`forward()`): layout server component não recebe a rota
+  sendo renderizada, e o gate de sessão precisa dela para devolver o usuário ao lugar certo depois
+  de renovar. O `set` sobrescreve qualquer valor que o cliente tenha mandado. Nas rotas que o
+  matcher não pega (caminho com ponto), o header do cliente passa — quem segura a linha ali é a
+  validação do destino, e o pior caso é o atacante redirecionar a si mesmo para outra rota privada.
 - **Sem sessão em rota privada** → redirect para `/login`, limpando cookies órfãos.
 - **Access token ausente mas refresh token presente** em rota privada → o middleware tenta
   renovar direto no backend (`POST /api/v1/auth/refresh`); sucesso grava os novos cookies e
-  redireciona para a própria URL (a navegação continua como se nada tivesse acontecido); falha
-  cai no redirect para login.
+  redireciona para a própria URL (a navegação continua como se nada tivesse acontecido).
+- **Falha na renovação** → o desfecho depende de quem falhou. Refresh **recusado** pelo backend é
+  sessão morta: redirect para `/login` limpando os cookies. Backend **indisponível** (5xx, timeout,
+  conexão recusada, e os transitórios `408` e `429`) redireciona para `/login` **preservando os cookies** —
+  o refresh token ainda pode valer quando o backend voltar, e apagá-lo cobraria login novo por
+  causa de um blip.
 - **Autenticado tentando acessar `/login`** → redirect para `/dashboard` (não faz sentido logar
   duas vezes).
 - Assets e `/api/*` são ignorados (`shouldSkipMiddleware` + o `matcher` do `middleware.ts`) — a
   proteção das rotas de API é dos próprios handlers/backend, e rodar middleware em asset é custo
   sem benefício.
 
-## Renovação em dois lugares, de propósito
+## Renovação em três lugares, de propósito
 
-O refresh acontece em **duas camadas complementares**:
+O refresh acontece em **três camadas complementares**:
 
 | Camada | Quando atua | Arquivo |
 |--------|-------------|---------|
-| Middleware | Navegação/SSR — usuário abre uma página com access token expirado | `src/shared/lib/proxy.ts` |
+| Middleware | Cookie de access **ausente** e refresh presente, em rota privada | `src/shared/lib/proxy.ts` |
+| Gate de sessão | Cookie de access **presente mas recusado** pelo `/me` no render do servidor | `src/shared/lib/require-session.ts` + `src/app/api/auth/session-expired/route.ts` |
 | Cliente `api()` | Chamadas de dados já dentro da SPA que recebem 401 | `src/shared/api/client.ts` |
+
+A camada do meio existe porque o middleware não valida o token, só a presença dele: token expirado
+ou revogado passava e a área logada renderizava sem usuário. Quem detecta é o `/me` no render, e
+quem age é um route handler — **layout server component não pode gravar cookie**.
+
+O gate é chamado no layout privado **e em cada página** que decide algo por papel. A repetição não é
+descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento, então navegação
+por link não passa pelo layout. Página privada nova que decida por papel precisa chamar
+`requireSession()`.
+
+### Os quatro estados de sessão
+
+`getCurrentUserResult()` classifica a resposta do `/me`, e cada estado tem um desfecho próprio:
+
+| Estado | Origem | Desfecho |
+|--------|--------|----------|
+| `ok` | 200 | renderiza normalmente |
+| `unidentified` | 401 | sai pelo gate: renova e volta à rota, ou é expulso |
+| `forbidden` | 403 | tela de acesso não confirmado, **sessão preservada** — renovar token não resolve permissão |
+| `unavailable` | 5xx, rede, corpo ilegível | aviso de perfil indisponível, **sessão preservada** |
+
+`requireSession()` devolve `Exclude<CurrentUserResult, { status: "unidentified" }>`: sessão morta sai
+pelo redirect e **não chega** a quem chama, o que impede uma página de decidir errado sobre ela — foi
+exatamente esse o bug de as telas dizerem "sem permissão" para quem só precisava renovar o acesso.
+
+### O freio contra ciclo
+
+O handler grava `session_retry` (15s) junto com os tokens renovados. Se o usuário voltar ao handler
+com essa marca, ele não tenta renovar de novo: renovar não resolve o que o backend recusa de forma
+persistente, e insistir rotacionaria a sessão em ciclo. Nesse caminho só o access token é apagado —
+o refresh sobrevive, para não derrubar a sessão de outra aba que acabou de renovar.
+
+### Destino do redirect
+
+O handler recebe o destino em `?next=` e só aceita **rota privada conhecida**: sem o allowlist, um
+valor forjado transformaria a renovação de sessão em redirect para fora do app. Requisição vinda de
+outra origem (`Sec-Fetch-Site: cross-site`) não renova — termina no login, porque link externo para
+rota privada é entrada legítima e o header não distingue os dois casos.
 
 A rota interna `POST /api/auth/refresh-token` (`src/app/api/auth/refresh-token/route.ts`) faz a
 ponte para o cliente: lê o refresh token do cookie (que o JS não pode ler), chama o backend e
-regrava os cookies renovados.
+regrava os cookies renovados. A resposta **não devolve os tokens** — eles só existem como cookie
+httpOnly, e repeti-los no corpo os exporia ao JavaScript sem nenhum consumidor.
+
+Os desfechos da rota distinguem de quem é a falha: `401` limpando os cookies quando a sessão morreu,
+`503` com os cookies **intactos** quando o backend está indisponível, e `502` quando ele responde
+`2xx` sem os tokens. O cliente `api()` só manda o usuário para `/login` no primeiro caso.
+
+**Só refresh recusado pelo backend custa a sessão.** As três camadas concordam nisso: resposta `2xx`
+sem os tokens é defeito do servidor, não sessão morta, e nem o middleware nem o gate apagam o refresh
+token por causa dela. Cobrar login novo por bug do backend é tratar o sintoma errado.
 
 ## O fluxo completo
 
@@ -72,7 +132,8 @@ Login → backend emite tokens → gravados como cookies httpOnly
   │
   ├─ Navegação: middleware valida/renova antes de renderizar rota privada
   ├─ Dados: api() → proxy BFF injeta Bearer; 401 → refresh transparente → repete
-  └─ Refresh impossível (7 dias expirados / revogado) → cookies limpos → /login
+  ├─ Refresh recusado (7 dias expirados / revogado) → cookies limpos → /login
+  └─ Backend indisponível → cookies preservados; a sessão volta quando ele voltar
 ```
 
 O componente de feature não participa de nenhum passo — autenticação é infraestrutura

@@ -331,17 +331,27 @@ test.describe("prontuário — acesso pela URL", () => {
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
   });
 
-  test("sessão que o backend não identifica recebe o acesso negado", async ({
+  test("sessão que o backend não identifica termina no login, sem revelar o prontuário", async ({
     page,
     context,
   }) => {
+    // Sessão sem dono não é papel sem permissão: negar o acesso deixava o usuário
+    // numa tela sem saída, com uma sessão que só precisava ser refeita. Sem refresh
+    // token no jar, não há o que renovar.
     await context.addCookies([
       { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
     ]);
 
     await page.goto(RECORDS_URL);
 
-    await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+    // O ponto que a negativa de acesso escondia: não reconhecida jamais vira
+    // liberada — nem a linha do tempo, nem a sessão sobrando no jar.
+    await expect.soft(page.getByText("Sem permissão de acesso")).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Prontuário do paciente" })).toHaveCount(0);
+    const jar = await context.cookies();
+    expect(jar.map((cookie) => cookie.name)).not.toContain("access_token");
   });
 });
 

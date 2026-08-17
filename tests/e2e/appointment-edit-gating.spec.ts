@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, type Role } from "./stub/fixtures";
+import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const BEFORE_START = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
@@ -109,15 +109,40 @@ const cellAt = (page: Page, hour: string): Locator =>
 const createDrawer = (page: Page): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Novo Agendamento" }) });
 
-/**
- * Sessão com token que o backend não reconhece: o middleware libera a rota
- * privada (cookie presente), mas GET /me falha — a agenda carrega e a UI de
- * escrita precisa falhar fechado.
- */
-async function seedUnreadableProfile(context: BrowserContext): Promise<void> {
+/** Sessão que o backend não identifica: nem cookie de renovação para salvá-la. */
+async function seedUnidentifiedSession(context: BrowserContext): Promise<void> {
   await context.addCookies([
     { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
   ]);
+}
+
+/**
+ * Chega à agenda por link com o perfil recusado por permissão no meio do caminho.
+ * Trocar de segmento não re-renderiza o layout, então quem decide aqui é a página.
+ */
+async function openAgendaWithForbiddenProfile(
+  page: Page,
+  context: BrowserContext,
+): Promise<void> {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(new Date(BEFORE_START));
+  await stubAgenda(page, [APPOINTMENT]);
+  await page.goto("/dashboard");
+
+  const agendaLink = page
+    .getByRole("complementary")
+    .getByRole("link", { name: "Agenda", exact: true });
+  await expect(agendaLink).toBeVisible();
+
+  await context.addCookies([
+    {
+      name: "access_token",
+      value: accessTokenFor("admin", "me-forbidden"),
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
+  await agendaLink.click();
 }
 
 // ---------------------------------------------------------------------------
@@ -182,48 +207,45 @@ test.describe("profissional com a agenda visível", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Perfil ilegível: a agenda carrega, mas a UI de escrita fica indisponível
+// Perfil sem papel conhecido: a agenda não abre, nem para ler nem para escrever
 // ---------------------------------------------------------------------------
 
-test.describe("sessão cujo perfil não pode ser lido", () => {
-  test.beforeEach(async ({ context }) => {
-    await seedUnreadableProfile(context);
-  });
-
-  test("não oferece o botão Editar", async ({ page }) => {
-    await openDetails(page);
-
-    await expect(editButton(page)).toBeHidden();
-  });
-
-  test("continua exibindo os detalhes do agendamento", async ({ page }) => {
-    await openDetails(page);
-
-    await expect(detailsDrawer(page).getByText("Limpeza de Pele")).toBeVisible();
-  });
-
-  // Sem papel legível o canManage cai para falso, e a própria listagem da agenda é
-  // restrita a papéis de agendamento: oferecer os botões só renderia um 403 em toast.
-  test("não oferece Iniciar atendimento", async ({ page }) => {
-    await openDetails(page);
+test.describe("perfil recusado por permissão no meio da navegação", () => {
+  test("a agenda não abre a grade nem oferece escrita quando as permissões não puderam ser lidas", async ({
+    page,
+    context,
+  }) => {
+    await openAgendaWithForbiddenProfile(page, context);
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Iniciar atendimento" }),
-    ).toBeHidden();
+      page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
+    ).toBeVisible();
+    // Nada da agenda da clínica: mostrar paciente, procedimento e horário com as
+    // permissões ilegíveis é expor dado sem autorização verificada.
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
+    await expect.soft(page.getByText("Limpeza de Pele")).toHaveCount(0);
+    await expect.soft(detailsDrawer(page)).toHaveCount(0);
+    // E nenhuma porta de escrita, que só renderia um 403 em toast.
+    await expect.soft(newAppointmentButton(page)).toHaveCount(0);
+    await expect.soft(freeSlots(page)).toHaveCount(0);
+    await expect.soft(editButton(page)).toHaveCount(0);
+    await expect.soft(createDrawer(page)).toHaveCount(0);
   });
+});
 
-  test("não oferece Cancelar agendamento", async ({ page }) => {
-    await openDetails(page);
+test.describe("sessão que o backend não identifica", () => {
+  test("não chega a abrir a agenda: termina no login", async ({ page, context }) => {
+    await seedUnidentifiedSession(context);
+    await page.clock.setFixedTime(new Date(BEFORE_START));
+    await stubAgenda(page, [APPOINTMENT]);
 
-    await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
-    ).toBeHidden();
-  });
+    await page.goto("/appointments");
 
-  test("oferece apenas Fechar como ação do painel", async ({ page }) => {
-    await openDetails(page);
-
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
+    // Sessão sem dono não rende agenda em modo leitura: sem refresh token não há o
+    // que renovar, e o desfecho é refazer o login.
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
+    await expect.soft(newAppointmentButton(page)).toHaveCount(0);
   });
 });
 
@@ -360,52 +382,6 @@ test.describe("criação de agendamento", () => {
     });
   }
 
-  test("sessão cujo perfil não pode ser lido não oferece Novo agendamento", async ({
-    page,
-    context,
-  }) => {
-    await seedUnreadableProfile(context);
-    await openAgenda(page);
-
-    await expect(newAppointmentButton(page)).toBeHidden();
-  });
-
-  test("sessão cujo perfil não pode ser lido não oferece célula livre clicável", async ({
-    page,
-    context,
-  }) => {
-    await seedUnreadableProfile(context);
-    await openAgenda(page);
-
-    await expect(freeSlots(page)).toHaveCount(0);
-  });
-
-  test("clicar numa célula livre sem permissão não abre o drawer de criação", async ({
-    page,
-    context,
-  }) => {
-    await seedUnreadableProfile(context);
-    await openAgenda(page);
-
-    // A célula das 11:00 existe visualmente, mas é inerte: clicar não cria nada.
-    // O seletor pega a célula qualquer que seja a tag, para falhar se ela voltar
-    // a ser um botão de criação.
-    await cellAt(page, "11:00").click();
-
-    await expect(createDrawer(page)).toBeHidden();
-  });
-
-  test("sessão cujo perfil não pode ser lido continua abrindo os detalhes", async ({
-    page,
-    context,
-  }) => {
-    await seedUnreadableProfile(context);
-    await openAgenda(page);
-
-    await agendaBlock(page).click();
-
-    await expect(detailsDrawer(page)).toBeVisible();
-  });
 });
 
 // ---------------------------------------------------------------------------

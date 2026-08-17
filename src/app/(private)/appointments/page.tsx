@@ -1,10 +1,19 @@
 import { AgendaView } from "@/features/appointments/components/AgendaView";
-import { getCurrentUserResult } from "@/shared/lib/get-current-user";
-import { LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
+import { requireSession } from "@/shared/lib/require-session";
+import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasSchedulingRole } from "@/shared/types/user";
 
 export default async function AppointmentsPage() {
-  const result = await getCurrentUserResult();
+  const result = await requireSession();
+
+  if (result.status === "forbidden") {
+    return (
+      <div className="flex flex-col gap-4">
+        <LuxPageHeader title="Agenda" />
+        <LuxAccessUnconfirmed />
+      </div>
+    );
+  }
 
   if (result.status === "unavailable") {
     return (
@@ -15,12 +24,12 @@ export default async function AppointmentsPage() {
     );
   }
 
-  const user = result.status === "ok" ? result.user : null;
+  const { roles } = result.user;
 
   return (
     <AgendaView
-      canManage={hasSchedulingRole(user?.roles)}
-      canOpenMedicalRecord={hasMedicalRecordsRole(user?.roles)}
+      canManage={hasSchedulingRole(roles)}
+      canOpenMedicalRecord={hasMedicalRecordsRole(roles)}
     />
   );
 }

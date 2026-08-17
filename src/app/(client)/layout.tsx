@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
-import { getCurrentUserResult } from "@/shared/lib/get-current-user";
+import { LogOut, ShieldCheck } from "lucide-react";
+import { requireSession } from "@/shared/lib/require-session";
 import { signOutAction } from "@/features/auth/actions";
-import { LuxProfileUnavailable } from "@/shared/ui";
+import { Button, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 
 function PortalShell({
   userName,
+  showNav,
   children,
-}: Readonly<{ userName?: string; children: React.ReactNode }>) {
+}: Readonly<{ userName?: string; showNav?: boolean; children: React.ReactNode }>) {
   return (
     <div className="min-h-screen bg-neutral-50">
       <header className="border-b border-neutral-200 bg-white">
@@ -22,26 +23,26 @@ function PortalShell({
               <span className="text-body-sm text-neutral-600">{userName}</span>
             )}
             <form action={signOutAction}>
-              <button
-                type="submit"
-                className="text-body-sm text-neutral-600 hover:text-primary-600"
-              >
+              <Button type="submit" variant="ghost" size="sm">
+                <LogOut className="size-4" />
                 Sair
-              </button>
+              </Button>
             </form>
           </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <nav className="mb-6">
-          <Link
-            href="/portal/privacy"
-            className="text-body-sm font-medium text-primary-600 hover:underline"
-          >
-            Privacidade / Meus dados
-          </Link>
-        </nav>
+        {showNav && (
+          <nav className="mb-6">
+            <Link
+              href="/portal/privacy"
+              className="text-body-sm font-medium text-primary-600 hover:underline"
+            >
+              Privacidade / Meus dados
+            </Link>
+          </nav>
+        )}
         <main>{children}</main>
       </div>
     </div>
@@ -53,7 +54,15 @@ export default async function ClientPortalLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const result = await getCurrentUserResult();
+  const result = await requireSession();
+
+  if (result.status === "forbidden") {
+    return (
+      <PortalShell>
+        <LuxAccessUnconfirmed message="Sua sessão está ativa, mas o sistema não conseguiu ler suas permissões. Tente novamente em alguns instantes ou fale com a clínica." />
+      </PortalShell>
+    );
+  }
 
   if (result.status === "unavailable") {
     return (
@@ -63,9 +72,13 @@ export default async function ClientPortalLayout({
     );
   }
 
-  if (result.status !== "ok" || !result.user.roles.includes("client")) {
+  if (!result.user.roles.includes("client")) {
     redirect("/dashboard");
   }
 
-  return <PortalShell userName={result.user.name}>{children}</PortalShell>;
+  return (
+    <PortalShell userName={result.user.name} showNav>
+      {children}
+    </PortalShell>
+  );
 }

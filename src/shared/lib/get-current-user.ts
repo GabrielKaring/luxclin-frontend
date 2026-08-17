@@ -10,12 +10,14 @@ export interface CurrentUser {
 export type CurrentUserResult =
   | { status: "ok"; user: CurrentUser }
   | { status: "unidentified" }
+  | { status: "forbidden" }
   | { status: "unavailable" };
 
 export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> => {
   try {
     const res = await serverApi("api/v1/me");
-    if (res.status === 401 || res.status === 403) return { status: "unidentified" };
+    if (res.status === 401) return { status: "unidentified" };
+    if (res.status === 403) return { status: "forbidden" };
     if (!res.ok) return { status: "unavailable" };
 
     const { data } = (await res.json()) as {

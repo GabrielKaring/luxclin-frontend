@@ -9,6 +9,8 @@ export const ACCESS_PREFIX = "e2e.";
 export const REFRESH_PREFIX = "e2e.refresh.";
 
 export type Fault =
+  | "me-forbidden"
+  | "me-nameless"
   | "me-unavailable"
   | "clinic-without-commission"
   | "close-rejected"
@@ -24,6 +26,8 @@ export type Fault =
   | "vocabulary-unavailable";
 
 const FAULTS: readonly Fault[] = [
+  "me-forbidden",
+  "me-nameless",
   "me-unavailable",
   "clinic-without-commission",
   "close-rejected",
@@ -88,7 +92,7 @@ export function refreshTokenFor(role: Role): string {
 
 function parseRole(value: string | undefined, prefix: string): Role | null {
   if (!value || !value.startsWith(prefix)) return null;
-  const role = value.slice(prefix.length).split(FAULT_SEPARATOR)[0] as Role;
+  const role = value.slice(prefix.length).split(/[!~]/)[0] as Role;
   return ROLES.includes(role) ? role : null;
 }
 
@@ -101,6 +105,101 @@ export function roleFromAuthHeader(header: string | undefined): Role | null {
 
 export function roleFromRefreshToken(token: string | undefined): Role | null {
   return parseRole(token, REFRESH_PREFIX);
+}
+
+export type RefreshShape =
+  | "envelope"
+  | "root"
+  | "data-null-root"
+  | "data-string"
+  | "data-array"
+  | "body-null"
+  | "scalar"
+  | "only-access"
+  | "only-refresh"
+  | "unreadable-body"
+  | "aborted-connection"
+  | "no-response";
+
+const REFRESH_SHAPES: readonly RefreshShape[] = [
+  "envelope",
+  "root",
+  "data-null-root",
+  "data-string",
+  "data-array",
+  "body-null",
+  "scalar",
+  "only-access",
+  "only-refresh",
+  "unreadable-body",
+  "aborted-connection",
+  "no-response",
+];
+
+const SHAPE_PREFIX = `${REFRESH_PREFIX}shape.`;
+
+export function refreshTokenWithShape(shape: RefreshShape): string {
+  return `${SHAPE_PREFIX}${shape}`;
+}
+
+export function refreshShapeFrom(token: string | undefined): RefreshShape | null {
+  if (!token || !token.startsWith(SHAPE_PREFIX)) return null;
+  const shape = token.slice(SHAPE_PREFIX.length) as RefreshShape;
+  return REFRESH_SHAPES.includes(shape) ? shape : null;
+}
+
+const STATUS_PREFIX = `${REFRESH_PREFIX}status.`;
+
+export function refreshTokenWithStatus(status: number): string {
+  return `${STATUS_PREFIX}${status}`;
+}
+
+export function refreshStatusFrom(token: string | undefined): number | null {
+  if (!token || !token.startsWith(STATUS_PREFIX)) return null;
+  const status = Number(token.slice(STATUS_PREFIX.length));
+  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
+}
+
+export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
+
+/**
+ * Access token que nenhum papel reconhece: `GET /me` responde 401 com ele. É o
+ * que o refresh abaixo devolve, e o que faz a sessão continuar não identificada
+ * depois de uma renovação bem-sucedida.
+ */
+export const UNRECOGNIZED_ACCESS_TOKEN = `${ACCESS_PREFIX}nao-reconhecido`;
+
+const STALE_RENEWAL_PREFIX = `${REFRESH_PREFIX}stale.`;
+
+/**
+ * Refresh token que renova sempre, mas para uma sessão que o backend segue não
+ * identificando — o cenário em que o ciclo "renova e tenta de novo" só termina
+ * se alguém o interromper. O rótulo mantém a contagem de renovações atribuível
+ * a um teste só.
+ */
+export function refreshTokenRenewingIntoStale(tag: string): string {
+  return `${STALE_RENEWAL_PREFIX}${tag}`;
+}
+
+export function renewsIntoStale(token: string | undefined): boolean {
+  return Boolean(token?.startsWith(STALE_RENEWAL_PREFIX));
+}
+
+const TAG_SEPARATOR = "~";
+
+/**
+ * Refresh token válido de um papel, carimbado com um rótulo exclusivo do teste.
+ * O stub registra cada renovação pelo token recebido e devolve o token marcado
+ * inalterado, então a contagem de chamadas continua atribuível a um caso só —
+ * o que a contagem global não dá, com os workers dividindo o mesmo stub.
+ */
+export function taggedRefreshToken(role: Role, tag: string): string {
+  return `${REFRESH_PREFIX}${role}${TAG_SEPARATOR}${tag}`;
+}
+
+export function refreshTagFrom(token: string | undefined): string | null {
+  if (!token?.startsWith(REFRESH_PREFIX)) return null;
+  return token.split(TAG_SEPARATOR)[1] ?? null;
 }
 
 // Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh

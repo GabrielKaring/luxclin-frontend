@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, type Role } from "./stub/fixtures";
+import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const NOW = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
@@ -130,18 +130,57 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect(page).toHaveURL(/\/portal/);
   });
 
-  test("sessão cujo perfil não pode ser lido não oferece o botão Prontuário", async ({
+  test("perfil recusado por permissão a caminho da agenda não abre entrada nenhuma para o prontuário", async ({
     page,
     context,
   }) => {
-    await openDetails(page, context, {
-      seedSession: () =>
-        context.addCookies([
-          { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
-        ]),
-    });
+    // Chegar por link não re-renderiza o layout, então quem decide é a página — e
+    // sem conseguir ler as permissões ela não tem como oferecer o prontuário: não
+    // há grade, não há painel, não há botão.
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(new Date(NOW));
+    await stubAgenda(page, { status: "completed" });
+    await page.goto("/dashboard");
 
-    await expect(recordButton(page)).toBeHidden();
+    const agendaLink = page
+      .getByRole("complementary")
+      .getByRole("link", { name: "Agenda", exact: true });
+    await expect(agendaLink).toBeVisible();
+
+    await context.addCookies([
+      {
+        name: "access_token",
+        value: accessTokenFor("admin", "me-forbidden"),
+        domain: "localhost",
+        path: "/",
+      },
+    ]);
+    await agendaLink.click();
+
+    await expect(
+      page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
+    ).toBeVisible();
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
+    await expect.soft(detailsDrawer(page)).toHaveCount(0);
+    await expect.soft(recordButton(page)).toHaveCount(0);
+    // Nem por URL: a rota do prontuário responde o mesmo com o perfil recusado.
+    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
+    await expect(
+      page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("sessão que o backend não identifica não chega à agenda", async ({ page, context }) => {
+    await context.addCookies([
+      { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
+    ]);
+    await page.clock.setFixedTime(new Date(NOW));
+    await stubAgenda(page, { status: "completed" });
+
+    await page.goto("/appointments");
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
   });
 });
 
