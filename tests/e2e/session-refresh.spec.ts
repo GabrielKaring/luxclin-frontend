@@ -348,37 +348,42 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
     expect(jar).not.toHaveProperty(REFRESH_COOKIE);
   });
 
-  test("backend indisponível leva ao login sem descartar o refresh token", async ({
+  test("backend indisponível leva ao aviso de acesso não renovado sem descartar o refresh token", async ({
     page,
     context,
+    baseURL,
   }) => {
     const refresh = refreshTokenWithStatus(503);
     await seedCookies(context, { refresh });
 
     await page.goto("/dashboard");
 
-    await expect(page).toHaveURL(/\/login$/);
+    // O usuário não perdeu a sessão: pedir a senha dele por causa de um blip do
+    // servidor cobra dele um problema que não é dele.
+    await expect(page).toHaveURL(`${baseURL}/session-unavailable?next=%2Fdashboard`);
+    await expect(page.getByRole("button", { name: "Entrar", exact: true })).toHaveCount(0);
     const jar = await cookieJar(context);
-    // Sem access token o usuário para no login, mas a sessão não foi descartada:
-    // quando o backend voltar, a próxima navegação renova sozinha.
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
+    // Quando o backend voltar, a próxima navegação renova sozinha.
     expect(jar[REFRESH_COOKIE]).toBe(refresh);
   });
 
-  test("resposta de refresh inválida leva ao login sem descartar o refresh token", async ({
+  test("resposta de refresh sem os tokens leva ao aviso de acesso não renovado sem descartar o refresh token", async ({
     page,
     context,
+    baseURL,
   }) => {
     const refresh = refreshTokenWithShape("only-access");
     await seedCookies(context, { refresh });
 
     await page.goto("/dashboard");
 
-    await expect(page).toHaveURL(/\/login$/);
-    const jar = await cookieJar(context);
-    expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
     // 2xx sem os dois tokens é contrato quebrado do backend, não sessão revogada:
     // deslogar aqui puniria o usuário por um defeito que o deploy seguinte conserta.
+    await expect(page).toHaveURL(`${baseURL}/session-unavailable?next=%2Fdashboard`);
+    await expect(page.getByRole("button", { name: "Entrar", exact: true })).toHaveCount(0);
+    const jar = await cookieJar(context);
+    expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
     expect(jar[REFRESH_COOKIE]).toBe(refresh);
   });
 

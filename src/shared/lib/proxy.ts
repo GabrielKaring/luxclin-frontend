@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_NAMES } from "@/shared/lib/session";
 import { clearAuthCookies, refreshAuthTokens, setAuthCookies } from "@/shared/lib/auth-tokens";
-import { isAuthRoute, isPrivateRoute, PATHNAME_HEADER } from "@/shared/lib/routes";
+import {
+  isAuthRoute,
+  isPrivateRoute,
+  PATHNAME_HEADER,
+  requestedPath,
+  SESSION_UNAVAILABLE_ROUTE,
+} from "@/shared/lib/routes";
 
 // ============================================================================
 // FUNÇÕES AUXILIARES
@@ -22,7 +28,10 @@ function shouldSkipMiddleware(pathname: string): boolean {
 
 function forward(request: NextRequest): NextResponse {
   const headers = new Headers(request.headers);
-  headers.set(PATHNAME_HEADER, request.nextUrl.pathname + request.nextUrl.search);
+  headers.set(
+    PATHNAME_HEADER,
+    requestedPath(request.nextUrl.pathname, request.nextUrl.search)
+  );
 
   return NextResponse.next({ request: { headers } });
 }
@@ -33,8 +42,11 @@ function redirectToLogin(request: NextRequest): NextResponse {
   return response;
 }
 
-function redirectToLoginKeepingSession(request: NextRequest): NextResponse {
-  return NextResponse.redirect(new URL("/login", request.url));
+function redirectToSessionUnavailable(request: NextRequest): NextResponse {
+  const next = requestedPath(request.nextUrl.pathname, request.nextUrl.search);
+  const destination = `${SESSION_UNAVAILABLE_ROUTE}?next=${encodeURIComponent(next)}`;
+
+  return NextResponse.redirect(new URL(destination, request.url));
 }
 
 // ============================================================================
@@ -80,7 +92,7 @@ async function handleUnauthenticated(
     }
 
     if (result.status === "unavailable" || result.status === "invalid") {
-      return redirectToLoginKeepingSession(request);
+      return redirectToSessionUnavailable(request);
     }
   }
 

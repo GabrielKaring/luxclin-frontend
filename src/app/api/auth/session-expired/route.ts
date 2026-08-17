@@ -8,19 +8,9 @@ import {
   refreshAuthTokens,
   setAuthCookies,
 } from "@/shared/lib/auth-tokens";
-import { isPrivateRoute } from "@/shared/lib/routes";
-
-const FALLBACK_ROUTE = "/dashboard";
+import { safeNext, SESSION_UNAVAILABLE_ROUTE } from "@/shared/lib/routes";
 
 const RETRY_WINDOW_SECONDS = 15;
-
-function safeNext(raw: string | null): string {
-  if (!raw?.startsWith("/")) return FALLBACK_ROUTE;
-
-  const [pathname] = raw.split(/[?#]/);
-
-  return isPrivateRoute(pathname) ? raw : FALLBACK_ROUTE;
-}
 
 function redirectTo(request: NextRequest, path: string): NextResponse {
   return NextResponse.redirect(new URL(path, request.url));
@@ -32,10 +22,14 @@ function endSession(request: NextRequest): NextResponse {
   return response;
 }
 
-function dropAccessToken(request: NextRequest): NextResponse {
-  const response = redirectTo(request, "/login");
+function dropAccessTokenTo(request: NextRequest, path: string): NextResponse {
+  const response = redirectTo(request, path);
   clearAccessCookie(response);
   return response;
+}
+
+function dropAccessToken(request: NextRequest): NextResponse {
+  return dropAccessTokenTo(request, "/login");
 }
 
 export async function GET(request: NextRequest) {
@@ -50,13 +44,11 @@ export async function GET(request: NextRequest) {
 
   if (store.has(COOKIE_NAMES.SESSION_RETRY)) return dropAccessToken(request);
 
+  const next = safeNext(request.nextUrl.searchParams.get("next"));
   const result = await refreshAuthTokens(refreshToken);
 
   if (result.status === "ok") {
-    const response = redirectTo(
-      request,
-      safeNext(request.nextUrl.searchParams.get("next"))
-    );
+    const response = redirectTo(request, next);
     setAuthCookies(response, result.tokens);
     response.cookies.set(COOKIE_NAMES.SESSION_RETRY, "1", {
       ...cookieOptions,
@@ -66,7 +58,10 @@ export async function GET(request: NextRequest) {
   }
 
   if (result.status === "unavailable" || result.status === "invalid") {
-    return dropAccessToken(request);
+    return dropAccessTokenTo(
+      request,
+      `${SESSION_UNAVAILABLE_ROUTE}?next=${encodeURIComponent(next)}`
+    );
   }
 
   return endSession(request);

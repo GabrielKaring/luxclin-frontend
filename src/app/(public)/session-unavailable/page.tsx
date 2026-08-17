@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Button, LuxLoadFailed } from "@/shared/ui";
 import { safeNext } from "@/shared/lib/routes";
 import { signOutAction } from "@/features/auth/actions";
@@ -22,9 +21,7 @@ export default async function SessionUnavailablePage({
           action={
             <div className="flex items-center justify-center gap-2">
               <Button asChild>
-                <Link href={destination} prefetch={false}>
-                  Tentar novamente
-                </Link>
+                <a href={destination}>Tentar novamente</a>
               </Button>
               <form action={signOutAction}>
                 <Button type="submit" variant="outline">

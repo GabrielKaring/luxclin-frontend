@@ -25,6 +25,15 @@ export function isPrivateRoute(pathname: string): boolean {
 
 export const SESSION_UNAVAILABLE_ROUTE = "/session-unavailable";
 
+export function requestedPath(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete("_rsc");
+
+  const query = params.toString();
+
+  return pathname + (query ? `?${query}` : "");
+}
+
 const FALLBACK_ROUTE = "/dashboard";
 
 export function safeNext(raw: string | null): string {
