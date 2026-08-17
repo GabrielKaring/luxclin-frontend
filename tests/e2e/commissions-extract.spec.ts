@@ -9,6 +9,11 @@ import {
   commissionsBody,
 } from "./stub/fixtures";
 
+// O extrato lista as comissões do mês corrente em páginas fixas do servidor.
+// Os valores chegam do backend como string decimal: a tela precisa exibi-los em
+// BRL ou, quando ilegíveis, recusar a linha inteira — um "R$ 0,00" inventado
+// seria indistinguível de uma comissão legítima de zero.
+
 const EXTRACT_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 

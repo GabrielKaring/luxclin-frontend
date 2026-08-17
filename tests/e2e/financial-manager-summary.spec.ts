@@ -8,6 +8,12 @@ import {
   financialSummaryFor,
 } from "./stub/fixtures";
 
+// O consolidado da clínica é uma leitura à parte do extrato: vem de outra rota,
+// só a gestão tem permissão para ele e ele responde ao mesmo período escolhido
+// na tela. Por isso as duas leituras precisam falhar de forma independente — um
+// resumo indisponível que levasse o extrato junto (ou vice-versa) esconderia
+// dados que o usuário tem direito de ver.
+
 const FINANCIAL_URL = "/financial";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
 

@@ -8,6 +8,11 @@ import {
   commissionsBody,
 } from "./stub/fixtures";
 
+// Fechar o período é a única ação destrutiva da tela financeira: as comissões
+// passam a pagas e o valor deixa de mudar. Por isso ela é sempre precedida de
+// confirmação, é oferecida só quando existe o que fechar, e o que ela fecha é
+// o que estava em aberto — não o período inteiro de novo.
+
 const FINANCIAL_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";

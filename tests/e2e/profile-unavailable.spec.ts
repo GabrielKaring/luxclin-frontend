@@ -2,6 +2,12 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 import { seedAuth, switchAuth } from "./fixtures/auth";
 import { COMMISSION_PAGE_SIZE, IDS } from "./stub/fixtures";
 
+// Falhar a leitura do perfil (`GET /me` fora do ar) não é o mesmo que não ter
+// permissão: sem o perfil, a tela não sabe o que a pessoa pode. Acusar falta de
+// acesso manda o usuário procurar um administrador por causa de uma
+// instabilidade que uma recarga resolve — e, no portal, chegava a expulsar o
+// cliente para a área de staff.
+
 const APPOINTMENTS_URL = "/appointments";
 const PROFILE_URL = `/patients/${IDS.client}`;
 const RECORDS_URL = `/patients/${IDS.client}/records`;
@@ -10,6 +16,10 @@ const FINANCIAL_URL = "/financial";
 const READ_FAILURE_TITLE = "Não foi possível carregar seu acesso";
 const READ_FAILURE_MESSAGE =
   "Falhou a leitura do seu perfil, então não sabemos o que liberar.";
+// Negar acesso tem duas origens de texto diferentes: a moldura, que não conseguiu
+// ler as permissões, e a página ou feature, que negam depois de tê-las lido e usam
+// o texto padrão do primitive. Asserção de ausência tem de cobrir as duas, senão
+// procura um texto que ninguém produz e passa sem testar nada.
 const UNCONFIRMED_ACCESS_TITLE = "Não conseguimos confirmar seu acesso";
 const NO_PERMISSION_TITLE = "Sem permissão de acesso";
 const CLINIC_WITHOUT_COMMISSION = "Esta clínica não trabalha com comissão";
@@ -181,7 +191,6 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     // volta realmente liberar a tela.
     await switchAuth(context, { role: "admin" });
     await page.reload();
-
 
     await expect(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(
       COMMISSION_PAGE_SIZE,

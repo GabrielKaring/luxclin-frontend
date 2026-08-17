@@ -55,9 +55,12 @@ concentra a lógica de sessão de borda:
   redireciona para a própria URL (a navegação continua como se nada tivesse acontecido).
 - **Falha na renovação** → o desfecho depende de quem falhou. Refresh **recusado** pelo backend é
   sessão morta: redirect para `/login` limpando os cookies. Backend **indisponível** (5xx, timeout,
-  conexão recusada, e os transitórios `408` e `429`) redireciona para `/login` **preservando os cookies** —
-  o refresh token ainda pode valer quando o backend voltar, e apagá-lo cobraria login novo por
-  causa de um blip.
+  conexão recusada, os transitórios `408` e `429`, e resposta `2xx` ilegível ou sem tokens utilizáveis)
+  redireciona para `/session-unavailable`, **preservando o refresh token** — o login mostraria um
+  formulário de senha a quem tem sessão viva, e a senha também falharia, porque quem está fora é o
+  servidor. A tela nova diz isso e oferece nova tentativa para a rota originalmente pedida, mais
+  **Sair** para quem realmente quer trocar de sessão — sem essa saída, quem quisesse sair de vez
+  ficaria preso numa tela que insiste em recuperar a sessão que ele quer abandonar.
 - **Autenticado tentando acessar `/login`** → redirect para `/dashboard` (não faz sentido logar
   duas vezes).
 - Assets e `/api/*` são ignorados (`shouldSkipMiddleware` + o `matcher` do `middleware.ts`) — a
@@ -90,9 +93,9 @@ por link não passa pelo layout. Página privada nova que decida por papel preci
 | Estado | Origem | Desfecho |
 |--------|--------|----------|
 | `ok` | 200 | renderiza normalmente |
-| `unidentified` | 401 | sai pelo gate: renova e volta à rota, ou é expulso |
+| `unidentified` | 401 | sai pelo gate: renova e volta à rota, é expulso, ou vai ao aviso de acesso não renovado quando o servidor está fora |
 | `forbidden` | 403 | tela de acesso não confirmado, **sessão preservada** — renovar token não resolve permissão |
-| `unavailable` | 5xx, rede, corpo ilegível | aviso de perfil indisponível, **sessão preservada** |
+| `unavailable` | 5xx, rede, corpo ilegível | aviso de perfil indisponível com ação de recarregar, **sessão preservada** |
 
 `requireSession()` devolve `Exclude<CurrentUserResult, { status: "unidentified" }>`: sessão morta sai
 pelo redirect e **não chega** a quem chama, o que impede uma página de decidir errado sobre ela — foi
@@ -111,6 +114,18 @@ O handler recebe o destino em `?next=` e só aceita **rota privada conhecida**: 
 valor forjado transformaria a renovação de sessão em redirect para fora do app. Requisição vinda de
 outra origem (`Sec-Fetch-Site: cross-site`) não renova — termina no login, porque link externo para
 rota privada é entrada legítima e o header não distingue os dois casos.
+
+O filtro (`safeNext`) e a limpeza do destino (`requestedPath`, que descarta o `_rsc` do App Router)
+vivem em `shared/lib/routes.ts`. O `requestedPath` é do middleware, que o aplica ao montar o header
+`x-pathname` e o destino do aviso; o `safeNext` é de quem consome esse valor depois — o handler e a
+própria tela de aviso. Compartilhar importa porque os dois caminhos precisam produzir o **mesmo**
+destino para a mesma navegação: quando eles divergem, a pessoa volta de uma renovação num lugar
+diferente de onde pediu.
+
+`/session-unavailable` fica fora do allowlist privado e fora das rotas de auth de propósito: ela
+precisa renderizar sem access token, e o middleware não pode nem gateá-la nem desviá-la ao dashboard.
+O botão de nova tentativa é uma navegação de **documento**, não do router — é ela que reexecuta o
+middleware e a renovação.
 
 A rota interna `POST /api/auth/refresh-token` (`src/app/api/auth/refresh-token/route.ts`) faz a
 ponte para o cliente: lê o refresh token do cookie (que o JS não pode ler), chama o backend e
@@ -133,7 +148,7 @@ Login → backend emite tokens → gravados como cookies httpOnly
   ├─ Navegação: middleware valida/renova antes de renderizar rota privada
   ├─ Dados: api() → proxy BFF injeta Bearer; 401 → refresh transparente → repete
   ├─ Refresh recusado (7 dias expirados / revogado) → cookies limpos → /login
-  └─ Backend indisponível → cookies preservados; a sessão volta quando ele voltar
+  └─ Backend indisponível → refresh preservado → /session-unavailable → nova tentativa
 ```
 
 O componente de feature não participa de nenhum passo — autenticação é infraestrutura

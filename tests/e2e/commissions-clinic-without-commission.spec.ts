@@ -7,6 +7,14 @@ import {
   PRIOR_PERIOD_COMMISSIONS,
 } from "./stub/fixtures";
 
+// Desligar a comissão não desliga o dinheiro: a clínica continua faturando, e a
+// gestão continua com o que consultar por período. O que a chave interrompe é a
+// geração de comissão nova — o que já foi registrado continua consultável no mês
+// dele, para a gestão e para o profissional, sem fechamento a fazer. Só o mês
+// que o backend disse não ter comissão nenhuma é apresentado como vazio: nem o
+// carregamento nem a falha podem afirmar ausência. O nome do módulo acompanha o
+// modo, no menu, no cabeçalho e na aba.
+
 const FINANCIAL_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
