@@ -1,4 +1,4 @@
-import { LuxStatusBadge, type AppointmentStatus } from "@/shared/ui";
+import { LuxReviewMarker, LuxStatusBadge, type AppointmentStatus } from "@/shared/ui";
 
 const STATUSES: AppointmentStatus[] = [
   "scheduled",
@@ -16,6 +16,7 @@ export function StatusLegend() {
       {STATUSES.map((status) => (
         <LuxStatusBadge key={status} status={status} />
       ))}
+      <LuxReviewMarker />
     </div>
   );
 }

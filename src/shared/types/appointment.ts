@@ -10,6 +10,7 @@ export interface Appointment {
   duration_minutes: number;
   status: "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
   notes?: string;
+  review_reason?: string;
   created_at: string;
   updated_at: string;
 

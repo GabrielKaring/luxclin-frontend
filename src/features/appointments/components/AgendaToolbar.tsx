@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
+import { shiftDate, todayDate } from "../lib/datetime";
 
 interface Professional {
   id: string;
@@ -24,12 +25,6 @@ interface AgendaToolbarProps {
 }
 
 const ALL = "all";
-
-function shiftDay(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 function formatFull(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", {
@@ -49,13 +44,13 @@ export function AgendaToolbar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => onDateChange(shiftDay(date, -1))}>
+        <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => onDateChange(shiftDate(date, -1))}>
           <ChevronLeft className="size-4" />
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onDateChange(new Date().toISOString().slice(0, 10))}>
+        <Button variant="outline" size="sm" onClick={() => onDateChange(todayDate())}>
           Hoje
         </Button>
-        <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftDay(date, 1))}>
+        <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftDate(date, 1))}>
           <ChevronRight className="size-4" />
         </Button>
         <span className="ml-1 text-sm font-medium capitalize text-neutral-700">{formatFull(date)}</span>

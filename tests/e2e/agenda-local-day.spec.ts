@@ -1,0 +1,186 @@
+import { expect, test, type Page } from "@playwright/test";
+import { seedAuth } from "./fixtures/auth";
+import { IDS } from "./stub/fixtures";
+
+function appointment(id: string, day: string, hour: string, patient: string) {
+  return {
+    id,
+    status: "pending",
+    starts_at: `${day}T${hour}:00:00`,
+    ends_at: `${day}T${hour}:59:00`,
+    notes: null,
+    review_reason: null,
+    client_id: IDS.client,
+    professional_id: IDS.professional,
+    procedure_id: IDS.procedure,
+    room_id: IDS.room,
+    equipment_id: null,
+    client: { id: IDS.client, name: patient },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    room: { id: IDS.room, name: "Sala 1" },
+    created_at: `${day}T08:00:00`,
+  };
+}
+
+/**
+ * Recorta a lista pelo `date` pedido — o stub de backend devolve o dia inteiro
+ * ignorando o parâmetro, e é justamente o parâmetro que este arquivo verifica.
+ * Devolve o histórico de datas pedidas, na ordem.
+ */
+async function stubAgendaByDay(
+  page: Page,
+  byDay: Record<string, ReturnType<typeof appointment>[]>,
+): Promise<string[]> {
+  const requested: string[] = [];
+
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/appointments",
+    async (route) => {
+      const request = route.request();
+      if (request.method() !== "GET") return route.fallback();
+
+      const date = new URL(request.url()).searchParams.get("date") ?? "";
+      requested.push(date);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: byDay[date] ?? [] }),
+      });
+    },
+  );
+
+  return requested;
+}
+
+const dateLabel = (page: Page) =>
+  page.getByRole("button", { name: "Hoje", exact: true }).locator("xpath=following-sibling::span[1]");
+
+const atTime = (page: Page, time: string) =>
+  page.getByRole("button", { name: new RegExp(`^${time}`) });
+
+const previousDay = (page: Page) => page.getByRole("button", { name: "Dia anterior" });
+const nextDay = (page: Page) => page.getByRole("button", { name: "Próximo dia" });
+const today = (page: Page) => page.getByRole("button", { name: "Hoje", exact: true });
+
+test.describe("dia da agenda no fuso de quem usa", () => {
+  test.beforeEach(async ({ context }) => {
+    await seedAuth(context, { role: "admin" });
+  });
+
+  test("às 22h a agenda abre no dia local, e o botão Hoje volta para ele", async ({ page }) => {
+    // 22:30 de sexta 14/08 em São Paulo já é sábado 15/08 em UTC.
+    await page.clock.setFixedTime(new Date("2026-08-15T01:30:00Z"));
+
+    const requested = await stubAgendaByDay(page, {
+      "2026-08-14": [appointment("a1", "2026-08-14", "09", "Ana Hoje")],
+      "2026-08-15": [appointment("a2", "2026-08-15", "10", "Bruno Amanhã")],
+    });
+
+    await page.goto("/appointments");
+
+    await expect(dateLabel(page)).toHaveText("sexta-feira, 14 de agosto");
+    await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
+    await expect.soft(atTime(page, "10:00")).toHaveCount(0);
+    expect.soft(requested.at(-1), "dia pedido ao backend").toBe("2026-08-14");
+
+    // O dia seguinte existe e traz outro agendamento: o rótulo de hoje não é
+    // coincidência de uma tela que nunca muda.
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("sábado, 15 de agosto");
+    await expect.soft(atTime(page, "10:00")).toHaveAccessibleName(/Bruno Amanhã/);
+    await expect.soft(atTime(page, "09:00")).toHaveCount(0);
+    expect.soft(requested.at(-1)).toBe("2026-08-15");
+
+    // Ainda às 22:30, "Hoje" é 14/08 — o dia volta do cache, sem nova ida à API.
+    await today(page).click();
+    await expect(dateLabel(page)).toHaveText("sexta-feira, 14 de agosto");
+    await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
+    await expect.soft(atTime(page, "10:00")).toHaveCount(0);
+    expect.soft([...new Set(requested)].sort()).toEqual(["2026-08-14", "2026-08-15"]);
+  });
+
+  test("as setas somam e subtraem dias de calendário atravessando a virada de mês", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-08-31T18:00:00Z")); // 15:00 local
+
+    const requested = await stubAgendaByDay(page, {});
+    await page.goto("/appointments");
+
+    await expect(dateLabel(page)).toHaveText("segunda-feira, 31 de agosto");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("terça-feira, 01 de setembro");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("quarta-feira, 02 de setembro");
+
+    await previousDay(page).click();
+    await previousDay(page).click();
+    await expect(dateLabel(page)).toHaveText("segunda-feira, 31 de agosto");
+
+    await previousDay(page).click();
+    await expect(dateLabel(page)).toHaveText("domingo, 30 de agosto");
+
+    // Cada dia visitado foi pedido ao backend com a própria data — sem repetir a
+    // do dia anterior nem pedir uma data que a toolbar nunca mostrou.
+    expect.soft([...new Set(requested)].sort()).toEqual([
+      "2026-08-30",
+      "2026-08-31",
+      "2026-09-01",
+      "2026-09-02",
+    ]);
+  });
+
+  test("as setas atravessam dias sem meia-noite e com meia-noite repetida sem pular data", async ({
+    page,
+  }) => {
+    // Últimos anos de horário de verão no Brasil: em 04/11/2018 a meia-noite
+    // local não existiu, e em 17/02/2019 aconteceu duas vezes.
+    await page.clock.setFixedTime(new Date("2018-11-02T15:00:00Z")); // 12:00 local
+
+    const requested = await stubAgendaByDay(page, {});
+    await page.goto("/appointments");
+
+    await expect(dateLabel(page)).toHaveText("sexta-feira, 02 de novembro");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("sábado, 03 de novembro");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("domingo, 04 de novembro");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("segunda-feira, 05 de novembro");
+
+    await previousDay(page).click();
+    await expect(dateLabel(page)).toHaveText("domingo, 04 de novembro");
+
+    await previousDay(page).click();
+    await expect(dateLabel(page)).toHaveText("sábado, 03 de novembro");
+
+    await page.clock.setFixedTime(new Date("2019-02-16T15:00:00Z")); // 13:00 local (UTC-2)
+    await today(page).click();
+    await expect(dateLabel(page)).toHaveText("sábado, 16 de fevereiro");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("domingo, 17 de fevereiro");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("segunda-feira, 18 de fevereiro");
+
+    await previousDay(page).click();
+    await expect(dateLabel(page)).toHaveText("domingo, 17 de fevereiro");
+
+    expect.soft([...new Set(requested)].sort()).toEqual([
+      "2018-11-02",
+      "2018-11-03",
+      "2018-11-04",
+      "2018-11-05",
+      "2019-02-16",
+      "2019-02-17",
+      "2019-02-18",
+    ]);
+  });
+});

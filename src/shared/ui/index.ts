@@ -77,6 +77,7 @@ export { LuxStatusBadge } from "./components/StatusBadge";
 export type { AppointmentStatus } from "./components/StatusBadge";
 export { LuxAppointmentCard } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
+export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 

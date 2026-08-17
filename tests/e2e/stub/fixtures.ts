@@ -9,6 +9,7 @@ export const ACCESS_PREFIX = "e2e.";
 export const REFRESH_PREFIX = "e2e.refresh.";
 
 export type Fault =
+  | "appointments-in-review"
   | "me-forbidden"
   | "me-nameless"
   | "me-unavailable"
@@ -26,6 +27,7 @@ export type Fault =
   | "vocabulary-unavailable";
 
 const FAULTS: readonly Fault[] = [
+  "appointments-in-review",
   "me-forbidden",
   "me-nameless",
   "me-unavailable",
@@ -222,6 +224,7 @@ export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
   professional: "33333333-3333-4333-8333-333333333333",
+  professionalSecond: "33333333-3333-4333-8333-333333333334",
   room: "44444444-4444-4444-8444-444444444444",
   appointment: "55555555-5555-4555-8555-555555555555",
   appointmentNoAddenda: "55555555-5555-4555-8555-555555555556",
@@ -593,6 +596,7 @@ export const APPOINTMENTS = [
     starts_at: "2026-08-03T09:00:00",
     ends_at: "2026-08-03T10:00:00",
     notes: null,
+    review_reason: null,
     client_id: IDS.client,
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
@@ -604,6 +608,88 @@ export const APPOINTMENTS = [
     room: { id: IDS.room, name: "Sala 1" },
     created_at: "2026-08-01T12:00:00",
   },
+];
+
+// ---------------------------------------------------------------------------
+// Agenda com devoluções para revisão (fault `appointments-in-review`).
+// Datas absolutas: o teste fixa o relógio em REVIEW_TODAY para que a janela de
+// varredura da agenda (28 dias) caia sobre este conjunto.
+// ---------------------------------------------------------------------------
+
+export const REVIEW_TODAY = "2026-09-07";
+
+export const PROFESSIONAL_IN_REVIEW = { id: IDS.professionalSecond, name: "Dr. Bento E2E" };
+
+function reviewAppointment(
+  id: string,
+  startsAt: string,
+  patient: string,
+  overrides: {
+    status?: string;
+    review_reason?: string | null;
+    professional?: { id: string; name: string };
+  } = {},
+): Record<string, unknown> {
+  const professional = overrides.professional ?? { id: IDS.professional, name: "Dra. E2E" };
+  const day = startsAt.slice(0, 10);
+  const hour = Number(startsAt.slice(11, 13));
+
+  return {
+    id,
+    status: overrides.status ?? "pending",
+    starts_at: startsAt,
+    ends_at: `${day}T${String(hour + 1).padStart(2, "0")}:00:00`,
+    notes: null,
+    review_reason: overrides.review_reason ?? null,
+    client_id: IDS.client,
+    professional_id: professional.id,
+    procedure_id: IDS.procedure,
+    room_id: IDS.room,
+    equipment_id: null,
+    client: { id: IDS.client, name: patient },
+    professional,
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    room: { id: IDS.room, name: "Sala 1" },
+    created_at: `${day}T07:00:00`,
+  };
+}
+
+export const REVIEW_REASONS = {
+  first: "Documentação do paciente incompleta.",
+  second: "A sala reservada ficou indisponível neste horário.",
+  cancelled: "Faltava o termo de consentimento assinado.",
+  completed: "O procedimento mudou de duração depois da confirmação.",
+} as const;
+
+/**
+ * Agenda de um mês com devoluções para revisão em situações distintas: duas em
+ * aberto (que a agenda deve contar), duas em situação terminal e duas fora da
+ * janela de 28 dias — nenhuma dessas quatro deve entrar na conta.
+ */
+export const APPOINTMENTS_IN_REVIEW: Record<string, unknown>[] = [
+  reviewAppointment("55555555-5555-4555-8555-5555555555b1", "2026-09-09T09:00:00", "Ana Revisada", {
+    review_reason: REVIEW_REASONS.first,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b2", "2026-09-21T14:00:00", "Bento Revisado", {
+    status: "confirmed",
+    review_reason: REVIEW_REASONS.second,
+    professional: PROFESSIONAL_IN_REVIEW,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b3", "2026-09-08T08:00:00", "Carla Cancelada", {
+    status: "cancelled",
+    review_reason: REVIEW_REASONS.cancelled,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b4", "2026-09-10T11:00:00", "Davi Atendido", {
+    status: "completed",
+    review_reason: REVIEW_REASONS.completed,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b5", "2026-09-09T10:00:00", "Elisa Aguardando"),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b6", "2026-09-01T09:00:00", "Fábio Passado", {
+    review_reason: "Devolvido antes da janela consultada.",
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b7", "2026-10-20T09:00:00", "Gisele Distante", {
+    review_reason: "Devolvido depois da janela consultada.",
+  }),
 ];
 
 /**

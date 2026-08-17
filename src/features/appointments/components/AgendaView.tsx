@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import { Button, LuxAccessDenied, LuxPageHeader } from "@/shared/ui";
+import { Button, LuxAccessDenied, LuxConflictBanner, LuxPageHeader } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
-import { useAgenda, useConfirmAppointment } from "../hooks/useAppointments";
+import { useAgenda, useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppointments";
+import { todayDate } from "../lib/datetime";
 import { isForbidden } from "../lib/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
@@ -19,8 +20,19 @@ interface AgendaViewProps {
   canOpenMedicalRecord?: boolean;
 }
 
+function shortDate(date: string): string {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+function describeInReview(count: number, firstDate: string): string {
+  const when = shortDate(firstDate);
+  return count === 1
+    ? `1 agendamento está em revisão, em ${when}.`
+    : `${count} agendamentos estão em revisão. O primeiro é em ${when}.`;
+}
+
 export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaViewProps>) {
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayDate);
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
@@ -29,7 +41,11 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
 
   const { data: professionals = [] } = useProfessionalOptions();
   const { data: appointments = [], isLoading, error } = useAgenda(date, professionalId);
+  const { data: inReview } = useAppointmentsInReview(professionalId);
   const confirm = useConfirmAppointment();
+  const review = inReview?.firstDate
+    ? { count: inReview.count, firstDate: inReview.firstDate }
+    : null;
   const [confirmingIds, setConfirmingIds] = useState<ReadonlySet<string>>(new Set());
 
   const selected = useMemo(
@@ -103,6 +119,15 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
           )
         }
       />
+
+      {review && (
+        <LuxConflictBanner
+          title="Agendamentos precisam de revisão"
+          message={describeInReview(review.count, review.firstDate)}
+          resolveLabel="Ir para a data"
+          onResolve={() => setDate(review.firstDate)}
+        />
+      )}
 
       <AgendaToolbar
         date={date}
