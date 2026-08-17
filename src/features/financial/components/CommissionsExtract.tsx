@@ -9,22 +9,33 @@ import { CommissionsTable } from "./CommissionsTable";
 
 interface CommissionsExtractProps {
   period: string;
+  professionalId: string;
   showProfessional: boolean;
 }
 
-export function CommissionsExtract({ period, showProfessional }: Readonly<CommissionsExtractProps>) {
+export function CommissionsExtract({
+  period,
+  professionalId,
+  showProfessional,
+}: Readonly<CommissionsExtractProps>) {
   const [page, setPage] = useState(1);
-  const [pagedPeriod, setPagedPeriod] = useState(period);
+  const [pagedFilters, setPagedFilters] = useState({ period, professionalId });
 
-  if (period !== pagedPeriod) {
-    setPagedPeriod(period);
+  if (period !== pagedFilters.period || professionalId !== pagedFilters.professionalId) {
+    setPagedFilters({ period, professionalId });
     setPage(1);
   }
 
-  const { data, isPending, isFetching, isError, error, refetch } = useCommissions(period, page);
-  const totals = useCommissionsSummary(period);
+  const { data, isPending, isFetching, isError, error, refetch } = useCommissions(
+    period,
+    page,
+    professionalId,
+  );
+  const totals = useCommissionsSummary(period, professionalId);
+  const clinicTotals = useCommissionsSummary(period);
 
   const lastPage = data?.page.last_page ?? 1;
+  const filtered = Boolean(professionalId);
 
   return (
     <>
@@ -39,12 +50,17 @@ export function CommissionsExtract({ period, showProfessional }: Readonly<Commis
         />
       ) : (
         <div className="space-y-4">
-          <CommissionsSummary totals={totals} />
+          <CommissionsSummary
+            totals={totals}
+            clinicTotals={clinicTotals}
+            filtered={filtered}
+          />
 
           <CommissionsTable
             commissions={data?.commissions ?? []}
             showProfessional={showProfessional}
             isLoading={isPending}
+            filtered={filtered}
           />
 
           {lastPage > 1 && (

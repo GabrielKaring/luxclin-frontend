@@ -7,11 +7,12 @@ import type { FinancialSummary } from "@/shared/types/financial";
 import { CommissionsLoadError, isRetryable } from "../lib/errors";
 import { type ApiFinancialSummary, normalizeSummary } from "../lib/normalize";
 
-export function useFinancialSummary(period: string) {
+export function useFinancialSummary(period: string, professionalId = "") {
   return useQuery<FinancialSummary>({
-    queryKey: [FINANCIAL_SUMMARY_KEY, period],
+    queryKey: [FINANCIAL_SUMMARY_KEY, period, professionalId],
     queryFn: async () => {
       const params = new URLSearchParams({ period });
+      if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/financial/summary?${params}`);
       if (!response.ok) {

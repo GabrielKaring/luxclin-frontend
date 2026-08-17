@@ -13,16 +13,17 @@ import {
   normalizeTotals,
 } from "../lib/normalize";
 
-export function useCommissionsSummary(period: string) {
-  const { data } = useCommissions(period, 1);
+export function useCommissionsSummary(period: string, professionalId = "") {
+  const { data } = useCommissions(period, 1, professionalId);
   return data?.totals;
 }
 
-export function useCommissions(period: string, page = 1) {
+export function useCommissions(period: string, page = 1, professionalId = "") {
   return useQuery<CommissionExtract>({
-    queryKey: [COMMISSIONS_KEY, period, page],
+    queryKey: [COMMISSIONS_KEY, period, professionalId, page],
     queryFn: async () => {
       const params = new URLSearchParams({ period, page: String(page) });
+      if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/commissions?${params}`);
       if (!response.ok) {
@@ -42,6 +43,8 @@ export function useCommissions(period: string, page = 1) {
     },
     retry: (count, error) => isRetryable(error) && count < 1,
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === period ? previous : undefined,
+      previousQuery?.queryKey[1] === period && previousQuery?.queryKey[2] === professionalId
+        ? previous
+        : undefined,
   });
 }

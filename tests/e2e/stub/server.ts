@@ -33,6 +33,7 @@ import {
   commissionsBody,
   commissionsClosedFor,
   commissionsFor,
+  commissionsOf,
   commissionsWithModeOff,
   financialSummaryFor,
   ownCommissions,
@@ -157,8 +158,19 @@ function notFound(res: ServerResponse): void {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
+function isProfessionalId(value: string): boolean {
+  return value === "" || UUID.test(value);
+}
+
 function invalid(res: ServerResponse, details: Record<string, string[]>): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
+}
+
+function invalidProfessional(res: ServerResponse): void {
+  invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
 }
 
 type StubRange = { starts_at: string; ends_at: string | null };
@@ -414,9 +426,16 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o resumo do período.");
     }
 
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
     return ok(
       res,
-      financialSummaryFor(search.get("period") ?? "", fault === "clinic-without-commission"),
+      financialSummaryFor(
+        search.get("period") ?? "",
+        fault === "clinic-without-commission",
+        professionalId,
+      ),
     );
   }),
 
@@ -449,9 +468,15 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar as comissões.");
     }
 
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
     const period = search.get("period") ?? "";
     const modeOff = fault === "clinic-without-commission";
-    const inPeriod = modeOff ? commissionsWithModeOff(period) : commissionsFor(period);
+    const inPeriod = commissionsOf(
+      modeOff ? commissionsWithModeOff(period) : commissionsFor(period),
+      professionalId,
+    );
     const own = role === "professional" ? ownCommissions(inPeriod) : inPeriod;
     const items =
       fault === "commissions-empty"

@@ -7,6 +7,8 @@ const EMPTY = "—";
 
 interface CommissionsSummaryProps {
   totals?: CommissionTotals;
+  clinicTotals?: CommissionTotals;
+  filtered?: boolean;
 }
 
 function periodStatus(totals: CommissionTotals) {
@@ -25,7 +27,11 @@ function periodStatus(totals: CommissionTotals) {
   );
 }
 
-export function CommissionsSummary({ totals }: Readonly<CommissionsSummaryProps>) {
+export function CommissionsSummary({
+  totals,
+  clinicTotals,
+  filtered = false,
+}: Readonly<CommissionsSummaryProps>) {
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <LuxStatCard
@@ -39,7 +45,8 @@ export function CommissionsSummary({ totals }: Readonly<CommissionsSummaryProps>
       />
       <LuxStatCard
         label="Estado do período"
-        value={totals ? periodStatus(totals) : EMPTY}
+        value={clinicTotals ? periodStatus(clinicTotals) : EMPTY}
+        sub={filtered ? "Clínica inteira" : undefined}
       />
     </div>
   );

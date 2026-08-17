@@ -225,6 +225,7 @@ export const IDS = {
   procedure: "22222222-2222-4222-8222-222222222222",
   professional: "33333333-3333-4333-8333-333333333333",
   professionalSecond: "33333333-3333-4333-8333-333333333334",
+  professionalThird: "33333333-3333-4333-8333-333333333335",
   room: "44444444-4444-4444-8444-444444444444",
   appointment: "55555555-5555-4555-8555-555555555555",
   appointmentNoAddenda: "55555555-5555-4555-8555-555555555556",
@@ -736,7 +737,7 @@ export type StubCommission = {
 /** O backend pagina o extrato em blocos fixos e ignora `per_page`. */
 export const COMMISSION_PAGE_SIZE = 20;
 
-const OTHER_PROFESSIONAL = "Dra. Helena Prado";
+export const OTHER_PROFESSIONAL = "Dra. Helena Prado";
 
 function commissionId(index: number): string {
   return `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(index).padStart(2, "0")}`;
@@ -794,6 +795,38 @@ export const COMMISSIONS: readonly StubCommission[] = [
   },
   ...Array.from({ length: 20 }, (_, position) => filler(position + 4)),
 ];
+
+/**
+ * A comissão traz só o nome do profissional, e o recorte chega por id: este é o
+ * vínculo que no backend é chave estrangeira.
+ */
+export const COMMISSION_PROFESSIONALS: readonly { id: string; name: string }[] = [
+  { id: IDS.professional, name: USERS.professional.name },
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL },
+];
+
+/** Profissional da clínica sem nenhuma comissão em período algum. */
+export const PROFESSIONAL_WITHOUT_COMMISSIONS = {
+  id: IDS.professionalThird,
+  name: "Dra. Íris E2E",
+};
+
+/**
+ * Recorte por profissional. Id que a clínica não conhece — de outra clínica ou
+ * inexistente — não é erro: devolve coleção vazia, como o backend.
+ */
+export function commissionsOf(
+  items: readonly StubCommission[],
+  professionalId: string,
+): readonly StubCommission[] {
+  if (!professionalId) return items;
+
+  const name = COMMISSION_PROFESSIONALS.find(
+    (professional) => professional.id === professionalId,
+  )?.name;
+
+  return name ? items.filter((commission) => commission.professional_name === name) : [];
+}
 
 /** Só as comissões do próprio profissional, como o backend devolve para ele. */
 export function ownCommissions(items: readonly StubCommission[]): readonly StubCommission[] {
@@ -853,15 +886,34 @@ export function commissionsWithModeOff(period: string): readonly StubCommission[
 /** Faturamento do período, independente de a clínica trabalhar com comissão. */
 export const GROSS_REVENUE = "4200.00";
 
-export function financialSummaryFor(period: string, withoutCommission = false): unknown {
-  const source = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+export function financialSummaryFor(
+  period: string,
+  withoutCommission = false,
+  professionalId = "",
+): unknown {
+  const all = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+  const source = commissionsOf(all, professionalId);
   const commissions = source.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const paid = source
+    .filter((item) => item.status === "paid")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  // Faturamento, comissões e resultado são recortados juntos: com o filtro, o
+  // faturamento é o dos atendimentos do profissional, não o da clínica.
+  const gross = professionalId
+    ? commissionsOf(commissionsFor(period), professionalId).reduce(
+        (sum, item) => sum + Number(item.price || 0),
+        0,
+      )
+    : Number(GROSS_REVENUE);
 
   return {
     period,
-    gross_revenue: GROSS_REVENUE,
+    gross_revenue: gross.toFixed(2),
     total_commissions: commissions.toFixed(2),
-    net_profit: (Number(GROSS_REVENUE) - commissions).toFixed(2),
+    paid_commissions: paid.toFixed(2),
+    open_commissions: (commissions - paid).toFixed(2),
+    net_profit: (gross - commissions).toFixed(2),
     uses_commission: !withoutCommission,
   };
 }
