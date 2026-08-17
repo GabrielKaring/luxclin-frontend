@@ -71,6 +71,8 @@ export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
+export {LuxChartContainer,LuxChartTooltip,LuxChartTooltipContent,CHART_COLORS,} from "./primitives/lux-chart";
+export type { ChartConfig, ChartSeries } from "./primitives/lux-chart";
 
 // Componentes do Design System Luxclin
 export { LuxStatusBadge } from "./components/StatusBadge";
