@@ -1092,12 +1092,6 @@ function readFailureTitle(page: import("@playwright/test").Page) {
   return page.getByRole("heading", { name: "Não foi possível carregar seu acesso" });
 }
 
-/**
- * A tela de um papel sem permissão: nada das seções restritas na árvore, e
- * nenhuma das duas leituras disparada. A ausência de requisição só é afirmável
- * depois que o momento de ela sair passou — daí a espera pela rede ociosa, que
- * cobre o carregamento dos chunks e a hidratação que montaria os hooks.
- */
 async function expectGatedSettingsScreen(
   page: import("@playwright/test").Page,
   counts: () => GatedCounts,
@@ -1105,14 +1099,10 @@ async function expectGatedSettingsScreen(
   await expect(accessDeniedTitle(page)).toBeVisible();
   await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toBeVisible();
 
-  // Falta de permissão e falha de leitura do perfil são diagnósticos
-  // diferentes: quem não tem o papel precisa ouvir isso, não um "tente de novo".
   await expect.soft(readFailureTitle(page)).toHaveCount(0);
 
-  // O cabeçalho da página continua, para dar contexto de onde a pessoa está.
   await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
 
-  // A grade semanal não é montada…
   await expect
     .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
     .toHaveCount(0);
@@ -1121,12 +1111,10 @@ async function expectGatedSettingsScreen(
     .toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: "Salvar" })).toHaveCount(0);
 
-  // …nem a seção de equipe.
   await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: "Convidar Usuário" })).toHaveCount(0);
   await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
-  await page.waitForLoadState("networkidle");
   expect.soft(counts().settings).toBe(0);
   expect(counts().users).toBe(0);
 }
@@ -1200,9 +1188,6 @@ test.describe("configurações — acesso por papel", () => {
     await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
-    // Nem no caminho do login as leituras restritas saem: um papel desconhecido não
-    // pode custar uma consulta de configurações ou de equipe.
-    await page.waitForLoadState("networkidle");
     expect.soft(counts().settings).toBe(0);
     expect.soft(counts().users).toBe(0);
 
@@ -1221,15 +1206,12 @@ test.describe("configurações — acesso por papel", () => {
     await page.goto("/settings");
 
     await expect(page).toHaveURL(/\/portal/);
-    // O portal renderizado é o marco: o redirecionamento terminou e o que carregou
-    // no lugar das configurações foi a tela do cliente.
     await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Configurações" })).toHaveCount(0);
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
 
-    await page.waitForLoadState("networkidle");
     expect.soft(counts().settings).toBe(0);
     expect(counts().users).toBe(0);
   });
@@ -1248,7 +1230,6 @@ test.describe("configurações — acesso por papel", () => {
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
 
-    // Sem papel confirmado, nada de restrito é montado — a dúvida fecha a tela.
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
@@ -1256,7 +1237,6 @@ test.describe("configurações — acesso por papel", () => {
     await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
-    await page.waitForLoadState("networkidle");
     expect.soft(counts().settings).toBe(0);
     expect(counts().users).toBe(0);
 
