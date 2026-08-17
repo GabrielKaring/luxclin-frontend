@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { canConfirmPresence } from "../lib/eligibility";
+import { canConfirmPresence, needsReview } from "../lib/eligibility";
 import { slotTime } from "../lib/datetime";
 
 interface Professional {
@@ -111,7 +111,7 @@ export function AgendaGrid({
                         patient={a.patient_name ?? "Paciente"}
                         service={a.procedure_name}
                         status={a.status}
-                        inReview={!!a.review_reason}
+                        inReview={needsReview(a)}
                         onClick={() => onSelectAppointment(a)}
                         action={confirmAction(a)}
                       />
@@ -139,7 +139,7 @@ export function AgendaGrid({
                 professional={a.professional_name}
                 room={a.room_name}
                 status={a.status}
-                inReview={!!a.review_reason}
+                inReview={needsReview(a)}
                 onClick={() => onSelectAppointment(a)}
                 action={confirmAction(a)}
               />

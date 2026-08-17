@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
 import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
-import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
+import { canConfirmPresence, canMarkNoShow, isOpen } from "../lib/eligibility";
 import {
   useCancelAppointment,
   useCheckInAppointment,
@@ -71,8 +71,7 @@ export function AppointmentDetailsDrawer({
   if (!appointment) return null;
 
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
-  const statusIsOpen = appointment.status === "scheduled" || appointment.status === "confirmed";
-  const isActionable = canManage && !isPast && statusIsOpen;
+  const isActionable = canManage && !isPast && isOpen(appointment);
 
   const showEdit = !!onEdit && isActionable && new Date(appointment.scheduled_at) > new Date();
   const showConfirm = canManage && canConfirmPresence(appointment);
@@ -155,7 +154,7 @@ export function AppointmentDetailsDrawer({
       </div>
 
       {appointment.review_reason && (
-        <LuxConflictBanner title="Em revisão" message={appointment.review_reason} />
+        <LuxConflictBanner title="Motivo da revisão" message={appointment.review_reason} />
       )}
 
       <Separator />

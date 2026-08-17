@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   APPOINTMENTS,
+  APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
   AVAILABILITY,
   CLIENTS,
@@ -19,6 +20,7 @@ import {
   PRIVACY_REQUESTS,
   PROCEDURES,
   PROFESSIONALS,
+  PROFESSIONAL_IN_REVIEW,
   RECORD_ADDENDUM,
   ROOMS,
   SEED_PASSWORD,
@@ -153,6 +155,24 @@ function notFound(res: ServerResponse): void {
   fail(res, 404, "NOT_FOUND", "Recurso não encontrado.");
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function invalid(res: ServerResponse, details: Record<string, string[]>): void {
+  fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
+}
+
+type StubRange = { starts_at: string; ends_at: string | null };
+
+/**
+ * Sobreposição entre o agendamento e o intervalo pedido, como o `overlapping`
+ * do backend: o dia inicial conta de 00:00 e o final até 23:59.
+ */
+function overlapsRange(appointment: StubRange, from: string, to: string): boolean {
+  const startDay = appointment.starts_at.slice(0, 10);
+  const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
+  return startDay <= to && endDay >= from;
+}
+
 function invalidStatus(res: ServerResponse, reason: string): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
 }
@@ -282,7 +302,25 @@ const routes: Record<string, Handler> = {
   },
 
   // --- Agendamento (grade + drawer de criação) ---
-  "GET /api/v1/appointments": guard(SCHEDULING, (_ctx, res) => ok(res, APPOINTMENTS)),
+  "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
+    const from = search.get("date");
+    if (!from || !ISO_DATE.test(from)) {
+      return invalid(res, { date: ["O campo date deve corresponder ao formato Y-m-d."] });
+    }
+    const to = search.get("to");
+    if (to !== null && (!ISO_DATE.test(to) || to < from)) {
+      return invalid(res, { to: ["O campo to deve ser uma data posterior ou igual a date."] });
+    }
+
+    const collection = fault === "appointments-in-review" ? APPOINTMENTS_IN_REVIEW : APPOINTMENTS;
+    const professionalId = search.get("professional_id");
+    const items = collection.filter(
+      (appointment) =>
+        overlapsRange(appointment as StubRange, from, to ?? from) &&
+        (!professionalId || appointment.professional_id === professionalId),
+    );
+    return ok(res, items);
+  }),
   "GET /api/v1/appointments/availability": guard(SCHEDULING, (_ctx, res) => ok(res, AVAILABILITY)),
   "POST /api/v1/appointments": guard(SCHEDULING, ({ body }, res) => {
     const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
@@ -295,7 +333,14 @@ const routes: Record<string, Handler> = {
     );
   }),
 
-  "GET /api/v1/professionals": (_ctx, res) => raw(res, PROFESSIONALS),
+  // A agenda com revisões tem dois profissionais, para que o filtro recorte a conta.
+  "GET /api/v1/professionals": ({ fault }, res) =>
+    raw(
+      res,
+      fault === "appointments-in-review"
+        ? [...PROFESSIONALS, PROFESSIONAL_IN_REVIEW]
+        : PROFESSIONALS,
+    ),
 
   // --- Pacientes (lista paginada + filtros; o lookup do drawer lê só .data) ---
   "GET /api/v1/clients": ({ search }, res) => {

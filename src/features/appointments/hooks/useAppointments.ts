@@ -7,6 +7,7 @@ import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import type { Appointment } from "@/shared/types/appointment";
 import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
 import { shiftDate, slotDate, todayDate } from "../lib/datetime";
+import { needsReview } from "../lib/eligibility";
 import {
   AgendaLoadError,
   AppointmentConflictError,
@@ -15,7 +16,6 @@ import {
 } from "../lib/errors";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
 
-/** Lista a agenda de um dia, opcionalmente filtrada por profissional. */
 export function useAgenda(date: string, professionalId?: string) {
   return useQuery<Appointment[]>({
     queryKey: [AGENDA_KEY, date, professionalId ?? "all"],
@@ -56,7 +56,7 @@ export function useAppointmentsInReview(professionalId?: string) {
       const body = (await response.json()) as { data: ApiAppointment[] };
       const inReview = body.data
         .map(normalizeAppointment)
-        .filter((appointment) => appointment.review_reason)
+        .filter(needsReview)
         .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
       const first = inReview[0];

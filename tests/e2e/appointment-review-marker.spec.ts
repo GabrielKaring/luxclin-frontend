@@ -168,7 +168,7 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
 
     const banner = markerIn(details);
     await expect(banner).toBeVisible();
-    await expect.soft(banner).toContainText("Em revisão");
+    await expect.soft(banner).toContainText("Motivo da revisão");
 
     // A frase da API, palavra por palavra: nada de resumo, reordenação ou "...".
     const message = details.getByText(LONG_REASON, { exact: true });

@@ -40,12 +40,18 @@ async function openAndFillForm(page: Page, date = "2026-08-03"): Promise<void> {
 // Grade da agenda — renderiza o agendamento existente do stub para admin
 // ---------------------------------------------------------------------------
 
+// Dia do agendamento canônico do stub. A agenda abre no dia de hoje e pede ao
+// backend só esse dia, então o relógio precisa cair sobre o dado.
+const STUB_DAY = "2026-08-03";
+const STUB_DAY_NOON = new Date(`${STUB_DAY}T12:00:00Z`);
+
 test.describe("grade da agenda", () => {
   test("admin vê o agendamento existente com paciente e horário na grade", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(STUB_DAY_NOON);
     await page.goto("/appointments");
 
     // Bloco na coluna do profissional/linha da hora: nome acessível concatena
@@ -84,6 +90,10 @@ async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
 }
 
 test.describe("detalhes do agendamento existente", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(STUB_DAY_NOON);
+  });
+
   test("abrir o agendamento da grade exibe o procedimento vindo da API", async ({
     page,
     context,
