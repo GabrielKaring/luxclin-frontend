@@ -5,9 +5,11 @@ import type {
   CommissionTotals,
   CommissionType,
   CommissionsClosed,
+  DailyRevenue,
   FinancialSummary,
+  ProcedureRevenue,
 } from "@/shared/types/financial";
-import { CommissionPayloadError } from "./errors";
+import { FinancialPayloadError } from "./errors";
 
 export interface ApiCommission {
   id: string;
@@ -32,11 +34,15 @@ export interface ApiCommissionMeta {
   paid_at: string | null;
 }
 
-function toAmount(field: string, value: string | number | null | undefined): number {
+function toAmount(
+  field: string,
+  value: string | number | null | undefined,
+  where?: string,
+): number {
   const raw = typeof value === "string" ? value.trim() : value;
   const parsed = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
 
-  if (!Number.isFinite(parsed)) throw new CommissionPayloadError(field);
+  if (!Number.isFinite(parsed)) throw new FinancialPayloadError(field, where);
 
   return parsed;
 }
@@ -58,7 +64,7 @@ export function normalizeCommission(commission: ApiCommission): Commission {
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function requirePeriod(value: string): string {
-  if (!PERIOD.test(value)) throw new CommissionPayloadError("período");
+  if (!PERIOD.test(value)) throw new FinancialPayloadError("período");
 
   return value;
 }
@@ -77,6 +83,8 @@ export interface ApiFinancialSummary {
   period: string;
   gross_revenue: string | number;
   total_commissions: string | number;
+  paid_commissions: string | number;
+  open_commissions: string | number;
   net_profit: string | number;
 }
 
@@ -85,8 +93,51 @@ export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary
     period: requirePeriod(summary.period),
     gross_revenue: toAmount("faturamento bruto", summary.gross_revenue),
     total_commissions: toAmount("total de comissões", summary.total_commissions),
+    paid_commissions: toAmount("comissões pagas", summary.paid_commissions),
+    open_commissions: toAmount("comissões em aberto", summary.open_commissions),
     net_profit: toAmount("resultado líquido", summary.net_profit),
   };
+}
+
+export interface ApiDailyRevenue {
+  date: string;
+  revenue: string | number;
+}
+
+const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const BY_DAY = "no faturamento por dia";
+
+export function normalizeDailyRevenue(series: ApiDailyRevenue[]): DailyRevenue[] {
+  return series.map((point) => {
+    if (!DATE.test(point.date)) throw new FinancialPayloadError("data", BY_DAY);
+
+    return { date: point.date, revenue: toAmount("faturamento do dia", point.revenue, BY_DAY) };
+  });
+}
+
+export interface ApiProcedureRevenue {
+  procedure_id: string;
+  name: string;
+  is_deleted?: boolean;
+  revenue: string | number;
+}
+
+const BY_PROCEDURE = "no faturamento por procedimento";
+
+export function normalizeProcedureRevenue(rows: ApiProcedureRevenue[]): ProcedureRevenue[] {
+  return rows.map((row) => {
+    if (!row.procedure_id?.trim()) {
+      throw new FinancialPayloadError("identificador do procedimento", BY_PROCEDURE);
+    }
+    if (!row.name?.trim()) throw new FinancialPayloadError("nome do procedimento", BY_PROCEDURE);
+
+    return {
+      procedure_id: row.procedure_id,
+      name: row.name,
+      is_deleted: row.is_deleted === true,
+      revenue: toAmount("faturamento do procedimento", row.revenue, BY_PROCEDURE),
+    };
+  });
 }
 
 export interface ApiCommissionsClosed {

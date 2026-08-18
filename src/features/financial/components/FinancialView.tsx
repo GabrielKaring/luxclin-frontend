@@ -6,24 +6,57 @@ import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { Button, LuxAccessDenied, LuxEmptyState, LuxLoadFailed, LuxPeriodPicker } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { useFinancialSummary } from "../hooks/useFinancialSummary";
+import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "../lib/errors";
 import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExtract } from "./CommissionsExtract";
+import { ManagerCharts } from "./ManagerCharts";
 import { ManagerSummary } from "./ManagerSummary";
+import { ProfessionalFilter } from "./ProfessionalFilter";
 
 interface FinancialViewProps {
   isManager: boolean;
   usesCommission: boolean;
 }
 
+interface PanelProps {
+  isManager: boolean;
+  period: string;
+  onPeriodChange: (period: string) => void;
+  professionalId: string;
+  onProfessionalChange: (professionalId: string) => void;
+}
+
 export function FinancialView({ isManager, usesCommission }: Readonly<FinancialViewProps>) {
   const [period, setPeriod] = useState(currentPeriod);
+  const [professionalId, setProfessionalId] = useState("");
 
-  if (!usesCommission) {
-    return <RevenueView isManager={isManager} period={period} onPeriodChange={setPeriod} />;
-  }
+  const panel = {
+    isManager,
+    period,
+    onPeriodChange: setPeriod,
+    professionalId: isManager ? professionalId : "",
+    onProfessionalChange: setProfessionalId,
+  };
 
-  return <CommissionsPanel isManager={isManager} period={period} onPeriodChange={setPeriod} />;
+  if (!usesCommission) return <RevenueView {...panel} />;
+
+  return <CommissionsPanel {...panel} />;
+}
+
+function PanelFilters({
+  isManager,
+  period,
+  onPeriodChange,
+  professionalId,
+  onProfessionalChange,
+}: Readonly<PanelProps>) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <LuxPeriodPicker value={period} onChange={onPeriodChange} />
+      {isManager && <ProfessionalFilter value={professionalId} onChange={onProfessionalChange} />}
+    </div>
+  );
 }
 
 function ModuleAccessDenied() {
@@ -35,39 +68,31 @@ function ModuleAccessDenied() {
   );
 }
 
-function CommissionsPanel({
-  isManager,
-  period,
-  onPeriodChange,
-}: Readonly<{
-  isManager: boolean;
-  period: string;
-  onPeriodChange: (period: string) => void;
-}>) {
-  const extract = useCommissions(period, 1);
+function CommissionsPanel(props: Readonly<PanelProps>) {
+  const { isManager, period, professionalId } = props;
+  const extract = useCommissions(period, 1, professionalId);
 
   if (extract.isError && isForbidden(extract.error)) return <ModuleAccessDenied />;
 
   return (
     <div className="space-y-6">
-      <LuxPeriodPicker value={period} onChange={onPeriodChange} />
+      <PanelFilters {...props} />
 
-      {isManager && <ManagerPanel period={period} />}
+      {isManager && <ManagerPanel period={period} professionalId={professionalId} />}
 
-      <CommissionsExtract period={period} showProfessional={isManager} />
+      {isManager && <ManagerCharts period={period} professionalId={professionalId} />}
+
+      <CommissionsExtract
+        period={period}
+        professionalId={professionalId}
+        showProfessional={isManager}
+      />
     </div>
   );
 }
 
-function RevenueView({
-  isManager,
-  period,
-  onPeriodChange,
-}: Readonly<{
-  isManager: boolean;
-  period: string;
-  onPeriodChange: (period: string) => void;
-}>) {
+function RevenueView(props: Readonly<PanelProps>) {
+  const { isManager, period, professionalId } = props;
   const history = useCommissions(period, 1);
   const forbidden = history.isError && isForbidden(history.error);
 
@@ -79,9 +104,17 @@ function RevenueView({
 
   return (
     <div className="space-y-6">
-      <LuxPeriodPicker value={period} onChange={onPeriodChange} />
+      <PanelFilters {...props} />
 
-      {isManager && <ClinicRevenueCard period={period} showCommissions={hasHistory} />}
+      {isManager && (
+        <ClinicRevenueCard
+          period={period}
+          professionalId={professionalId}
+          showCommissions={hasHistory}
+        />
+      )}
+
+      {isManager && <ManagerCharts period={period} professionalId={professionalId} />}
 
       {isManager && hasHistory && totals?.period_status !== "paid" && (
         <p className="text-body-sm text-neutral-600">
@@ -90,7 +123,13 @@ function RevenueView({
         </p>
       )}
 
-      {hasHistory && <CommissionsExtract period={period} showProfessional={isManager} />}
+      {hasHistory && (
+        <CommissionsExtract
+          period={period}
+          professionalId={professionalId}
+          showProfessional={isManager}
+        />
+      )}
 
       {history.isError && !forbidden && (
         <LuxLoadFailed
@@ -110,25 +149,38 @@ function RevenueView({
   );
 }
 
-function ManagerPanel({ period }: Readonly<{ period: string }>) {
-  const { data, isError, error } = useFinancialSummary(period);
+function ManagerPanel({
+  period,
+  professionalId,
+}: Readonly<{ period: string; professionalId: string }>) {
+  const { data, isError, error } = useFinancialSummary(period, professionalId);
   const totals = useCommissionsSummary(period);
+  const professionalName = useProfessionalName(professionalId);
 
   if (isError && isForbidden(error)) return null;
 
   return (
     <div className="space-y-4">
-      <ManagerSummary summary={data} period={period} isError={isError} usesCommission />
-      <ClosePeriodAction period={period} totals={totals} />
+      <ManagerSummary
+        summary={data}
+        period={period}
+        isError={isError}
+        usesCommission
+        filtered={Boolean(professionalId)}
+        professionalName={professionalName}
+      />
+      <ClosePeriodAction period={period} totals={totals} filtered={Boolean(professionalId)} />
     </div>
   );
 }
 
 function ClinicRevenueCard({
   period,
+  professionalId,
   showCommissions,
-}: Readonly<{ period: string; showCommissions: boolean }>) {
-  const { data, isError, error } = useFinancialSummary(period);
+}: Readonly<{ period: string; professionalId: string; showCommissions: boolean }>) {
+  const { data, isError, error } = useFinancialSummary(period, professionalId);
+  const professionalName = useProfessionalName(professionalId);
 
   if (isError && isForbidden(error)) return <ModuleAccessDenied />;
 
@@ -138,6 +190,8 @@ function ClinicRevenueCard({
       period={period}
       isError={isError}
       usesCommission={showCommissions}
+      filtered={Boolean(professionalId)}
+      professionalName={professionalName}
     />
   );
 }

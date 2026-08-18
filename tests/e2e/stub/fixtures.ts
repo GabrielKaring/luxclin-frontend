@@ -22,6 +22,12 @@ export type Fault =
   | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable"
+  | "revenue-by-procedure-empty"
+  | "revenue-by-procedure-forbidden"
+  | "revenue-by-procedure-unavailable"
+  | "revenue-daily-empty"
+  | "revenue-daily-forbidden"
+  | "revenue-daily-unavailable"
   | "summary-unavailable"
   | "vocabulary-seeded"
   | "vocabulary-unavailable";
@@ -40,6 +46,12 @@ const FAULTS: readonly Fault[] = [
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "revenue-by-procedure-empty",
+  "revenue-by-procedure-forbidden",
+  "revenue-by-procedure-unavailable",
+  "revenue-daily-empty",
+  "revenue-daily-forbidden",
+  "revenue-daily-unavailable",
   "summary-unavailable",
   "vocabulary-seeded",
   "vocabulary-unavailable",
@@ -225,6 +237,7 @@ export const IDS = {
   procedure: "22222222-2222-4222-8222-222222222222",
   professional: "33333333-3333-4333-8333-333333333333",
   professionalSecond: "33333333-3333-4333-8333-333333333334",
+  professionalThird: "33333333-3333-4333-8333-333333333335",
   room: "44444444-4444-4444-8444-444444444444",
   appointment: "55555555-5555-4555-8555-555555555555",
   appointmentNoAddenda: "55555555-5555-4555-8555-555555555556",
@@ -736,7 +749,7 @@ export type StubCommission = {
 /** O backend pagina o extrato em blocos fixos e ignora `per_page`. */
 export const COMMISSION_PAGE_SIZE = 20;
 
-const OTHER_PROFESSIONAL = "Dra. Helena Prado";
+export const OTHER_PROFESSIONAL = "Dra. Helena Prado";
 
 function commissionId(index: number): string {
   return `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(index).padStart(2, "0")}`;
@@ -794,6 +807,38 @@ export const COMMISSIONS: readonly StubCommission[] = [
   },
   ...Array.from({ length: 20 }, (_, position) => filler(position + 4)),
 ];
+
+/**
+ * A comissão traz só o nome do profissional, e o recorte chega por id: este é o
+ * vínculo que no backend é chave estrangeira.
+ */
+export const COMMISSION_PROFESSIONALS: readonly { id: string; name: string }[] = [
+  { id: IDS.professional, name: USERS.professional.name },
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL },
+];
+
+/** Profissional da clínica sem nenhuma comissão em período algum. */
+export const PROFESSIONAL_WITHOUT_COMMISSIONS = {
+  id: IDS.professionalThird,
+  name: "Dra. Íris E2E",
+};
+
+/**
+ * Recorte por profissional. Id que a clínica não conhece — de outra clínica ou
+ * inexistente — não é erro: devolve coleção vazia, como o backend.
+ */
+export function commissionsOf(
+  items: readonly StubCommission[],
+  professionalId: string,
+): readonly StubCommission[] {
+  if (!professionalId) return items;
+
+  const name = COMMISSION_PROFESSIONALS.find(
+    (professional) => professional.id === professionalId,
+  )?.name;
+
+  return name ? items.filter((commission) => commission.professional_name === name) : [];
+}
 
 /** Só as comissões do próprio profissional, como o backend devolve para ele. */
 export function ownCommissions(items: readonly StubCommission[]): readonly StubCommission[] {
@@ -853,17 +898,200 @@ export function commissionsWithModeOff(period: string): readonly StubCommission[
 /** Faturamento do período, independente de a clínica trabalhar com comissão. */
 export const GROSS_REVENUE = "4200.00";
 
-export function financialSummaryFor(period: string, withoutCommission = false): unknown {
-  const source = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+export function financialSummaryFor(
+  period: string,
+  withoutCommission = false,
+  professionalId = "",
+): unknown {
+  const all = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+  const source = commissionsOf(all, professionalId);
   const commissions = source.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const paid = source
+    .filter((item) => item.status === "paid")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  // Faturamento, comissões e resultado são recortados juntos: com o filtro, o
+  // faturamento é o dos atendimentos do profissional, não o da clínica.
+  const gross = professionalId
+    ? commissionsOf(commissionsFor(period), professionalId).reduce(
+        (sum, item) => sum + Number(item.price || 0),
+        0,
+      )
+    : Number(GROSS_REVENUE);
 
   return {
     period,
-    gross_revenue: GROSS_REVENUE,
+    gross_revenue: gross.toFixed(2),
     total_commissions: commissions.toFixed(2),
-    net_profit: (Number(GROSS_REVENUE) - commissions).toFixed(2),
+    paid_commissions: paid.toFixed(2),
+    open_commissions: (commissions - paid).toFixed(2),
+    net_profit: (gross - commissions).toFixed(2),
     uses_commission: !withoutCommission,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Faturamento por dia (GET /api/v1/financial/revenue-daily).
+// A série é montada a partir do período pedido, e não de datas literais: assim
+// ela acompanha o relógio que cada teste fixa, em qualquer mês.
+// ---------------------------------------------------------------------------
+
+/** Dia do mês -> faturamento do dia. Dia fora do mapa é dia parado. */
+type RevenueDays = Record<number, number>;
+
+const REVENUE_DAYS: RevenueDays = { 3: 150, 5: 1200.5, 7: 2000, 12: 100, 18: 480, 25: 320.5, 28: 90 };
+
+const REVENUE_DAYS_OF: Record<string, RevenueDays> = {
+  [IDS.professional]: { 3: 150, 7: 2000, 18: 480 },
+  [IDS.professionalSecond]: { 5: 1200.5, 12: 100, 25: 320.5, 28: 90 },
+  [IDS.professionalThird]: {},
+};
+
+export function daysInPeriod(period: string): number {
+  const [year, month] = period.split("-").map(Number);
+  return new Date(year, month, 0).getDate();
+}
+
+/**
+ * Série do mês inteiro: um item por dia, em ordem cronológica, e o dia parado
+ * presente com zero. Mês sem faturamento nenhum é a série completa zerada —
+ * nunca lista vazia. Id que a clínica não conhece não é erro, como no extrato:
+ * devolve o mês zerado.
+ */
+export function revenueDailyFor(
+  period: string,
+  professionalId = "",
+  zeroed = false,
+): { date: string; revenue: number }[] {
+  const days = zeroed
+    ? {}
+    : professionalId
+      ? (REVENUE_DAYS_OF[professionalId] ?? {})
+      : REVENUE_DAYS;
+
+  return Array.from({ length: daysInPeriod(period) }, (_, index) => {
+    const day = index + 1;
+    return { date: `${period}-${String(day).padStart(2, "0")}`, revenue: days[day] ?? 0 };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Faturamento por procedimento (GET /api/v1/financial/revenue-by-procedure).
+// A coleção já chega ordenada do backend, em ordem decrescente de faturamento,
+// e sem linha de agrupamento: o corte dos maiores é decisão da tela. Período
+// sem atendimento concluído devolve coleção vazia — aqui não existe linha
+// zerada, ao contrário do faturamento por dia.
+// ---------------------------------------------------------------------------
+
+export type StubProcedureRevenue = {
+  procedure_id: string;
+  name: string;
+  is_deleted: boolean;
+  revenue: number;
+  appointments_count: number;
+};
+
+function procedureId(index: number): string {
+  return `cccccccc-cccc-4ccc-8ccc-cccccccccc${String(index).padStart(2, "0")}`;
+}
+
+function procedureRevenue(
+  index: number,
+  name: string,
+  revenue: number,
+  appointments = 1,
+  deleted = false,
+): StubProcedureRevenue {
+  return {
+    procedure_id: procedureId(index),
+    name,
+    is_deleted: deleted,
+    revenue,
+    appointments_count: appointments,
+  };
+}
+
+/**
+ * Faturamento da clínica no período corrente: sete procedimentos, mais que o
+ * corte da tela, e a soma fecha com o `gross_revenue` do resumo — a mesma
+ * receita apurada de dois jeitos não pode divergir.
+ */
+export const PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
+  procedureRevenue(1, "Peeling de diamante", 1200, 6),
+  procedureRevenue(2, "Aplicação de toxina botulínica", 900, 3),
+  procedureRevenue(3, "Limpeza de pele profunda", 700, 5),
+  procedureRevenue(4, "Preenchimento labial com ácido hialurônico reticulado", 500, 2),
+  procedureRevenue(5, "Drenagem linfática", 370, 4),
+  procedureRevenue(6, "Microagulhamento", 320, 2),
+  procedureRevenue(7, "Massagem modeladora", 210, 3),
+];
+
+/** Cauda que a tela agrupa: o que sobra depois dos cinco maiores. */
+export const PROCEDURE_REVENUE_TAIL = PROCEDURE_REVENUE.slice(5);
+
+/**
+ * Recorte por profissional. Cada lista soma o `gross_revenue` que o resumo
+ * devolve para o mesmo filtro, e o profissional sem atendimento no mês fica com
+ * a coleção vazia.
+ */
+const PROCEDURE_REVENUE_OF: Record<string, readonly StubProcedureRevenue[]> = {
+  [IDS.professional]: [
+    procedureRevenue(1, "Peeling de diamante", 1200, 4),
+    procedureRevenue(3, "Limpeza de pele profunda", 500, 3),
+    procedureRevenue(6, "Microagulhamento", 300, 2),
+    procedureRevenue(5, "Drenagem linfática", 150, 1),
+  ],
+  [IDS.professionalSecond]: [
+    procedureRevenue(2, "Aplicação de toxina botulínica", 1200.5, 3),
+    procedureRevenue(1, "Peeling de diamante", 800, 2),
+    procedureRevenue(4, "Preenchimento labial com ácido hialurônico reticulado", 500, 1),
+    procedureRevenue(3, "Limpeza de pele profunda", 300, 2),
+    procedureRevenue(7, "Massagem modeladora", 250, 2),
+    procedureRevenue(5, "Drenagem linfática", 150, 1),
+  ],
+  [IDS.professionalThird]: [],
+};
+
+/** Período anterior com menos procedimentos que o corte da tela. */
+export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
+  procedureRevenue(1, "Peeling de diamante", 2500, 8),
+  procedureRevenue(3, "Limpeza de pele profunda", 1100, 7),
+  procedureRevenue(5, "Drenagem linfática", 600, 4),
+];
+
+/**
+ * Duas linhas com o mesmo nome e ids diferentes: o procedimento excluído do
+ * catálogo segue no histórico ao lado do que a clínica recriou com o mesmo
+ * nome. É contrato, não anomalia, e só a linha do excluído vem marcada.
+ */
+export const PROCEDURE_REVENUE_SAME_NAME: readonly StubProcedureRevenue[] = [
+  procedureRevenue(10, "Limpeza de pele profunda", 900, 5),
+  procedureRevenue(11, "Peeling de diamante", 600, 3),
+  procedureRevenue(12, "Limpeza de pele profunda", 400, 2, true),
+];
+
+/**
+ * Coleção do período pedido. Id que a clínica não conhece devolve coleção
+ * vazia, como no extrato — não é erro.
+ */
+export function revenueByProcedureFor(
+  period: string,
+  professionalId = "",
+  empty = false,
+): readonly StubProcedureRevenue[] {
+  if (empty) return [];
+
+  if (period === PRIOR_PERIOD) {
+    if (!professionalId) return PRIOR_PROCEDURE_REVENUE;
+
+    return professionalId === IDS.professional
+      ? [procedureRevenue(5, "Drenagem linfática", 300, 1)]
+      : [];
+  }
+
+  if (!professionalId) return PROCEDURE_REVENUE;
+
+  return PROCEDURE_REVENUE_OF[professionalId] ?? [];
 }
 
 /** Momento do fechamento do período (18:15 em America/Sao_Paulo). */

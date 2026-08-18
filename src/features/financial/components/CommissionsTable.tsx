@@ -7,12 +7,14 @@ interface CommissionsTableProps {
   commissions: Commission[];
   showProfessional: boolean;
   isLoading: boolean;
+  filtered?: boolean;
 }
 
 export function CommissionsTable({
   commissions,
   showProfessional,
   isLoading,
+  filtered = false,
 }: Readonly<CommissionsTableProps>) {
   const columnCount = showProfessional ? 6 : 5;
 
@@ -42,7 +44,13 @@ export function CommissionsTable({
           {!isLoading && commissions.length === 0 && (
             <tr>
               <td colSpan={columnCount} className="p-0">
-                <LuxEmptyState title="Nenhuma comissão registrada neste período" />
+                <LuxEmptyState
+                  title={
+                    filtered
+                      ? "Nenhuma comissão deste profissional no período"
+                      : "Nenhuma comissão registrada neste período"
+                  }
+                />
               </td>
             </tr>
           )}

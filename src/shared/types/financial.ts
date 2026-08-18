@@ -34,7 +34,21 @@ export interface FinancialSummary {
   period: string;
   gross_revenue: number;
   total_commissions: number;
+  paid_commissions: number;
+  open_commissions: number;
   net_profit: number;
+}
+
+export interface DailyRevenue {
+  date: string;
+  revenue: number;
+}
+
+export interface ProcedureRevenue {
+  procedure_id: string;
+  name: string;
+  is_deleted: boolean;
+  revenue: number;
 }
 
 export interface CommissionsClosed {

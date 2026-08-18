@@ -237,8 +237,12 @@ test("valor creditado ilegível leva o extrato ao erro em vez de exibir zero", a
     await expect.soft(loadFailedHeading(page), `valor creditado ${JSON.stringify(unreadable)}`)
       .toBeVisible();
     await expect.soft(retryButton(page)).toBeVisible();
-    // Zero seria indistinguível de uma comissão legítima de R$ 0,00.
-    await expect.soft(page.getByText("R$ 0,00")).toHaveCount(0);
+    // Zero seria indistinguível de uma comissão legítima de R$ 0,00: nenhuma
+    // peça do extrato que carregue valor pode chegar à tela.
+    await expect.soft(page.getByText("Total de comissões", { exact: true })).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("columnheader", { name: "Valor creditado", exact: true }))
+      .toHaveCount(0);
     await expect.soft(commissionRows(page)).toHaveCount(0);
   }
 });
@@ -310,7 +314,10 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   await page.goto(EXTRACT_URL);
 
   await expect(loadFailedHeading(page)).toBeVisible();
-  await expect.soft(page.getByText("R$ 0,00")).toHaveCount(0);
+  // Nenhuma peça do extrato sobrevive à leitura recusada — zero ali seria lido
+  // como comissão de R$ 0,00.
+  await expect.soft(page.getByText("Total de comissões", { exact: true })).toHaveCount(0);
+  await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
   // Payload ilegível também não se conserta sozinho.
   await flushPendingRetries(page);
   expect.soft(calls, "payload ilegível").toHaveLength(1);

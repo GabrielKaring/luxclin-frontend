@@ -33,6 +33,7 @@ import {
   commissionsBody,
   commissionsClosedFor,
   commissionsFor,
+  commissionsOf,
   commissionsWithModeOff,
   financialSummaryFor,
   ownCommissions,
@@ -43,6 +44,8 @@ import {
   refreshTagFrom,
   refreshTokenFor,
   renewsIntoStale,
+  revenueByProcedureFor,
+  revenueDailyFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
   UNRECOGNIZED_ACCESS_TOKEN,
@@ -157,8 +160,21 @@ function notFound(res: ServerResponse): void {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
+function isProfessionalId(value: string): boolean {
+  return value === "" || UUID.test(value);
+}
+
 function invalid(res: ServerResponse, details: Record<string, string[]>): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
+}
+
+function invalidProfessional(res: ServerResponse): void {
+  invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
 }
 
 type StubRange = { starts_at: string; ends_at: string | null };
@@ -414,11 +430,65 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o resumo do período.");
     }
 
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
     return ok(
       res,
-      financialSummaryFor(search.get("period") ?? "", fault === "clinic-without-commission"),
+      financialSummaryFor(
+        search.get("period") ?? "",
+        fault === "clinic-without-commission",
+        professionalId,
+      ),
     );
   }),
+
+  "GET /api/v1/financial/revenue-daily": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
+    if (fault === "revenue-daily-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado ao relatório de faturamento.");
+    }
+    if (fault === "revenue-daily-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o faturamento por dia.");
+    }
+
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    const period = search.get("period") ?? "";
+    if (!PERIOD.test(period)) {
+      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+    }
+
+    // O faturamento não depende do modo de comissão: desligar a comissão não
+    // desliga o dinheiro que entrou.
+    return ok(res, revenueDailyFor(period, professionalId, fault === "revenue-daily-empty"));
+  }),
+
+  "GET /api/v1/financial/revenue-by-procedure": guard(
+    FINANCIAL_MANAGERS,
+    ({ fault, search }, res) => {
+      if (fault === "revenue-by-procedure-forbidden") {
+        return fail(res, 403, "FORBIDDEN", "Acesso negado ao relatório de faturamento.");
+      }
+      if (fault === "revenue-by-procedure-unavailable") {
+        return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o faturamento por procedimento.");
+      }
+
+      const professionalId = search.get("professional_id") ?? "";
+      if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+      const period = search.get("period") ?? "";
+      if (!PERIOD.test(period)) {
+        return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+      }
+
+      // Como no faturamento por dia: desligar a comissão não desliga a receita.
+      return ok(
+        res,
+        revenueByProcedureFor(period, professionalId, fault === "revenue-by-procedure-empty"),
+      );
+    },
+  ),
 
   "POST /api/v1/commissions/close": guard(FINANCIAL_MANAGERS, ({ fault, body }, res) => {
     if (fault === "close-rejected") {
@@ -449,9 +519,15 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar as comissões.");
     }
 
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
     const period = search.get("period") ?? "";
     const modeOff = fault === "clinic-without-commission";
-    const inPeriod = modeOff ? commissionsWithModeOff(period) : commissionsFor(period);
+    const inPeriod = commissionsOf(
+      modeOff ? commissionsWithModeOff(period) : commissionsFor(period),
+      professionalId,
+    );
     const own = role === "professional" ? ownCommissions(inPeriod) : inPeriod;
     const items =
       fault === "commissions-empty"
