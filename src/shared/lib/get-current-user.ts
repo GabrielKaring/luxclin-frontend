@@ -1,11 +1,13 @@
 import { cache } from "react";
 import { serverApi } from "@/shared/api/server";
+import { isOnboardingStep, type OnboardingStep } from "@/shared/types/onboarding";
 
 export interface CurrentUser {
   name: string;
   roles: string[];
   usesCommission: boolean;
   onboardingCompleted: boolean;
+  onboardingStep: OnboardingStep;
 }
 
 export type CurrentUserResult =
@@ -25,9 +27,16 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
       data?: {
         name?: string;
         roles?: string[];
-        clinic?: { uses_commission?: boolean; onboarding_completed?: boolean };
+        clinic?: {
+          uses_commission?: boolean;
+          onboarding_completed?: boolean;
+          onboarding_step?: string;
+        };
       };
     };
+
+    const completed = data?.clinic?.onboarding_completed !== false;
+    const step = data?.clinic?.onboarding_step;
 
     return {
       status: "ok",
@@ -35,7 +44,12 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         name: data?.name ?? "",
         roles: data?.roles ?? [],
         usesCommission: data?.clinic?.uses_commission !== false,
-        onboardingCompleted: data?.clinic?.onboarding_completed !== false,
+        onboardingCompleted: completed,
+        onboardingStep: isOnboardingStep(step)
+          ? step
+          : completed
+            ? "completed"
+            : "registered",
       },
     };
   } catch {

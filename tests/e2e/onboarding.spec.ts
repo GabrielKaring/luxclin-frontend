@@ -3,7 +3,8 @@ import { seedAuth } from "./fixtures/auth";
 
 
 const INVITE_TITLE = "Abra o link que enviamos por e-mail";
-const RESUME_TITLE = "Vamos continuar o cadastro da sua clínica";
+// Quem tem o cadastro pendente e ainda não definiu senha cai no primeiro passo.
+const RESUME_TITLE = "Defina sua senha";
 const INVITE_MESSAGE =
   "O cadastro da clínica começa pelo convite enviado para o e-mail da compra. Sem esse link, não há por onde continuar aqui.";
 

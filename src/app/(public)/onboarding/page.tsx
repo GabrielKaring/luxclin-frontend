@@ -4,6 +4,7 @@ import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import { getCurrentUserResult } from "@/shared/lib/get-current-user";
 import { signOutAction } from "@/features/auth/actions";
 import { OnboardingEntry } from "@/features/onboarding/components/OnboardingEntry";
+import { OnboardingFlow } from "@/features/onboarding/components/OnboardingFlow";
 import { OnboardingShell } from "@/features/onboarding/components/OnboardingShell";
 
 interface OnboardingPageProps {
@@ -37,10 +38,7 @@ export default async function OnboardingPage({
           </form>
         }
       >
-        <LuxEmptyState
-          title="Vamos continuar o cadastro da sua clínica"
-          message="Retomamos do ponto em que você parou."
-        />
+        <OnboardingFlow step={session.user.onboardingStep} />
       </OnboardingShell>
     );
   }

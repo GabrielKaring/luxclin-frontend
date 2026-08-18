@@ -8,3 +8,5 @@ export function maskPhone(value: string): string {
     .replace(/(\d{5})(\d)/, "$1-$2")
     .replace(/(\d{4})(\d)$/, "$1-$2");
 }
+
+export const PHONE_PATTERN = /^\(\d{2}\)\s?\d{4,5}-\d{4}$/;

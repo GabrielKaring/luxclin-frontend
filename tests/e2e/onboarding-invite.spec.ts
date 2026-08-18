@@ -4,7 +4,8 @@ import { apiError, blockProxy, mockProxy } from "./fixtures/proxy-mock";
 import { RATE_LIMITED_EMAIL, inviteToken } from "./stub/fixtures";
 
 
-const RESUME_TITLE = "Vamos continuar o cadastro da sua clínica";
+// Quem tem o cadastro pendente e ainda não definiu senha cai no primeiro passo.
+const RESUME_TITLE = "Defina sua senha";
 const REFUSED_TITLE = "Este link não vale mais";
 const EXCHANGE_FAILED_TITLE = "Não foi possível abrir seu convite";
 const PROFILE_FAILED_TITLE = "Não foi possível verificar seu cadastro";

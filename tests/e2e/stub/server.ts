@@ -40,6 +40,7 @@ import {
   comparisonSessionFor,
   faultFromAuthHeader,
   INVITE_NEXT_STEP,
+  onboardingSessionFrom,
   inviteOutcomeFrom,
   RATE_LIMITED_EMAIL,
   refreshShapeFrom,
@@ -53,6 +54,7 @@ import {
   roleFromRefreshToken,
   UNRECOGNIZED_ACCESS_TOKEN,
   type Fault,
+  type OnboardingSession,
   type RefreshShape,
   type Role,
 } from "./fixtures";
@@ -63,6 +65,7 @@ const PORT = Number(process.env.STUB_PORT ?? 8788);
 type Ctx = {
   role: Role | null;
   fault: Fault | null;
+  onboarding: OnboardingSession | null;
   body: unknown;
   search: URLSearchParams;
   path: string;
@@ -204,6 +207,21 @@ const refreshCalls: string[] = [];
 // Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
 const onboardingSessionCalls: string[] = [];
 
+// Passo já alcançado por cada sessão de cadastro, pela etiqueta do access token.
+const onboardingSteps = new Map<string, string>();
+
+// Grava o avanço da sessão e devolve o passo, como o backend responde a cada
+// etapa concluída. A tela ignora este corpo e relê o /me — que é justamente
+// quem lê este mapa.
+function advanceOnboarding(
+  res: ServerResponse,
+  session: OnboardingSession | null,
+  step: string,
+): void {
+  if (session) onboardingSteps.set(session.tag, step);
+  return ok(res, { step, completed: step === "completed" });
+}
+
 function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
   const tokens = {
     access_token: accessTokenFor("admin"),
@@ -343,7 +361,40 @@ const routes: Record<string, Handler> = {
 
   "GET /__e2e/onboarding-sessions": (_ctx, res) => raw(res, { tokens: onboardingSessionCalls }),
 
-  "GET /api/v1/me": ({ role, fault }, res) => {
+  "POST /api/v1/onboarding/password": guard(["owner"], ({ body, onboarding }, res) => {
+    const { password, password_confirmation } = (body ?? {}) as {
+      password?: string;
+      password_confirmation?: string;
+    };
+
+    if (!password || password.length < 8) {
+      return invalid(res, { password: ["O campo senha deve ter pelo menos 8 caracteres."] });
+    }
+    if (password !== password_confirmation) {
+      return invalid(res, { password: ["A confirmação de senha não confere."] });
+    }
+
+    return advanceOnboarding(res, onboarding, "profile_setup");
+  }),
+
+  "POST /api/v1/onboarding/profile": guard(["owner"], ({ body, onboarding }, res) => {
+    const { name, cpf, phone } = (body ?? {}) as {
+      name?: string;
+      cpf?: string;
+      phone?: string;
+    };
+
+    if (!name) return invalid(res, { name: ["O campo nome é obrigatório."] });
+    // O backend recebe o CPF só com dígitos: a máscara é assunto da tela.
+    if (!cpf || !/^\d{11}$/.test(cpf)) {
+      return invalid(res, { cpf: ["O campo cpf deve ter 11 dígitos."] });
+    }
+    if (!phone) return invalid(res, { phone: ["O campo telefone é obrigatório."] });
+
+    return advanceOnboarding(res, onboarding, "clinic_setup");
+  }),
+
+  "GET /api/v1/me": ({ role, fault, onboarding }, res) => {
     // Sessão viva que o backend recusa por permissão. O backend real não produz
     // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
     if (fault === "me-forbidden") {
@@ -361,11 +412,20 @@ const routes: Record<string, Handler> = {
     if (fault === "clinic-without-commission") {
       return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
     }
-    // Clínica cujo dono ainda não terminou o cadastro inicial.
+    // Clínica cujo dono ainda não terminou o cadastro inicial. Sem sessão
+    // etiquetada, o dono está onde o convite o deixa: no primeiro passo.
     if (fault === "onboarding-pending") {
+      const step = onboarding
+        ? (onboardingSteps.get(onboarding.tag) ?? onboarding.step)
+        : INVITE_NEXT_STEP;
+
       return ok(res, {
         ...USERS[role],
-        clinic: { uses_commission: true, onboarding_completed: false },
+        clinic: {
+          uses_commission: true,
+          onboarding_completed: false,
+          onboarding_step: step,
+        },
       });
     }
     return ok(res, USERS[role]);
@@ -888,6 +948,7 @@ const server = createServer(async (req, res) => {
   const ctx: Ctx = {
     role: roleFromAuthHeader(req.headers["authorization"]),
     fault: faultFromAuthHeader(req.headers["authorization"]),
+    onboarding: onboardingSessionFrom(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
     path: pathname,

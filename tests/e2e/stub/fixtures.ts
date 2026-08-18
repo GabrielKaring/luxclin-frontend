@@ -223,8 +223,31 @@ export function refreshTagFrom(token: string | undefined): string | null {
 export function faultFromAuthHeader(header: string | undefined): Fault | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
-  const fault = token.split(FAULT_SEPARATOR)[1] as Fault;
+  const fault = token.split(FAULT_SEPARATOR)[1]?.split(ONBOARDING_SEPARATOR)[0] as Fault;
   return FAULTS.includes(fault) ? fault : null;
+}
+
+const ONBOARDING_SEPARATOR = "~";
+
+export type OnboardingSession = { step: string; tag: string };
+
+/**
+ * Sessão de um dono parado num passo do cadastro, etiquetada por teste.
+ *
+ * O passo precisa avançar no servidor entre uma gravação e a releitura do
+ * `/me`, então o stub guarda esse avanço; a etiqueta mantém o estado de cada
+ * teste separado, com os workers dividindo o mesmo stub.
+ */
+export function onboardingAccessToken(step: string, tag: string): string {
+  return `${accessTokenFor("owner", "onboarding-pending")}${ONBOARDING_SEPARATOR}${step}.${tag}`;
+}
+
+export function onboardingSessionFrom(header: string | undefined): OnboardingSession | null {
+  if (!header) return null;
+  const marker = header.replace(/^Bearer\s+/i, "").split(ONBOARDING_SEPARATOR)[1];
+  if (!marker) return null;
+  const [step, tag] = marker.split(".");
+  return tag ? { step, tag } : null;
 }
 
 export type InviteOutcome = "valid" | "refused" | "unavailable";
