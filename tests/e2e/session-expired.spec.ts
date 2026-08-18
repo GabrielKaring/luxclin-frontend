@@ -496,7 +496,7 @@ test.describe("allowlist de rotas privadas", () => {
   }) => {
     await seedCookies(context, { access: accessTokenFor("admin") });
 
-    for (const route of ["/login", "/register", "/set-password"]) {
+    for (const route of ["/login", "/set-password"]) {
       const response = await context.request.get(route, { maxRedirects: 0 });
 
       expect.soft(response.status(), route).toBe(307);

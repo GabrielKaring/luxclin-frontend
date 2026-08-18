@@ -260,8 +260,6 @@ const routes: Record<string, Handler> = {
     });
   },
 
-  "POST /api/v1/auth/register": (_ctx, res) => ok(res, { registered: true }, 201),
-
   "POST /api/v1/auth/refresh": ({ body }, res) => {
     const { refresh_token } = (body ?? {}) as { refresh_token?: string };
     refreshCalls.push(refresh_token ?? "");
@@ -313,6 +311,13 @@ const routes: Record<string, Handler> = {
     // trabalha com comissão traz a flag desligada.
     if (fault === "clinic-without-commission") {
       return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
+    }
+    // Clínica cujo dono ainda não terminou o cadastro inicial.
+    if (fault === "onboarding-pending") {
+      return ok(res, {
+        ...USERS[role],
+        clinic: { uses_commission: true, onboarding_completed: false },
+      });
     }
     return ok(res, USERS[role]);
   },

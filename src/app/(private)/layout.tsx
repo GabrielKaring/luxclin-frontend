@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { AppLayout, Button, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { requireSession } from "@/shared/lib/require-session";
+import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
 
 function FallbackShell({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -53,6 +54,10 @@ export default async function PrivateLayout({
 
   if (roles.includes("client")) {
     redirect("/portal");
+  }
+
+  if (!user.onboardingCompleted) {
+    redirect(ONBOARDING_ROUTE);
   }
 
   return (

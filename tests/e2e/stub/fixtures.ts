@@ -14,6 +14,7 @@ export type Fault =
   | "me-nameless"
   | "me-unavailable"
   | "clinic-without-commission"
+  | "onboarding-pending"
   | "close-rejected"
   | "close-unavailable"
   | "close-without-commission"
@@ -38,6 +39,7 @@ const FAULTS: readonly Fault[] = [
   "me-nameless",
   "me-unavailable",
   "clinic-without-commission",
+  "onboarding-pending",
   "close-rejected",
   "close-unavailable",
   "close-without-commission",

@@ -13,10 +13,7 @@ export function Hero() {
         financeira.
       </p>
       <div className="mt-10 flex gap-4">
-        <Button asChild size="lg">
-          <Link href="/register">Começar gratuitamente</Link>
-        </Button>
-        <Button variant="outline" size="lg" asChild>
+        <Button size="lg" asChild>
           <Link href="/login">Já tenho conta</Link>
         </Button>
       </div>

@@ -5,6 +5,7 @@ export interface CurrentUser {
   name: string;
   roles: string[];
   usesCommission: boolean;
+  onboardingCompleted: boolean;
 }
 
 export type CurrentUserResult =
@@ -21,7 +22,11 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
     if (!res.ok) return { status: "unavailable" };
 
     const { data } = (await res.json()) as {
-      data?: { name?: string; roles?: string[]; clinic?: { uses_commission?: boolean } };
+      data?: {
+        name?: string;
+        roles?: string[];
+        clinic?: { uses_commission?: boolean; onboarding_completed?: boolean };
+      };
     };
 
     return {
@@ -30,6 +35,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         name: data?.name ?? "",
         roles: data?.roles ?? [],
         usesCommission: data?.clinic?.uses_commission !== false,
+        onboardingCompleted: data?.clinic?.onboarding_completed !== false,
       },
     };
   } catch {
