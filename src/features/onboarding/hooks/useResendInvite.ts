@@ -1,0 +1,31 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import { api } from "@/shared/api";
+import type { ResendInviteSchema } from "../schemas";
+
+export function useResendInvite() {
+  return useMutation<void, Error, ResendInviteSchema>({
+    mutationFn: async (payload) => {
+      const response = await api(
+        "/api/proxy/api/v1/onboarding/resend",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+        false,
+      ).catch(() => {
+        throw new Error("Não foi possível falar com o servidor. Verifique a conexão.");
+      });
+
+      if (response.status === 429) {
+        throw new Error("Você pediu um link há pouco. Aguarde alguns minutos e tente de novo.");
+      }
+
+      if (!response.ok) {
+        throw new Error("Não foi possível enviar o link agora. Tente de novo em instantes.");
+      }
+    },
+  });
+}

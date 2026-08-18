@@ -227,6 +227,29 @@ export function faultFromAuthHeader(header: string | undefined): Fault | null {
   return FAULTS.includes(fault) ? fault : null;
 }
 
+export type InviteOutcome = "valid" | "refused" | "unavailable";
+
+const INVITE_OUTCOMES: readonly InviteOutcome[] = ["valid", "refused", "unavailable"];
+
+const INVITE_PREFIX = "e2e-invite.";
+const INVITE_TAG_SEPARATOR = "~";
+
+export function inviteToken(outcome: InviteOutcome, tag: string): string {
+  return `${INVITE_PREFIX}${outcome}${INVITE_TAG_SEPARATOR}${tag}`;
+}
+
+export function inviteOutcomeFrom(token: string | undefined): InviteOutcome {
+  if (!token?.startsWith(INVITE_PREFIX)) return "refused";
+  const outcome = token
+    .slice(INVITE_PREFIX.length)
+    .split(INVITE_TAG_SEPARATOR)[0] as InviteOutcome;
+  return INVITE_OUTCOMES.includes(outcome) ? outcome : "refused";
+}
+
+export const INVITE_NEXT_STEP = "setting_password";
+
+export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.dev";
+
 // ---------------------------------------------------------------------------
 // Domínio de agendamento (dados canônicos para o E2E da agenda).
 // IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).

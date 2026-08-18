@@ -1,21 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 
-/**
- * O cadastro da clínica deixou de ser autoatendimento: quem compra recebe um
- * link por e-mail e é por ele que o onboarding começa. Então não há mais tela
- * de cadastro público, e quem tem o cadastro pela metade não entra no app antes
- * de terminá-lo.
- */
 
 const INVITE_TITLE = "Abra o link que enviamos por e-mail";
+const RESUME_TITLE = "Vamos continuar o cadastro da sua clínica";
 const INVITE_MESSAGE =
   "O cadastro da clínica começa pelo convite enviado para o e-mail da compra. Sem esse link, não há por onde continuar aqui.";
 
-/** Botão que submeteria um cadastro; o indicador do dev server não conta. */
 const SIGNUP_ACTION = /criar|cadastrar|continuar|avançar|próximo|enviar/i;
 
-/** Peças de um cadastro que se preenche na tela — nenhuma existe neste passo. */
 async function expectNoSignupForm(page: Page): Promise<void> {
   await expect.soft(page.getByRole("textbox")).toHaveCount(0);
   await expect.soft(page.locator("form")).toHaveCount(0);
@@ -28,12 +21,17 @@ test("visitante sem convite recebe a orientação do e-mail, e não um cadastro 
 }) => {
   await page.goto("/onboarding");
 
-  // Rota aberta: sem sessão, ela não pode empurrar para o login.
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: INVITE_TITLE })).toBeVisible();
   await expect.soft(page.getByText(INVITE_MESSAGE)).toBeVisible();
   await expect.soft(page.getByRole("heading", { name: "Luxclin" })).toBeVisible();
   await expect.soft(page.getByText("Cadastro da sua clínica")).toBeVisible();
+  await expectNoSignupForm(page);
+
+  await page.goto("/onboarding?token=");
+
+  await expect(page.getByRole("heading", { name: INVITE_TITLE })).toBeVisible();
+  await expect.soft(page.getByText("Validando seu convite...")).toHaveCount(0);
   await expectNoSignupForm(page);
 });
 
@@ -65,7 +63,7 @@ test("onboarding pendente segura o dono no cadastro em vez de abrir o app", asyn
   await page.goto("/dashboard");
 
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByRole("heading", { name: INVITE_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: RESUME_TITLE })).toBeVisible();
   // Nada do app privado vaza junto: nem o shell, nem o conteúdo do dashboard.
   await expect.soft(page.getByRole("complementary")).toHaveCount(0);
   await expect.soft(page.getByText("Bem-vindo ao Luxclin.")).toHaveCount(0);
@@ -74,13 +72,13 @@ test("onboarding pendente segura o dono no cadastro em vez de abrir o app", asyn
   await page.goto("/appointments");
 
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByRole("heading", { name: INVITE_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: RESUME_TITLE })).toBeVisible();
 
   // E o onboarding não devolve de volta para a rota privada: sem laço.
   await page.reload();
 
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByRole("heading", { name: INVITE_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: RESUME_TITLE })).toBeVisible();
 });
 
 test("com o cadastro concluído o app abre e o onboarding não se repete", async ({

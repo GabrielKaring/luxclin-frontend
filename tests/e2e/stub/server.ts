@@ -39,6 +39,9 @@ import {
   ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
+  INVITE_NEXT_STEP,
+  inviteOutcomeFrom,
+  RATE_LIMITED_EMAIL,
   refreshShapeFrom,
   refreshStatusFrom,
   refreshTagFrom,
@@ -198,6 +201,9 @@ const logoutCalls: string[] = [];
 // Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
 
+// Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
+const onboardingSessionCalls: string[] = [];
+
 function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
   const tokens = {
     access_token: accessTokenFor("admin"),
@@ -293,6 +299,49 @@ const routes: Record<string, Handler> = {
   "GET /__e2e/refresh-calls": (_ctx, res) => raw(res, { tokens: refreshCalls }),
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
+
+  // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
+  // passo do cadastro por cima.
+  "POST /api/v1/onboarding/session": ({ body }, res) => {
+    const { token } = (body ?? {}) as { token?: string };
+    onboardingSessionCalls.push(token ?? "");
+
+    if (!token) {
+      return invalid(res, { token: ["O campo token é obrigatório."] });
+    }
+
+    const outcome = inviteOutcomeFrom(token);
+
+    if (outcome === "unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao abrir o convite.");
+    }
+    // Inválido, expirado e já usado chegam aqui iguais: o contrato não os separa.
+    if (outcome === "refused") {
+      return invalid(res, { token: ["O convite não é válido ou já foi utilizado."] });
+    }
+
+    return ok(res, {
+      access_token: accessTokenFor("owner", "onboarding-pending"),
+      refresh_token: refreshTokenFor("owner"),
+      token_type: "Bearer",
+      expires_in: 3600,
+      step: INVITE_NEXT_STEP,
+    });
+  },
+
+  // Pedido de novo link: resposta única, exista ou não cadastro para o e-mail —
+  // diferenciar transformaria a rota pública num verificador de contas.
+  "POST /api/v1/onboarding/resend": ({ body }, res) => {
+    const { email } = (body ?? {}) as { email?: string };
+
+    if (email === RATE_LIMITED_EMAIL) {
+      return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas. Tente de novo em instantes.");
+    }
+
+    return ok(res, { message: "Se houver um cadastro pendente, enviamos um novo link." });
+  },
+
+  "GET /__e2e/onboarding-sessions": (_ctx, res) => raw(res, { tokens: onboardingSessionCalls }),
 
   "GET /api/v1/me": ({ role, fault }, res) => {
     // Sessão viva que o backend recusa por permissão. O backend real não produz

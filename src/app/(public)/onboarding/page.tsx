@@ -1,32 +1,83 @@
 import { redirect } from "next/navigation";
-import { Mail } from "lucide-react";
-import { Card, CardContent, LuxEmptyState } from "@/shared/ui";
+import { LogOut, Mail } from "lucide-react";
+import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import { getCurrentUserResult } from "@/shared/lib/get-current-user";
+import { signOutAction } from "@/features/auth/actions";
+import { OnboardingEntry } from "@/features/onboarding/components/OnboardingEntry";
+import { OnboardingShell } from "@/features/onboarding/components/OnboardingShell";
 
-export default async function OnboardingPage() {
+interface OnboardingPageProps {
+  searchParams: Promise<{ token?: string | string[] }>;
+}
+
+export default async function OnboardingPage({
+  searchParams,
+}: Readonly<OnboardingPageProps>) {
+  const { token: rawToken } = await searchParams;
+  const token = Array.isArray(rawToken) ? rawToken[0] : rawToken;
   const session = await getCurrentUserResult();
 
-  if (session.status === "ok" && session.user.onboardingCompleted) {
-    redirect("/dashboard");
+  if (session.status === "ok") {
+    if (session.user.onboardingCompleted) {
+      redirect("/dashboard");
+    }
+
+    if (token) {
+      redirect("/onboarding");
+    }
+
+    return (
+      <OnboardingShell
+        footer={
+          <form action={signOutAction}>
+            <Button type="submit" variant="ghost" size="sm">
+              <LogOut className="size-4" />
+              Sair
+            </Button>
+          </form>
+        }
+      >
+        <LuxEmptyState
+          title="Vamos continuar o cadastro da sua clínica"
+          message="Retomamos do ponto em que você parou."
+        />
+      </OnboardingShell>
+    );
   }
 
+  if (session.status === "unidentified") {
+    if (token) {
+      return (
+        <OnboardingShell>
+          <OnboardingEntry token={token} />
+        </OnboardingShell>
+      );
+    }
+
+    return (
+      <OnboardingShell>
+        <LuxEmptyState
+          icon={<Mail className="size-6" />}
+          title="Abra o link que enviamos por e-mail"
+          message="O cadastro da clínica começa pelo convite enviado para o e-mail da compra. Sem esse link, não há por onde continuar aqui."
+        />
+      </OnboardingShell>
+    );
+  }
+
+  const retryHref = token ? `/onboarding?token=${encodeURIComponent(token)}` : "/onboarding";
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="space-y-1 text-center">
-          <h1 className="text-2xl font-bold tracking-tight">Luxclin</h1>
-          <p className="text-sm text-muted-foreground">Cadastro da sua clínica</p>
-        </div>
-        <Card>
-          <CardContent className="pt-6">
-            <LuxEmptyState
-              icon={<Mail className="size-6" />}
-              title="Abra o link que enviamos por e-mail"
-              message="O cadastro da clínica começa pelo convite enviado para o e-mail da compra. Sem esse link, não há por onde continuar aqui."
-            />
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    <OnboardingShell>
+      <LuxLoadFailed
+        title="Não foi possível verificar seu cadastro"
+        message="O servidor não respondeu. Tente de novo em alguns instantes."
+        action={
+          <Button asChild>
+            <a href={retryHref}>Tentar novamente</a>
+          </Button>
+        }
+      />
+    </OnboardingShell>
   );
 }
