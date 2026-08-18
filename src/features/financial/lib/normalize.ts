@@ -7,8 +7,9 @@ import type {
   CommissionsClosed,
   DailyRevenue,
   FinancialSummary,
+  ProcedureRevenue,
 } from "@/shared/types/financial";
-import { CommissionPayloadError } from "./errors";
+import { FinancialPayloadError } from "./errors";
 
 export interface ApiCommission {
   id: string;
@@ -41,7 +42,7 @@ function toAmount(
   const raw = typeof value === "string" ? value.trim() : value;
   const parsed = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
 
-  if (!Number.isFinite(parsed)) throw new CommissionPayloadError(field, where);
+  if (!Number.isFinite(parsed)) throw new FinancialPayloadError(field, where);
 
   return parsed;
 }
@@ -63,7 +64,7 @@ export function normalizeCommission(commission: ApiCommission): Commission {
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function requirePeriod(value: string): string {
-  if (!PERIOD.test(value)) throw new CommissionPayloadError("período");
+  if (!PERIOD.test(value)) throw new FinancialPayloadError("período");
 
   return value;
 }
@@ -104,13 +105,36 @@ export interface ApiDailyRevenue {
 }
 
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const WHERE = "no faturamento por dia";
+const BY_DAY = "no faturamento por dia";
 
 export function normalizeDailyRevenue(series: ApiDailyRevenue[]): DailyRevenue[] {
   return series.map((point) => {
-    if (!DATE.test(point.date)) throw new CommissionPayloadError("data", WHERE);
+    if (!DATE.test(point.date)) throw new FinancialPayloadError("data", BY_DAY);
 
-    return { date: point.date, revenue: toAmount("faturamento do dia", point.revenue, WHERE) };
+    return { date: point.date, revenue: toAmount("faturamento do dia", point.revenue, BY_DAY) };
+  });
+}
+
+export interface ApiProcedureRevenue {
+  procedure_id: string;
+  name: string;
+  revenue: string | number;
+}
+
+const BY_PROCEDURE = "no faturamento por procedimento";
+
+export function normalizeProcedureRevenue(rows: ApiProcedureRevenue[]): ProcedureRevenue[] {
+  return rows.map((row) => {
+    if (!row.procedure_id?.trim()) {
+      throw new FinancialPayloadError("identificador do procedimento", BY_PROCEDURE);
+    }
+    if (!row.name?.trim()) throw new FinancialPayloadError("nome do procedimento", BY_PROCEDURE);
+
+    return {
+      procedure_id: row.procedure_id,
+      name: row.name,
+      revenue: toAmount("faturamento do procedimento", row.revenue, BY_PROCEDURE),
+    };
   });
 }
 

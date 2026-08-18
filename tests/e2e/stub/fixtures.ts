@@ -22,6 +22,9 @@ export type Fault =
   | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable"
+  | "revenue-by-procedure-empty"
+  | "revenue-by-procedure-forbidden"
+  | "revenue-by-procedure-unavailable"
   | "revenue-daily-empty"
   | "revenue-daily-forbidden"
   | "revenue-daily-unavailable"
@@ -43,6 +46,9 @@ const FAULTS: readonly Fault[] = [
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "revenue-by-procedure-empty",
+  "revenue-by-procedure-forbidden",
+  "revenue-by-procedure-unavailable",
   "revenue-daily-empty",
   "revenue-daily-forbidden",
   "revenue-daily-unavailable",
@@ -967,6 +973,122 @@ export function revenueDailyFor(
     const day = index + 1;
     return { date: `${period}-${String(day).padStart(2, "0")}`, revenue: days[day] ?? 0 };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Faturamento por procedimento (GET /api/v1/financial/revenue-by-procedure).
+// A coleção já chega ordenada do backend, em ordem decrescente de faturamento,
+// e sem linha de agrupamento: o corte dos maiores é decisão da tela. Período
+// sem atendimento concluído devolve coleção vazia — aqui não existe linha
+// zerada, ao contrário do faturamento por dia.
+// ---------------------------------------------------------------------------
+
+export type StubProcedureRevenue = {
+  procedure_id: string;
+  name: string;
+  revenue: number;
+  appointments_count: number;
+};
+
+function procedureId(index: number): string {
+  return `cccccccc-cccc-4ccc-8ccc-cccccccccc${String(index).padStart(2, "0")}`;
+}
+
+function procedureRevenue(
+  index: number,
+  name: string,
+  revenue: number,
+  appointments = 1,
+): StubProcedureRevenue {
+  return {
+    procedure_id: procedureId(index),
+    name,
+    revenue,
+    appointments_count: appointments,
+  };
+}
+
+/**
+ * Faturamento da clínica no período corrente: sete procedimentos, mais que o
+ * corte da tela, e a soma fecha com o `gross_revenue` do resumo — a mesma
+ * receita apurada de dois jeitos não pode divergir.
+ */
+export const PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
+  procedureRevenue(1, "Peeling de diamante", 1200, 6),
+  procedureRevenue(2, "Aplicação de toxina botulínica", 900, 3),
+  procedureRevenue(3, "Limpeza de pele profunda", 700, 5),
+  procedureRevenue(4, "Preenchimento labial com ácido hialurônico reticulado", 500, 2),
+  procedureRevenue(5, "Drenagem linfática", 370, 4),
+  procedureRevenue(6, "Microagulhamento", 320, 2),
+  procedureRevenue(7, "Massagem modeladora", 210, 3),
+];
+
+/** Cauda que a tela agrupa: o que sobra depois dos cinco maiores. */
+export const PROCEDURE_REVENUE_TAIL = PROCEDURE_REVENUE.slice(5);
+
+/**
+ * Recorte por profissional. Cada lista soma o `gross_revenue` que o resumo
+ * devolve para o mesmo filtro, e o profissional sem atendimento no mês fica com
+ * a coleção vazia.
+ */
+const PROCEDURE_REVENUE_OF: Record<string, readonly StubProcedureRevenue[]> = {
+  [IDS.professional]: [
+    procedureRevenue(1, "Peeling de diamante", 1200, 4),
+    procedureRevenue(3, "Limpeza de pele profunda", 500, 3),
+    procedureRevenue(6, "Microagulhamento", 300, 2),
+    procedureRevenue(5, "Drenagem linfática", 150, 1),
+  ],
+  [IDS.professionalSecond]: [
+    procedureRevenue(2, "Aplicação de toxina botulínica", 1200.5, 3),
+    procedureRevenue(1, "Peeling de diamante", 800, 2),
+    procedureRevenue(4, "Preenchimento labial com ácido hialurônico reticulado", 500, 1),
+    procedureRevenue(3, "Limpeza de pele profunda", 300, 2),
+    procedureRevenue(7, "Massagem modeladora", 250, 2),
+    procedureRevenue(5, "Drenagem linfática", 150, 1),
+  ],
+  [IDS.professionalThird]: [],
+};
+
+/** Período anterior com menos procedimentos que o corte da tela. */
+export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
+  procedureRevenue(1, "Peeling de diamante", 2500, 8),
+  procedureRevenue(3, "Limpeza de pele profunda", 1100, 7),
+  procedureRevenue(5, "Drenagem linfática", 600, 4),
+];
+
+/**
+ * Duas linhas com o mesmo nome e ids diferentes: o procedimento excluído do
+ * catálogo segue no histórico ao lado do que a clínica recriou com o mesmo
+ * nome. É contrato, não anomalia.
+ */
+export const PROCEDURE_REVENUE_SAME_NAME: readonly StubProcedureRevenue[] = [
+  procedureRevenue(10, "Limpeza de pele profunda", 900, 5),
+  procedureRevenue(11, "Peeling de diamante", 600, 3),
+  procedureRevenue(12, "Limpeza de pele profunda", 400, 2),
+];
+
+/**
+ * Coleção do período pedido. Id que a clínica não conhece devolve coleção
+ * vazia, como no extrato — não é erro.
+ */
+export function revenueByProcedureFor(
+  period: string,
+  professionalId = "",
+  empty = false,
+): readonly StubProcedureRevenue[] {
+  if (empty) return [];
+
+  if (period === PRIOR_PERIOD) {
+    if (!professionalId) return PRIOR_PROCEDURE_REVENUE;
+
+    return professionalId === IDS.professional
+      ? [procedureRevenue(5, "Drenagem linfática", 300, 1)]
+      : [];
+  }
+
+  if (!professionalId) return PROCEDURE_REVENUE;
+
+  return PROCEDURE_REVENUE_OF[professionalId] ?? [];
 }
 
 /** Momento do fechamento do período (18:15 em America/Sao_Paulo). */

@@ -44,6 +44,7 @@ import {
   refreshTagFrom,
   refreshTokenFor,
   renewsIntoStale,
+  revenueByProcedureFor,
   revenueDailyFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
@@ -462,6 +463,32 @@ const routes: Record<string, Handler> = {
     // desliga o dinheiro que entrou.
     return ok(res, revenueDailyFor(period, professionalId, fault === "revenue-daily-empty"));
   }),
+
+  "GET /api/v1/financial/revenue-by-procedure": guard(
+    FINANCIAL_MANAGERS,
+    ({ fault, search }, res) => {
+      if (fault === "revenue-by-procedure-forbidden") {
+        return fail(res, 403, "FORBIDDEN", "Acesso negado ao relatório de faturamento.");
+      }
+      if (fault === "revenue-by-procedure-unavailable") {
+        return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o faturamento por procedimento.");
+      }
+
+      const professionalId = search.get("professional_id") ?? "";
+      if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+      const period = search.get("period") ?? "";
+      if (!PERIOD.test(period)) {
+        return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+      }
+
+      // Como no faturamento por dia: desligar a comissão não desliga a receita.
+      return ok(
+        res,
+        revenueByProcedureFor(period, professionalId, fault === "revenue-by-procedure-empty"),
+      );
+    },
+  ),
 
   "POST /api/v1/commissions/close": guard(FINANCIAL_MANAGERS, ({ fault, body }, res) => {
     if (fault === "close-rejected") {

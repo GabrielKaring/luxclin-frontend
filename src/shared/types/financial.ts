@@ -44,6 +44,12 @@ export interface DailyRevenue {
   revenue: number;
 }
 
+export interface ProcedureRevenue {
+  procedure_id: string;
+  name: string;
+  revenue: number;
+}
+
 export interface CommissionsClosed {
   total_commissions: number;
   total_amount: number;

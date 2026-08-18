@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, LuxLoadFailed } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
-import { CommissionPayloadError } from "../lib/errors";
+import { FinancialPayloadError } from "../lib/errors";
 import { CommissionsSummary } from "./CommissionsSummary";
 import { CommissionsTable } from "./CommissionsTable";
 
@@ -42,7 +42,7 @@ export function CommissionsExtract({
       {isError ? (
         <LuxLoadFailed
           message={
-            error instanceof CommissionPayloadError
+            error instanceof FinancialPayloadError
               ? error.message
               : "Não foi possível carregar o extrato de comissões."
           }

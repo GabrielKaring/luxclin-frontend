@@ -16,7 +16,7 @@ import {
   LuxLoadFailed,
 } from "@/shared/ui";
 import { useRevenueDaily } from "../hooks/useRevenueDaily";
-import { CommissionPayloadError, isForbidden, isRetryable } from "../lib/errors";
+import { FinancialPayloadError, isForbidden, isRetryable } from "../lib/errors";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 const FRAME = "h-[280px]";
@@ -101,7 +101,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
       <LuxLoadFailed
         title="Não foi possível carregar o faturamento por dia"
         message={
-          error instanceof CommissionPayloadError
+          error instanceof FinancialPayloadError
             ? error.message
             : "O restante do painel continua disponível."
         }
