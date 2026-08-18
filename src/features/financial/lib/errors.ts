@@ -9,8 +9,8 @@ export class CommissionsLoadError extends Error {
 }
 
 export class CommissionPayloadError extends Error {
-  constructor(field: string) {
-    super(`Não foi possível ler o valor de ${field} no extrato de comissões.`);
+  constructor(field: string, where = "no extrato de comissões") {
+    super(`Não foi possível ler o valor de ${field} ${where}.`);
     this.name = "CommissionPayloadError";
   }
 }

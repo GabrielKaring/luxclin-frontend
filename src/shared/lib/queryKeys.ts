@@ -9,3 +9,5 @@ export const COMMISSIONS_KEY = "commissions";
 export const CLINIC_SETTINGS_KEY = "clinic-settings";
 
 export const FINANCIAL_SUMMARY_KEY = "financial-summary";
+
+export const REVENUE_DAILY_KEY = "financial-revenue-daily";

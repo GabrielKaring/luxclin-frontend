@@ -39,6 +39,11 @@ export interface FinancialSummary {
   net_profit: number;
 }
 
+export interface DailyRevenue {
+  date: string;
+  revenue: number;
+}
+
 export interface CommissionsClosed {
   total_commissions: number;
   total_amount: number;

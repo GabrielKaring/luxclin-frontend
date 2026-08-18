@@ -44,6 +44,7 @@ import {
   refreshTagFrom,
   refreshTokenFor,
   renewsIntoStale,
+  revenueDailyFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
   UNRECOGNIZED_ACCESS_TOKEN,
@@ -159,6 +160,8 @@ function notFound(res: ServerResponse): void {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
 function isProfessionalId(value: string): boolean {
@@ -437,6 +440,27 @@ const routes: Record<string, Handler> = {
         professionalId,
       ),
     );
+  }),
+
+  "GET /api/v1/financial/revenue-daily": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
+    if (fault === "revenue-daily-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado ao relatório de faturamento.");
+    }
+    if (fault === "revenue-daily-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o faturamento por dia.");
+    }
+
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    const period = search.get("period") ?? "";
+    if (!PERIOD.test(period)) {
+      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+    }
+
+    // O faturamento não depende do modo de comissão: desligar a comissão não
+    // desliga o dinheiro que entrou.
+    return ok(res, revenueDailyFor(period, professionalId, fault === "revenue-daily-empty"));
   }),
 
   "POST /api/v1/commissions/close": guard(FINANCIAL_MANAGERS, ({ fault, body }, res) => {

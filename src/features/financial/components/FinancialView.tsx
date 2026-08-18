@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Percent } from "lucide-react";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { Button, LuxAccessDenied, LuxEmptyState, LuxLoadFailed, LuxPeriodPicker } from "@/shared/ui";
@@ -12,6 +13,11 @@ import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExtract } from "./CommissionsExtract";
 import { ManagerSummary } from "./ManagerSummary";
 import { ProfessionalFilter } from "./ProfessionalFilter";
+
+const DailyRevenueChart = dynamic(
+  () => import("./DailyRevenueChart").then((mod) => mod.DailyRevenueChart),
+  { ssr: false },
+);
 
 interface FinancialViewProps {
   isManager: boolean;
@@ -79,6 +85,8 @@ function CommissionsPanel(props: Readonly<PanelProps>) {
 
       {isManager && <ManagerPanel period={period} professionalId={professionalId} />}
 
+      {isManager && <DailyRevenueChart period={period} professionalId={professionalId} />}
+
       <CommissionsExtract
         period={period}
         professionalId={professionalId}
@@ -110,6 +118,8 @@ function RevenueView(props: Readonly<PanelProps>) {
           showCommissions={hasHistory}
         />
       )}
+
+      {isManager && <DailyRevenueChart period={period} professionalId={professionalId} />}
 
       {isManager && hasHistory && totals?.period_status !== "paid" && (
         <p className="text-body-sm text-neutral-600">

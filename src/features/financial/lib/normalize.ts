@@ -5,6 +5,7 @@ import type {
   CommissionTotals,
   CommissionType,
   CommissionsClosed,
+  DailyRevenue,
   FinancialSummary,
 } from "@/shared/types/financial";
 import { CommissionPayloadError } from "./errors";
@@ -32,11 +33,15 @@ export interface ApiCommissionMeta {
   paid_at: string | null;
 }
 
-function toAmount(field: string, value: string | number | null | undefined): number {
+function toAmount(
+  field: string,
+  value: string | number | null | undefined,
+  where?: string,
+): number {
   const raw = typeof value === "string" ? value.trim() : value;
   const parsed = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
 
-  if (!Number.isFinite(parsed)) throw new CommissionPayloadError(field);
+  if (!Number.isFinite(parsed)) throw new CommissionPayloadError(field, where);
 
   return parsed;
 }
@@ -91,6 +96,22 @@ export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary
     open_commissions: toAmount("comissões em aberto", summary.open_commissions),
     net_profit: toAmount("resultado líquido", summary.net_profit),
   };
+}
+
+export interface ApiDailyRevenue {
+  date: string;
+  revenue: string | number;
+}
+
+const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const WHERE = "no faturamento por dia";
+
+export function normalizeDailyRevenue(series: ApiDailyRevenue[]): DailyRevenue[] {
+  return series.map((point) => {
+    if (!DATE.test(point.date)) throw new CommissionPayloadError("data", WHERE);
+
+    return { date: point.date, revenue: toAmount("faturamento do dia", point.revenue, WHERE) };
+  });
 }
 
 export interface ApiCommissionsClosed {

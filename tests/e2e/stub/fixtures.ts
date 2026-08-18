@@ -22,6 +22,9 @@ export type Fault =
   | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable"
+  | "revenue-daily-empty"
+  | "revenue-daily-forbidden"
+  | "revenue-daily-unavailable"
   | "summary-unavailable"
   | "vocabulary-seeded"
   | "vocabulary-unavailable";
@@ -40,6 +43,9 @@ const FAULTS: readonly Fault[] = [
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "revenue-daily-empty",
+  "revenue-daily-forbidden",
+  "revenue-daily-unavailable",
   "summary-unavailable",
   "vocabulary-seeded",
   "vocabulary-unavailable",
@@ -916,6 +922,51 @@ export function financialSummaryFor(
     net_profit: (gross - commissions).toFixed(2),
     uses_commission: !withoutCommission,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Faturamento por dia (GET /api/v1/financial/revenue-daily).
+// A série é montada a partir do período pedido, e não de datas literais: assim
+// ela acompanha o relógio que cada teste fixa, em qualquer mês.
+// ---------------------------------------------------------------------------
+
+/** Dia do mês -> faturamento do dia. Dia fora do mapa é dia parado. */
+type RevenueDays = Record<number, number>;
+
+const REVENUE_DAYS: RevenueDays = { 3: 150, 5: 1200.5, 7: 2000, 12: 100, 18: 480, 25: 320.5, 28: 90 };
+
+const REVENUE_DAYS_OF: Record<string, RevenueDays> = {
+  [IDS.professional]: { 3: 150, 7: 2000, 18: 480 },
+  [IDS.professionalSecond]: { 5: 1200.5, 12: 100, 25: 320.5, 28: 90 },
+  [IDS.professionalThird]: {},
+};
+
+export function daysInPeriod(period: string): number {
+  const [year, month] = period.split("-").map(Number);
+  return new Date(year, month, 0).getDate();
+}
+
+/**
+ * Série do mês inteiro: um item por dia, em ordem cronológica, e o dia parado
+ * presente com zero. Mês sem faturamento nenhum é a série completa zerada —
+ * nunca lista vazia. Id que a clínica não conhece não é erro, como no extrato:
+ * devolve o mês zerado.
+ */
+export function revenueDailyFor(
+  period: string,
+  professionalId = "",
+  zeroed = false,
+): { date: string; revenue: number }[] {
+  const days = zeroed
+    ? {}
+    : professionalId
+      ? (REVENUE_DAYS_OF[professionalId] ?? {})
+      : REVENUE_DAYS;
+
+  return Array.from({ length: daysInPeriod(period) }, (_, index) => {
+    const day = index + 1;
+    return { date: `${period}-${String(day).padStart(2, "0")}`, revenue: days[day] ?? 0 };
+  });
 }
 
 /** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
