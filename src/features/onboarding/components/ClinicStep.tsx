@@ -95,6 +95,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
               {...field}
               id="phone"
               inputMode="tel"
+              value={field.value ?? ""}
               placeholder="(00) 00000-0000"
               onChange={(event) => field.onChange(maskPhone(event.target.value))}
             />
@@ -112,6 +113,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
                 {...field}
                 id="zip_code"
                 inputMode="numeric"
+                value={field.value ?? ""}
                 placeholder="00000-000"
                 onChange={(event) => field.onChange(maskZipCode(event.target.value))}
               />

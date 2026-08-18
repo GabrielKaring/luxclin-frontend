@@ -5,6 +5,7 @@ import {
   onboardingAccessToken,
   refreshTokenFor,
   type Fault,
+  type OnboardingConflict,
   type Role,
 } from "../stub/fixtures";
 
@@ -46,22 +47,34 @@ export async function switchAuth(
  * A `tag` isola o avanço deste teste no stub compartilhado — use um valor
  * exclusivo por caso, senão dois testes disputam o mesmo passo. `document` é o
  * CNPJ que o `/me` devolve para a clínica; `null` reproduz o payload sem ele.
+ * Com `conflict`, gravar qualquer passo é recusado com o 409 correspondente.
  */
 export async function seedOnboardingAuth(
   context: BrowserContext,
-  opts: { step: string; tag: string; document?: string | null; baseUrl?: string },
+  opts: {
+    step: string;
+    tag: string;
+    document?: string | null;
+    conflict?: OnboardingConflict;
+    baseUrl?: string;
+  },
 ): Promise<void> {
   const {
     step,
     tag,
     document = ONBOARDING_CLINIC_DOCUMENT,
+    conflict = null,
     baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
   } = opts;
   const { hostname } = new URL(baseUrl);
   const base = { domain: hostname, path: "/", httpOnly: false as const };
 
   await context.addCookies([
-    { name: "access_token", value: onboardingAccessToken(step, tag, document), ...base },
+    {
+      name: "access_token",
+      value: onboardingAccessToken(step, tag, document, conflict),
+      ...base,
+    },
     { name: "refresh_token", value: refreshTokenFor("owner"), ...base },
   ]);
 }

@@ -69,6 +69,52 @@ test("o dono retomado no cadastro da clínica vê o CNPJ formatado, e sem campo 
   await expect.soft(page.getByLabel("Razão social")).toBeVisible();
 });
 
+test("CNPJ com letras é exibido inteiro, sem perder os caracteres não numéricos", async ({
+  page,
+  context,
+}) => {
+  // O CNPJ é alfanumérico desde julho de 2026: só os dois verificadores no fim
+  // continuam numéricos. Conferir a clínica é a única função deste bloco, então
+  // uma letra descartada mostraria ao dono um documento que não é o dele.
+  await seedOnboardingAuth(context, {
+    step: "clinic_setup",
+    tag: "cnpj-alfanumerico",
+    document: "12ABC34501DE35",
+  });
+
+  await page.goto("/onboarding");
+
+  await expect(page.getByRole("heading", { name: CLINIC_TITLE, level: 2 })).toBeVisible();
+  await expect.soft(page.getByText("12.ABC.345/01DE-35")).toBeVisible();
+  await expect.soft(page.getByText("12ABC34501DE35")).toHaveCount(0);
+  // O que sobraria de filtrar por dígito: outro documento, com a forma certa.
+  await expect.soft(page.getByText("12.345.013/5")).toHaveCount(0);
+});
+
+test("documento que não tem forma de CNPJ aparece como veio, e o passo segue utilizável", async ({
+  page,
+  context,
+}) => {
+  await seedOnboardingAuth(context, {
+    step: "clinic_setup",
+    tag: "cnpj-fora-de-forma",
+    document: "12345",
+  });
+  const sent = stepRequests(page);
+
+  await page.goto("/onboarding");
+
+  // Mascarar o que não é CNPJ inventaria um documento; exibir cru deixa o dono
+  // ver que o cadastro da compra veio incompleto.
+  await expect(page.getByText("12345", { exact: true })).toBeVisible();
+
+  await fillClinic(page);
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(page.getByRole("heading", { name: PREFERENCES_TITLE, level: 2 })).toBeVisible();
+  expect.soft(sent().map((call) => call.path)).toEqual(["clinic"]);
+});
+
 test("clínica sem CNPJ no cadastro abre o passo inteiro, sem bloco vazio", async ({
   page,
   context,

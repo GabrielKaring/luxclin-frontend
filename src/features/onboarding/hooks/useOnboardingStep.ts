@@ -6,6 +6,13 @@ import { useMutation } from "@tanstack/react-query";
 import { api, parseApiError } from "@/shared/api";
 import { OnboardingStepError } from "../lib/stepErrors";
 
+function isStepConflict(body: unknown): boolean {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    (body as { conflict?: unknown }).conflict === "onboarding_step"
+  );
+}
 
 export function useOnboardingStep<TPayload>(path: string) {
   const router = useRouter();
@@ -28,13 +35,16 @@ export function useOnboardingStep<TPayload>(path: string) {
         );
       });
 
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new OnboardingStepError(
-          parseApiError(body, "Não foi possível salvar. Tente de novo."),
-          body,
-        );
-      }
+      if (response.ok) return;
+
+      const body = await response.json().catch(() => ({}));
+
+      if (response.status === 409 && isStepConflict(body)) return;
+
+      throw new OnboardingStepError(
+        parseApiError(body, "Não foi possível salvar. Tente de novo."),
+        body,
+      );
     },
     onSuccess: () => startTransition(() => router.refresh()),
   });

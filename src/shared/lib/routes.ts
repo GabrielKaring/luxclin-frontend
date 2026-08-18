@@ -43,5 +43,7 @@ export function safeNext(raw: string | null): string {
 
   const [pathname] = raw.split(/[?#]/);
 
-  return isPrivateRoute(pathname) ? raw : FALLBACK_ROUTE;
+  const allowed = isPrivateRoute(pathname) || pathname === ONBOARDING_ROUTE;
+
+  return allowed ? raw : FALLBACK_ROUTE;
 }

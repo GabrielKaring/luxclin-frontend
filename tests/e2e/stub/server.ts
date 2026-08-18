@@ -40,6 +40,9 @@ import {
   comparisonSessionFor,
   faultFromAuthHeader,
   INVITE_NEXT_STEP,
+  ONBOARDING_CONFLICT_MESSAGES,
+  onboardingAccessToken,
+  onboardingRenewalFrom,
   onboardingSessionFrom,
   inviteOutcomeFrom,
   RATE_LIMITED_EMAIL,
@@ -54,6 +57,7 @@ import {
   roleFromRefreshToken,
   UNRECOGNIZED_ACCESS_TOKEN,
   type Fault,
+  type OnboardingConflict,
   type OnboardingSession,
   type RefreshShape,
   type Role,
@@ -242,8 +246,30 @@ function advanceOnboarding(
   session: OnboardingSession | null,
   step: string,
 ): void {
+  if (session?.conflict) return refuseWithConflict(res, session.tag, session.conflict);
   if (session) onboardingSteps.set(session.tag, step);
   return ok(res, { step, completed: step === "completed" });
+}
+
+/**
+ * Recusa a gravação com o 409 do backend. No conflito de passo o cadastro está
+ * noutro ponto, então o passo real passa a valer a partir daqui — é o que o
+ * `/me` responde na releitura que a tela faz.
+ */
+function refuseWithConflict(
+  res: ServerResponse,
+  tag: string,
+  { conflict, realStep }: OnboardingConflict,
+): void {
+  if (conflict === "onboarding_step" && realStep) onboardingSteps.set(tag, realStep);
+
+  return send(res, 409, {
+    error: true,
+    code: "RESOURCE_CONFLICT",
+    message: ONBOARDING_CONFLICT_MESSAGES[conflict] ?? "Conflito no cadastro.",
+    conflict,
+    suggestions: [],
+  });
 }
 
 function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
@@ -315,6 +341,13 @@ const routes: Record<string, Handler> = {
     if (status) return fail(res, status, "SERVER_ERROR", "Falha ao renovar a sessão.");
     const shape = refreshShapeFrom(refresh_token);
     if (shape) return refreshWithShape(res, shape);
+    const resuming = onboardingRenewalFrom(refresh_token);
+    if (resuming) {
+      return ok(res, {
+        access_token: onboardingAccessToken(resuming.step, resuming.tag),
+        refresh_token: refresh_token ?? "",
+      });
+    }
     if (renewsIntoStale(refresh_token)) {
       return ok(res, {
         access_token: UNRECOGNIZED_ACCESS_TOKEN,

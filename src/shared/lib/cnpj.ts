@@ -1,9 +1,7 @@
-import { onlyDigits } from "./cpf";
-
 export function formatCnpj(value: string): string {
-  const digits = onlyDigits(value);
+  const normalized = value.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
 
-  if (digits.length !== 14) return value;
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(normalized)) return value;
 
-  return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+  return normalized.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
 }

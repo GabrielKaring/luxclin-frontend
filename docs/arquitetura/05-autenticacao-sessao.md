@@ -40,10 +40,17 @@ O `middleware.ts` é fino — delega tudo para a função `proxy()` em `src/shar
 concentra a lógica de sessão de borda:
 
 - **Listas explícitas de rotas** em `src/shared/lib/routes.ts`: `AUTH_ROUTES` (`/login`,
-  `/register`, `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
+  `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
   `/patients`, ...). Rota privada nova precisa entrar na lista — proteção é opt-in declarado, não
   adivinhação. As listas moram fora do `proxy.ts` porque o route handler de sessão expirada também
   as consulta, para validar o destino do redirect.
+- **`/onboarding` fica fora das duas listas**, e é a única rota assim. Quem chega pelo link do
+  convite ainda não tem sessão, e quem retoma o cadastro no meio já tem — como rota de auth, o
+  dono autenticado seria devolvido ao dashboard, que o manda de volta para o onboarding. A
+  consequência é que o middleware não renova token nessa rota, então a **própria página** trata a
+  sessão expirada: `/me` respondendo 401 com refresh token no cookie manda para
+  `/api/auth/session-expired`, o mesmo route handler que atende as rotas privadas. É por isso que
+  `safeNext` aceita `/onboarding` como destino de volta, além dos prefixos privados.
 - **`x-pathname` no request que segue** (`forward()`): layout server component não recebe a rota
   sendo renderizada, e o gate de sessão precisa dela para devolver o usuário ao lugar certo depois
   de renovar. O `set` sobrescreve qualquer valor que o cliente tenha mandado. Nas rotas que o
@@ -85,6 +92,13 @@ O gate é chamado no layout privado **e em cada página** que decide algo por pa
 descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento, então navegação
 por link não passa pelo layout. Página privada nova que decida por papel precisa chamar
 `requireSession()`.
+
+O layout privado usa a mesma leitura para uma segunda decisão: clínica com **onboarding pendente**
+não abre a área logada, o dono é levado para `/onboarding`. O passo e a marca de conclusão chegam no
+bloco `clinic` do `/me`, então o desvio não custa requisição nenhuma — a leitura já acontecia ali e é
+memoizada por request. A alternativa avaliada foi decidir na borda, com o passo num cookie lido pelo
+middleware; ficou de fora porque criaria uma segunda fonte de verdade com validade própria sem
+economizar chamada.
 
 ### Os quatro estados de sessão
 

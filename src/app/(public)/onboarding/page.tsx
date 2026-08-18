@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { LogOut, Mail } from "lucide-react";
 import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import { getCurrentUserResult } from "@/shared/lib/get-current-user";
+import { getSession } from "@/shared/lib/get-session";
+import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
 import { signOutAction } from "@/features/auth/actions";
 import { OnboardingEntry } from "@/features/onboarding/components/OnboardingEntry";
 import { OnboardingFlow } from "@/features/onboarding/components/OnboardingFlow";
@@ -9,6 +11,17 @@ import { OnboardingShell } from "@/features/onboarding/components/OnboardingShel
 
 interface OnboardingPageProps {
   searchParams: Promise<{ token?: string | string[] }>;
+}
+
+function SignOutButton() {
+  return (
+    <form action={signOutAction}>
+      <Button type="submit" variant="ghost" size="sm">
+        <LogOut className="size-4" />
+        Sair
+      </Button>
+    </form>
+  );
 }
 
 export default async function OnboardingPage({
@@ -20,30 +33,43 @@ export default async function OnboardingPage({
 
   if (session.status === "ok") {
     if (session.user.onboardingCompleted) {
+      if (token) {
+        return (
+          <OnboardingShell footer={<SignOutButton />}>
+            <LuxEmptyState
+              icon={<Mail className="size-6" />}
+              title="Você já está conectado a outra clínica"
+              message="Este convite é de um cadastro diferente do que está aberto neste navegador. Saia desta conta e abra o link do e-mail de novo."
+            />
+          </OnboardingShell>
+        );
+      }
+
       redirect("/dashboard");
     }
 
     if (token) {
-      redirect("/onboarding");
+      redirect(ONBOARDING_ROUTE);
     }
 
     return (
-      <OnboardingShell
-        footer={
-          <form action={signOutAction}>
-            <Button type="submit" variant="ghost" size="sm">
-              <LogOut className="size-4" />
-              Sair
-            </Button>
-          </form>
-        }
-      >
+      <OnboardingShell footer={<SignOutButton />}>
         <OnboardingFlow step={session.user.onboardingStep} cnpj={session.user.clinicDocument} />
       </OnboardingShell>
     );
   }
 
   if (session.status === "unidentified") {
+    const { refreshToken } = await getSession();
+
+    if (refreshToken) {
+      const back = token
+        ? `${ONBOARDING_ROUTE}?token=${encodeURIComponent(token)}`
+        : ONBOARDING_ROUTE;
+
+      redirect(`/api/auth/session-expired?next=${encodeURIComponent(back)}`);
+    }
+
     if (token) {
       return (
         <OnboardingShell>
@@ -63,7 +89,9 @@ export default async function OnboardingPage({
     );
   }
 
-  const retryHref = token ? `/onboarding?token=${encodeURIComponent(token)}` : "/onboarding";
+  const retryHref = token
+    ? `${ONBOARDING_ROUTE}?token=${encodeURIComponent(token)}`
+    : ONBOARDING_ROUTE;
 
   return (
     <OnboardingShell>

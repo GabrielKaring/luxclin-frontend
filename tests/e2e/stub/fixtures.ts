@@ -229,19 +229,48 @@ export function faultFromAuthHeader(header: string | undefined): Fault | null {
 
 const ONBOARDING_SEPARATOR = "~";
 
-export type OnboardingSession = { step: string; tag: string; document: string | null };
+/**
+ * Conflito (409) que o backend devolve na gravação de um passo. `realStep` só
+ * tem sentido no conflito de passo: é onde o cadastro realmente está, e o stub
+ * passa a informá-lo no `/me` a partir da recusa.
+ */
+export type OnboardingConflict = { conflict: string; realStep?: string | null };
+
+export type OnboardingSession = {
+  step: string;
+  tag: string;
+  document: string | null;
+  conflict: OnboardingConflict | null;
+};
 
 export const ONBOARDING_CLINIC_DOCUMENT = "12345678000190";
 
+// Mensagem que acompanha cada conflito, como a do backend.
+export const ONBOARDING_CONFLICT_MESSAGES: Record<string, string> = {
+  onboarding_step: "Este não é o passo atual do cadastro.",
+  clinic_document: "Já existe uma clínica cadastrada com este CNPJ.",
+};
+
 const NO_DOCUMENT = "sem-documento";
+
+const NO_CONFLICT = "sem-conflito";
+
+const SAME_STEP = "mesmo-passo";
 
 
 export function onboardingAccessToken(
   step: string,
   tag: string,
   document: string | null = ONBOARDING_CLINIC_DOCUMENT,
+  conflict: OnboardingConflict | null = null,
 ): string {
-  const marker = `${step}.${tag}.${document ?? NO_DOCUMENT}`;
+  const marker = [
+    step,
+    tag,
+    document ?? NO_DOCUMENT,
+    conflict?.conflict ?? NO_CONFLICT,
+    conflict?.realStep ?? SAME_STEP,
+  ].join(".");
   return `${accessTokenFor("owner", "onboarding-pending")}${ONBOARDING_SEPARATOR}${marker}`;
 }
 
@@ -249,9 +278,37 @@ export function onboardingSessionFrom(header: string | undefined): OnboardingSes
   if (!header) return null;
   const marker = header.replace(/^Bearer\s+/i, "").split(ONBOARDING_SEPARATOR)[1];
   if (!marker) return null;
-  const [step, tag, document] = marker.split(".");
+  const [step, tag, document, conflict, realStep] = marker.split(".");
   if (!tag) return null;
-  return { step, tag, document: !document || document === NO_DOCUMENT ? null : document };
+  return {
+    step,
+    tag,
+    document: !document || document === NO_DOCUMENT ? null : document,
+    conflict:
+      !conflict || conflict === NO_CONFLICT
+        ? null
+        : { conflict, realStep: !realStep || realStep === SAME_STEP ? null : realStep },
+  };
+}
+
+const ONBOARDING_RENEWAL_PREFIX = `${REFRESH_PREFIX}onboarding.`;
+
+/**
+ * Refresh vivo de um cadastro em curso, cujo access token o `/me` já recusa: a
+ * renovação devolve a sessão do dono no passo informado. É o cadastro
+ * interrompido por mais tempo do que o access token dura. O rótulo mantém o
+ * avanço e a contagem de renovações atribuíveis a um teste só.
+ */
+export function refreshTokenRenewingIntoOnboarding(step: string, tag: string): string {
+  return `${ONBOARDING_RENEWAL_PREFIX}${step}.${tag}`;
+}
+
+export function onboardingRenewalFrom(
+  token: string | undefined,
+): { step: string; tag: string } | null {
+  if (!token?.startsWith(ONBOARDING_RENEWAL_PREFIX)) return null;
+  const [step, tag] = token.slice(ONBOARDING_RENEWAL_PREFIX.length).split(".");
+  return step && tag ? { step, tag } : null;
 }
 
 export type InviteOutcome = "valid" | "refused" | "unavailable";
