@@ -102,3 +102,31 @@ test("com o cadastro concluído o app abre e o onboarding não se repete", async
   await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
   await expect.soft(page.getByRole("heading", { name: INVITE_TITLE })).toHaveCount(0);
 });
+
+test("sem convite na URL, o perfil indisponível avisa e reoferece a tela limpa", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "owner", fault: "me-unavailable" });
+
+  await page.goto("/onboarding");
+
+  await expect(
+    page.getByRole("heading", { name: "Não foi possível verificar seu cadastro" }),
+  ).toBeVisible();
+  // Sem perfil não dá para dizer se o cadastro está pendente: nem a orientação
+  // do convite nem o dashboard podem tomar o lugar do aviso.
+  await expect.soft(page.getByRole("heading", { name: INVITE_TITLE })).toHaveCount(0);
+  await expect.soft(page).toHaveURL(/\/onboarding$/);
+  // A nova tentativa não inventa um convite que nunca esteve no endereço.
+  await expect
+    .soft(page.getByRole("link", { name: "Tentar novamente" }))
+    .toHaveAttribute("href", "/onboarding");
+
+  await page.getByRole("link", { name: "Tentar novamente" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Não foi possível verificar seu cadastro" }),
+  ).toBeVisible();
+  await expect.soft(page).toHaveURL(/\/onboarding$/);
+});

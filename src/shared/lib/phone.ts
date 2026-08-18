@@ -6,7 +6,7 @@ export function maskPhone(value: string): string {
 
   return digits
     .replace(/^(\d{2})(\d)/, "($1) $2")
-    .replace(new RegExp(`(\\d{${beforeDash}})(\\d)`), "$1-$2");
+    .replace(new RegExp(String.raw`(\d{${beforeDash}})(\d)`), "$1-$2");
 }
 
 export const PHONE_PATTERN = /^\(\d{2}\)\s?\d{4,5}-\d{4}$/;

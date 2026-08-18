@@ -17,6 +17,12 @@ export type CurrentUserResult =
   | { status: "forbidden" }
   | { status: "unavailable" };
 
+function resolveStep(raw: unknown, completed: boolean): OnboardingStep {
+  if (isOnboardingStep(raw)) return raw;
+
+  return completed ? "completed" : "registered";
+}
+
 export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> => {
   try {
     const res = await serverApi("api/v1/me");
@@ -48,11 +54,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         usesCommission: data?.clinic?.uses_commission !== false,
         onboardingCompleted: completed,
         clinicDocument: data?.clinic?.document ?? null,
-        onboardingStep: isOnboardingStep(step)
-          ? step
-          : completed
-            ? "completed"
-            : "registered",
+        onboardingStep: resolveStep(step, completed),
       },
     };
   } catch {
