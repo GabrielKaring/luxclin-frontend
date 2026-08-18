@@ -5,16 +5,14 @@ import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { ProcedureRevenue } from "@/shared/types/financial";
+import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import {
-  Button,
   CHART_COLORS,
-  type ChartConfig,
   LuxChartContainer,
   LuxChartTooltip,
   LuxChartTooltipContent,
-  LuxEmptyState,
-  LuxLoadFailed,
-} from "@/shared/ui";
+  type ChartConfig,
+} from "@/shared/ui/charts";
 import { useRevenueByProcedure } from "../hooks/useRevenueByProcedure";
 import { FinancialPayloadError, isForbidden, isRetryable } from "../lib/errors";
 
@@ -31,12 +29,16 @@ const compact = new Intl.NumberFormat("pt-BR", {
 
 interface Slice {
   id: string;
-  name: string;
+  label: string;
   revenue: number;
 }
 
-export function topWithOthers(rows: ProcedureRevenue[]): Slice[] {
-  const top = rows.map((row) => ({ id: row.procedure_id, name: row.name, revenue: row.revenue }));
+function topWithOthers(rows: ProcedureRevenue[]): Slice[] {
+  const top = rows.map((row) => ({
+    id: row.procedure_id,
+    label: row.is_deleted ? `${row.name} (excluído)` : row.name,
+    revenue: row.revenue,
+  }));
   const tail = top.splice(TOP);
 
   if (tail.length === 0) return top;
@@ -45,7 +47,7 @@ export function topWithOthers(rows: ProcedureRevenue[]): Slice[] {
     ...top,
     {
       id: OTHERS_ID,
-      name: OTHERS_NAME,
+      label: OTHERS_NAME,
       revenue: tail.reduce((sum, slice) => sum + slice.revenue, 0),
     },
   ];
@@ -144,8 +146,8 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
 }
 
 function Chart({ slices }: Readonly<{ slices: Slice[] }>) {
-  const nameOf = new Map(slices.map((slice) => [slice.id, slice.name]));
-  const label = (id: string) => nameOf.get(id) ?? id;
+  const labelOf = new Map(slices.map((slice) => [slice.id, slice.label]));
+  const label = (id: string) => labelOf.get(id) ?? id;
 
   return (
     <LuxChartContainer config={CONFIG} className={FRAME}>

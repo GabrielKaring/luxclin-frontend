@@ -986,6 +986,7 @@ export function revenueDailyFor(
 export type StubProcedureRevenue = {
   procedure_id: string;
   name: string;
+  is_deleted: boolean;
   revenue: number;
   appointments_count: number;
 };
@@ -999,10 +1000,12 @@ function procedureRevenue(
   name: string,
   revenue: number,
   appointments = 1,
+  deleted = false,
 ): StubProcedureRevenue {
   return {
     procedure_id: procedureId(index),
     name,
+    is_deleted: deleted,
     revenue,
     appointments_count: appointments,
   };
@@ -1059,12 +1062,12 @@ export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
 /**
  * Duas linhas com o mesmo nome e ids diferentes: o procedimento excluído do
  * catálogo segue no histórico ao lado do que a clínica recriou com o mesmo
- * nome. É contrato, não anomalia.
+ * nome. É contrato, não anomalia, e só a linha do excluído vem marcada.
  */
 export const PROCEDURE_REVENUE_SAME_NAME: readonly StubProcedureRevenue[] = [
   procedureRevenue(10, "Limpeza de pele profunda", 900, 5),
   procedureRevenue(11, "Peeling de diamante", 600, 3),
-  procedureRevenue(12, "Limpeza de pele profunda", 400, 2),
+  procedureRevenue(12, "Limpeza de pele profunda", 400, 2, true),
 ];
 
 /**

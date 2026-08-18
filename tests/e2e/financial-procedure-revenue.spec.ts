@@ -126,7 +126,9 @@ async function axisLabels(page: Page): Promise<string[]> {
 
 const squeeze = (name: string): string => name.replace(/\s+/g, "");
 
-/** Aponta o mouse no meio da enésima barra — o gesto que abre o tooltip. */
+const labelOf = (row: { name: string; is_deleted?: unknown }): string =>
+  row.is_deleted === true ? `${row.name} (excluído)` : row.name;
+
 async function hoverBar(page: Page, index: number): Promise<void> {
   const bar = bars(page).nth(index);
   await bar.scrollIntoViewIfNeeded();
@@ -274,7 +276,7 @@ test("o corte é nos cinco: com cinco procedimentos nenhuma barra é agrupada, c
   await expect.soft(tooltip(page)).toContainText(brl(sixth.revenue));
 });
 
-test("dois procedimentos com o mesmo nome desenham duas barras, cada uma com o seu valor", async ({
+test("dois procedimentos com o mesmo nome desenham duas barras distinguíveis, cada uma com o seu valor", async ({
   page,
   context,
 }) => {
@@ -292,14 +294,17 @@ test("dois procedimentos com o mesmo nome desenham duas barras, cada uma com o s
   // do eixo faria uma delas desaparecer do gráfico.
   await expect(bars(page)).toHaveCount(PROCEDURE_REVENUE_SAME_NAME.length);
 
-  const repeated = PROCEDURE_REVENUE_SAME_NAME[0].name;
+  const [live, , deleted] = PROCEDURE_REVENUE_SAME_NAME;
+  const labels = await axisLabels(page);
+  expect.soft(labels).toEqual(PROCEDURE_REVENUE_SAME_NAME.map((row) => squeeze(labelOf(row))));
+  // As duas posições do nome repetido têm de ser legíveis uma contra a outra: a
+  // do procedimento excluído do catálogo leva a marca, a do que ainda existe
+  // não, e nenhum rótulo do eixo se repete.
   expect
-    .soft(await axisLabels(page))
-    .toEqual(PROCEDURE_REVENUE_SAME_NAME.map((row) => squeeze(row.name)));
-  // O nome repetido aparece nas duas posições que ele ocupa no ranking.
-  expect
-    .soft((await axisLabels(page)).filter((label) => label === squeeze(repeated)))
-    .toHaveLength(2);
+    .soft(labels.filter((label) => label.includes("(excluído)")))
+    .toEqual([squeeze(labelOf(deleted))]);
+  expect.soft(labels).toContain(squeeze(live.name));
+  expect.soft(new Set(labels).size).toBe(labels.length);
 
   // Cada barra guarda o seu próprio valor: nem soma das duas, nem uma só.
   const drawn = await drawnBars(page);
@@ -308,13 +313,104 @@ test("dois procedimentos com o mesmo nome desenham duas barras, cada uma com o s
 
   for (const [index, row] of PROCEDURE_REVENUE_SAME_NAME.entries()) {
     await hoverBar(page, index);
-    await expect(tooltip(page), row.name).toContainText(row.name);
+    await expect(tooltip(page), row.name).toContainText(labelOf(row));
     await expect.soft(tooltip(page), `${row.name} #${index}`).toContainText(brl(row.revenue));
   }
+
+  // E o vivo não é apresentado como excluído por vizinhança com o homônimo.
+  await hoverBar(page, 0);
+  await expect(tooltip(page)).not.toContainText("(excluído)");
 
   // Nome repetido não pode servir de chave: duas linhas com a mesma chave o
   // React reclama, e o gráfico perde uma delas silenciosamente.
   expect(problems).toEqual([]);
+});
+
+test("a marca de excluído sai só quando o backend manda o campo em true", async ({
+  page,
+  context,
+}) => {
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  page.on("pageerror", (error) => problems.push(error.message));
+
+  type Row = Record<string, unknown>;
+  let patch: (rows: Row[]) => Row[] = (rows) => rows;
+  const source = PROCEDURE_REVENUE as unknown as Row[];
+  await serveRows(page, () => patch(source.map((row) => ({ ...row }))));
+  await openPanel(page, context);
+
+  const plain = [...PROCEDURE_REVENUE.slice(0, 5).map((row) => squeeze(row.name)), OTHERS];
+
+  // Procedimento que continua no catálogo não ganha decoração nenhuma: a marca
+  // é de excluído, não de desativado nem de "veio do backend".
+  await expect(bars(page)).toHaveCount(6);
+  expect.soft(await axisLabels(page)).toEqual(plain);
+
+  // Campo ausente degrada para "não excluído", em vez de recusar a leitura: ao
+  // contrário do id e do nome, a marca só decora o rótulo, e faltar ela não
+  // pode custar o gráfico inteiro.
+  patch = (rows) =>
+    rows.map((row) => {
+      delete row.is_deleted;
+      return row;
+    });
+  await page.reload();
+
+  await expect(bars(page)).toHaveCount(6);
+  expect.soft(await axisLabels(page)).toEqual(plain);
+  await expect.soft(chartFailed(page)).toHaveCount(0);
+  await expect.soft(retryButton(page)).toHaveCount(0);
+  await expect.soft(emptyTitle(page)).toHaveCount(0);
+  await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
+
+  // Valor que não é booleano também degrada para "não excluído": marcar a barra
+  // por qualquer coisa que pareça verdadeira inventaria exclusão que não houve.
+  for (const value of ["true", "false", 1, 0, null]) {
+    const label = JSON.stringify(value);
+    patch = (rows) => rows.map((row, index) => (index === 0 ? { ...row, is_deleted: value } : row));
+    await page.reload();
+
+    await expect(bars(page), label).toHaveCount(6);
+    expect.soft(await axisLabels(page), label).toEqual(plain);
+    await expect.soft(chartFailed(page), label).toHaveCount(0);
+  }
+
+  expect(problems).toEqual([]);
+});
+
+test("o agrupamento da cauda não herda a marca das linhas excluídas que ele soma", async ({
+  page,
+  context,
+}) => {
+  // Cauda inteira excluída do catálogo, e um dos cinco maiores também: a marca
+  // pertence ao procedimento, e "Outros" não é um procedimento — é a soma da
+  // cauda, que pode juntar excluído e vivo na mesma barra.
+  const rows = PROCEDURE_REVENUE.map((row, index) =>
+    index >= 5 || index === 2 ? { ...row, is_deleted: true } : row,
+  );
+  await serveRows(page, () => rows);
+  await openPanel(page, context);
+
+  await expect(bars(page)).toHaveCount(6);
+  const labels = await axisLabels(page);
+  expect
+    .soft(labels)
+    .toEqual([...rows.slice(0, 5).map((row) => squeeze(labelOf(row))), OTHERS]);
+  expect.soft(labels.filter((label) => label.includes("(excluído)"))).toHaveLength(1);
+  expect.soft(labels.at(-1)).toBe(OTHERS);
+
+  await hoverBar(page, 2);
+  await expect(tooltip(page)).toContainText(labelOf(rows[2]));
+
+  const tail = PROCEDURE_REVENUE_TAIL.reduce((sum, row) => sum + row.revenue, 0);
+  await hoverBar(page, 5);
+  await expect(tooltip(page)).toContainText(OTHERS);
+  await expect.soft(tooltip(page)).not.toContainText("(excluído)");
+  // O agrupamento continua valendo a soma da cauda: a marca não muda o valor.
+  await expect.soft(tooltip(page)).toContainText(brl(tail));
 });
 
 test("período sem atendimento concluído explica a ausência em vez de desenhar gráfico vazio", async ({

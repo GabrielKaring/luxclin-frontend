@@ -118,6 +118,7 @@ export function normalizeDailyRevenue(series: ApiDailyRevenue[]): DailyRevenue[]
 export interface ApiProcedureRevenue {
   procedure_id: string;
   name: string;
+  is_deleted?: boolean;
   revenue: string | number;
 }
 
@@ -133,6 +134,7 @@ export function normalizeProcedureRevenue(rows: ApiProcedureRevenue[]): Procedur
     return {
       procedure_id: row.procedure_id,
       name: row.name,
+      is_deleted: row.is_deleted === true,
       revenue: toAmount("faturamento do procedimento", row.revenue, BY_PROCEDURE),
     };
   });

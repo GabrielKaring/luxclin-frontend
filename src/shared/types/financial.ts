@@ -47,6 +47,7 @@ export interface DailyRevenue {
 export interface ProcedureRevenue {
   procedure_id: string;
   name: string;
+  is_deleted: boolean;
   revenue: number;
 }
 
