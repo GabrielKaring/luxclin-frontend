@@ -73,11 +73,26 @@ export function ManagerSummary({
         </p>
       </div>
 
-      <div className={cn("grid gap-4", usesCommission ? "sm:grid-cols-3" : "sm:max-w-xs")}>
+      <div
+        className={cn(
+          "grid gap-4",
+          usesCommission ? "sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5" : "sm:max-w-xs",
+        )}
+      >
         <LuxStatCard label="Faturamento bruto" value={value(summary?.gross_revenue)} />
         {usesCommission && (
           <>
             <LuxStatCard label="Comissões do período" value={value(summary?.total_commissions)} />
+            <LuxStatCard
+              label="Comissões pagas"
+              value={value(summary?.paid_commissions)}
+              sub="parte do total do período"
+            />
+            <LuxStatCard
+              label="Comissões em aberto"
+              value={value(summary?.open_commissions)}
+              sub="restante do total do período"
+            />
             <LuxStatCard label="Resultado líquido" value={value(summary?.net_profit)} />
           </>
         )}

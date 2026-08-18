@@ -34,6 +34,8 @@ export interface FinancialSummary {
   period: string;
   gross_revenue: number;
   total_commissions: number;
+  paid_commissions: number;
+  open_commissions: number;
   net_profit: number;
 }
 

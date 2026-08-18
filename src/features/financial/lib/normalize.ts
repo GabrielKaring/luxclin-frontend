@@ -77,6 +77,8 @@ export interface ApiFinancialSummary {
   period: string;
   gross_revenue: string | number;
   total_commissions: string | number;
+  paid_commissions: string | number;
+  open_commissions: string | number;
   net_profit: string | number;
 }
 
@@ -85,6 +87,8 @@ export function normalizeSummary(summary: ApiFinancialSummary): FinancialSummary
     period: requirePeriod(summary.period),
     gross_revenue: toAmount("faturamento bruto", summary.gross_revenue),
     total_commissions: toAmount("total de comissões", summary.total_commissions),
+    paid_commissions: toAmount("comissões pagas", summary.paid_commissions),
+    open_commissions: toAmount("comissões em aberto", summary.open_commissions),
     net_profit: toAmount("resultado líquido", summary.net_profit),
   };
 }
