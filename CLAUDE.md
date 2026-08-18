@@ -130,6 +130,12 @@ Never call the backend URL directly from the client.
 
 Always import from the barrel `@/shared/ui` — never directly from `@/shared/ui/primitives/*`.
 
+**Exception — chart primitives live in `@/shared/ui/charts`**, a second entry point. They are not
+re-exported by `@/shared/ui` on purpose: `recharts` pulls in redux, immer and d3 as runtime
+dependencies, and a static import from the main barrel put ~158 KB of chart library in the First
+Load JS of every screen, including `/login`. Import charts from `@/shared/ui/charts`; the rule
+against reaching into `primitives/*` still holds.
+
 ### shadcn/ui base primitives
 
 | Import | Description |
@@ -159,6 +165,14 @@ Use these instead of building ad-hoc components. They enforce the visual languag
 | `LuxEmptyState` | Centered empty state with icon, title, message and action slot |
 | `LuxAvatar` | Avatar with initials fallback — sizes: `sm`, `md`, `lg`, `xl`. Use `AVATAR_COLORS` for consistent list coloring |
 | `LuxDrawer` | Right-side drawer (30vw, min 340px, max 600px) wrapping shadcn Sheet — use for all form drawers |
+
+### Chart primitives (`@/shared/ui/charts`)
+
+| Import | Description |
+|---|---|
+| `LuxChartContainer` | Wraps recharts `ResponsiveContainer`; each key of `config` becomes the CSS var `--chart-<key>`, so series colors come from Design System tokens (`fill="var(--chart-revenue)"`). Declare `config` outside the render. The consumer sets the height via `className`. |
+| `LuxChartTooltip` / `LuxChartTooltipContent` | recharts `Tooltip` plus the DS-styled content. Pass `formatValue` for currency and `labelFormatter` for the axis label. |
+| `CHART_COLORS` | Categorical sequence for series. The last tone is neutral on purpose — it dresses `"others"`-style groupings so they don't compete with a real category. |
 
 ### Design tokens (Tailwind v4 `@theme`)
 

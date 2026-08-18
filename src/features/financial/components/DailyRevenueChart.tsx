@@ -6,15 +6,13 @@ import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
+import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import {
-  Button,
-  type ChartConfig,
   LuxChartContainer,
   LuxChartTooltip,
   LuxChartTooltipContent,
-  LuxEmptyState,
-  LuxLoadFailed,
-} from "@/shared/ui";
+  type ChartConfig,
+} from "@/shared/ui/charts";
 import { useRevenueDaily } from "../hooks/useRevenueDaily";
 import { FinancialPayloadError, isForbidden, isRetryable } from "../lib/errors";
 
@@ -167,7 +165,7 @@ function Chart({ data, period }: Readonly<{ data: DailyRevenue[]; period: string
             />
           }
         />
-        
+
         <Area
           dataKey="revenue"
           type="linear"
