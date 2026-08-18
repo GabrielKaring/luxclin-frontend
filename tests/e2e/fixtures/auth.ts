@@ -1,17 +1,12 @@
 import type { BrowserContext } from "@playwright/test";
 import {
   accessTokenFor,
+  ONBOARDING_CLINIC_DOCUMENT,
   onboardingAccessToken,
   refreshTokenFor,
   type Fault,
   type Role,
 } from "../stub/fixtures";
-
-// Seed de cookies de sessão para E2E. O token codifica o papel (`e2e.<role>`):
-// o middleware libera a rota privada pela presença do `access_token`, e o stub
-// de backend deriva o papel do Bearer para responder GET /api/v1/me — então a
-// UI dependente de papel (inclusive o layout server-side) funciona nos testes.
-// Injete ANTES de navegar.
 
 type SeedOptions = {
   role?: Role;
@@ -49,22 +44,24 @@ export async function switchAuth(
  * Sessão de um dono com o cadastro pendente, parado no passo informado.
  *
  * A `tag` isola o avanço deste teste no stub compartilhado — use um valor
- * exclusivo por caso, senão dois testes disputam o mesmo passo.
+ * exclusivo por caso, senão dois testes disputam o mesmo passo. `document` é o
+ * CNPJ que o `/me` devolve para a clínica; `null` reproduz o payload sem ele.
  */
 export async function seedOnboardingAuth(
   context: BrowserContext,
-  opts: { step: string; tag: string; baseUrl?: string },
+  opts: { step: string; tag: string; document?: string | null; baseUrl?: string },
 ): Promise<void> {
   const {
     step,
     tag,
+    document = ONBOARDING_CLINIC_DOCUMENT,
     baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
   } = opts;
   const { hostname } = new URL(baseUrl);
   const base = { domain: hostname, path: "/", httpOnly: false as const };
 
   await context.addCookies([
-    { name: "access_token", value: onboardingAccessToken(step, tag), ...base },
+    { name: "access_token", value: onboardingAccessToken(step, tag, document), ...base },
     { name: "refresh_token", value: refreshTokenFor("owner"), ...base },
   ]);
 }

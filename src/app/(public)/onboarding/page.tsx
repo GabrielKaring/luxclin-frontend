@@ -38,7 +38,7 @@ export default async function OnboardingPage({
           </form>
         }
       >
-        <OnboardingFlow step={session.user.onboardingStep} />
+        <OnboardingFlow step={session.user.onboardingStep} cnpj={session.user.clinicDocument} />
       </OnboardingShell>
     );
   }

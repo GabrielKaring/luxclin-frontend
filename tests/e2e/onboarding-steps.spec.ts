@@ -139,6 +139,26 @@ test("gravar os dados pessoais envia o CPF só com dígitos e adianta o cadastro
   ]);
 });
 
+test("o dono que informa um telefone fixo avança com o número aceito", async ({
+  page,
+  context,
+}) => {
+  await seedOnboardingAuth(context, { step: "profile_setup", tag: "perfil-telefone-fixo" });
+  const sent = stepRequests(page);
+
+  await page.goto("/onboarding");
+  // Dez dígitos: o telefone de mesa é tão informável quanto o celular.
+  await fillProfile(page, { name: "Maria Silva", cpf: VALID_CPF, phone: "4133224455" });
+
+  await expect.soft(page.getByLabel("Telefone")).toHaveValue("(41) 3322-4455");
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(page.getByText("Passo 3 de 4")).toBeVisible();
+  expect.soft(sent().map((call) => call.path)).toEqual(["profile"]);
+  await expect.soft(page.getByText("Telefone inválido (use (00) 00000-0000)")).toHaveCount(0);
+});
+
 test("senha curta ou confirmação divergente não chegam a ser enviadas", async ({
   page,
   context,

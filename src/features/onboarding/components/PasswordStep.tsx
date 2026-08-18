@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Label } from "@/shared/ui";
+import { Button, Input } from "@/shared/ui";
 import {
   onboardingPasswordSchema,
   type OnboardingPasswordSchema,
 } from "../schemas";
 import { useOnboardingStep } from "../hooks/useOnboardingStep";
 import { applyStepErrors } from "../lib/stepErrors";
+import { StepField } from "./StepField";
 
 const RENDERED_FIELDS = ["password", "password_confirmation"] as const;
 
@@ -21,7 +22,10 @@ export function PasswordStep() {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<OnboardingPasswordSchema>({ resolver: zodResolver(onboardingPasswordSchema) });
+  } = useForm<OnboardingPasswordSchema>({
+    resolver: zodResolver(onboardingPasswordSchema),
+    defaultValues: { password: "", password_confirmation: "" },
+  });
 
   function onSubmit(data: OnboardingPasswordSchema) {
     setGeneralError(null);
@@ -39,8 +43,7 @@ export function PasswordStep() {
         </p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="password">Senha</Label>
+      <StepField label="Senha" htmlFor="password" error={errors.password?.message}>
         <Input
           id="password"
           type="password"
@@ -48,13 +51,13 @@ export function PasswordStep() {
           placeholder="••••••••"
           {...register("password")}
         />
-        {errors.password && (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
-        )}
-      </div>
+      </StepField>
 
-      <div className="space-y-2">
-        <Label htmlFor="password_confirmation">Confirmar senha</Label>
+      <StepField
+        label="Confirmar senha"
+        htmlFor="password_confirmation"
+        error={errors.password_confirmation?.message}
+      >
         <Input
           id="password_confirmation"
           type="password"
@@ -62,10 +65,7 @@ export function PasswordStep() {
           placeholder="••••••••"
           {...register("password_confirmation")}
         />
-        {errors.password_confirmation && (
-          <p className="text-sm text-destructive">{errors.password_confirmation.message}</p>
-        )}
-      </div>
+      </StepField>
 
       {generalError && <p className="text-sm text-destructive">{generalError}</p>}
 

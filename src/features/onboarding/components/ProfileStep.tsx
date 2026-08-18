@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Label } from "@/shared/ui";
+import { Button, Input } from "@/shared/ui";
 import { maskCpf, onlyDigits } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
 import { onboardingProfileSchema, type OnboardingProfileSchema } from "../schemas";
 import { useOnboardingStep } from "../hooks/useOnboardingStep";
 import { applyStepErrors } from "../lib/stepErrors";
+import { StepField } from "./StepField";
 
 const RENDERED_FIELDS = ["name", "cpf", "phone"] as const;
 
@@ -43,14 +44,11 @@ export function ProfileStep() {
         </p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="name">Nome completo</Label>
+      <StepField label="Nome completo" htmlFor="name" error={errors.name?.message}>
         <Input id="name" placeholder="Ex: Maria Silva" {...register("name")} />
-        {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
-      </div>
+      </StepField>
 
-      <div className="space-y-2">
-        <Label htmlFor="cpf">CPF</Label>
+      <StepField label="CPF" htmlFor="cpf" error={errors.cpf?.message}>
         <Controller
           control={control}
           name="cpf"
@@ -65,11 +63,9 @@ export function ProfileStep() {
             />
           )}
         />
-        {errors.cpf && <p className="text-sm text-destructive">{errors.cpf.message}</p>}
-      </div>
+      </StepField>
 
-      <div className="space-y-2">
-        <Label htmlFor="phone">Telefone</Label>
+      <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
         <Controller
           control={control}
           name="phone"
@@ -84,8 +80,7 @@ export function ProfileStep() {
             />
           )}
         />
-        {errors.phone && <p className="text-sm text-destructive">{errors.phone.message}</p>}
-      </div>
+      </StepField>
 
       {generalError && <p className="text-sm text-destructive">{generalError}</p>}
 

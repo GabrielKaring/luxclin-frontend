@@ -229,25 +229,29 @@ export function faultFromAuthHeader(header: string | undefined): Fault | null {
 
 const ONBOARDING_SEPARATOR = "~";
 
-export type OnboardingSession = { step: string; tag: string };
+export type OnboardingSession = { step: string; tag: string; document: string | null };
 
-/**
- * Sessão de um dono parado num passo do cadastro, etiquetada por teste.
- *
- * O passo precisa avançar no servidor entre uma gravação e a releitura do
- * `/me`, então o stub guarda esse avanço; a etiqueta mantém o estado de cada
- * teste separado, com os workers dividindo o mesmo stub.
- */
-export function onboardingAccessToken(step: string, tag: string): string {
-  return `${accessTokenFor("owner", "onboarding-pending")}${ONBOARDING_SEPARATOR}${step}.${tag}`;
+export const ONBOARDING_CLINIC_DOCUMENT = "12345678000190";
+
+const NO_DOCUMENT = "sem-documento";
+
+
+export function onboardingAccessToken(
+  step: string,
+  tag: string,
+  document: string | null = ONBOARDING_CLINIC_DOCUMENT,
+): string {
+  const marker = `${step}.${tag}.${document ?? NO_DOCUMENT}`;
+  return `${accessTokenFor("owner", "onboarding-pending")}${ONBOARDING_SEPARATOR}${marker}`;
 }
 
 export function onboardingSessionFrom(header: string | undefined): OnboardingSession | null {
   if (!header) return null;
   const marker = header.replace(/^Bearer\s+/i, "").split(ONBOARDING_SEPARATOR)[1];
   if (!marker) return null;
-  const [step, tag] = marker.split(".");
-  return tag ? { step, tag } : null;
+  const [step, tag, document] = marker.split(".");
+  if (!tag) return null;
+  return { step, tag, document: !document || document === NO_DOCUMENT ? null : document };
 }
 
 export type InviteOutcome = "valid" | "refused" | "unavailable";

@@ -175,6 +175,30 @@ function isProfessionalId(value: string): boolean {
   return value === "" || UUID.test(value);
 }
 
+const ONBOARDING_DONE_STEP = "completed";
+
+const REQUIRED_CLINIC_FIELDS = [
+  "legal_name",
+  "phone",
+  "zip_code",
+  "street",
+  "number",
+  "district",
+  "city",
+  "state",
+] as const;
+
+const HALF_HOUR = /^([01]\d|2[0-3]):(00|30)$/;
+
+const TIMEZONE_VALUES: readonly string[] = [
+  "America/Sao_Paulo",
+  "America/Fortaleza",
+  "America/Manaus",
+  "America/Cuiaba",
+  "America/Rio_Branco",
+  "America/Noronha",
+];
+
 function invalid(res: ServerResponse, details: Record<string, string[]>): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
 }
@@ -394,6 +418,47 @@ const routes: Record<string, Handler> = {
     return advanceOnboarding(res, onboarding, "clinic_setup");
   }),
 
+  "POST /api/v1/onboarding/clinic": guard(["owner"], ({ body, onboarding }, res) => {
+    const fields = (body ?? {}) as Record<string, unknown>;
+    const missing = REQUIRED_CLINIC_FIELDS.find((field) => !fields[field]);
+
+    if (missing) {
+      return invalid(res, { [missing]: [`O campo ${missing} é obrigatório.`] });
+    }
+
+    return advanceOnboarding(res, onboarding, "preferences");
+  }),
+
+  // Último passo: gravar as preferências encerra o cadastro da clínica.
+  "POST /api/v1/onboarding/preferences": guard(["owner"], ({ body, onboarding }, res) => {
+    const { timezone, opening_time, closing_time, uses_commission } = (body ?? {}) as {
+      timezone?: string;
+      opening_time?: string;
+      closing_time?: string;
+      uses_commission?: unknown;
+    };
+
+    if (!timezone || !TIMEZONE_VALUES.includes(timezone)) {
+      return invalid(res, { timezone: ["O campo fuso horário é inválido."] });
+    }
+    if (!opening_time || !HALF_HOUR.test(opening_time)) {
+      return invalid(res, { opening_time: ["O campo horário de abertura é inválido."] });
+    }
+    if (!closing_time || !HALF_HOUR.test(closing_time)) {
+      return invalid(res, { closing_time: ["O campo horário de fechamento é inválido."] });
+    }
+    if (closing_time <= opening_time) {
+      return invalid(res, {
+        closing_time: ["O horário de fechamento deve ser posterior ao de abertura."],
+      });
+    }
+    if (typeof uses_commission !== "boolean") {
+      return invalid(res, { uses_commission: ["O campo comissão deve ser booleano."] });
+    }
+
+    return advanceOnboarding(res, onboarding, ONBOARDING_DONE_STEP);
+  }),
+
   "GET /api/v1/me": ({ role, fault, onboarding }, res) => {
     // Sessão viva que o backend recusa por permissão. O backend real não produz
     // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
@@ -418,13 +483,17 @@ const routes: Record<string, Handler> = {
       const step = onboarding
         ? (onboardingSteps.get(onboarding.tag) ?? onboarding.step)
         : INVITE_NEXT_STEP;
+      // O CNPJ vem da compra, antes do cadastro; a clínica sem ele no payload
+      // é o caso em que o backend ainda não o tem.
+      const document = onboarding?.document ? { document: onboarding.document } : {};
 
       return ok(res, {
         ...USERS[role],
         clinic: {
           uses_commission: true,
-          onboarding_completed: false,
+          onboarding_completed: step === ONBOARDING_DONE_STEP,
           onboarding_step: step,
+          ...document,
         },
       });
     }

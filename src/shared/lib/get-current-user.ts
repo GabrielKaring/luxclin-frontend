@@ -8,6 +8,7 @@ export interface CurrentUser {
   usesCommission: boolean;
   onboardingCompleted: boolean;
   onboardingStep: OnboardingStep;
+  clinicDocument: string | null;
 }
 
 export type CurrentUserResult =
@@ -31,6 +32,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
           uses_commission?: boolean;
           onboarding_completed?: boolean;
           onboarding_step?: string;
+          document?: string | null;
         };
       };
     };
@@ -45,6 +47,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         roles: data?.roles ?? [],
         usesCommission: data?.clinic?.uses_commission !== false,
         onboardingCompleted: completed,
+        clinicDocument: data?.clinic?.document ?? null,
         onboardingStep: isOnboardingStep(step)
           ? step
           : completed

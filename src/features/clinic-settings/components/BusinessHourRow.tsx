@@ -5,13 +5,8 @@ import { Button, Checkbox, Label } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import { copyTargets } from "../lib/businessHours";
 import { HOURS_GRID_CLASS, MOBILE_COLUMN_LABEL_CLASS, SELECT_CLASS } from "../lib/styles";
+import { TIME_OPTIONS } from "@/shared/lib/clinic-schedule";
 import type { ClinicSettingsSchema } from "../schemas";
-
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
-  const hours = String(Math.floor(i / 2)).padStart(2, "0");
-  const minutes = i % 2 === 0 ? "00" : "30";
-  return `${hours}:${minutes}`;
-});
 
 interface BusinessHourRowProps {
   index: number;
