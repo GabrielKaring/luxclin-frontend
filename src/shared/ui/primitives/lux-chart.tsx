@@ -1,8 +1,12 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { ResponsiveContainer, Tooltip } from "recharts";
+import { ResponsiveContainer } from "recharts";
 import { cn } from "@/shared/lib/utils";
+
+export { Tooltip as LuxChartTooltip } from "recharts";
+
+export const CHART_NEUTRAL = "var(--color-neutral-400)";
 
 export const CHART_COLORS = [
   "var(--color-primary-600)",
@@ -10,7 +14,7 @@ export const CHART_COLORS = [
   "var(--color-info-border)",
   "var(--color-warning-border)",
   "var(--color-primary-400)",
-  "var(--color-neutral-400)",
+  CHART_NEUTRAL,
 ] as const;
 
 export interface ChartSeries {
@@ -68,8 +72,6 @@ export function LuxChartContainer({ config, className, children }: Readonly<LuxC
     </ChartConfigContext.Provider>
   );
 }
-
-export const LuxChartTooltip = Tooltip;
 
 interface TooltipEntry {
   dataKey?: string | number;

@@ -8,6 +8,7 @@ import type { ProcedureRevenue } from "@/shared/types/financial";
 import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import {
   CHART_COLORS,
+  CHART_NEUTRAL,
   LuxChartContainer,
   LuxChartTooltip,
   LuxChartTooltipContent,
@@ -54,7 +55,7 @@ function topWithOthers(rows: ProcedureRevenue[]): Slice[] {
 }
 
 function colorFor(slice: Slice, index: number): string {
-  if (slice.id === OTHERS_ID) return CHART_COLORS[CHART_COLORS.length - 1];
+  if (slice.id === OTHERS_ID) return CHART_NEUTRAL;
 
   return CHART_COLORS[index % CHART_COLORS.length];
 }

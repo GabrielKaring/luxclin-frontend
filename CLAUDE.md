@@ -172,7 +172,8 @@ Use these instead of building ad-hoc components. They enforce the visual languag
 |---|---|
 | `LuxChartContainer` | Wraps recharts `ResponsiveContainer`; each key of `config` becomes the CSS var `--chart-<key>`, so series colors come from Design System tokens (`fill="var(--chart-revenue)"`). Declare `config` outside the render. The consumer sets the height via `className`. |
 | `LuxChartTooltip` / `LuxChartTooltipContent` | recharts `Tooltip` plus the DS-styled content. Pass `formatValue` for currency and `labelFormatter` for the axis label. |
-| `CHART_COLORS` | Categorical sequence for series. The last tone is neutral on purpose — it dresses `"others"`-style groupings so they don't compete with a real category. |
+| `CHART_COLORS` | Categorical sequence for series. Its last tone is `CHART_NEUTRAL`. |
+| `CHART_NEUTRAL` | Tone with no semantic weight, for `"others"`-style groupings — so an aggregate doesn't compete with a real category. Reference it by name; don't reach for the last slot of `CHART_COLORS`. |
 
 ### Design tokens (Tailwind v4 `@theme`)
 
