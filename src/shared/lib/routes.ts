@@ -1,6 +1,8 @@
 export const PATHNAME_HEADER = "x-pathname";
 
-const AUTH_ROUTES = ["/login", "/register", "/set-password"];
+const AUTH_ROUTES = ["/login", "/set-password"];
+
+export const ONBOARDING_ROUTE = "/onboarding";
 
 const PRIVATE_ROUTE_PREFIXES = [
   "/dashboard",
@@ -41,5 +43,7 @@ export function safeNext(raw: string | null): string {
 
   const [pathname] = raw.split(/[?#]/);
 
-  return isPrivateRoute(pathname) ? raw : FALLBACK_ROUTE;
+  const allowed = isPrivateRoute(pathname) || pathname === ONBOARDING_ROUTE;
+
+  return allowed ? raw : FALLBACK_ROUTE;
 }

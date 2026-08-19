@@ -1,26 +1,7 @@
 import { z } from "zod";
+import { HALF_HOUR_PATTERN, TIMEZONE_VALUES } from "@/shared/lib/clinic-schedule";
 
-/**
- * Fusos horários oferecidos na configuração da clínica.
- *
- * Lista curada dos fusos brasileiros em vez da base IANA completa: uma clínica
- * escolhe entre poucas opções conhecidas, e um `<select>` com centenas de
- * entradas seria hostil. O rótulo já traz o offset para dispensar consulta.
- */
-export const CLINIC_TIMEZONES = [
-  { value: "America/Sao_Paulo", label: "Brasília (UTC-3)" },
-  { value: "America/Fortaleza", label: "Fortaleza (UTC-3)" },
-  { value: "America/Manaus", label: "Manaus (UTC-4)" },
-  { value: "America/Cuiaba", label: "Cuiabá (UTC-4)" },
-  { value: "America/Rio_Branco", label: "Rio Branco (UTC-5)" },
-  { value: "America/Noronha", label: "Fernando de Noronha (UTC-2)" },
-] as const;
-
-const TIMEZONE_VALUES = CLINIC_TIMEZONES.map((tz) => tz.value) as [string, ...string[]];
-
-const timeField = z
-  .string()
-  .regex(/^([01]\d|2[0-3]):(00|30)$/, "Selecione um horário válido");
+const timeField = z.string().regex(HALF_HOUR_PATTERN, "Selecione um horário válido");
 
 /**
  * Um dia da grade.

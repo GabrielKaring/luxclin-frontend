@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { isValidCpf } from "@/shared/lib/cpf";
-
-const phoneRegex = /^\(\d{2}\)\s?\d{4,5}-\d{4}$/;
+import { PHONE_PATTERN } from "@/shared/lib/phone";
  
 export function ageFrom(birthDate: string): number {
   const birth = new Date(birthDate);
@@ -28,7 +27,7 @@ export const clientSchema = z
     phone: z
       .string()
       .min(1, "Telefone é obrigatório")
-      .regex(phoneRegex, "Telefone inválido (use (00) 00000-0000)"),
+      .regex(PHONE_PATTERN, "Telefone inválido (use (00) 00000-0000)"),
     email: z.string().email("E-mail inválido").optional().or(z.literal("")),
     gender: z.enum(["male", "female", "other"], { message: "Selecione o gênero" }),
     notes: z.string().max(1000).optional().or(z.literal("")),

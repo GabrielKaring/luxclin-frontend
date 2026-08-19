@@ -14,6 +14,7 @@ export type Fault =
   | "me-nameless"
   | "me-unavailable"
   | "clinic-without-commission"
+  | "onboarding-pending"
   | "close-rejected"
   | "close-unavailable"
   | "close-without-commission"
@@ -38,6 +39,7 @@ const FAULTS: readonly Fault[] = [
   "me-nameless",
   "me-unavailable",
   "clinic-without-commission",
+  "onboarding-pending",
   "close-rejected",
   "close-unavailable",
   "close-without-commission",
@@ -221,9 +223,116 @@ export function refreshTagFrom(token: string | undefined): string | null {
 export function faultFromAuthHeader(header: string | undefined): Fault | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
-  const fault = token.split(FAULT_SEPARATOR)[1] as Fault;
+  const fault = token.split(FAULT_SEPARATOR)[1]?.split(ONBOARDING_SEPARATOR)[0] as Fault;
   return FAULTS.includes(fault) ? fault : null;
 }
+
+const ONBOARDING_SEPARATOR = "~";
+
+/**
+ * Conflito (409) que o backend devolve na gravação de um passo. `realStep` só
+ * tem sentido no conflito de passo: é onde o cadastro realmente está, e o stub
+ * passa a informá-lo no `/me` a partir da recusa.
+ */
+export type OnboardingConflict = { conflict: string; realStep?: string | null };
+
+export type OnboardingSession = {
+  step: string;
+  tag: string;
+  document: string | null;
+  conflict: OnboardingConflict | null;
+};
+
+export const ONBOARDING_CLINIC_DOCUMENT = "12345678000190";
+
+// Mensagem que acompanha cada conflito, como a do backend.
+export const ONBOARDING_CONFLICT_MESSAGES: Record<string, string> = {
+  onboarding_step: "Este não é o passo atual do cadastro.",
+  clinic_document: "Já existe uma clínica cadastrada com este CNPJ.",
+};
+
+const NO_DOCUMENT = "sem-documento";
+
+const NO_CONFLICT = "sem-conflito";
+
+const SAME_STEP = "mesmo-passo";
+
+
+export function onboardingAccessToken(
+  step: string,
+  tag: string,
+  document: string | null = ONBOARDING_CLINIC_DOCUMENT,
+  conflict: OnboardingConflict | null = null,
+): string {
+  const marker = [
+    step,
+    tag,
+    document ?? NO_DOCUMENT,
+    conflict?.conflict ?? NO_CONFLICT,
+    conflict?.realStep ?? SAME_STEP,
+  ].join(".");
+  return `${accessTokenFor("owner", "onboarding-pending")}${ONBOARDING_SEPARATOR}${marker}`;
+}
+
+export function onboardingSessionFrom(header: string | undefined): OnboardingSession | null {
+  if (!header) return null;
+  const marker = header.replace(/^Bearer\s+/i, "").split(ONBOARDING_SEPARATOR)[1];
+  if (!marker) return null;
+  const [step, tag, document, conflict, realStep] = marker.split(".");
+  if (!tag) return null;
+  return {
+    step,
+    tag,
+    document: !document || document === NO_DOCUMENT ? null : document,
+    conflict:
+      !conflict || conflict === NO_CONFLICT
+        ? null
+        : { conflict, realStep: !realStep || realStep === SAME_STEP ? null : realStep },
+  };
+}
+
+const ONBOARDING_RENEWAL_PREFIX = `${REFRESH_PREFIX}onboarding.`;
+
+/**
+ * Refresh vivo de um cadastro em curso, cujo access token o `/me` já recusa: a
+ * renovação devolve a sessão do dono no passo informado. É o cadastro
+ * interrompido por mais tempo do que o access token dura. O rótulo mantém o
+ * avanço e a contagem de renovações atribuíveis a um teste só.
+ */
+export function refreshTokenRenewingIntoOnboarding(step: string, tag: string): string {
+  return `${ONBOARDING_RENEWAL_PREFIX}${step}.${tag}`;
+}
+
+export function onboardingRenewalFrom(
+  token: string | undefined,
+): { step: string; tag: string } | null {
+  if (!token?.startsWith(ONBOARDING_RENEWAL_PREFIX)) return null;
+  const [step, tag] = token.slice(ONBOARDING_RENEWAL_PREFIX.length).split(".");
+  return step && tag ? { step, tag } : null;
+}
+
+export type InviteOutcome = "valid" | "refused" | "unavailable";
+
+const INVITE_OUTCOMES: readonly InviteOutcome[] = ["valid", "refused", "unavailable"];
+
+const INVITE_PREFIX = "e2e-invite.";
+const INVITE_TAG_SEPARATOR = "~";
+
+export function inviteToken(outcome: InviteOutcome, tag: string): string {
+  return `${INVITE_PREFIX}${outcome}${INVITE_TAG_SEPARATOR}${tag}`;
+}
+
+export function inviteOutcomeFrom(token: string | undefined): InviteOutcome {
+  if (!token?.startsWith(INVITE_PREFIX)) return "refused";
+  const outcome = token
+    .slice(INVITE_PREFIX.length)
+    .split(INVITE_TAG_SEPARATOR)[0] as InviteOutcome;
+  return INVITE_OUTCOMES.includes(outcome) ? outcome : "refused";
+}
+
+export const INVITE_NEXT_STEP = "setting_password";
+
+export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.dev";
 
 // ---------------------------------------------------------------------------
 // Domínio de agendamento (dados canônicos para o E2E da agenda).

@@ -1,10 +1,14 @@
 import { cache } from "react";
 import { serverApi } from "@/shared/api/server";
+import { isOnboardingStep, type OnboardingStep } from "@/shared/types/onboarding";
 
 export interface CurrentUser {
   name: string;
   roles: string[];
   usesCommission: boolean;
+  onboardingCompleted: boolean;
+  onboardingStep: OnboardingStep;
+  clinicDocument: string | null;
 }
 
 export type CurrentUserResult =
@@ -12,6 +16,12 @@ export type CurrentUserResult =
   | { status: "unidentified" }
   | { status: "forbidden" }
   | { status: "unavailable" };
+
+function resolveStep(raw: unknown, completed: boolean): OnboardingStep {
+  if (isOnboardingStep(raw)) return raw;
+
+  return completed ? "completed" : "registered";
+}
 
 export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> => {
   try {
@@ -21,8 +31,20 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
     if (!res.ok) return { status: "unavailable" };
 
     const { data } = (await res.json()) as {
-      data?: { name?: string; roles?: string[]; clinic?: { uses_commission?: boolean } };
+      data?: {
+        name?: string;
+        roles?: string[];
+        clinic?: {
+          uses_commission?: boolean;
+          onboarding_completed?: boolean;
+          onboarding_step?: string;
+          document?: string | null;
+        };
+      };
     };
+
+    const completed = data?.clinic?.onboarding_completed !== false;
+    const step = data?.clinic?.onboarding_step;
 
     return {
       status: "ok",
@@ -30,6 +52,9 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         name: data?.name ?? "",
         roles: data?.roles ?? [],
         usesCommission: data?.clinic?.uses_commission !== false,
+        onboardingCompleted: completed,
+        clinicDocument: data?.clinic?.document ?? null,
+        onboardingStep: resolveStep(step, completed),
       },
     };
   } catch {

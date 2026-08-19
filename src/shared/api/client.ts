@@ -1,3 +1,6 @@
+import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
+import type { ApiErrorBody } from "./parseApiError";
+
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 let refreshPromise: Promise<void> | null = null;
@@ -19,11 +22,6 @@ async function refreshToken(): Promise<void> {
   }
 }
 
-/**
- * Single-flight: chamadas concorrentes compartilham o mesmo refresh em
- * andamento. Com rotação de refresh token no backend, dois refreshes
- * simultâneos invalidariam a sessão.
- */
 function refreshTokenOnce(): Promise<void> {
   if (!refreshPromise) {
     refreshPromise = refreshToken().finally(() => {
@@ -44,13 +42,23 @@ async function refreshOrRedirect(): Promise<void> {
   }
 }
 
-/**
- * Renova a sessão (refresh token). Exposto para fluxos que não passam pelo
- * `api()` — ex.: upload via XMLHttpRequest, que precisa de barra de progresso.
- * Compartilha o single-flight e o redirect de sessão expirada do `api()`.
- */
 export async function refreshSession(): Promise<void> {
   await refreshOrRedirect();
+}
+
+async function redirectPendingOnboarding(response: Response): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+
+  if ((body as ApiErrorBody | null)?.code !== "ONBOARDING_INCOMPLETE") return;
+
+  if (window.location.pathname === ONBOARDING_ROUTE) return;
+
+  window.location.href = ONBOARDING_ROUTE;
 }
 
 /**
@@ -73,6 +81,10 @@ export async function api(
   if (response.status === 401 && retry) {
     await refreshOrRedirect();
     return api(input, init, false);
+  }
+
+  if (response.status === 403) {
+    await redirectPendingOnboarding(response);
   }
 
   return response;

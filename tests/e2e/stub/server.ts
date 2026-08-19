@@ -39,6 +39,13 @@ import {
   ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
+  INVITE_NEXT_STEP,
+  ONBOARDING_CONFLICT_MESSAGES,
+  onboardingAccessToken,
+  onboardingRenewalFrom,
+  onboardingSessionFrom,
+  inviteOutcomeFrom,
+  RATE_LIMITED_EMAIL,
   refreshShapeFrom,
   refreshStatusFrom,
   refreshTagFrom,
@@ -50,6 +57,8 @@ import {
   roleFromRefreshToken,
   UNRECOGNIZED_ACCESS_TOKEN,
   type Fault,
+  type OnboardingConflict,
+  type OnboardingSession,
   type RefreshShape,
   type Role,
 } from "./fixtures";
@@ -60,6 +69,7 @@ const PORT = Number(process.env.STUB_PORT ?? 8788);
 type Ctx = {
   role: Role | null;
   fault: Fault | null;
+  onboarding: OnboardingSession | null;
   body: unknown;
   search: URLSearchParams;
   path: string;
@@ -169,6 +179,30 @@ function isProfessionalId(value: string): boolean {
   return value === "" || UUID.test(value);
 }
 
+const ONBOARDING_DONE_STEP = "completed";
+
+const REQUIRED_CLINIC_FIELDS = [
+  "legal_name",
+  "phone",
+  "zip_code",
+  "street",
+  "number",
+  "district",
+  "city",
+  "state",
+] as const;
+
+const HALF_HOUR = /^([01]\d|2[0-3]):(00|30)$/;
+
+const TIMEZONE_VALUES: readonly string[] = [
+  "America/Sao_Paulo",
+  "America/Fortaleza",
+  "America/Manaus",
+  "America/Cuiaba",
+  "America/Rio_Branco",
+  "America/Noronha",
+];
+
 function invalid(res: ServerResponse, details: Record<string, string[]>): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
 }
@@ -197,6 +231,46 @@ const logoutCalls: string[] = [];
 
 // Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
+
+// Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
+const onboardingSessionCalls: string[] = [];
+
+// Passo já alcançado por cada sessão de cadastro, pela etiqueta do access token.
+const onboardingSteps = new Map<string, string>();
+
+// Grava o avanço da sessão e devolve o passo, como o backend responde a cada
+// etapa concluída. A tela ignora este corpo e relê o /me — que é justamente
+// quem lê este mapa.
+function advanceOnboarding(
+  res: ServerResponse,
+  session: OnboardingSession | null,
+  step: string,
+): void {
+  if (session?.conflict) return refuseWithConflict(res, session.tag, session.conflict);
+  if (session) onboardingSteps.set(session.tag, step);
+  return ok(res, { step, completed: step === "completed" });
+}
+
+/**
+ * Recusa a gravação com o 409 do backend. No conflito de passo o cadastro está
+ * noutro ponto, então o passo real passa a valer a partir daqui — é o que o
+ * `/me` responde na releitura que a tela faz.
+ */
+function refuseWithConflict(
+  res: ServerResponse,
+  tag: string,
+  { conflict, realStep }: OnboardingConflict,
+): void {
+  if (conflict === "onboarding_step" && realStep) onboardingSteps.set(tag, realStep);
+
+  return send(res, 409, {
+    error: true,
+    code: "RESOURCE_CONFLICT",
+    message: ONBOARDING_CONFLICT_MESSAGES[conflict] ?? "Conflito no cadastro.",
+    conflict,
+    suggestions: [],
+  });
+}
 
 function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
   const tokens = {
@@ -260,8 +334,6 @@ const routes: Record<string, Handler> = {
     });
   },
 
-  "POST /api/v1/auth/register": (_ctx, res) => ok(res, { registered: true }, 201),
-
   "POST /api/v1/auth/refresh": ({ body }, res) => {
     const { refresh_token } = (body ?? {}) as { refresh_token?: string };
     refreshCalls.push(refresh_token ?? "");
@@ -269,6 +341,13 @@ const routes: Record<string, Handler> = {
     if (status) return fail(res, status, "SERVER_ERROR", "Falha ao renovar a sessão.");
     const shape = refreshShapeFrom(refresh_token);
     if (shape) return refreshWithShape(res, shape);
+    const resuming = onboardingRenewalFrom(refresh_token);
+    if (resuming) {
+      return ok(res, {
+        access_token: onboardingAccessToken(resuming.step, resuming.tag),
+        refresh_token: refresh_token ?? "",
+      });
+    }
     if (renewsIntoStale(refresh_token)) {
       return ok(res, {
         access_token: UNRECOGNIZED_ACCESS_TOKEN,
@@ -296,7 +375,124 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
-  "GET /api/v1/me": ({ role, fault }, res) => {
+  // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
+  // passo do cadastro por cima.
+  "POST /api/v1/onboarding/session": ({ body }, res) => {
+    const { token } = (body ?? {}) as { token?: string };
+    onboardingSessionCalls.push(token ?? "");
+
+    if (!token) {
+      return invalid(res, { token: ["O campo token é obrigatório."] });
+    }
+
+    const outcome = inviteOutcomeFrom(token);
+
+    if (outcome === "unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao abrir o convite.");
+    }
+    // Inválido, expirado e já usado chegam aqui iguais: o contrato não os separa.
+    if (outcome === "refused") {
+      return invalid(res, { token: ["O convite não é válido ou já foi utilizado."] });
+    }
+
+    return ok(res, {
+      access_token: accessTokenFor("owner", "onboarding-pending"),
+      refresh_token: refreshTokenFor("owner"),
+      token_type: "Bearer",
+      expires_in: 3600,
+      step: INVITE_NEXT_STEP,
+    });
+  },
+
+  // Pedido de novo link: resposta única, exista ou não cadastro para o e-mail —
+  // diferenciar transformaria a rota pública num verificador de contas.
+  "POST /api/v1/onboarding/resend": ({ body }, res) => {
+    const { email } = (body ?? {}) as { email?: string };
+
+    if (email === RATE_LIMITED_EMAIL) {
+      return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas. Tente de novo em instantes.");
+    }
+
+    return ok(res, { message: "Se houver um cadastro pendente, enviamos um novo link." });
+  },
+
+  "GET /__e2e/onboarding-sessions": (_ctx, res) => raw(res, { tokens: onboardingSessionCalls }),
+
+  "POST /api/v1/onboarding/password": guard(["owner"], ({ body, onboarding }, res) => {
+    const { password, password_confirmation } = (body ?? {}) as {
+      password?: string;
+      password_confirmation?: string;
+    };
+
+    if (!password || password.length < 8) {
+      return invalid(res, { password: ["O campo senha deve ter pelo menos 8 caracteres."] });
+    }
+    if (password !== password_confirmation) {
+      return invalid(res, { password: ["A confirmação de senha não confere."] });
+    }
+
+    return advanceOnboarding(res, onboarding, "profile_setup");
+  }),
+
+  "POST /api/v1/onboarding/profile": guard(["owner"], ({ body, onboarding }, res) => {
+    const { name, cpf, phone } = (body ?? {}) as {
+      name?: string;
+      cpf?: string;
+      phone?: string;
+    };
+
+    if (!name) return invalid(res, { name: ["O campo nome é obrigatório."] });
+    // O backend recebe o CPF só com dígitos: a máscara é assunto da tela.
+    if (!cpf || !/^\d{11}$/.test(cpf)) {
+      return invalid(res, { cpf: ["O campo cpf deve ter 11 dígitos."] });
+    }
+    if (!phone) return invalid(res, { phone: ["O campo telefone é obrigatório."] });
+
+    return advanceOnboarding(res, onboarding, "clinic_setup");
+  }),
+
+  "POST /api/v1/onboarding/clinic": guard(["owner"], ({ body, onboarding }, res) => {
+    const fields = (body ?? {}) as Record<string, unknown>;
+    const missing = REQUIRED_CLINIC_FIELDS.find((field) => !fields[field]);
+
+    if (missing) {
+      return invalid(res, { [missing]: [`O campo ${missing} é obrigatório.`] });
+    }
+
+    return advanceOnboarding(res, onboarding, "preferences");
+  }),
+
+  // Último passo: gravar as preferências encerra o cadastro da clínica.
+  "POST /api/v1/onboarding/preferences": guard(["owner"], ({ body, onboarding }, res) => {
+    const { timezone, opening_time, closing_time, uses_commission } = (body ?? {}) as {
+      timezone?: string;
+      opening_time?: string;
+      closing_time?: string;
+      uses_commission?: unknown;
+    };
+
+    if (!timezone || !TIMEZONE_VALUES.includes(timezone)) {
+      return invalid(res, { timezone: ["O campo fuso horário é inválido."] });
+    }
+    if (!opening_time || !HALF_HOUR.test(opening_time)) {
+      return invalid(res, { opening_time: ["O campo horário de abertura é inválido."] });
+    }
+    if (!closing_time || !HALF_HOUR.test(closing_time)) {
+      return invalid(res, { closing_time: ["O campo horário de fechamento é inválido."] });
+    }
+    if (closing_time <= opening_time) {
+      return invalid(res, {
+        closing_time: ["O horário de fechamento deve ser posterior ao de abertura."],
+      });
+    }
+    if (typeof uses_commission !== "boolean") {
+      return invalid(res, { uses_commission: ["O campo comissão deve ser booleano."] });
+    }
+
+    return advanceOnboarding(res, onboarding, ONBOARDING_DONE_STEP);
+  }),
+
+  "GET /api/v1/me": ({ role, fault, onboarding }, res) => {
     // Sessão viva que o backend recusa por permissão. O backend real não produz
     // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
     if (fault === "me-forbidden") {
@@ -313,6 +509,26 @@ const routes: Record<string, Handler> = {
     // trabalha com comissão traz a flag desligada.
     if (fault === "clinic-without-commission") {
       return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
+    }
+    // Clínica cujo dono ainda não terminou o cadastro inicial. Sem sessão
+    // etiquetada, o dono está onde o convite o deixa: no primeiro passo.
+    if (fault === "onboarding-pending") {
+      const step = onboarding
+        ? (onboardingSteps.get(onboarding.tag) ?? onboarding.step)
+        : INVITE_NEXT_STEP;
+      // O CNPJ vem da compra, antes do cadastro; a clínica sem ele no payload
+      // é o caso em que o backend ainda não o tem.
+      const document = onboarding?.document ? { document: onboarding.document } : {};
+
+      return ok(res, {
+        ...USERS[role],
+        clinic: {
+          uses_commission: true,
+          onboarding_completed: step === ONBOARDING_DONE_STEP,
+          onboarding_step: step,
+          ...document,
+        },
+      });
     }
     return ok(res, USERS[role]);
   },
@@ -834,6 +1050,7 @@ const server = createServer(async (req, res) => {
   const ctx: Ctx = {
     role: roleFromAuthHeader(req.headers["authorization"]),
     fault: faultFromAuthHeader(req.headers["authorization"]),
+    onboarding: onboardingSessionFrom(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
     path: pathname,

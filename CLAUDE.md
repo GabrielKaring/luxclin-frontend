@@ -129,6 +129,8 @@ Never call the backend URL directly from the client.
 ## UI Components
 
 Always import from the barrel `@/shared/ui` — never directly from `@/shared/ui/primitives/*`.
+The ESLint rule `no-restricted-imports` enforces this; only files inside `src/shared/ui/` are exempt,
+since the design system itself composes the primitives.
 
 **Exception — chart primitives live in `@/shared/ui/charts`**, a second entry point. They are not
 re-exported by `@/shared/ui` on purpose: `recharts` pulls in redux, immer and d3 as runtime

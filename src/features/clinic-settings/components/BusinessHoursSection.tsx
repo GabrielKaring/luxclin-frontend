@@ -16,7 +16,8 @@ import {
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
-import { clinicSettingsSchema, CLINIC_TIMEZONES, type ClinicSettingsSchema } from "../schemas";
+import { clinicSettingsSchema, type ClinicSettingsSchema } from "../schemas";
+import { CLINIC_TIMEZONES } from "@/shared/lib/clinic-schedule";
 import { WEEKDAYS } from "../lib/weekdays";
 import { toFormDays, toPayloadDays } from "../lib/businessHours";
 import { describeFlaggedDays } from "../lib/flaggedForReview";
