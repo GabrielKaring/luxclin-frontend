@@ -85,7 +85,7 @@ function bookingHandlers(overrides: Handlers = {}): Handlers {
 }
 
 function stepAnnouncement(page: Page) {
-  return page.getByRole("main").getByRole("status");
+  return page.getByRole("main").getByRole("status").filter({ hasText: "Passo" });
 }
 
 function procedureOptions(page: Page) {

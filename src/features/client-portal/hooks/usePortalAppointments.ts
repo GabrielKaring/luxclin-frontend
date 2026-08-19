@@ -42,15 +42,17 @@ interface ApiPortalAppointmentPage {
 interface PortalAppointmentsOptions {
   scope?: PortalAppointmentScope;
   status?: PortalAppointmentStatusFilter;
+  procedureId?: string;
   page?: number;
   perPage?: number;
 }
 
-function listUrl({ scope, status, page, perPage }: PortalAppointmentsOptions): string {
+function listUrl({ scope, status, procedureId, page, perPage }: PortalAppointmentsOptions): string {
   const params = new URLSearchParams();
 
   if (scope) params.set("scope", scope);
   if (status) params.set("status", status);
+  if (procedureId) params.set("procedure_id", procedureId);
   if (page && page > 1) params.set("page", String(page));
   if (perPage) params.set("per_page", String(perPage));
 
@@ -77,13 +79,14 @@ async function fetchPage(options: PortalAppointmentsOptions): Promise<PortalAppo
 }
 
 export function usePortalAppointments(options: PortalAppointmentsOptions = {}) {
-  const { scope, status, page = 1, perPage } = options;
+  const { scope, status, procedureId, page = 1, perPage } = options;
 
   return useQuery<PortalAppointmentPage>({
     queryKey: [
       PORTAL_APPOINTMENTS_KEY,
       scope ?? "all",
       status ?? "all",
+      procedureId ?? "all",
       page,
       perPage ?? "default",
     ],

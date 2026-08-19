@@ -298,8 +298,11 @@ function portalProfessional(id: string): { id: string; name: string } {
 function portalFiltered(
   items: PortalAppointmentFixture[],
   status: string | null,
+  procedureId: string | null = null,
 ): PortalAppointmentFixture[] {
-  return status ? items.filter((item) => item.status === status) : items;
+  return items
+    .filter((item) => !status || item.status === status)
+    .filter((item) => !procedureId || item.procedure.id === procedureId);
 }
 
 /** O paginador do Laravel serializado dentro de `data` — os itens ficam em `data.data`. */
@@ -942,13 +945,28 @@ const routes: Record<string, Handler> = {
       return invalid(res, { status: ["O campo status é inválido."] });
     }
 
+    const procedureId = search.get("procedure_id");
+
+    if (procedureId !== null && !UUID.test(procedureId)) {
+      return invalid(res, { procedure_id: ["O campo procedure id deve ser um UUID válido."] });
+    }
+
+    // `BelongsToClinic`: procedimento de outra clínica é recusa de validação.
+    if (procedureId && !PORTAL_PROCEDURES.some((item) => item.id === procedureId)) {
+      return invalid(res, { procedure_id: ["O procedimento selecionado é inválido."] });
+    }
+
     const perPage = search.get("per_page");
 
     if (perPage !== null && !isPortalPerPage(perPage)) {
       return invalid(res, { per_page: ["O campo per page é inválido."] });
     }
 
-    return portalPaginated(res, portalFiltered(portalScoped(scope), status), search);
+    return portalPaginated(
+      res,
+      portalFiltered(portalScoped(scope), status, procedureId),
+      search,
+    );
   }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---

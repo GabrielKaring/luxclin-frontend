@@ -190,6 +190,102 @@ test.describe("filtro por status na lista", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Listagem — recorte por procedimento
+// ---------------------------------------------------------------------------
+
+test.describe("filtro por procedimento na lista", () => {
+  test("procedure_id devolve só os agendamentos daquele procedimento", async ({ request }) => {
+    const limpeza = await asClient(request, `${LIST_URL}?procedure_id=${IDS.procedure}`);
+    expect(limpeza.status()).toBe(200);
+    expect
+      .soft(await idsOf(limpeza))
+      .toEqual([IDS.portalUpcoming, IDS.portalPast, IDS.portalCancelled]);
+
+    const massagem = await asClient(request, `${LIST_URL}?procedure_id=${IDS.procedureSecond}`);
+    expect.soft(massagem.status()).toBe(200);
+    expect.soft(await idsOf(massagem)).toEqual([IDS.portalSoon]);
+
+    const body = (await limpeza.json()) as StubPage;
+    for (const item of body.data.data) {
+      expect.soft(item).toMatchObject({ procedure: { id: IDS.procedure } });
+    }
+  });
+
+  test("procedure_id se combina com scope e status em vez de substituí-los", async ({
+    request,
+  }) => {
+    const futuros = await asClient(
+      request,
+      `${LIST_URL}?scope=upcoming&procedure_id=${IDS.procedure}`,
+    );
+    expect(futuros.status()).toBe(200);
+    expect.soft(await idsOf(futuros)).toEqual([IDS.portalUpcoming]);
+
+    const passados = await asClient(request, `${LIST_URL}?scope=past&procedure_id=${IDS.procedure}`);
+    expect.soft(await idsOf(passados)).toEqual([IDS.portalPast, IDS.portalCancelled]);
+
+    const realizados = await asClient(
+      request,
+      `${LIST_URL}?scope=past&status=completed&procedure_id=${IDS.procedure}&per_page=1`,
+    );
+    const realizadosBody = (await realizados.json()) as StubPage;
+    expect.soft(realizadosBody.data.data.map((item) => item.id)).toEqual([IDS.portalPast]);
+    expect.soft(realizadosBody.data.total).toBe(1);
+
+    const semRealizado = await asClient(
+      request,
+      `${LIST_URL}?scope=past&status=completed&procedure_id=${IDS.procedureSecond}&per_page=1`,
+    );
+    expect.soft(semRealizado.status()).toBe(200);
+    expect.soft(await idsOf(semRealizado)).toEqual([]);
+    expect.soft(((await semRealizado.json()) as StubPage).data.total).toBe(0);
+
+    const futuroDaMassagem = await asClient(
+      request,
+      `${LIST_URL}?scope=upcoming&procedure_id=${IDS.procedureSecond}`,
+    );
+    expect.soft(await idsOf(futuroDaMassagem)).toEqual([IDS.portalSoon]);
+  });
+
+  test("a paginação conta a coleção já recortada pelo procedimento", async ({ request }) => {
+    const body = (await (
+      await asClient(request, `${LIST_URL}?procedure_id=${IDS.procedure}&per_page=2`)
+    ).json()) as StubPage;
+
+    expect.soft(body.data.total).toBe(3);
+    expect.soft(body.data.last_page).toBe(2);
+    expect.soft(body.data.data.map((item) => item.id)).toEqual([
+      IDS.portalUpcoming,
+      IDS.portalPast,
+    ]);
+  });
+
+  test("procedure_id fora do padrão de uuid é recusado apontando o campo", async ({ request }) => {
+    const response = await asClient(request, `${LIST_URL}?procedure_id=nao-e-uuid`);
+
+    expect(response.status()).toBe(422);
+    const body = await response.json();
+    expect.soft(body.code).toBe("VALIDATION_ERROR");
+    expect.soft(body.details).toHaveProperty("procedure_id");
+    expect.soft(body.details).not.toHaveProperty("scope");
+  });
+
+  test("procedimento de fora da clínica é recusado, não devolve lista vazia", async ({
+    request,
+  }) => {
+    const response = await asClient(
+      request,
+      `${LIST_URL}?procedure_id=00000000-0000-4000-8000-0000000000ff`,
+    );
+
+    expect(response.status()).toBe(422);
+    const body = await response.json();
+    expect.soft(body.code).toBe("VALIDATION_ERROR");
+    expect.soft(body.details).toHaveProperty("procedure_id");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Listagem — parâmetros recusados
 // ---------------------------------------------------------------------------
 

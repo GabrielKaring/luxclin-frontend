@@ -5,6 +5,8 @@ import { Button } from "@/shared/ui";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
 import { formatAppointmentDate, formatAppointmentTime, formatDuration } from "../../lib/format";
 import { formatPrice } from "../../lib/price";
+import { useProcedureHistory } from "../../hooks/useProcedureHistory";
+import { RepeatNotice } from "./RepeatNotice";
 
 interface ConfirmStepProps {
   procedure: PortalProcedure;
@@ -36,6 +38,7 @@ export function ConfirmStep({
   onConfirm,
 }: Readonly<ConfirmStepProps>) {
   const duration = formatDuration(procedure.duration_minutes);
+  const history = useProcedureHistory(procedure.id);
 
   return (
     <div className="space-y-4">
@@ -64,6 +67,8 @@ export function ConfirmStep({
 
         <p className="lux-num text-h2 mt-4">{formatPrice(procedure.price)}</p>
       </article>
+
+      <RepeatNotice procedureName={procedure.name} history={history} />
 
       {error && (
         <p
