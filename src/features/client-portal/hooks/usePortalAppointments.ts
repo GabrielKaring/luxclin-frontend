@@ -57,8 +57,9 @@ function listUrl({ scope, status, procedureId, page, perPage }: PortalAppointmen
   if (perPage) params.set("per_page", String(perPage));
 
   const query = params.toString();
+  const suffix = query ? `?${query}` : "";
 
-  return `/api/proxy/api/v1/portal/appointments${query ? `?${query}` : ""}`;
+  return `/api/proxy/api/v1/portal/appointments${suffix}`;
 }
 
 async function fetchPage(options: PortalAppointmentsOptions): Promise<PortalAppointmentPage> {

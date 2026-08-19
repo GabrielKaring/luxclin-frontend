@@ -18,9 +18,9 @@ const STEPS = ["Procedimento", "Data e horário", "Confirmação"] as const;
 function StepIndicator({ current }: Readonly<{ current: number }>) {
   return (
     <>
-      <p role="status" className="sr-only">
+      <output className="sr-only">
         Passo {current + 1} de {STEPS.length}: {STEPS[current]}
-      </p>
+      </output>
       <ol className="mb-6 flex gap-2" aria-label="Passos do agendamento">
         {STEPS.map((label, index) => (
           <li key={label} className="flex-1">
@@ -51,7 +51,14 @@ export function BookingFlow() {
 
   const createAppointment = useCreatePortalAppointment();
 
-  const step = slot ? 2 : procedure ? 1 : 0;
+  function currentStep(): number {
+    if (slot) return 2;
+    if (procedure) return 1;
+
+    return 0;
+  }
+
+  const step = currentStep();
 
   function back() {
     setError(null);

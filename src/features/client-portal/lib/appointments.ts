@@ -31,26 +31,26 @@ export function normalizePortalAppointment(dto: ApiPortalAppointment): PortalApp
 
 export const CANCEL_WINDOW_HOURS = 24;
 
-const CANCELLABLE_STATUSES: readonly PortalAppointment["status"][] = ["scheduled", "confirmed"];
+const CANCELLABLE_STATUSES = new Set<PortalAppointment["status"]>(["scheduled", "confirmed"]);
 
-const STANDING_STATUSES: readonly PortalAppointment["status"][] = [
+const STANDING_STATUSES = new Set<PortalAppointment["status"]>([
   "scheduled",
   "confirmed",
   "in_progress",
-];
+]);
 
 export function isOpen(appointment: PortalAppointment): boolean {
-  return CANCELLABLE_STATUSES.includes(appointment.status);
+  return CANCELLABLE_STATUSES.has(appointment.status);
 }
 
 export function isStanding(appointment: PortalAppointment): boolean {
-  return STANDING_STATUSES.includes(appointment.status);
+  return STANDING_STATUSES.has(appointment.status);
 }
 
-const VOIDED_STATUSES: readonly PortalAppointment["status"][] = ["cancelled", "no_show"];
+const VOIDED_STATUSES = new Set<PortalAppointment["status"]>(["cancelled", "no_show"]);
 
 export function isVoided(appointment: PortalAppointment): boolean {
-  return VOIDED_STATUSES.includes(appointment.status);
+  return VOIDED_STATUSES.has(appointment.status);
 }
 
 export function isUpcoming(appointment: PortalAppointment, now = new Date()): boolean {

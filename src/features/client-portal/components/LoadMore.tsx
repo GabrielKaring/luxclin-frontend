@@ -11,6 +11,13 @@ interface LoadMoreProps {
   onRetry: () => void;
 }
 
+function buttonLabel(isFetching: boolean, isError: boolean): string {
+  if (isFetching) return "Carregando…";
+  if (isError) return "Tentar novamente";
+
+  return "Carregar mais";
+}
+
 export function LoadMore({
   hasNextPage,
   isError,
@@ -31,7 +38,7 @@ export function LoadMore({
         disabled={isFetching}
         onClick={() => (isError ? onRetry() : onLoadMore())}
       >
-        {isFetching ? "Carregando…" : isError ? "Tentar novamente" : "Carregar mais"}
+        {buttonLabel(isFetching, isError)}
       </Button>
     </div>
   );
