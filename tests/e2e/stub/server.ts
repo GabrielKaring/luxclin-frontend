@@ -16,6 +16,8 @@ import {
   IDS,
   LOGIN_CREDENTIALS,
   MEDICAL_RECORD,
+  PORTAL_APPOINTMENTS,
+  PORTAL_NOW,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
   PROCEDURES,
@@ -221,6 +223,67 @@ function overlapsRange(appointment: StubRange, from: string, to: string): boolea
   const startDay = appointment.starts_at.slice(0, 10);
   const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
   return startDay <= to && endDay >= from;
+}
+
+// --- Portal do cliente ---
+
+const PORTAL_MAX_PER_PAGE = 50;
+
+const PORTAL_CANCEL_WINDOW_HOURS = 24;
+
+const PORTAL_CANCELLABLE_STATUSES = ["pending", "confirmed"];
+
+type PortalAppointmentFixture = (typeof PORTAL_APPOINTMENTS)[number];
+
+function portalNow(): number {
+  return new Date(PORTAL_NOW).getTime();
+}
+
+function startsAt(appointment: PortalAppointmentFixture): number {
+  return new Date(appointment.starts_at).getTime();
+}
+
+/** `integer|min:1|max:50` do backend. */
+function isPortalPerPage(value: string): boolean {
+  const parsed = Number(value);
+
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= PORTAL_MAX_PER_PAGE;
+}
+
+/** Ordem crescente no `upcoming`, decrescente nos demais recortes — como o backend. */
+function portalScoped(scope: string | null): PortalAppointmentFixture[] {
+  const now = portalNow();
+  const descending = [...PORTAL_APPOINTMENTS].sort((a, b) => startsAt(b) - startsAt(a));
+
+  if (scope === "upcoming") {
+    return descending.filter((item) => startsAt(item) >= now).reverse();
+  }
+
+  if (scope === "past") {
+    return descending.filter((item) => startsAt(item) < now);
+  }
+
+  return descending;
+}
+
+/** O paginador do Laravel serializado dentro de `data` — os itens ficam em `data.data`. */
+function portalPaginated(
+  res: ServerResponse,
+  items: readonly unknown[],
+  search: URLSearchParams,
+): void {
+  const requested = Number(search.get("per_page"));
+  const perPage = Number.isFinite(requested) && requested >= 1 ? Math.trunc(requested) : 15;
+  const page = Math.max(1, Math.trunc(Number(search.get("page")) || 1));
+  const start = (page - 1) * perPage;
+
+  return ok(res, {
+    current_page: page,
+    data: items.slice(start, start + perPage),
+    last_page: Math.max(1, Math.ceil(items.length / perPage)),
+    per_page: perPage,
+    total: items.length,
+  });
 }
 
 function invalidStatus(res: ServerResponse, reason: string): void {
@@ -764,6 +827,23 @@ const routes: Record<string, Handler> = {
     return raw(res, commissionsBody(items, period, currentPage, closed));
   }),
 
+  // --- Portal do cliente: agendamentos do próprio cliente ---
+  "GET /api/v1/portal/appointments": guard(["client"], ({ search }, res) => {
+    const scope = search.get("scope");
+
+    if (scope !== null && scope !== "upcoming" && scope !== "past") {
+      return invalid(res, { scope: ["O campo scope é inválido."] });
+    }
+
+    const perPage = search.get("per_page");
+
+    if (perPage !== null && !isPortalPerPage(perPage)) {
+      return invalid(res, { per_page: ["O campo per page é inválido."] });
+    }
+
+    return portalPaginated(res, portalScoped(scope), search);
+  }),
+
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
   "POST /api/v1/privacy/requests": ({ body }, res) => {
@@ -779,6 +859,40 @@ const routes: Record<string, Handler> = {
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
 // ignora o id capturado. Testadas por ordem, após as rotas exatas.
 const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
+  // Portal — cancelamento pelo próprio cliente, com a janela de 24h. A recusa é
+  // fiel ao backend, mas o cancelamento aceito não é gravado: a lista relida
+  // depois continua mostrando o agendamento de pé. Estado global aqui vazaria
+  // entre os testes, que rodam em paralelo com o mesmo token de cliente — quem
+  // precisa afirmar a lista após o cancelamento usa override de proxy-mock.
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/portal\/appointments\/[^/]+\/cancel$/,
+    handler: guard(["client"], ({ path }, res) => {
+      const appointment = PORTAL_APPOINTMENTS.find((item) => item.id === appointmentIdFrom(path));
+
+      if (!appointment) return notFound(res);
+
+      if (!PORTAL_CANCELLABLE_STATUSES.includes(appointment.status)) {
+        return invalidStatus(res, "Apenas agendamentos pendentes ou confirmados podem ser cancelados.");
+      }
+
+      if ((startsAt(appointment) - portalNow()) / 3_600_000 < PORTAL_CANCEL_WINDOW_HOURS) {
+        return invalid(res, {
+          starts_at: ["Cancelamentos com menos de 24h de antecedência devem ser feitos por telefone."],
+        });
+      }
+
+      // Sem `procedure`/`professional`: o cancelamento do backend recarrega o
+      // agendamento sem as relações, e o resource omite o que não veio.
+      return ok(res, {
+        id: appointment.id,
+        status: "cancelled",
+        starts_at: appointment.starts_at,
+        ends_at: appointment.ends_at,
+        price: appointment.price,
+      });
+    }),
+  },
   // Pacientes — perfil e histórico.
   {
     method: "GET",

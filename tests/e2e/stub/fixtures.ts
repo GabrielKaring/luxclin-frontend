@@ -344,6 +344,7 @@ export const CLINIC_ID = "00000000-0000-4000-8000-000000000000";
 export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
+  procedureSecond: "22222222-2222-4222-8222-222222222223",
   professional: "33333333-3333-4333-8333-333333333333",
   professionalSecond: "33333333-3333-4333-8333-333333333334",
   professionalThird: "33333333-3333-4333-8333-333333333335",
@@ -371,6 +372,10 @@ export const IDS = {
   photoAfter: "99999999-9999-4999-8999-99999999999b",
   privacyExport: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
   privacyDeletion: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+  portalUpcoming: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+  portalSoon: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+  portalPast: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
+  portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
 } as const;
 
 export const CLIENTS = [
@@ -416,6 +421,57 @@ export const CLIENT_APPOINTMENTS = [
     ends_at: "2026-07-01T10:00:00",
     price: "150.00",
     procedure: { id: IDS.procedure, name: "Limpeza de Pele" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+];
+
+/**
+ * Instante de referência do portal. A regra de 24h e o recorte futuro/passado
+ * dependem de "agora", então o stub congela o seu, e as specs congelam o relógio
+ * do browser no mesmo ponto — sem isso a fixture venceria com o calendário.
+ */
+export const PORTAL_NOW = "2026-08-19T12:00:00-03:00";
+
+/**
+ * Agendamentos do cliente autenticado, em relação ao PORTAL_NOW: um futuro
+ * acima da janela de 24h (cancelável), um futuro dentro dela (recusado no
+ * cancelamento), um realizado e um já cancelado.
+ */
+export const PORTAL_APPOINTMENTS = [
+  {
+    id: IDS.portalUpcoming,
+    status: "confirmed",
+    starts_at: "2026-08-25T14:00:00-03:00",
+    ends_at: "2026-08-25T15:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalSoon,
+    status: "pending",
+    starts_at: "2026-08-20T09:00:00-03:00",
+    ends_at: "2026-08-20T09:30:00-03:00",
+    price: "80.00",
+    procedure: { id: IDS.procedureSecond, name: "Massagem Relaxante", duration_minutes: 30 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalPast,
+    status: "completed",
+    starts_at: "2026-07-01T09:00:00-03:00",
+    ends_at: "2026-07-01T10:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalCancelled,
+    status: "cancelled",
+    starts_at: "2026-06-15T10:00:00-03:00",
+    ends_at: "2026-06-15T11:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];

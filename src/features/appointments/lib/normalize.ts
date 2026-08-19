@@ -1,4 +1,4 @@
-import type { Appointment } from "@/shared/types/appointment";
+import { toAppointmentStatus, type Appointment } from "@/shared/types/appointment";
 
 export interface ApiAppointment {
   id: string;
@@ -19,21 +19,6 @@ export interface ApiAppointment {
   created_at: string;
 }
 
-function mapStatus(status: string): Appointment["status"] {
-  switch (status) {
-    case "pending":
-      return "scheduled";
-    case "confirmed":
-    case "in_progress":
-    case "completed":
-    case "cancelled":
-    case "no_show":
-      return status;
-    default:
-      return "scheduled";
-  }
-}
-
 function durationMinutes(startsAt: string, endsAt: string | null): number {
   if (!endsAt) return 0;
   return Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60000);
@@ -51,7 +36,7 @@ export function normalizeAppointment(dto: ApiAppointment): Appointment {
     scheduled_at: dto.starts_at,
     ends_at: dto.ends_at ?? undefined,
     duration_minutes: durationMinutes(dto.starts_at, dto.ends_at),
-    status: mapStatus(dto.status),
+    status: toAppointmentStatus(dto.status),
     notes: dto.notes ?? undefined,
     review_reason: dto.review_reason ?? undefined,
     created_at: dto.created_at,
