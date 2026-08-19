@@ -308,14 +308,18 @@ test.describe("navegação do portal", () => {
 
     const nav = page.getByRole("navigation", { name: "Navegação do portal" });
     const inicio = nav.getByRole("link", { name: "Início" });
+    const agendamentos = nav.getByRole("link", { name: "Agendamentos" });
     const privacidade = nav.getByRole("link", { name: "Privacidade" });
 
-    await expect(nav.getByRole("link")).toHaveCount(2);
+    await expect(nav.getByRole("link")).toHaveCount(3);
+    await expect.soft(agendamentos).toHaveAttribute("href", "/portal/appointments");
     await expect.soft(inicio).toHaveAttribute("aria-current", "page");
     await expect.soft(privacidade).not.toHaveAttribute("aria-current", "page");
     // Agenda, financeiro e prontuário são da clínica, não do cliente.
     for (const interno of ["Agenda", "Financeiro", "Prontuários", "Configurações"]) {
-      await expect.soft(nav.getByRole("link", { name: interno }), interno).toHaveCount(0);
+      await expect
+        .soft(nav.getByRole("link", { name: interno, exact: true }), interno)
+        .toHaveCount(0);
     }
 
     await privacidade.click();
@@ -326,6 +330,13 @@ test.describe("navegação do portal", () => {
     // A raiz do portal casaria por prefixo com toda sub-rota e ficaria acesa
     // em todas elas — dois destinos marcados não indicam destino nenhum.
     await expect.soft(inicio).not.toHaveAttribute("aria-current", "page");
+
+    await agendamentos.click();
+
+    await expect(page).toHaveURL(/\/portal\/appointments$/);
+    await expect(page.getByRole("heading", { name: "Meus agendamentos" })).toBeVisible();
+    await expect.soft(agendamentos).toHaveAttribute("aria-current", "page");
+    await expect.soft(privacidade).not.toHaveAttribute("aria-current", "page");
 
     await inicio.click();
 

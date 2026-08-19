@@ -47,6 +47,12 @@ export function isStanding(appointment: PortalAppointment): boolean {
   return STANDING_STATUSES.includes(appointment.status);
 }
 
+const VOIDED_STATUSES: readonly PortalAppointment["status"][] = ["cancelled", "no_show"];
+
+export function isVoided(appointment: PortalAppointment): boolean {
+  return VOIDED_STATUSES.includes(appointment.status);
+}
+
 export function isUpcoming(appointment: PortalAppointment, now = new Date()): boolean {
   return new Date(appointment.starts_at) > now;
 }

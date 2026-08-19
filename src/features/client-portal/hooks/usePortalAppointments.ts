@@ -1,6 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError, type ApiErrorBody } from "@/shared/api";
 import { PORTAL_APPOINTMENTS_KEY } from "@/shared/lib/queryKeys";
@@ -43,27 +49,47 @@ function listUrl({ scope, page, perPage }: PortalAppointmentsOptions): string {
   return `/api/proxy/api/v1/portal/appointments${query ? `?${query}` : ""}`;
 }
 
+async function fetchPage(options: PortalAppointmentsOptions): Promise<PortalAppointmentPage> {
+  const response = await api(listUrl(options));
+
+  if (!response.ok) {
+    throw new Error("Não foi possível carregar seus agendamentos.");
+  }
+
+  const body = (await response.json()) as ApiPortalAppointmentPage;
+
+  return {
+    appointments: body.data.data.map(normalizePortalAppointment),
+    currentPage: body.data.current_page,
+    lastPage: body.data.last_page,
+    total: body.data.total,
+  };
+}
+
 export function usePortalAppointments(options: PortalAppointmentsOptions = {}) {
   const { scope, page = 1, perPage } = options;
 
   return useQuery<PortalAppointmentPage>({
     queryKey: [PORTAL_APPOINTMENTS_KEY, scope ?? "all", page, perPage ?? "default"],
-    queryFn: async () => {
-      const response = await api(listUrl(options));
+    queryFn: () => fetchPage(options),
+  });
+}
 
-      if (!response.ok) {
-        throw new Error("Não foi possível carregar seus agendamentos.");
-      }
+const PORTAL_PER_PAGE = 15;
 
-      const body = (await response.json()) as ApiPortalAppointmentPage;
+const selectAppointments = (data: InfiniteData<PortalAppointmentPage, number>) => ({
+  appointments: data.pages.flatMap((page) => page.appointments),
+});
 
-      return {
-        appointments: body.data.data.map(normalizePortalAppointment),
-        currentPage: body.data.current_page,
-        lastPage: body.data.last_page,
-        total: body.data.total,
-      };
-    },
+export function usePortalAppointmentList(scope: PortalAppointmentScope) {
+  return useInfiniteQuery({
+    queryKey: [PORTAL_APPOINTMENTS_KEY, "list", scope],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      fetchPage({ scope, page: pageParam, perPage: PORTAL_PER_PAGE }),
+    getNextPageParam: (lastPage) =>
+      lastPage.currentPage < lastPage.lastPage ? lastPage.currentPage + 1 : null,
+    select: selectAppointments,
   });
 }
 

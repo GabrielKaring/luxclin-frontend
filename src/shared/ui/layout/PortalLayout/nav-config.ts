@@ -1,4 +1,4 @@
-import { Home, ShieldCheck, type LucideIcon } from "lucide-react";
+import { CalendarDays, Home, ShieldCheck, type LucideIcon } from "lucide-react";
 
 export interface PortalNavItem {
   href: string;
@@ -8,5 +8,6 @@ export interface PortalNavItem {
 
 export const PORTAL_NAV: readonly PortalNavItem[] = [
   { href: "/portal", label: "Início", icon: Home },
+  { href: "/portal/appointments", label: "Agendamentos", icon: CalendarDays },
   { href: "/portal/privacy", label: "Privacidade", icon: ShieldCheck },
 ];
