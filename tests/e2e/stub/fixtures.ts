@@ -376,6 +376,7 @@ export const IDS = {
   portalSoon: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
   portalPast: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
   portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
+  portalCreated: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5",
 } as const;
 
 export const CLIENTS = [
@@ -475,6 +476,55 @@ export const PORTAL_APPOINTMENTS = [
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];
+
+/**
+ * Procedimentos agendáveis pelo cliente (`GET /portal/procedures`): recorte sem
+ * comissão nem `available_online`, ordenado por nome como o backend ordena.
+ */
+export const PORTAL_PROCEDURES = [
+  {
+    id: IDS.procedure,
+    name: "Limpeza de Pele",
+    description: "Limpeza de pele profunda",
+    duration_minutes: 60,
+    price: "150.00",
+  },
+  {
+    id: IDS.procedureSecond,
+    name: "Massagem Relaxante",
+    description: null,
+    duration_minutes: 30,
+    price: "80.00",
+  },
+];
+
+/**
+ * Disponibilidade por dia (`GET /portal/availability`). O profissional vem
+ * colado no horário: o cliente não escolhe quem atende, mas a criação exige o
+ * `professional_id`, então é este valor que a confirmação devolve.
+ * `PORTAL_CLOSED_DATE` é dia fora da grade — lista vazia, não erro.
+ */
+export const PORTAL_AVAILABILITY_DATE = "2026-08-27";
+
+export const PORTAL_CLOSED_DATE = "2026-08-30";
+
+export const PORTAL_AVAILABILITY = [
+  {
+    starts_at: "2026-08-27T09:00:00-03:00",
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    starts_at: "2026-08-27T10:00:00-03:00",
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    starts_at: "2026-08-27T14:00:00-03:00",
+    professional: { id: IDS.professionalSecond, name: "Dr. E2E Segundo" },
+  },
+];
+
+/** Horário que o stub recusa na criação, como slot tomado entre a consulta e a confirmação. */
+export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
 export const PROCEDURES = [
   {

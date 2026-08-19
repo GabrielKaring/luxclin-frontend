@@ -17,7 +17,11 @@ import {
   LOGIN_CREDENTIALS,
   MEDICAL_RECORD,
   PORTAL_APPOINTMENTS,
+  PORTAL_AVAILABILITY,
+  PORTAL_AVAILABILITY_DATE,
   PORTAL_NOW,
+  PORTAL_PROCEDURES,
+  PORTAL_TAKEN_SLOT,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
   PROCEDURES,
@@ -267,6 +271,28 @@ function portalScoped(scope: string | null): PortalAppointmentFixture[] {
   }
 
   return descending;
+}
+
+const ISO_OFFSET = /([+-]\d{2}):(\d{2})$/;
+
+/** Fim = início + duração, mantendo o offset em que o início chegou. */
+function portalEndsAt(startsAt: string, durationMinutes: number): string {
+  const ends = new Date(new Date(startsAt).getTime() + durationMinutes * 60_000);
+  const offset = ISO_OFFSET.exec(startsAt);
+
+  if (!offset) return ends.toISOString();
+
+  const sign = offset[1].startsWith("-") ? -1 : 1;
+  const offsetMinutes = sign * (Math.abs(Number(offset[1])) * 60 + Number(offset[2]));
+  const shifted = new Date(ends.getTime() + offsetMinutes * 60_000);
+
+  return shifted.toISOString().replace(/\.\d{3}Z$/, `${offset[1]}:${offset[2]}`);
+}
+
+function portalProfessional(id: string): { id: string; name: string } {
+  const slot = PORTAL_AVAILABILITY.find((item) => item.professional.id === id);
+
+  return slot ? slot.professional : { id, name: "Dra. E2E" };
 }
 
 function portalFiltered(
@@ -824,6 +850,82 @@ const routes: Record<string, Handler> = {
           : {};
 
     return raw(res, commissionsBody(items, period, currentPage, closed));
+  }),
+
+  // --- Portal do cliente: agendamento online ---
+  "GET /api/v1/portal/procedures": guard(["client"], (_ctx, res) =>
+    ok(res, PORTAL_PROCEDURES),
+  ),
+
+  "GET /api/v1/portal/availability": guard(["client"], ({ search }, res) => {
+    const procedureId = search.get("procedure_id") ?? "";
+    const date = search.get("date") ?? "";
+    const details: Record<string, string[]> = {};
+
+    if (!UUID.test(procedureId)) {
+      details.procedure_id = ["O campo procedure id deve ser um UUID válido."];
+    }
+
+    if (!ISO_DATE.test(date)) {
+      details.date = ["O campo date não corresponde ao formato Y-m-d."];
+    }
+
+    if (Object.keys(details).length > 0) return invalid(res, details);
+
+    if (!PORTAL_PROCEDURES.some((procedure) => procedure.id === procedureId)) {
+      return invalid(res, { procedure_id: ["Procedimento não encontrado ou inativo."] });
+    }
+
+    if (date !== PORTAL_AVAILABILITY_DATE) return ok(res, []);
+
+    return ok(res, PORTAL_AVAILABILITY);
+  }),
+
+  "POST /api/v1/portal/appointments": guard(["client"], ({ body }, res) => {
+    const { procedure_id: procedureId, professional_id: professionalId, starts_at: startsAt } =
+      (body ?? {}) as Record<string, string | undefined>;
+
+    const procedure = PORTAL_PROCEDURES.find((item) => item.id === procedureId);
+
+    if (!procedure) {
+      return invalid(res, {
+        procedure_id: ["Este procedimento não está disponível para agendamento online."],
+      });
+    }
+
+    if (!professionalId || !UUID.test(professionalId)) return invalidProfessional(res);
+
+    // Slot tomado entre a consulta de disponibilidade e a confirmação. O portal
+    // recusa como erro de validação, não como 409: é o que o backend faz, para
+    // não responder de dois jeitos ao mesmo conflito.
+    if (startsAt === PORTAL_TAKEN_SLOT) {
+      return invalid(res, {
+        starts_at: ["Este horário não está mais disponível para o profissional."],
+      });
+    }
+
+    if (!startsAt || Number.isNaN(new Date(startsAt).getTime())) {
+      return invalid(res, { starts_at: ["O campo starts at não é uma data válida."] });
+    }
+
+    return ok(
+      res,
+      {
+        id: IDS.portalCreated,
+        status: "pending",
+        starts_at: startsAt,
+        // O backend sempre grava o fim: início + duração do procedimento.
+        ends_at: portalEndsAt(startsAt, procedure.duration_minutes),
+        price: procedure.price,
+        procedure: {
+          id: procedure.id,
+          name: procedure.name,
+          duration_minutes: procedure.duration_minutes,
+        },
+        professional: portalProfessional(professionalId),
+      },
+      201,
+    );
   }),
 
   // --- Portal do cliente: agendamentos do próprio cliente ---
