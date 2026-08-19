@@ -128,10 +128,10 @@ test.describe("meus agendamentos", () => {
     await expect.soft(conteudo).not.toContainText("150,00");
     await expect.soft(conteudo).not.toContainText("150.00");
 
-    // Quatro agendamentos na conta e página de 15: nada a paginar.
     await expect.soft(page.getByRole("button", { name: LOAD_MORE_LABEL })).toHaveCount(0);
 
-    await page.getByRole("tab", { name: "Histórico" }).click();
+    await expect(page.getByRole("tab")).toHaveText(["Próximos", "Anteriores"]);
+    await page.getByRole("tab", { name: "Anteriores" }).click();
 
     await expect(items(page)).toHaveCount(2);
     const realizado = item(page, "01 de jul");
@@ -141,7 +141,6 @@ test.describe("meus agendamentos", () => {
     const cancelado = item(page, "15 de jun");
     await expect.soft(cancelado).toContainText("Cancelado");
 
-    // O que está marcado não se mistura ao histórico.
     await expect.soft(page.getByRole("main")).not.toContainText("Massagem Relaxante");
     await expect.soft(page.getByRole("button", { name: LOAD_MORE_LABEL })).toHaveCount(0);
   });
@@ -159,13 +158,12 @@ test.describe("meus agendamentos", () => {
       .soft(page.getByRole("link", { name: "Agendar procedimento" }))
       .toHaveAttribute("href", "/portal/booking");
 
-    await page.getByRole("tab", { name: "Histórico" }).click();
+    await page.getByRole("tab", { name: "Anteriores" }).click();
 
-    await expect(page.getByText("Você ainda não tem histórico")).toBeVisible();
+    await expect(page.getByText("Você ainda não tem agendamentos anteriores")).toBeVisible();
     await expect
-      .soft(page.getByText("Os procedimentos que você já fez aparecem aqui."))
+      .soft(page.getByText("O que já passou aparece aqui, com o status de cada atendimento."))
       .toBeVisible();
-    // Agendar de dentro do histórico convidaria a marcar olhando para o passado.
     await expect.soft(page.getByRole("link", { name: "Agendar procedimento" })).toHaveCount(0);
   });
 });
@@ -175,7 +173,7 @@ test.describe("meus agendamentos", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("disponibilidade do cancelamento", () => {
-  test("com mais de 24h o botão está ativo, dentro da janela ele fica à vista desabilitado com a orientação, e no histórico não existe", async ({
+  test("com mais de 24h o botão está ativo, dentro da janela ele fica à vista desabilitado com a orientação, e no que já passou não existe", async ({
     page,
     context,
   }) => {
@@ -200,7 +198,7 @@ test.describe("disponibilidade do cancelamento", () => {
     await expect.soft(orientacao).toContainText("24h");
     await expect.soft(orientacao).toContainText("telefone");
 
-    await page.getByRole("tab", { name: "Histórico" }).click();
+    await page.getByRole("tab", { name: "Anteriores" }).click();
 
     await expect(items(page)).toHaveCount(2);
     // Nem o realizado nem o já cancelado oferecem cancelamento.

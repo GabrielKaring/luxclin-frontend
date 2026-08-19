@@ -229,6 +229,15 @@ const PORTAL_CANCEL_WINDOW_HOURS = 24;
 
 const PORTAL_CANCELLABLE_STATUSES = ["pending", "confirmed"];
 
+const PORTAL_STATUSES = [
+  "pending",
+  "confirmed",
+  "in_progress",
+  "completed",
+  "cancelled",
+  "no_show",
+];
+
 type PortalAppointmentFixture = (typeof PORTAL_APPOINTMENTS)[number];
 
 function portalNow(): number {
@@ -258,6 +267,13 @@ function portalScoped(scope: string | null): PortalAppointmentFixture[] {
   }
 
   return descending;
+}
+
+function portalFiltered(
+  items: PortalAppointmentFixture[],
+  status: string | null,
+): PortalAppointmentFixture[] {
+  return status ? items.filter((item) => item.status === status) : items;
 }
 
 /** O paginador do Laravel serializado dentro de `data` — os itens ficam em `data.data`. */
@@ -818,13 +834,19 @@ const routes: Record<string, Handler> = {
       return invalid(res, { scope: ["O campo scope é inválido."] });
     }
 
+    const status = search.get("status");
+
+    if (status !== null && !PORTAL_STATUSES.includes(status)) {
+      return invalid(res, { status: ["O campo status é inválido."] });
+    }
+
     const perPage = search.get("per_page");
 
     if (perPage !== null && !isPortalPerPage(perPage)) {
       return invalid(res, { per_page: ["O campo per page é inválido."] });
     }
 
-    return portalPaginated(res, portalScoped(scope), search);
+    return portalPaginated(res, portalFiltered(portalScoped(scope), status), search);
   }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---

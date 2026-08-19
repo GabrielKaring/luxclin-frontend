@@ -15,6 +15,14 @@ import { normalizePortalAppointment, type ApiPortalAppointment } from "../lib/ap
 
 export type PortalAppointmentScope = "upcoming" | "past";
 
+export type PortalAppointmentStatusFilter =
+  | "pending"
+  | "confirmed"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "no_show";
+
 export interface PortalAppointmentPage {
   appointments: PortalAppointment[];
   currentPage: number;
@@ -33,14 +41,16 @@ interface ApiPortalAppointmentPage {
 
 interface PortalAppointmentsOptions {
   scope?: PortalAppointmentScope;
+  status?: PortalAppointmentStatusFilter;
   page?: number;
   perPage?: number;
 }
 
-function listUrl({ scope, page, perPage }: PortalAppointmentsOptions): string {
+function listUrl({ scope, status, page, perPage }: PortalAppointmentsOptions): string {
   const params = new URLSearchParams();
 
   if (scope) params.set("scope", scope);
+  if (status) params.set("status", status);
   if (page && page > 1) params.set("page", String(page));
   if (perPage) params.set("per_page", String(perPage));
 
@@ -67,10 +77,16 @@ async function fetchPage(options: PortalAppointmentsOptions): Promise<PortalAppo
 }
 
 export function usePortalAppointments(options: PortalAppointmentsOptions = {}) {
-  const { scope, page = 1, perPage } = options;
+  const { scope, status, page = 1, perPage } = options;
 
   return useQuery<PortalAppointmentPage>({
-    queryKey: [PORTAL_APPOINTMENTS_KEY, scope ?? "all", page, perPage ?? "default"],
+    queryKey: [
+      PORTAL_APPOINTMENTS_KEY,
+      scope ?? "all",
+      status ?? "all",
+      page,
+      perPage ?? "default",
+    ],
     queryFn: () => fetchPage(options),
   });
 }
@@ -81,12 +97,15 @@ const selectAppointments = (data: InfiniteData<PortalAppointmentPage, number>) =
   appointments: data.pages.flatMap((page) => page.appointments),
 });
 
-export function usePortalAppointmentList(scope: PortalAppointmentScope) {
+export function usePortalAppointmentList(
+  scope: PortalAppointmentScope,
+  status?: PortalAppointmentStatusFilter
+) {
   return useInfiniteQuery({
-    queryKey: [PORTAL_APPOINTMENTS_KEY, "list", scope],
+    queryKey: [PORTAL_APPOINTMENTS_KEY, "list", scope, status ?? "all"],
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
-      fetchPage({ scope, page: pageParam, perPage: PORTAL_PER_PAGE }),
+      fetchPage({ scope, status, page: pageParam, perPage: PORTAL_PER_PAGE }),
     getNextPageParam: (lastPage) =>
       lastPage.currentPage < lastPage.lastPage ? lastPage.currentPage + 1 : null,
     select: selectAppointments,

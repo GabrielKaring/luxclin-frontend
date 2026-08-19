@@ -311,7 +311,7 @@ test.describe("navegação do portal", () => {
     const agendamentos = nav.getByRole("link", { name: "Agendamentos" });
     const privacidade = nav.getByRole("link", { name: "Privacidade" });
 
-    await expect(nav.getByRole("link")).toHaveCount(3);
+    await expect(nav.getByRole("link")).toHaveCount(4);
     await expect.soft(agendamentos).toHaveAttribute("href", "/portal/appointments");
     await expect.soft(inicio).toHaveAttribute("aria-current", "page");
     await expect.soft(privacidade).not.toHaveAttribute("aria-current", "page");

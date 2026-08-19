@@ -141,10 +141,85 @@ test.describe("lista de agendamentos do cliente", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Listagem — recorte por status
+// ---------------------------------------------------------------------------
+
+test.describe("filtro por status na lista", () => {
+  test("cada status traz só os agendamentos naquele estado", async ({ request }) => {
+    const completed = await asClient(request, `${LIST_URL}?status=completed`);
+    expect(completed.status()).toBe(200);
+    expect.soft(await idsOf(completed)).toEqual([IDS.portalPast]);
+
+    const cancelled = await asClient(request, `${LIST_URL}?status=cancelled`);
+    expect.soft(cancelled.status()).toBe(200);
+    expect.soft(await idsOf(cancelled)).toEqual([IDS.portalCancelled]);
+
+    const noShow = await asClient(request, `${LIST_URL}?status=no_show`);
+    expect.soft(noShow.status()).toBe(200);
+    expect.soft(await idsOf(noShow)).toEqual([]);
+    expect.soft((await noShow.json()).data.total).toBe(0);
+  });
+
+  test("status e scope recortam por eixos diferentes e se combinam", async ({ request }) => {
+    const realizados = await asClient(request, `${LIST_URL}?scope=past&status=completed`);
+    expect(realizados.status()).toBe(200);
+    expect.soft(await idsOf(realizados)).toEqual([IDS.portalPast]);
+
+    const passado = await asClient(request, `${LIST_URL}?scope=past`);
+    expect.soft(await idsOf(passado)).toEqual([IDS.portalPast, IDS.portalCancelled]);
+
+    const futurosRealizados = await asClient(
+      request,
+      `${LIST_URL}?scope=upcoming&status=completed`,
+    );
+    expect.soft(futurosRealizados.status()).toBe(200);
+    expect.soft(await idsOf(futurosRealizados)).toEqual([]);
+
+    const marcado = await asClient(request, `${LIST_URL}?scope=upcoming&status=pending`);
+    expect.soft(await idsOf(marcado)).toEqual([IDS.portalSoon]);
+  });
+
+  test("a paginação conta a coleção já filtrada, não a coleção inteira", async ({ request }) => {
+    const body = (await (
+      await asClient(request, `${LIST_URL}?status=completed&per_page=2`)
+    ).json()) as StubPage;
+
+    expect.soft(body.data.total).toBe(1);
+    expect.soft(body.data.last_page).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Listagem — parâmetros recusados
 // ---------------------------------------------------------------------------
 
 test.describe("parâmetros inválidos na lista", () => {
+  test("todo status do enum do backend é aceito", async ({ request }) => {
+    for (const status of [
+      "pending",
+      "confirmed",
+      "in_progress",
+      "completed",
+      "cancelled",
+      "no_show",
+    ]) {
+      const response = await asClient(request, `${LIST_URL}?status=${status}`);
+      expect.soft(response.status(), status).toBe(200);
+    }
+  });
+
+  for (const status of ["scheduled", "COMPLETED", "done", "no-show"]) {
+    test(`status=${status} é recusado apontando o campo`, async ({ request }) => {
+      const response = await asClient(request, `${LIST_URL}?status=${status}`);
+
+      expect(response.status()).toBe(422);
+      const body = await response.json();
+      expect.soft(body.code).toBe("VALIDATION_ERROR");
+      expect.soft(body.details).toHaveProperty("status");
+      expect.soft(body.details).not.toHaveProperty("scope");
+    });
+  }
+
   test("scope fora do enum é recusado apontando o campo", async ({ request }) => {
     const response = await asClient(request, `${LIST_URL}?scope=amanha`);
 

@@ -134,7 +134,7 @@ export function MyAppointmentsView() {
             Próximos
           </TabsTrigger>
           <TabsTrigger value="past" className="flex-1 sm:flex-none">
-            Histórico
+            Anteriores
           </TabsTrigger>
         </TabsList>
 
@@ -160,8 +160,8 @@ export function MyAppointmentsView() {
           <AppointmentList
             scope="past"
             emptyIcon={<History className="size-6" />}
-            emptyTitle="Você ainda não tem histórico"
-            emptyMessage="Os procedimentos que você já fez aparecem aqui."
+            emptyTitle="Você ainda não tem agendamentos anteriores"
+            emptyMessage="O que já passou aparece aqui, com o status de cada atendimento."
           />
         </TabsContent>
       </Tabs>

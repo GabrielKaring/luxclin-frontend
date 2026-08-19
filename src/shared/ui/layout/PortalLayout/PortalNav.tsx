@@ -33,15 +33,16 @@ export function PortalNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center gap-1 py-2 text-caption transition-colors",
+              "flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 transition-colors",
+              "text-[10px] leading-tight",
               "sm:flex-none sm:flex-row sm:gap-2 sm:rounded-md sm:px-3 sm:text-body-sm",
               active
                 ? "text-primary-600 font-semibold sm:bg-primary-50 sm:text-primary-800"
                 : "text-neutral-600 hover:text-neutral-800 sm:hover:bg-neutral-100"
             )}
           >
-            <Icon className="size-5 sm:size-4" />
-            {item.label}
+            <Icon className="size-5 shrink-0 sm:size-4" />
+            <span className="w-full truncate text-center sm:w-auto">{item.label}</span>
           </Link>
         );
       })}
