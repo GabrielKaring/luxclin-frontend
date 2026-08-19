@@ -130,7 +130,9 @@ jobs:
           path: .next
 
       # O Playwright sobe o stub e o `next start` pelo `webServer`; com CI=true
-      # usa o build de produção, 2 workers e 2 retries.
+      # usa o build de produção, 4 workers e 2 retries. Quatro workers ocupam as
+      # 4 vCPU do runner: encurta o job e gasta menos minuto de Actions do que
+      # dividir em mais shards, porque cada shard novo repaga o setup do job.
       - name: Run E2E
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
         env:
