@@ -215,10 +215,6 @@ function invalidProfessional(res: ServerResponse): void {
 
 type StubRange = { starts_at: string; ends_at: string | null };
 
-/**
- * Sobreposição entre o agendamento e o intervalo pedido, como o `overlapping`
- * do backend: o dia inicial conta de 00:00 e o final até 23:59.
- */
 function overlapsRange(appointment: StubRange, from: string, to: string): boolean {
   const startDay = appointment.starts_at.slice(0, 10);
   const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
@@ -243,14 +239,12 @@ function startsAt(appointment: PortalAppointmentFixture): number {
   return new Date(appointment.starts_at).getTime();
 }
 
-/** `integer|min:1|max:50` do backend. */
 function isPortalPerPage(value: string): boolean {
   const parsed = Number(value);
 
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= PORTAL_MAX_PER_PAGE;
 }
 
-/** Ordem crescente no `upcoming`, decrescente nos demais recortes — como o backend. */
 function portalScoped(scope: string | null): PortalAppointmentFixture[] {
   const now = portalNow();
   const descending = [...PORTAL_APPOINTMENTS].sort((a, b) => startsAt(b) - startsAt(a));
@@ -292,18 +286,12 @@ function invalidStatus(res: ServerResponse, reason: string): void {
 
 const logoutCalls: string[] = [];
 
-// Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
 
-// Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
 const onboardingSessionCalls: string[] = [];
 
-// Passo já alcançado por cada sessão de cadastro, pela etiqueta do access token.
 const onboardingSteps = new Map<string, string>();
 
-// Grava o avanço da sessão e devolve o passo, como o backend responde a cada
-// etapa concluída. A tela ignora este corpo e relê o /me — que é justamente
-// quem lê este mapa.
 function advanceOnboarding(
   res: ServerResponse,
   session: OnboardingSession | null,
@@ -314,11 +302,6 @@ function advanceOnboarding(
   return ok(res, { step, completed: step === "completed" });
 }
 
-/**
- * Recusa a gravação com o 409 do backend. No conflito de passo o cadastro está
- * noutro ponto, então o passo real passa a valer a partir daqui — é o que o
- * `/me` responde na releitura que a tela faz.
- */
 function refuseWithConflict(
   res: ServerResponse,
   tag: string,

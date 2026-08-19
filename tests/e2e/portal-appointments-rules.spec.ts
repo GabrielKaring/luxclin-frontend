@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 import {
   CANCEL_WINDOW_HOURS,
   canCancel,
+  hasNotEnded,
   hoursUntilStart,
   isOpen,
+  isStanding,
   isUpcoming,
   nextAppointment,
   normalizePortalAppointment,
@@ -21,12 +23,15 @@ function hoursFromNow(hours: number): string {
   return new Date(NOW.getTime() + hours * 3_600_000).toISOString();
 }
 
+
 function appointment(overrides: Partial<PortalAppointment> = {}): PortalAppointment {
+  const starts_at = overrides.starts_at ?? hoursFromNow(48);
+
   return {
     id: "any",
     status: "confirmed",
-    starts_at: hoursFromNow(48),
-    ends_at: hoursFromNow(49),
+    starts_at,
+    ends_at: new Date(new Date(starts_at).getTime() + 3_600_000).toISOString(),
     price: "150.00",
     procedure: { id: "p1", name: "Limpeza de Pele", duration_minutes: 60 },
     professional: { id: "pro1", name: "Dra. E2E" },
@@ -191,5 +196,42 @@ test.describe("próximo agendamento do cliente", () => {
     // Sem nada de pé no futuro, a home não tem o que destacar.
     expect.soft(nextAppointment([cancelado, atendido], NOW)).toBeUndefined();
     expect.soft(nextAppointment([], NOW)).toBeUndefined();
+  });
+
+  test("o atendimento em curso ocupa o destaque até o horário de fim, não até o de início", async () => {
+    const emCurso = appointment({
+      id: "emCurso",
+      status: "in_progress",
+      starts_at: hoursFromNow(-1),
+      ends_at: hoursFromNow(1),
+    });
+    const daquiAPouco = appointment({ id: "daquiAPouco", starts_at: hoursFromNow(3) });
+    const terminado = appointment({
+      id: "terminado",
+      status: "in_progress",
+      starts_at: hoursFromNow(-3),
+      ends_at: hoursFromNow(-2),
+    });
+
+    // Quem está na maca é o agendamento do cliente agora; empurrar o destaque
+    // para o próximo tira da tela justamente o que ele está vivendo.
+    expect.soft(nextAppointment([daquiAPouco, emCurso], NOW)?.id).toBe("emCurso");
+    expect.soft(isStanding(emCurso)).toBe(true);
+    expect.soft(hasNotEnded(emCurso, NOW)).toBe(true);
+
+    // Terminado sem alguém ter fechado o status não volta a ser o próximo.
+    expect.soft(hasNotEnded(terminado, NOW)).toBe(false);
+    expect.soft(nextAppointment([terminado], NOW)).toBeUndefined();
+    expect.soft(nextAppointment([terminado, daquiAPouco], NOW)?.id).toBe("daquiAPouco");
+
+    // Sem horário de fim o corte é o próprio início.
+    const semFim = (hours: number) =>
+      appointment({ starts_at: hoursFromNow(hours), ends_at: null });
+    expect.soft(hasNotEnded(semFim(1), NOW)).toBe(true);
+    expect.soft(hasNotEnded(semFim(-1), NOW)).toBe(false);
+
+    for (const status of ["completed", "cancelled", "no_show"] as const) {
+      expect.soft(isStanding(appointment({ status })), status).toBe(false);
+    }
   });
 });

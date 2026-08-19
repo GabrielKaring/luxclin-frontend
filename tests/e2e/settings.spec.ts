@@ -1206,7 +1206,7 @@ test.describe("configurações — acesso por papel", () => {
     await page.goto("/settings");
 
     await expect(page).toHaveURL(/\/portal/);
-    await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Configurações" })).toHaveCount(0);
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))

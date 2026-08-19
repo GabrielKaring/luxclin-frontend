@@ -33,12 +33,26 @@ export const CANCEL_WINDOW_HOURS = 24;
 
 const CANCELLABLE_STATUSES: readonly PortalAppointment["status"][] = ["scheduled", "confirmed"];
 
+const STANDING_STATUSES: readonly PortalAppointment["status"][] = [
+  "scheduled",
+  "confirmed",
+  "in_progress",
+];
+
 export function isOpen(appointment: PortalAppointment): boolean {
   return CANCELLABLE_STATUSES.includes(appointment.status);
 }
 
+export function isStanding(appointment: PortalAppointment): boolean {
+  return STANDING_STATUSES.includes(appointment.status);
+}
+
 export function isUpcoming(appointment: PortalAppointment, now = new Date()): boolean {
   return new Date(appointment.starts_at) > now;
+}
+
+export function hasNotEnded(appointment: PortalAppointment, now = new Date()): boolean {
+  return new Date(appointment.ends_at ?? appointment.starts_at) > now;
 }
 
 export function hoursUntilStart(appointment: PortalAppointment, now = new Date()): number {
@@ -58,6 +72,6 @@ export function nextAppointment(
   now = new Date()
 ): PortalAppointment | undefined {
   return appointments
-    .filter((appointment) => isOpen(appointment) && isUpcoming(appointment, now))
+    .filter((appointment) => isStanding(appointment) && hasNotEnded(appointment, now))
     .sort(byStartAsc)[0];
 }
