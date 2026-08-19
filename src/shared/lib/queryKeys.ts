@@ -13,3 +13,9 @@ export const FINANCIAL_SUMMARY_KEY = "financial-summary";
 export const REVENUE_DAILY_KEY = "financial-revenue-daily";
 
 export const REVENUE_BY_PROCEDURE_KEY = "financial-revenue-by-procedure";
+
+export const PORTAL_APPOINTMENTS_KEY = "portal-appointments";
+
+export const PORTAL_PROCEDURES_KEY = "portal-procedures";
+
+export const PORTAL_AVAILABILITY_KEY = "portal-availability";

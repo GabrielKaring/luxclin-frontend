@@ -415,7 +415,7 @@ test.describe("portal do cliente", () => {
     // numa tela que não é dele, sem caminho de volta.
     await expect(page).toHaveURL(/\/portal$/);
     await expect.soft(page.getByText("PORTAL DO CLIENTE")).toBeVisible();
-    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Olá!" })).toHaveCount(0);
     await expect.soft(page.getByRole("complementary")).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     // Sem o perfil, a moldura do portal também não oferece destino de navegação.
@@ -435,7 +435,7 @@ test.describe("portal do cliente", () => {
     await seedAuth(context, { role: "client" });
     await page.goto("/portal");
 
-    await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
     await expect.soft(page.getByText("Cliente E2E")).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
@@ -444,7 +444,7 @@ test.describe("portal do cliente", () => {
       .soft(
         page
           .getByRole("navigation")
-          .getByRole("link", { name: "Privacidade / Meus dados", exact: true }),
+          .getByRole("link", { name: "Privacidade", exact: true }),
       )
       .toBeVisible();
     await expect(page).toHaveURL(/\/portal$/);

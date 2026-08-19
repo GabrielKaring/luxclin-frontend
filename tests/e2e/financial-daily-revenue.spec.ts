@@ -343,6 +343,7 @@ test("sem permissão de relatório o gráfico não chega à tela, e não insiste
   await page.goto(FINANCIAL_URL);
 
   await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.poll(() => calls.length).toBe(1);
   // Permissão negada o painel já anuncia uma vez: repetir aqui daria dois
   // diagnósticos para a mesma causa, e um retry que nunca vai passar.
   await expect(chartTitle(page)).toHaveCount(0);

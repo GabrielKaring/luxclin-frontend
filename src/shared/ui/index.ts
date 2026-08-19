@@ -88,6 +88,7 @@ export { ThemeToggle } from "./components/ThemeToggle";
 
 // Layouts
 export { AppLayout } from "./layout/AppLayout";
+export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";
 export { Sidebar } from "./layout/AppLayout/Sidebar";
 export { TopBar } from "./layout/AppLayout/TopBar";

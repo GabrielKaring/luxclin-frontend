@@ -40,11 +40,6 @@ async function cookieJar(context: BrowserContext): Promise<Record<string, string
   return Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie.value]));
 }
 
-/**
- * Quantas renovações o backend recebeu com este refresh token. O registro do stub é
- * cumulativo e compartilhado pelos workers, então só o token carimbado torna a
- * contagem atribuível a um caso.
- */
 async function refreshCallsWith(request: APIRequestContext, token: string): Promise<number> {
   const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
   const { tokens } = (await response.json()) as { tokens: string[] };
@@ -55,11 +50,6 @@ function tagFor(name: string): string {
   return `${name}-${test.info().testId}`;
 }
 
-/**
- * Caminhos de todas as navegações de documento, incluindo cada salto de redirect.
- * É o que distingue "terminou no lugar certo" de "passou pela área interna no
- * caminho" — a URL final não conta a sequência.
- */
 function documentPaths(page: Page): () => string[] {
   const paths: string[] = [];
   page.on("request", (request) => {
@@ -356,7 +346,7 @@ test.describe("acesso vencido no portal do cliente", () => {
     // O destino de quem entra pelo portal é o portal: levar o cliente ao
     // dashboard o joga numa área que não é dele, com a sessão já renovada.
     await expect(page).toHaveURL(`${baseURL}/portal`);
-    await expect(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
     expect.soft(visited(), "navegações até o portal").not.toContain("/dashboard");
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
@@ -397,7 +387,7 @@ test.describe("acesso vencido no portal do cliente", () => {
     // Nem de passagem: um salto pela área interna renderizaria o dashboard para
     // uma sessão que o backend já não reconhece.
     expect.soft(visited(), "navegações da expulsão").not.toContain("/dashboard");
-    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Olá!" })).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
     const jar = await cookieJar(context);
@@ -426,7 +416,7 @@ test.describe("acesso vencido no portal do cliente", () => {
     await expect.soft(readFailure(page)).toHaveCount(0);
     // O cliente fica onde estava: nem dashboard, nem login.
     await expect(page).toHaveURL(`${baseURL}/portal`);
-    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Olá!" })).toHaveCount(0);
     // Sem as permissões, a moldura não oferece destino — só a saída.
     await expect.soft(page.getByRole("navigation")).toHaveCount(0);
     await expect.soft(page.getByRole("banner").getByRole("button", { name: "Sair" })).toBeVisible();
@@ -456,9 +446,9 @@ test.describe("acesso vencido no portal do cliente", () => {
 
     const navLink = page
       .getByRole("navigation")
-      .getByRole("link", { name: "Privacidade / Meus dados", exact: true });
+      .getByRole("link", { name: "Privacidade", exact: true });
     await expect(navLink).toBeVisible();
-    await expect.soft(page.getByRole("heading", { name: "Bem-vindo" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
     // Só o nome desaparece do cabeçalho — e nenhum outro nome entra no lugar.

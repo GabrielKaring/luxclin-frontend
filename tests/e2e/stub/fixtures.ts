@@ -344,6 +344,7 @@ export const CLINIC_ID = "00000000-0000-4000-8000-000000000000";
 export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
+  procedureSecond: "22222222-2222-4222-8222-222222222223",
   professional: "33333333-3333-4333-8333-333333333333",
   professionalSecond: "33333333-3333-4333-8333-333333333334",
   professionalThird: "33333333-3333-4333-8333-333333333335",
@@ -371,6 +372,11 @@ export const IDS = {
   photoAfter: "99999999-9999-4999-8999-99999999999b",
   privacyExport: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
   privacyDeletion: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+  portalUpcoming: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+  portalSoon: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+  portalPast: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
+  portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
+  portalCreated: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5",
 } as const;
 
 export const CLIENTS = [
@@ -419,6 +425,106 @@ export const CLIENT_APPOINTMENTS = [
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];
+
+/**
+ * Instante de referência do portal. A regra de 24h e o recorte futuro/passado
+ * dependem de "agora", então o stub congela o seu, e as specs congelam o relógio
+ * do browser no mesmo ponto — sem isso a fixture venceria com o calendário.
+ */
+export const PORTAL_NOW = "2026-08-19T12:00:00-03:00";
+
+/**
+ * Agendamentos do cliente autenticado, em relação ao PORTAL_NOW: um futuro
+ * acima da janela de 24h (cancelável), um futuro dentro dela (recusado no
+ * cancelamento), um realizado e um já cancelado.
+ */
+export const PORTAL_APPOINTMENTS = [
+  {
+    id: IDS.portalUpcoming,
+    status: "confirmed",
+    starts_at: "2026-08-25T14:00:00-03:00",
+    ends_at: "2026-08-25T15:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalSoon,
+    status: "pending",
+    starts_at: "2026-08-20T09:00:00-03:00",
+    ends_at: "2026-08-20T09:30:00-03:00",
+    price: "80.00",
+    procedure: { id: IDS.procedureSecond, name: "Massagem Relaxante", duration_minutes: 30 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalPast,
+    status: "completed",
+    starts_at: "2026-07-01T09:00:00-03:00",
+    ends_at: "2026-07-01T10:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalCancelled,
+    status: "cancelled",
+    starts_at: "2026-06-15T10:00:00-03:00",
+    ends_at: "2026-06-15T11:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+];
+
+/**
+ * Procedimentos agendáveis pelo cliente (`GET /portal/procedures`): recorte sem
+ * comissão nem `available_online`, ordenado por nome como o backend ordena.
+ */
+export const PORTAL_PROCEDURES = [
+  {
+    id: IDS.procedure,
+    name: "Limpeza de Pele",
+    description: "Limpeza de pele profunda",
+    duration_minutes: 60,
+    price: "150.00",
+  },
+  {
+    id: IDS.procedureSecond,
+    name: "Massagem Relaxante",
+    description: null,
+    duration_minutes: 30,
+    price: "80.00",
+  },
+];
+
+/**
+ * Disponibilidade por dia (`GET /portal/availability`). O profissional vem
+ * colado no horário: o cliente não escolhe quem atende, mas a criação exige o
+ * `professional_id`, então é este valor que a confirmação devolve.
+ * `PORTAL_CLOSED_DATE` é dia fora da grade — lista vazia, não erro.
+ */
+export const PORTAL_AVAILABILITY_DATE = "2026-08-27";
+
+export const PORTAL_CLOSED_DATE = "2026-08-30";
+
+export const PORTAL_AVAILABILITY = [
+  {
+    starts_at: "2026-08-27T09:00:00-03:00",
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    starts_at: "2026-08-27T10:00:00-03:00",
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    starts_at: "2026-08-27T14:00:00-03:00",
+    professional: { id: IDS.professionalSecond, name: "Dr. E2E Segundo" },
+  },
+];
+
+/** Horário que o stub recusa na criação, como slot tomado entre a consulta e a confirmação. */
+export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
 export const PROCEDURES = [
   {
