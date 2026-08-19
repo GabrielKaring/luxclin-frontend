@@ -251,7 +251,7 @@ test.describe("home do portal do cliente", () => {
       .toHaveAttribute("href", BOOKING_HREF);
   });
 
-  test("falha ao carregar avisa do erro em vez de dizer que não há agendamento", async ({
+  test("falha ao carregar avisa do erro em vez de dizer que não há agendamento, e o botão de tentar de novo traz o destaque", async ({
     page,
     context,
   }) => {
@@ -263,13 +263,30 @@ test.describe("home do portal do cliente", () => {
     await page.goto("/portal");
 
     await expect(
-      page.getByText("Não foi possível carregar seu próximo agendamento."),
+      page.getByText("Não foi possível carregar seu próximo agendamento"),
     ).toBeVisible();
+    await expect.soft(page.getByText("Verifique a conexão e tente de novo.")).toBeVisible();
     await expect.soft(card(page)).toHaveCount(0);
     // Erro não é ausência: dizer "você não tem agendamentos" faria o cliente
     // achar que perdeu a marcação e ligar para a clínica.
     await expect.soft(page.getByText("Você não tem agendamentos marcados")).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
+
+    // Sem uma saída dali o cliente só teria a recarga da página inteira.
+    await mockProxy(page, {
+      [LIST_ROUTE]: {
+        body: listPage([
+          scheduled({ id: "a1", status: "confirmed", starts_at: hoursFromNow(30) }),
+        ]),
+      },
+    });
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
+
+    await expect(card(page)).toBeVisible();
+    await expect
+      .soft(page.getByText("Não foi possível carregar seu próximo agendamento"))
+      .toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
   });
 });
 

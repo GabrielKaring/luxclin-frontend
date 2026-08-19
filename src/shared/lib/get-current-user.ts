@@ -4,6 +4,7 @@ import { isOnboardingStep, type OnboardingStep } from "@/shared/types/onboarding
 
 export interface CurrentUser {
   name: string;
+  email: string;
   roles: string[];
   usesCommission: boolean;
   onboardingCompleted: boolean;
@@ -33,6 +34,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
     const { data } = (await res.json()) as {
       data?: {
         name?: string;
+        email?: string;
         roles?: string[];
         clinic?: {
           uses_commission?: boolean;
@@ -50,6 +52,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
       status: "ok",
       user: {
         name: data?.name ?? "",
+        email: data?.email ?? "",
         roles: data?.roles ?? [],
         usesCommission: data?.clinic?.uses_commission !== false,
         onboardingCompleted: completed,

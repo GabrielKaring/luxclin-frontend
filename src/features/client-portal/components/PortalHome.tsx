@@ -21,14 +21,26 @@ function BookingButton({ label }: Readonly<{ label: string }>) {
 }
 
 function NextAppointmentSection() {
-  const { data, isLoading, isError } = usePortalAppointments({ scope: "upcoming" });
+  const { data, isLoading, isError, isFetching, refetch } = usePortalAppointments({
+    scope: "upcoming",
+  });
 
   if (isLoading) {
     return <div className="h-40 animate-pulse rounded-md border border-neutral-200 bg-white" />;
   }
 
   if (isError) {
-    return <LuxLoadFailed message="Não foi possível carregar seu próximo agendamento." />;
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar seu próximo agendamento"
+        message="Verifique a conexão e tente de novo."
+        action={
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
+            {isFetching ? "Carregando…" : "Tentar novamente"}
+          </Button>
+        }
+      />
+    );
   }
 
   const next = nextAppointment(data?.appointments ?? []);

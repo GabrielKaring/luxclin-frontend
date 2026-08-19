@@ -2,7 +2,7 @@
 
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointments } from "./usePortalAppointments";
-import { isOpen } from "../lib/appointments";
+import { isStanding } from "../lib/appointments";
 
 export interface ProcedureHistory {
   alreadyBooked?: PortalAppointment;
@@ -20,7 +20,7 @@ export function useProcedureHistory(procedureId: string): ProcedureHistory {
   });
 
   return {
-    alreadyBooked: upcoming.data?.appointments.find(isOpen),
+    alreadyBooked: upcoming.data?.appointments.find(isStanding),
     lastCompleted: past.data?.appointments[0],
   };
 }

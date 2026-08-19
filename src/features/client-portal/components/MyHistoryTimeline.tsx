@@ -5,6 +5,7 @@ import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
+import { LoadMore } from "./LoadMore";
 
 function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointment }>) {
   return (
@@ -85,24 +86,14 @@ export function MyHistoryTimeline() {
           ))}
         </ul>
 
-        {(hasNextPage || isError) && (
-          <div className="flex flex-col items-center gap-2">
-            {isError && (
-              <span className="text-body-sm text-danger-fg">
-                Não foi possível atualizar o histórico.
-              </span>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              disabled={isFetching}
-              onClick={() => (isError ? refetch() : fetchNextPage())}
-            >
-              {isFetching ? "Carregando…" : isError ? "Tentar novamente" : "Carregar mais"}
-            </Button>
-          </div>
-        )}
+        <LoadMore
+          hasNextPage={hasNextPage}
+          isError={isError}
+          isFetching={isFetching}
+          errorMessage="Não foi possível atualizar o histórico."
+          onLoadMore={fetchNextPage}
+          onRetry={refetch}
+        />
       </div>
     );
   }

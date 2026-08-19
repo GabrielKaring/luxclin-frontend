@@ -1,0 +1,121 @@
+"use client";
+
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertTriangle, Info } from "lucide-react";
+import { Button, Input, Label, LuxPageHeader } from "@/shared/ui";
+import { maskPhone } from "@/shared/lib/phone";
+import { portalProfileSchema, type PortalProfileSchema } from "../schemas";
+import { ProfileError, useUpdatePortalProfile } from "../hooks/usePortalProfile";
+
+interface MyProfileViewProps {
+  name: string;
+  email: string;
+}
+
+export function MyProfileView({ name, email }: Readonly<MyProfileViewProps>) {
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const updateProfile = useUpdatePortalProfile();
+
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<PortalProfileSchema>({
+    resolver: zodResolver(portalProfileSchema),
+    defaultValues: { phone: "" },
+  });
+
+  function onSubmit(data: PortalProfileSchema) {
+    setGeneralError(null);
+
+    updateProfile.mutate(data, {
+      onError: (error) => {
+        const fieldError = error instanceof ProfileError ? error.fields.phone : undefined;
+
+        if (fieldError) {
+          setError("phone", { message: fieldError });
+          return;
+        }
+
+        setGeneralError(
+          error instanceof ProfileError
+            ? error.message
+            : "Não foi possível salvar seus dados. Verifique a conexão e tente de novo."
+        );
+      },
+    });
+  }
+
+  return (
+    <div>
+      <LuxPageHeader title="Meu perfil" subtitle="Como a clínica entra em contato com você." />
+
+      <dl className="mb-6 space-y-3 rounded-md border border-neutral-200 bg-white p-4">
+        <div>
+          <dt className="text-h3">Nome</dt>
+          <dd className="text-body-sm mt-0.5 text-neutral-800">{name}</dd>
+        </div>
+        <div>
+          <dt className="text-h3">E-mail</dt>
+          <dd className="text-body-sm mt-0.5 text-neutral-800">{email}</dd>
+        </div>
+      </dl>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <div>
+          <Label htmlFor="phone">Telefone</Label>
+          <p id="phone-hint" className="text-body-sm mt-1 text-neutral-600">
+            Ainda não conseguimos mostrar aqui o número que a clínica tem hoje. O que você salvar
+            passa a valer no lugar dele.
+          </p>
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="phone"
+                inputMode="tel"
+                placeholder="(00) 00000-0000"
+                className="mt-2"
+                aria-invalid={!!errors.phone}
+                aria-describedby={errors.phone ? "phone-hint phone-error" : "phone-hint"}
+                onChange={(event) => field.onChange(maskPhone(event.target.value))}
+              />
+            )}
+          />
+          {errors.phone && (
+            <p id="phone-error" role="alert" className="text-body-sm mt-1 text-danger-fg">
+              {errors.phone.message}
+            </p>
+          )}
+        </div>
+
+        {generalError && (
+          <p
+            role="alert"
+            className="text-body-sm flex items-start gap-2 rounded-md border border-danger-border bg-danger-bg p-3 text-danger-fg"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            {generalError}
+          </p>
+        )}
+
+        <Button type="submit" className="w-full sm:w-auto" disabled={updateProfile.isPending}>
+          {updateProfile.isPending ? "Salvando…" : "Salvar telefone"}
+        </Button>
+      </form>
+
+      <p className="text-body-sm mt-6 flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-neutral-600">
+        <Info className="mt-0.5 size-4 shrink-0 text-neutral-400" />
+        <span>
+          Para trocar seu e-mail ou sua senha, fale com a clínica. São alterações que precisam
+          de confirmação para proteger sua conta.
+        </span>
+      </p>
+    </div>
+  );
+}

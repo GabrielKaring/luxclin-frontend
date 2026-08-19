@@ -331,12 +331,18 @@ function invalidStatus(res: ServerResponse, reason: string): void {
 
 const logoutCalls: string[] = [];
 
+// Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
 
+// Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
 const onboardingSessionCalls: string[] = [];
 
+// Passo já alcançado por cada sessão de cadastro, pela etiqueta do access token.
 const onboardingSteps = new Map<string, string>();
 
+// Grava o avanço da sessão e devolve o passo, como o backend responde a cada
+// etapa concluída. A tela ignora este corpo e relê o /me — que é justamente
+// quem lê este mapa.
 function advanceOnboarding(
   res: ServerResponse,
   session: OnboardingSession | null,
@@ -347,6 +353,11 @@ function advanceOnboarding(
   return ok(res, { step, completed: step === "completed" });
 }
 
+/**
+ * Recusa a gravação com o 409 do backend. No conflito de passo o cadastro está
+ * noutro ponto, então o passo real passa a valer a partir daqui — é o que o
+ * `/me` responde na releitura que a tela faz.
+ */
 function refuseWithConflict(
   res: ServerResponse,
   tag: string,
@@ -853,6 +864,25 @@ const routes: Record<string, Handler> = {
           : {};
 
     return raw(res, commissionsBody(items, period, currentPage, closed));
+  }),
+
+  "PATCH /api/v1/portal/profile": guard(["client"], ({ body }, res) => {
+    const { phone } = (body ?? {}) as { phone?: unknown };
+
+    if (phone !== null && typeof phone !== "string") {
+      return invalid(res, { phone: ["O campo phone deve ser um texto."] });
+    }
+
+    if (typeof phone === "string" && phone.length > 20) {
+      return invalid(res, { phone: ["O campo phone não pode ter mais de 20 caracteres."] });
+    }
+
+    return ok(res, {
+      id: IDS.client,
+      name: USERS.client.name,
+      email: USERS.client.email,
+      phone: phone ?? null,
+    });
   }),
 
   // --- Portal do cliente: agendamento online ---

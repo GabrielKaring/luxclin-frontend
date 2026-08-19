@@ -312,6 +312,74 @@ test.describe("horário recusado na confirmação", () => {
     expect(requests.created[0]).toMatchObject({ starts_at: PORTAL_TAKEN_SLOT });
   });
 
+  test("enquanto a grade é relida ela continua na tela, anunciada como ocupada e sem aceitar clique", async ({
+    page,
+    context,
+  }) => {
+    await openBooking(page, context);
+
+    let consultas = 0;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await mockProxy(
+      page,
+      bookingHandlers({
+        [AVAILABILITY_ROUTE]: async (route) => {
+          const date = new URL(route.request().url()).searchParams.get("date");
+
+          if (date !== PORTAL_AVAILABILITY_DATE) {
+            await json(route, { data: [] });
+            return;
+          }
+
+          consultas += 1;
+          if (consultas === 1) {
+            await json(route, { data: PORTAL_AVAILABILITY });
+            return;
+          }
+
+          await held;
+          await json(route, {
+            data: PORTAL_AVAILABILITY.filter((slot) => slot.starts_at !== PORTAL_TAKEN_SLOT),
+          });
+        },
+        [CREATE_ROUTE]: {
+          status: 422,
+          body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+            starts_at: ["Este horário não está mais disponível para o profissional."],
+          }),
+        },
+      })
+    );
+    await page.goto(BOOKING_URL);
+
+    await procedureOptions(page).first().click();
+    await chooseDate(page, PORTAL_AVAILABILITY_DATE);
+    await expect(slotButtons(page)).toHaveCount(3);
+
+    await page.getByRole("button", { name: "10:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: CONFIRM_LABEL }).click();
+
+    const grade = page.getByRole("list", { name: "Horários disponíveis" });
+
+    // Trocar a grade por um esqueleto faria o dia parecer vazio no intervalo;
+    // ela fica visível, mas nenhum horário dali ainda vale ser clicado.
+    await expect(grade).toHaveAttribute("aria-busy", "true");
+    await expect.soft(slotButtons(page)).toHaveCount(3);
+    await expect.soft(page.getByRole("button", { name: "10:00 com Dra. E2E" })).toBeDisabled();
+    await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toBeDisabled();
+    await expect.soft(page.getByText(NO_SLOTS_TITLE)).toHaveCount(0);
+
+    release();
+
+    await expect(slotButtons(page)).toHaveCount(2);
+    await expect.soft(grade).toHaveAttribute("aria-busy", "false");
+    await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toBeEnabled();
+  });
+
   test("a grade recarregada deixa de oferecer o horário recusado e mantém os demais", async ({
     page,
     context,
@@ -481,10 +549,22 @@ test.describe("catálogo de procedimentos", () => {
     );
     await page.reload();
 
-    await expect(page.getByText("Não foi possível carregar os procedimentos.")).toBeVisible();
+    await expect(page.getByText("Não foi possível carregar os procedimentos")).toBeVisible();
+    await expect.soft(page.getByText("Verifique a conexão e tente de novo.")).toBeVisible();
     // Falha de carregamento não pode se passar por "a clínica não agenda online".
     await expect.soft(page.getByText(NO_PROCEDURES_TITLE)).toHaveCount(0);
     await expect.soft(procedureOptions(page)).toHaveCount(0);
+
+    // O primeiro passo sem saída travaria o agendamento inteiro: quem falhou
+    // aqui não tem lista para clicar nem passo anterior para voltar.
+    await mockProxy(page, bookingHandlers());
+    await page.getByRole("button", { name: RETRY_LABEL }).click();
+
+    await expect(procedureOptions(page)).toHaveCount(PORTAL_PROCEDURES.length);
+    await expect
+      .soft(page.getByText("Não foi possível carregar os procedimentos"))
+      .toHaveCount(0);
+    await expect.soft(stepAnnouncement(page)).toHaveText("Passo 1 de 3: Procedimento");
   });
 });
 

@@ -317,6 +317,26 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
     await expect(bookedNotice(page)).toHaveText(
       "Você já tem um agendamento de Limpeza de Pele em qua., 26 de ago. às 16:30."
     );
+
+    await mockProxy(
+      page,
+      bookingHandlers({
+        [APPOINTMENTS_ROUTE]: historyHandler({
+          upcoming: [
+            futureAppointment(IDS.portalUpcoming, "cancelled", "2026-08-25T14:00:00-03:00"),
+            futureAppointment(IDS.portalSoon, "in_progress", "2026-08-27T09:30:00-03:00"),
+          ],
+          past: [],
+        }),
+      })
+    );
+    await page.reload();
+
+    await goToConfirmStep(page, "first");
+
+    await expect(bookedNotice(page)).toHaveText(
+      "Você já tem um agendamento de Limpeza de Pele em qui., 27 de ago. às 09:30."
+    );
   });
 
   test("falha ao consultar o histórico não vira aviso nem impede a confirmação", async ({

@@ -3,8 +3,13 @@
 import { AlertTriangle, CalendarDays, Clock, User } from "lucide-react";
 import { Button } from "@/shared/ui";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
-import { formatAppointmentDate, formatAppointmentTime, formatDuration } from "../../lib/format";
-import { formatPrice } from "../../lib/price";
+import {
+  formatAppointmentDate,
+  formatAppointmentTime,
+  formatDuration,
+  formatPrice,
+} from "../../lib/format";
+
 import { useProcedureHistory } from "../../hooks/useProcedureHistory";
 import { RepeatNotice } from "./RepeatNotice";
 

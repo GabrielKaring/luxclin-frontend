@@ -58,9 +58,11 @@ function documentPaths(page: Page): () => string[] {
   return () => paths;
 }
 
+/** A negativa da moldura: sessão viva, permissões ilegíveis. */
 const unconfirmedAccess = (page: Page) =>
   page.getByRole("heading", { name: UNCONFIRMED_ACCESS_TITLE, exact: true });
 
+/** Qualquer negativa de acesso, venha da moldura, da página ou da feature. */
 const anyAccessDenied = (page: Page) =>
   page.getByRole("heading", {
     name: new RegExp(`^(${UNCONFIRMED_ACCESS_TITLE}|${NO_PERMISSION_TITLE})$`),
@@ -85,12 +87,16 @@ test.describe("acesso vencido em rota privada", () => {
 
     await page.goto("/financial?period=2026-08");
 
+    // Terminar no dashboard seria perder o destino; terminar no login seria expulsar
+    // quem tinha uma sessão renovável.
     await expect(page).toHaveURL(`${baseURL}/financial?period=2026-08`);
     await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
+    // A tela abriu com o perfil de verdade, não com um papel vazio.
     await expect.soft(page.getByRole("complementary").getByText("Admin E2E")).toBeVisible();
 
+    // Uma renovação: a navegação não pagou uma rotação por passada.
     expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
 
     const jar = await cookieJar(context);
@@ -298,8 +304,11 @@ test.describe("perfil que não pôde ser lido", () => {
 
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
+    // A instabilidade não pode custar a sessão de quem estava trabalhando.
     await expect(page).toHaveURL(`${baseURL}/appointments`);
 
+    // 5xx no perfil não é sessão vencida: rotacionar o token aqui não traria o
+    // perfil de volta e ainda arriscaria a sessão.
     expect.soft(await refreshCallsWith(request, refresh)).toBe(0);
 
     const jar = await cookieJar(context);
@@ -334,6 +343,8 @@ test.describe("acesso vencido no portal do cliente", () => {
 
     await page.goto("/portal");
 
+    // O destino de quem entra pelo portal é o portal: levar o cliente ao
+    // dashboard o joga numa área que não é dele, com a sessão já renovada.
     await expect(page).toHaveURL(`${baseURL}/portal`);
     await expect(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
     expect.soft(visited(), "navegações até o portal").not.toContain("/dashboard");

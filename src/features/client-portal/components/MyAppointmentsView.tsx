@@ -22,6 +22,7 @@ import {
 } from "../hooks/usePortalAppointments";
 import { formatAppointmentDate, formatAppointmentTime } from "../lib/format";
 import { AppointmentListItem } from "./AppointmentListItem";
+import { LoadMore } from "./LoadMore";
 
 interface AppointmentListProps {
   scope: PortalAppointmentScope;
@@ -89,24 +90,14 @@ function AppointmentList({
         ))}
       </ul>
 
-      {(hasNextPage || isError) && (
-        <div className="flex flex-col items-center gap-2">
-          {isError && (
-            <span className="text-body-sm text-danger-fg">
-              Não foi possível atualizar a lista.
-            </span>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            disabled={isFetching}
-            onClick={() => (isError ? refetch() : fetchNextPage())}
-          >
-            {isFetching ? "Carregando…" : isError ? "Tentar novamente" : "Carregar mais"}
-          </Button>
-        </div>
-      )}
+      <LoadMore
+        hasNextPage={hasNextPage}
+        isError={isError}
+        isFetching={isFetching}
+        errorMessage="Não foi possível atualizar a lista."
+        onLoadMore={fetchNextPage}
+        onRetry={refetch}
+      />
     </div>
   );
 }

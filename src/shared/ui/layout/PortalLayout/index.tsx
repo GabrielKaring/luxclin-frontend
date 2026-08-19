@@ -25,9 +25,17 @@ export function PortalLayout({
             <span className="text-h2 hidden sm:inline">Portal do cliente</span>
           </Link>
           <div className="flex min-w-0 items-center gap-3">
-            {userName && (
-              <span className="text-body-sm truncate text-neutral-600">{userName}</span>
-            )}
+            {userName &&
+              (showNav ? (
+                <Link
+                  href="/portal/profile"
+                  className="text-body-sm truncate text-neutral-600 underline-offset-4 hover:text-neutral-800 hover:underline"
+                >
+                  {userName}
+                </Link>
+              ) : (
+                <span className="text-body-sm truncate text-neutral-600">{userName}</span>
+              ))}
             <div className="shrink-0">{headerAction}</div>
           </div>
         </div>

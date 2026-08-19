@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/shared/lib/utils";
+
 export function formatAppointmentDate(iso: string): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     weekday: "short",
@@ -18,7 +20,7 @@ export function formatFullDate(iso: string): string {
   });
 }
 
-export function todayInClinic(): string {
+export function todayOnDevice(): string {
   const now = new Date();
 
   return [
@@ -26,6 +28,10 @@ export function todayInClinic(): string {
     String(now.getMonth() + 1).padStart(2, "0"),
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
+}
+
+export function formatPrice(value: string): string {
+  return formatCurrency(Number(value));
 }
 
 export function formatDuration(minutes: number | null): string | null {

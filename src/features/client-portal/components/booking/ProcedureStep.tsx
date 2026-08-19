@@ -1,18 +1,17 @@
 "use client";
 
 import { ChevronRight, Clock, PackageX } from "lucide-react";
-import { LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import type { PortalProcedure } from "@/shared/types/portalBooking";
 import { usePortalProcedures } from "../../hooks/usePortalBooking";
-import { formatDuration } from "../../lib/format";
-import { formatPrice } from "../../lib/price";
+import { formatDuration, formatPrice } from "../../lib/format";
 
 interface ProcedureStepProps {
   onSelect: (procedure: PortalProcedure) => void;
 }
 
 export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
-  const { data, isLoading, isError } = usePortalProcedures();
+  const { data, isLoading, isError, isFetching, refetch } = usePortalProcedures();
 
   if (isLoading) {
     return (
@@ -24,7 +23,17 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
   }
 
   if (isError) {
-    return <LuxLoadFailed message="Não foi possível carregar os procedimentos." />;
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar os procedimentos"
+        message="Verifique a conexão e tente de novo."
+        action={
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
+            {isFetching ? "Carregando…" : "Tentar novamente"}
+          </Button>
+        }
+      />
+    );
   }
 
   const procedures = data ?? [];

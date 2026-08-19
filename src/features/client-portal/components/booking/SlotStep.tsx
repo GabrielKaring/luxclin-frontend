@@ -25,7 +25,7 @@ function SlotGrid({
     date
   );
 
-  if (isLoading || isFetching) {
+  if (isLoading) {
     return <div className="h-24 animate-pulse rounded-md border border-neutral-200 bg-white" />;
   }
 
@@ -56,16 +56,22 @@ function SlotGrid({
   }
 
   return (
-    <ul aria-label="Horários disponíveis" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <ul
+      aria-label="Horários disponíveis"
+      aria-busy={isFetching}
+      className={cn("grid grid-cols-3 gap-2 sm:grid-cols-4", isFetching && "opacity-60")}
+    >
       {slots.map((slot) => (
         <li key={slot.starts_at}>
           <button
             type="button"
+            disabled={isFetching}
             aria-label={`${formatAppointmentTime(slot.starts_at)} com ${slot.professional.name}`}
             onClick={() => onSelect(slot)}
             className={cn(
               "lux-num w-full rounded-md border border-neutral-200 bg-white py-3 font-semibold",
-              "transition-colors hover:border-primary-600 hover:bg-primary-50 hover:text-primary-800"
+              "transition-colors hover:border-primary-600 hover:bg-primary-50 hover:text-primary-800",
+              "disabled:pointer-events-none"
             )}
           >
             {formatAppointmentTime(slot.starts_at)}
