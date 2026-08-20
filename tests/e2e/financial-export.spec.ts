@@ -4,7 +4,8 @@ import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSION_PROFESSIONALS,
-  FINANCIAL_EXPORT_HEADER,
+  FINANCIAL_EXPORT_COMMISSION_COLUMNS,
+  FINANCIAL_EXPORT_TITLE,
   OTHER_PROFESSIONAL,
   PRIOR_PERIOD,
 } from "./stub/fixtures";
@@ -223,10 +224,14 @@ test("o arquivo salvo mantém o BOM UTF-8 e os acentos do relatório", async ({ 
   // Os três primeiros bytes são o que faz o Excel abrir o arquivo em UTF-8.
   expect(bytes.subarray(0, 3).toString("hex"), "BOM UTF-8 no início do arquivo").toBe("efbbbf");
   const content = bytes.toString("utf8").replace(/^\uFEFF/, "");
-  expect.soft(content.split("\r\n")[0]).toBe(FINANCIAL_EXPORT_HEADER);
+  const lines = content.split("\r\n");
+  // O documento abre pelo título e diz de que competência é antes de tabelar.
+  expect.soft(lines[0]).toBe(FINANCIAL_EXPORT_TITLE);
+  expect.soft(lines[1]).toBe("Competência;08/2026");
+  expect.soft(lines).toContain(FINANCIAL_EXPORT_COMMISSION_COLUMNS);
   // Acento preservado byte a byte: reinterpretar o encoding no caminho do blob
   // entregaria "ComissÃ£o" na planilha.
-  expect.soft(content).toContain("Comissão");
+  expect.soft(content).toContain("Comissões do período");
   expect.soft(content).not.toContain("Ã");
 });
 
@@ -242,7 +247,7 @@ test("nome do arquivo entre aspas no cabeçalho chega ao disco sem as aspas", as
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="relatorio-financeiro-${PERIOD}.csv"`,
       },
-      body: `\uFEFF${FINANCIAL_EXPORT_HEADER}`,
+      body: `\uFEFF${FINANCIAL_EXPORT_TITLE}\r\n`,
     }),
   );
   await openPanel(page, context);
@@ -264,7 +269,7 @@ test("cabeçalho sem filename cai no nome com o período exportado", async ({ pa
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": "attachment",
       },
-      body: `\uFEFF${FINANCIAL_EXPORT_HEADER}`,
+      body: `\uFEFF${FINANCIAL_EXPORT_TITLE}\r\n`,
     }),
   );
   await openPanel(page, context);

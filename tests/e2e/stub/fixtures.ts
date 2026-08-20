@@ -1087,20 +1087,90 @@ export function commissionsFor(period: string): readonly StubCommission[] {
   return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
 }
 
-export const FINANCIAL_EXPORT_HEADER = "Data;Profissional;Procedimento;Valor;Comissão";
+
+export const FINANCIAL_EXPORT_TITLE = "Relatório financeiro";
+
+export const FINANCIAL_EXPORT_COMMISSION_COLUMNS =
+  "Data;Procedimento;Profissional;Valor cobrado;Comissão combinada;Valor creditado";
+
+function csvMoney(amount: number | string): string {
+  return Number(amount).toFixed(2).replace(".", ",");
+}
+
+function csvPercent(rate: string): string {
+  return `${csvMoney(rate).replace(/,?0+$/, "")}%`;
+}
+
+function csvDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR", { timeZone: CLINIC_SETTINGS.timezone });
+}
+
+function csvDay(date: string): string {
+  const [year, month, day] = date.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function csvCompetence(period: string): string {
+  const [year, month] = period.split("-");
+  return `${month}/${year}`;
+}
+
+function csvProfessional(professionalId: string): string {
+  if (!professionalId) return "Todos";
+
+  const known = [...COMMISSION_PROFESSIONALS, PROFESSIONAL_WITHOUT_COMMISSIONS];
+
+  return (
+    known.find((professional) => professional.id === professionalId)?.name ??
+    "Profissional não encontrado"
+  );
+}
 
 export function financialExportCsv(period: string, professionalId: string): string {
-  const rows = commissionsOf(commissionsFor(period), professionalId).map((commission) =>
-    [
-      commission.appointment_date.slice(0, 10),
-      commission.professional_name,
-      commission.procedure_name,
-      commission.price,
-      commission.amount,
-    ].join(";"),
-  );
+  const summary = financialSummaryFor(period, false, professionalId);
+  const commissions = commissionsOf(commissionsFor(period), professionalId);
 
-  return [FINANCIAL_EXPORT_HEADER, ...rows].join("\r\n");
+  const rows: string[][] = [
+    [FINANCIAL_EXPORT_TITLE],
+    ["Competência", csvCompetence(period)],
+    ["Profissional", csvProfessional(professionalId)],
+    [],
+    ["Faturamento bruto", csvMoney(summary.gross_revenue)],
+    ["Comissões do período", csvMoney(summary.total_commissions)],
+    ["Comissões pagas", csvMoney(summary.paid_commissions)],
+    ["Comissões em aberto", csvMoney(summary.open_commissions)],
+    ["Resultado líquido", csvMoney(summary.net_profit)],
+    [],
+    ["Extrato de comissões"],
+    FINANCIAL_EXPORT_COMMISSION_COLUMNS.split(";"),
+    ...commissions.map((commission) => [
+      csvDate(commission.appointment_date),
+      commission.procedure_name,
+      commission.professional_name,
+      csvMoney(commission.price),
+      commission.commission_type === "percentage"
+        ? csvPercent(commission.commission_value)
+        : csvMoney(commission.commission_value),
+      csvMoney(commission.amount),
+    ]),
+    [],
+    ["Faturamento por dia"],
+    ["Data", "Faturamento"],
+    ...revenueDailyFor(period, professionalId).map((day) => [
+      csvDay(day.date),
+      csvMoney(day.revenue),
+    ]),
+    [],
+    ["Faturamento por procedimento"],
+    ["Procedimento", "Faturamento", "Atendimentos"],
+    ...revenueByProcedureFor(period, professionalId).map((procedure) => [
+      procedure.is_deleted ? `${procedure.name} (excluído do catálogo)` : procedure.name,
+      csvMoney(procedure.revenue),
+      String(procedure.appointments_count),
+    ]),
+  ];
+
+  return `${rows.map((cells) => cells.join(";")).join("\r\n")}\r\n`;
 }
 
 export const COMMISSION_OFF_PAID_PERIOD = "2026-06";
@@ -1129,11 +1199,21 @@ export function commissionsWithModeOff(period: string): readonly StubCommission[
 /** Faturamento do período, independente de a clínica trabalhar com comissão. */
 export const GROSS_REVENUE = "4200.00";
 
+type StubFinancialSummary = {
+  period: string;
+  gross_revenue: string;
+  total_commissions: string;
+  paid_commissions: string;
+  open_commissions: string;
+  net_profit: string;
+  uses_commission: boolean;
+};
+
 export function financialSummaryFor(
   period: string,
   withoutCommission = false,
   professionalId = "",
-): unknown {
+): StubFinancialSummary {
   const all = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
   const source = commissionsOf(all, professionalId);
   const commissions = source.reduce((sum, item) => sum + Number(item.amount || 0), 0);
