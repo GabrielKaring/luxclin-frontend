@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { mockProxy, apiError } from "./fixtures/proxy-mock";
@@ -55,6 +56,30 @@ test.describe("LGPD — painel admin", () => {
     await expect(
       page.getByText("Exportação concluída. O download foi iniciado."),
     ).toBeVisible();
+  });
+
+  test("o arquivo da exportação sai com o JSON legível dos prontuários", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(CLIENT_RECORDS_URL);
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Executar exportação" }).click();
+    const download = await downloadPromise;
+
+    const file = await download.path();
+    expect(file).not.toBeNull();
+    const content = await readFile(file as string, "utf8");
+
+    // O arquivo é o que a clínica entrega ao titular: JSON válido, indentado
+    // para ser lido por gente, com o nome do cliente e os prontuários dentro.
+    expect(download.suggestedFilename()).toBe(`prontuarios-lgpd-${IDS.privacyExport}.json`);
+    expect.soft(content).toContain('\n  "client"');
+    const parsed = JSON.parse(content) as { client?: { full_name?: string }; records?: unknown[] };
+    expect.soft(parsed.client?.full_name).toBe("Paciente E2E");
+    expect.soft(parsed.records?.length).toBeGreaterThan(0);
   });
 
   test("anonimização exige a palavra de confirmação e conclui com toast", async ({
