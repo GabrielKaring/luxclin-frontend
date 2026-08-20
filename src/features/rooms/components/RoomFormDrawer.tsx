@@ -56,7 +56,7 @@ export function RoomFormDrawer({ room, onClose }: Props) {
               {isEditing ? "Editar Sala" : "Nova Sala"}
             </Dialog.Title>
             <Dialog.Close asChild>
-              <button className="text-muted-foreground hover:text-foreground text-xl leading-none" aria-label="Fechar">
+              <button type="button" className="text-muted-foreground hover:text-foreground text-xl leading-none" aria-label="Fechar">
                 ×
               </button>
             </Dialog.Close>

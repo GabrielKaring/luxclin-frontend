@@ -47,6 +47,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
+                type="button"
                 className="text-muted-foreground hover:text-foreground text-xl leading-none"
                 aria-label="Fechar"
               >
