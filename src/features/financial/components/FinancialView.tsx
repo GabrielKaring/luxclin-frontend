@@ -10,6 +10,7 @@ import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "../lib/errors";
 import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExtract } from "./CommissionsExtract";
+import { ExportAction } from "./ExportAction";
 import { ManagerCharts } from "./ManagerCharts";
 import { ManagerSummary } from "./ManagerSummary";
 import { ProfessionalFilter } from "./ProfessionalFilter";
@@ -55,6 +56,7 @@ function PanelFilters({
     <div className="flex flex-wrap items-center gap-3">
       <LuxPeriodPicker value={period} onChange={onPeriodChange} />
       {isManager && <ProfessionalFilter value={professionalId} onChange={onProfessionalChange} />}
+      {isManager && <ExportAction period={period} professionalId={professionalId} />}
     </div>
   );
 }

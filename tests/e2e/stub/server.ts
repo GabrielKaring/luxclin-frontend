@@ -41,6 +41,7 @@ import {
   commissionsFor,
   commissionsOf,
   commissionsWithModeOff,
+  financialExportCsv,
   financialSummaryFor,
   ownCommissions,
   comparisonSessionFor,
@@ -99,6 +100,19 @@ function ok(res: ServerResponse, data: unknown, status = 200): void {
 
 function raw(res: ServerResponse, body: unknown, status = 200): void {
   send(res, status, body);
+}
+
+/**
+ * Arquivo CSV como o export do backend devolve: BOM UTF-8 à frente dos bytes,
+ * `text/csv; charset=utf-8` e o nome do arquivo no Content-Disposition SEM
+ * aspas. Sem Content-Length — a resposta ainda passa pelo proxy do Next.
+ */
+function csvFile(res: ServerResponse, filename: string, body: string): void {
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename=${filename}`,
+  });
+  res.end(Buffer.from(`\uFEFF${body}`, "utf8"));
 }
 
 
@@ -807,6 +821,22 @@ const routes: Record<string, Handler> = {
       );
     },
   ),
+
+  "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ search }, res) => {
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    const period = search.get("period") ?? "";
+    if (!PERIOD.test(period)) {
+      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+    }
+
+    return csvFile(
+      res,
+      `relatorio-financeiro-${period}.csv`,
+      financialExportCsv(period, professionalId),
+    );
+  }),
 
   "POST /api/v1/commissions/close": guard(FINANCIAL_MANAGERS, ({ fault, body }, res) => {
     if (fault === "close-rejected") {

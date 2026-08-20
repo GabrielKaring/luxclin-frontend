@@ -1087,6 +1087,22 @@ export function commissionsFor(period: string): readonly StubCommission[] {
   return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
 }
 
+export const FINANCIAL_EXPORT_HEADER = "Data;Profissional;Procedimento;Valor;Comissão";
+
+export function financialExportCsv(period: string, professionalId: string): string {
+  const rows = commissionsOf(commissionsFor(period), professionalId).map((commission) =>
+    [
+      commission.appointment_date.slice(0, 10),
+      commission.professional_name,
+      commission.procedure_name,
+      commission.price,
+      commission.amount,
+    ].join(";"),
+  );
+
+  return [FINANCIAL_EXPORT_HEADER, ...rows].join("\r\n");
+}
+
 export const COMMISSION_OFF_PAID_PERIOD = "2026-06";
 export const COMMISSION_OFF_PAID_AT = "2026-06-30T21:15:00.000Z";
 
