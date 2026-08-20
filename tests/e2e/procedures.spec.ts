@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
-
-
+import { trackWrites } from "./fixtures/requests";
 
 test.describe("procedimentos — lista", () => {
   test("lista carrega o procedimento do stub com duração e preço", async ({
@@ -15,25 +14,35 @@ test.describe("procedimentos — lista", () => {
     await expect(
       page.getByRole("heading", { name: "Limpeza de Pele" }),
     ).toBeVisible();
-    // formatCurrency(pt-BR/BRL) + duration_minutes.
     await expect(page.getByText(/60 min ·/)).toBeVisible();
     await expect(page.getByText("Limpeza de pele profunda")).toBeVisible();
   });
 
-  test("erro ao carregar exibe a mensagem de falha", async ({ page, context }) => {
+  test("erro ao carregar exibe a mensagem de falha", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
 
     await mockProxy(page, {
-      "GET api/v1/procedures": { status: 500, body: apiError("SERVER_ERROR", "boom") },
+      "GET api/v1/procedures": {
+        status: 500,
+        body: apiError("SERVER_ERROR", "boom"),
+      },
     });
     await page.goto("/procedures");
 
-    await expect(page.getByText("Erro ao carregar procedimentos.")).toBeVisible();
+    await expect(
+      page.getByText("Erro ao carregar procedimentos."),
+    ).toBeVisible();
   });
 });
 
 test.describe("procedimentos — cadastro", () => {
-  test("criar procedimento exibe o toast de sucesso", async ({ page, context }) => {
+  test("criar procedimento exibe o toast de sucesso", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/procedures");
 
@@ -44,7 +53,9 @@ test.describe("procedimentos — cadastro", () => {
     await page.getByRole("button", { name: "Criar Procedimento" }).click();
 
     // POST /procedures -> 201 no stub -> useCreateProcedure.onSuccess -> toast.
-    await expect(page.getByText("Procedimento criado com sucesso.")).toBeVisible();
+    await expect(
+      page.getByText("Procedimento criado com sucesso."),
+    ).toBeVisible();
   });
 
   test("nome vazio reprova na validação Zod (pt-BR) e não envia", async ({
@@ -55,11 +66,133 @@ test.describe("procedimentos — cadastro", () => {
     await page.goto("/procedures");
 
     await page.getByRole("button", { name: "Novo Procedimento" }).click();
-    // Deixa o nome vazio; duração/preço têm defaults válidos.
     await page.getByRole("button", { name: "Criar Procedimento" }).click();
 
-    // createProcedureSchema: name.min(1) -> "Nome é obrigatório".
     await expect(page.getByText("Nome é obrigatório")).toBeVisible();
-    await expect(page.getByText("Procedimento criado com sucesso.")).toHaveCount(0);
+    await expect(
+      page.getByText("Procedimento criado com sucesso."),
+    ).toHaveCount(0);
+  });
+});
+
+test.describe("procedimentos — validação do formulário", () => {
+  test("duração abaixo do mínimo e fracionária reprovam em pt-BR sem o browser barrar o submit", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await expect(
+      page.evaluate(
+        () =>
+          document.querySelector<HTMLFormElement>("[role=dialog] form")
+            ?.noValidate,
+      ),
+    ).resolves.toBe(true);
+
+    const name = page.getByLabel("Nome *");
+    const duration = page.getByLabel("Duração (min) *");
+
+    await name.fill("Peeling Químico");
+    await duration.fill("3");
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    await expect(page.getByText("Duração mínima é 5 minutos")).toBeVisible();
+    await expect
+      .soft(duration)
+      .toHaveJSProperty("validity.rangeUnderflow", true);
+
+    await duration.fill("60.5");
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    await expect(
+      page.getByText("Duração deve ser em minutos inteiros"),
+    ).toBeVisible();
+    await expect.soft(duration).toHaveJSProperty("validity.stepMismatch", true);
+    await expect
+      .soft(page.getByText("Duração mínima é 5 minutos"))
+      .toHaveCount(0);
+
+    // Nenhuma tentativa de criação saiu enquanto a validação reprovava.
+    expect(writes).toEqual([]);
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
+  test("preço e valor de comissão negativos exibem a mensagem abaixo do campo e o botão volta a salvar depois da correção", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    const price = page.getByLabel("Preço (R$) *");
+    const commission = page.getByLabel("Valor Comissão");
+
+    await page.getByLabel("Nome *").fill("Peeling Químico");
+    await page.getByLabel("Duração (min) *").fill("30");
+    await price.fill("-1");
+    await commission.fill("-1");
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    // Cada mensagem tem de sair no bloco de erro do próprio campo (o <p> irmão
+    // do input), não em qualquer canto do drawer.
+    await expect
+      .soft(page.locator("#proc-price ~ p"))
+      .toHaveText("Preço não pode ser negativo");
+    await expect
+      .soft(page.locator("#proc-commission-value ~ p"))
+      .toHaveText("Valor da comissão não pode ser negativo");
+    await expect.soft(price).toHaveJSProperty("validity.rangeUnderflow", true);
+    await expect
+      .soft(commission)
+      .toHaveJSProperty("validity.rangeUnderflow", true);
+    expect(writes).toEqual([]);
+
+    await price.fill("150.00");
+    await commission.fill("10");
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    await expect(
+      page.getByText("Procedimento criado com sucesso."),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual(["POST /api/proxy/api/v1/procedures"]);
+  });
+
+  test("nome e descrição acima do limite reprovam com a mensagem de tamanho em pt-BR", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByLabel("Nome *").fill("a".repeat(256));
+    await page.getByLabel("Descrição").fill("b".repeat(1001));
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    await expect
+      .soft(page.locator("#proc-name ~ p"))
+      .toHaveText("Nome deve ter no máximo 255 caracteres");
+    await expect
+      .soft(page.locator("#proc-desc ~ p"))
+      .toHaveText("Descrição deve ter no máximo 1000 caracteres");
+    expect(writes).toEqual([]);
+
+    // No limite exato os dois textos passam.
+    await page.getByLabel("Nome *").fill("a".repeat(255));
+    await page.getByLabel("Descrição").fill("b".repeat(1000));
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    await expect(
+      page.getByText("Procedimento criado com sucesso."),
+    ).toBeVisible();
+    expect(writes).toEqual(["POST /api/proxy/api/v1/procedures"]);
   });
 });
