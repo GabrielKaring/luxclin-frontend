@@ -56,13 +56,13 @@ export function RoomFormDrawer({ room, onClose }: Props) {
               {isEditing ? "Editar Sala" : "Nova Sala"}
             </Dialog.Title>
             <Dialog.Close asChild>
-              <button className="text-muted-foreground hover:text-foreground text-xl leading-none" aria-label="Fechar">
+              <button type="button" className="text-muted-foreground hover:text-foreground text-xl leading-none" aria-label="Fechar">
                 ×
               </button>
             </Dialog.Close>
           </div>
 
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-y-auto">
+          <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-y-auto">
             <div className="flex-1 space-y-5 px-6 py-6">
               <div className="space-y-1">
                 <Label htmlFor="room-name">Nome *</Label>

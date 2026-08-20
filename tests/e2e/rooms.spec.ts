@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
-
+import { trackWrites } from "./fixtures/requests";
 
 test.describe("salas — lista", () => {
   test("lista carrega a sala do stub com capacidade e status", async ({
@@ -13,16 +13,20 @@ test.describe("salas — lista", () => {
 
     await expect(page.getByRole("heading", { name: "Sala 1" })).toBeVisible();
     await expect(page.getByText("Capacidade: 2 pessoas")).toBeVisible();
-    // "Ativa" exato: evita colidir com o botão "Inativar" (substring "ativar").
     await expect(page.getByText("Ativa", { exact: true })).toBeVisible();
   });
 
-  test("erro ao carregar exibe a mensagem de falha", async ({ page, context }) => {
+  test("erro ao carregar exibe a mensagem de falha", async ({
+    page,
+    context,
+  }) => {
     await seedAuth(context, { role: "admin" });
 
-    // Override client-side do GET antes de navegar -> useRooms cai no isError.
     await mockProxy(page, {
-      "GET api/v1/rooms": { status: 500, body: apiError("SERVER_ERROR", "boom") },
+      "GET api/v1/rooms": {
+        status: 500,
+        body: apiError("SERVER_ERROR", "boom"),
+      },
     });
     await page.goto("/rooms");
 
@@ -40,7 +44,6 @@ test.describe("salas — cadastro", () => {
     await page.getByLabel("Capacidade *").fill("3");
     await page.getByRole("button", { name: "Criar Sala" }).click();
 
-    // POST /rooms -> 201 no stub -> useCreateRoom.onSuccess -> toast.
     await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
   });
 
@@ -52,10 +55,110 @@ test.describe("salas — cadastro", () => {
     await page.goto("/rooms");
 
     await page.getByRole("button", { name: "Nova Sala" }).click();
-    // Deixa o nome vazio; capacity tem default 1.
     await page.getByRole("button", { name: "Criar Sala" }).click();
 
     await expect(page.getByText("Nome é obrigatório")).toBeVisible();
     await expect(page.getByText("Sala criada com sucesso.")).toHaveCount(0);
+  });
+});
+
+test.describe("salas — validação do formulário", () => {
+  test("capacidade abaixo do mínimo e fracionária reprovam em pt-BR sem o browser barrar o submit", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
+    await page.goto("/rooms");
+
+    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await expect(
+      page.evaluate(
+        () =>
+          document.querySelector<HTMLFormElement>("[role=dialog] form")
+            ?.noValidate,
+      ),
+    ).resolves.toBe(true);
+
+    const capacity = page.getByLabel("Capacidade *");
+    await page.getByLabel("Nome *").fill("Sala 2");
+    await capacity.fill("0");
+    await page.getByRole("button", { name: "Criar Sala" }).click();
+
+    await expect(page.locator("#room-capacity ~ p")).toHaveText(
+      "Capacidade mínima é 1",
+    );
+    await expect
+      .soft(capacity)
+      .toHaveJSProperty("validity.rangeUnderflow", true);
+
+    await capacity.fill("2.5");
+    await page.getByRole("button", { name: "Criar Sala" }).click();
+
+    await expect(page.locator("#room-capacity ~ p")).toHaveText(
+      "Capacidade deve ser um número inteiro",
+    );
+    await expect.soft(capacity).toHaveJSProperty("validity.stepMismatch", true);
+
+    expect(writes).toEqual([]);
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    // Corrigido, o mesmo botão salva: a reprovação não deixou o submit morto.
+    await capacity.fill("2");
+    await page.getByRole("button", { name: "Criar Sala" }).click();
+
+    await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual(["POST /api/proxy/api/v1/rooms"]);
+  });
+
+  test("nome acima de 255 caracteres reprova com a mensagem de tamanho e não envia", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
+    await page.goto("/rooms");
+
+    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByLabel("Nome *").fill("a".repeat(256));
+    await page.getByRole("button", { name: "Criar Sala" }).click();
+
+    await expect(page.locator("#room-name ~ p")).toHaveText(
+      "Nome deve ter no máximo 255 caracteres",
+    );
+    expect(writes).toEqual([]);
+
+    // O limite exato passa.
+    await page.getByLabel("Nome *").fill("a".repeat(255));
+    await page.getByRole("button", { name: "Criar Sala" }).click();
+
+    await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
+    expect(writes).toEqual(["POST /api/proxy/api/v1/rooms"]);
+  });
+
+  test("edição reprova capacidade inválida com a mesma mensagem da criação e não envia atualização", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
+    await page.goto("/rooms");
+
+    await page.getByRole("button", { name: "Editar" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Editar Sala" }),
+    ).toBeVisible();
+    // O drawer abre preenchido com a sala existente.
+    await expect(page.getByLabel("Capacidade *")).toHaveValue("2");
+
+    await page.getByLabel("Capacidade *").fill("0");
+    await page.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.locator("#room-capacity ~ p")).toHaveText(
+      "Capacidade mínima é 1",
+    );
+    expect(writes).toEqual([]);
+    await expect(page.getByRole("dialog")).toBeVisible();
   });
 });
