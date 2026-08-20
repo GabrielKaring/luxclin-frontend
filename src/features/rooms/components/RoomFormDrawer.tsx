@@ -62,7 +62,7 @@ export function RoomFormDrawer({ room, onClose }: Props) {
             </Dialog.Close>
           </div>
 
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-y-auto">
+          <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-y-auto">
             <div className="flex-1 space-y-5 px-6 py-6">
               <div className="space-y-1">
                 <Label htmlFor="room-name">Nome *</Label>
