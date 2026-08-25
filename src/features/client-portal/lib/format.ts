@@ -1,22 +1,28 @@
 import { formatCurrency } from "@/shared/lib/utils";
 
-export function formatAppointmentDate(iso: string): string {
+export function formatAppointmentDate(iso: string, timeZone: string | undefined): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     weekday: "short",
     day: "2-digit",
     month: "short",
+    timeZone,
   });
 }
 
-export function formatAppointmentTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+export function formatAppointmentTime(iso: string, timeZone: string | undefined): string {
+  return new Date(iso).toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
 }
 
-export function formatFullDate(iso: string): string {
+export function formatFullDate(iso: string, timeZone: string | undefined): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    timeZone,
   });
 }
 

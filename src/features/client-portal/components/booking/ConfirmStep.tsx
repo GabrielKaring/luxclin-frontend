@@ -11,6 +11,7 @@ import {
 } from "../../lib/format";
 
 import { useProcedureHistory } from "../../hooks/useProcedureHistory";
+import { useClinicTimezone } from "../../hooks/useClinicTimezone";
 import { RepeatNotice } from "./RepeatNotice";
 
 interface ConfirmStepProps {
@@ -44,6 +45,7 @@ export function ConfirmStep({
 }: Readonly<ConfirmStepProps>) {
   const duration = formatDuration(procedure.duration_minutes);
   const history = useProcedureHistory(procedure.id);
+  const timeZone = useClinicTimezone();
 
   return (
     <div className="space-y-4">
@@ -54,7 +56,7 @@ export function ConfirmStep({
           <Row
             icon={<CalendarDays className="size-4 shrink-0 text-neutral-400" />}
             label="Data"
-            value={`${formatAppointmentDate(slot.starts_at)} às ${formatAppointmentTime(slot.starts_at)}`}
+            value={`${formatAppointmentDate(slot.starts_at, timeZone)} às ${formatAppointmentTime(slot.starts_at, timeZone)}`}
           />
           {duration && (
             <Row

@@ -1,6 +1,9 @@
+"use client";
+
 import { CalendarDays, Clock, User } from "lucide-react";
 import { LuxStatusBadge } from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
+import { useClinicTimezone } from "../hooks/useClinicTimezone";
 import {
   formatAppointmentDate,
   formatAppointmentTime,
@@ -13,6 +16,7 @@ interface NextAppointmentCardProps {
 
 export function NextAppointmentCard({ appointment }: Readonly<NextAppointmentCardProps>) {
   const duration = formatDuration(appointment.procedure?.duration_minutes ?? null);
+  const timeZone = useClinicTimezone();
 
   return (
     <article className="rounded-md border border-l-[3px] border-neutral-200 border-l-primary-600 bg-white p-4">
@@ -31,8 +35,8 @@ export function NextAppointmentCard({ appointment }: Readonly<NextAppointmentCar
           <CalendarDays className="size-4 shrink-0 text-neutral-400" />
           <dt className="sr-only">Data</dt>
           <dd className="lux-num font-semibold text-neutral-800">
-            {formatAppointmentDate(appointment.starts_at)} às{" "}
-            {formatAppointmentTime(appointment.starts_at)}
+            {formatAppointmentDate(appointment.starts_at, timeZone)} às{" "}
+            {formatAppointmentTime(appointment.starts_at, timeZone)}
           </dd>
         </div>
 

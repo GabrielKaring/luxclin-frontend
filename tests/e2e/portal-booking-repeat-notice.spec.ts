@@ -9,6 +9,10 @@ import {
   PORTAL_PROCEDURES,
 } from "./stub/fixtures";
 
+// As horas esperadas nas asserções são as do fuso da clínica (UTC-4 em
+// CLINIC_TIMEZONE), não as do offset -03:00 que as fixtures usam no payload
+// nem as do dispositivo: é a clínica que manda no que o portal exibe.
+
 const NOW = new Date(PORTAL_NOW);
 
 const BOOKING_URL = "/portal/booking";
@@ -21,7 +25,7 @@ const CREATE_ROUTE = "POST api/v1/portal/appointments";
 const CONFIRM_LABEL = "Confirmar agendamento";
 const BACK_LABEL = "Voltar";
 
-const SLOT_LABEL = "09:00 com Dra. E2E";
+const SLOT_LABEL = "08:00 com Dra. E2E";
 
 type Handlers = Parameters<typeof mockProxy>[1];
 
@@ -177,7 +181,7 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
     await expect(bookedNotice(page)).toHaveCount(1);
     await expect
       .soft(bookedNotice(page))
-      .toHaveText("Você já tem um agendamento de Limpeza de Pele em ter., 25 de ago. às 14:00.");
+      .toHaveText("Você já tem um agendamento de Limpeza de Pele em ter., 25 de ago. às 13:00.");
     await expect(lastVisitNotice(page)).toHaveCount(1);
     await expect
       .soft(lastVisitNotice(page))
@@ -221,7 +225,7 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     // Massagem tem futuro marcado, mas nenhum atendimento realizado.
     await expect(bookedNotice(page)).toHaveText(
-      "Você já tem um agendamento de Massagem Relaxante em qui., 20 de ago. às 09:00."
+      "Você já tem um agendamento de Massagem Relaxante em qui., 20 de ago. às 08:00."
     );
     await expect.soft(lastVisitNotice(page)).toHaveCount(0);
     await expect.soft(confirmButton(page)).toBeEnabled();
@@ -232,7 +236,7 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     // Trocar de procedimento troca o aviso: nada da Massagem sobra na tela.
     await expect(bookedNotice(page)).toHaveText(
-      "Você já tem um agendamento de Limpeza de Pele em ter., 25 de ago. às 14:00."
+      "Você já tem um agendamento de Limpeza de Pele em ter., 25 de ago. às 13:00."
     );
     await expect.soft(lastVisitNotice(page)).toHaveText(
       "Seu último atendimento de Limpeza de Pele foi em 01 de julho de 2026."
@@ -315,7 +319,7 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     // O aviso aponta o agendamento de pé, não o cancelado que veio antes dele.
     await expect(bookedNotice(page)).toHaveText(
-      "Você já tem um agendamento de Limpeza de Pele em qua., 26 de ago. às 16:30."
+      "Você já tem um agendamento de Limpeza de Pele em qua., 26 de ago. às 15:30."
     );
 
     await mockProxy(
@@ -335,7 +339,7 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
     await goToConfirmStep(page, "first");
 
     await expect(bookedNotice(page)).toHaveText(
-      "Você já tem um agendamento de Limpeza de Pele em qui., 27 de ago. às 09:30."
+      "Você já tem um agendamento de Limpeza de Pele em qui., 27 de ago. às 08:30."
     );
   });
 

@@ -15,6 +15,8 @@ export type Fault =
   | "me-unavailable"
   | "me-without-clinic"
   | "clinic-without-commission"
+  | "clinic-timezone-null"
+  | "clinic-timezone-unknown"
   | "onboarding-pending"
   | "close-rejected"
   | "close-unavailable"
@@ -41,6 +43,8 @@ const FAULTS: readonly Fault[] = [
   "me-unavailable",
   "me-without-clinic",
   "clinic-without-commission",
+  "clinic-timezone-null",
+  "clinic-timezone-unknown",
   "onboarding-pending",
   "close-rejected",
   "close-unavailable",
@@ -72,6 +76,13 @@ export const ROLES: readonly Role[] = [
 ];
 
 export const CLINIC_TIMEZONE = "America/Manaus";
+
+/**
+ * Fuso que o ICU não conhece. Serve para o caso em que o backend devolve um
+ * identificador que o navegador recusa — sem tratamento, o `Intl` lança
+ * `RangeError` e derruba a tela em vez de cair no fuso do dispositivo.
+ */
+export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
 
 // Perfil retornado por GET /api/v1/me, por papel.
 export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
