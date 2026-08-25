@@ -13,6 +13,7 @@ export type Fault =
   | "me-forbidden"
   | "me-nameless"
   | "me-unavailable"
+  | "me-without-clinic"
   | "clinic-without-commission"
   | "onboarding-pending"
   | "close-rejected"
@@ -38,6 +39,7 @@ const FAULTS: readonly Fault[] = [
   "me-forbidden",
   "me-nameless",
   "me-unavailable",
+  "me-without-clinic",
   "clinic-without-commission",
   "onboarding-pending",
   "close-rejected",
@@ -68,6 +70,8 @@ export const ROLES: readonly Role[] = [
   "receptionist",
   "client",
 ];
+
+export const CLINIC_TIMEZONE = "America/Manaus";
 
 // Perfil retornado por GET /api/v1/me, por papel.
 export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
