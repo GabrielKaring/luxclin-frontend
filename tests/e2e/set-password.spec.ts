@@ -4,6 +4,29 @@ import { apiError, mockProxy } from "./fixtures/proxy-mock";
 
 const INVITE = "/set-password?token=convite-e2e&email=novo%40luxclin.dev";
 
+const SENHA_VALIDA = "batatinhA123#";
+
+// Mensagens da política de senha, iguais às que o backend devolve.
+const ERRO_MINIMO = "O campo senha deve ter ao menos 8 caracteres.";
+const ERRO_MAIUSCULA_MINUSCULA =
+  "A senha deve conter ao menos uma letra maiúscula e uma minúscula.";
+const ERRO_NUMERO = "A senha deve conter ao menos um número.";
+const ERRO_SIMBOLO = "A senha deve conter ao menos um símbolo.";
+const ERRO_LONGA_DEMAIS =
+  "A senha é longa demais. O limite é de 72 bytes — letras com acento e emojis contam mais de um.";
+
+const ERROS_DA_POLITICA = [
+  ERRO_MINIMO,
+  ERRO_MAIUSCULA_MINUSCULA,
+  ERRO_NUMERO,
+  ERRO_SIMBOLO,
+  ERRO_LONGA_DEMAIS,
+];
+
+// "Aa1#" (4 bytes) + "é" (2 bytes cada): o acento é o que separa caracteres de bytes.
+const SENHA_72_BYTES = `Aa1#${"é".repeat(34)}`;
+const SENHA_73_BYTES = `${SENHA_72_BYTES}b`;
+
 
 test.describe("link de convite inválido", () => {
   test("acessar sem token nem e-mail exibe o aviso e não renderiza o form", async ({
@@ -39,6 +62,17 @@ test.describe("link de convite inválido", () => {
     await expect(page.getByRole("heading", { name: "Definir senha" })).toBeVisible();
     await expect(page.getByLabel("Nova senha")).toBeVisible();
     await expect(page.getByLabel("Confirmar senha")).toBeVisible();
+
+    // As regras aparecem antes de errar, e o campo de senha as anuncia.
+    const dica = page.getByText(
+      "Ao menos 8 caracteres, com letra maiúscula, minúscula, número e símbolo.",
+    );
+    await expect.soft(dica).toBeVisible();
+    await expect.soft(page.getByLabel("Nova senha")).toHaveAttribute(
+      "aria-describedby",
+      "password-hint",
+    );
+    await expect.soft(dica).toHaveAttribute("id", "password-hint");
   });
 });
 
@@ -47,52 +81,98 @@ test.describe("link de convite inválido", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("form de ativação — validação client-side", () => {
-  test("senha com menos de 8 caracteres exibe o erro de mínimo", async ({
+  test("cada regra que falta na senha é recusada com o seu próprio motivo", async ({
     page,
   }) => {
+    // Sem handler: qualquer requisição ao BFF aborta — se o form chamasse a API
+    // com uma senha reprovada, o teste falharia pelo toast de erro.
+    await mockProxy(page, {});
     await page.goto(INVITE);
 
-    await page.getByLabel("Nova senha").fill("1234567");
-    await page.getByLabel("Confirmar senha").fill("1234567");
-    await page.getByRole("button", { name: "Ativar conta" }).click();
+    const senha = page.getByLabel("Nova senha");
+    const confirmacao = page.getByLabel("Confirmar senha");
+    const ativar = page.getByRole("button", { name: "Ativar conta" });
 
-    await expect(
-      page.getByText("A senha deve ter pelo menos 8 caracteres."),
-    ).toBeVisible();
-    // Reprovando no schema, o submit não avança: continua em /set-password.
-    await expect(page).toHaveURL(/\/set-password/);
+    const recusas: { valor: string; motivo: string }[] = [
+      { valor: "aB3#567", motivo: ERRO_MINIMO },
+      { valor: "batatinha123#", motivo: ERRO_MAIUSCULA_MINUSCULA },
+      { valor: "BATATINHA123#", motivo: ERRO_MAIUSCULA_MINUSCULA },
+      { valor: "batatinhAAAA#", motivo: ERRO_NUMERO },
+      { valor: "batatinhA1234", motivo: ERRO_SIMBOLO },
+      { valor: SENHA_73_BYTES, motivo: ERRO_LONGA_DEMAIS },
+    ];
+
+    for (const { valor, motivo } of recusas) {
+      await senha.fill(valor);
+      await confirmacao.fill(valor);
+      await ativar.click();
+
+      await expect(page.getByText(motivo), `senha "${valor}"`).toBeVisible();
+      for (const outro of ERROS_DA_POLITICA.filter((texto) => texto !== motivo)) {
+        await expect
+          .soft(page.getByText(outro), `senha "${valor}" não devia acusar: ${outro}`)
+          .toHaveCount(0);
+      }
+      await expect.soft(page).toHaveURL(/\/set-password/);
+    }
+
+    // Satisfazendo todas as regras, o form deixa de reclamar e conclui.
+    await senha.fill(SENHA_VALIDA);
+    await confirmacao.fill(SENHA_VALIDA);
+    for (const texto of ERROS_DA_POLITICA) {
+      await expect.soft(page.getByText(texto)).toHaveCount(0);
+    }
   });
 
-  test("confirmação divergente exibe o erro do refine e não o de mínimo", async ({
+  test("senha no limite de 72 bytes passa, e um byte além é recusado", async ({
+    page,
+  }) => {
+    // 39 caracteres, 73 bytes: contar caracteres deixaria passar o que o hash trunca.
+    expect(SENHA_73_BYTES.length).toBeLessThan(72);
+
+    await page.goto(INVITE);
+
+    await page.getByLabel("Nova senha").fill(SENHA_73_BYTES);
+    await page.getByLabel("Confirmar senha").fill(SENHA_73_BYTES);
+    await page.getByRole("button", { name: "Ativar conta" }).click();
+
+    await expect(page.getByText(ERRO_LONGA_DEMAIS)).toBeVisible();
+    await expect.soft(page).toHaveURL(/\/set-password/);
+
+    await page.getByLabel("Nova senha").fill(SENHA_72_BYTES);
+    await page.getByLabel("Confirmar senha").fill(SENHA_72_BYTES);
+    await page.getByRole("button", { name: "Ativar conta" }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("confirmação divergente exibe o erro do refine e não o da política", async ({
     page,
   }) => {
     await page.goto(INVITE);
 
-    await page.getByLabel("Nova senha").fill("senhaSegura123");
-    await page.getByLabel("Confirmar senha").fill("senhaDiferente123");
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill("batatinhA456#");
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(page.getByText("As senhas não coincidem.")).toBeVisible();
-    // Ambas têm >= 8 caracteres => o erro de mínimo não deve aparecer.
-    await expect(
-      page.getByText("A senha deve ter pelo menos 8 caracteres."),
-    ).toHaveCount(0);
+    // A senha em si cumpre a política => nenhum erro dela deve aparecer.
+    for (const texto of ERROS_DA_POLITICA) {
+      await expect.soft(page.getByText(texto)).toHaveCount(0);
+    }
   });
 
   test("submeter vazio reprova nos dois campos antes de chamar a API", async ({
     page,
   }) => {
-    // Sem handler: qualquer requisição ao BFF aborta — se o form chamasse a
-    // API com o payload vazio, o teste falharia pelo toast de erro.
     await mockProxy(page, {});
     await page.goto(INVITE);
 
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
-    await expect(
-      page.getByText("A senha deve ter pelo menos 8 caracteres."),
-    ).toBeVisible();
-    await expect(page.getByText("As senhas não coincidem.")).toHaveCount(0);
+    await expect(page.getByText(ERRO_MINIMO)).toBeVisible();
+    await expect.soft(page.getByText("Confirme a senha")).toBeVisible();
+    await expect.soft(page.getByText("As senhas não coincidem.")).toHaveCount(0);
   });
 });
 
@@ -106,8 +186,8 @@ test.describe("ativação com sucesso", () => {
   }) => {
     await page.goto(INVITE);
 
-    await page.getByLabel("Nova senha").fill("senhaSegura123");
-    await page.getByLabel("Confirmar senha").fill("senhaSegura123");
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill(SENHA_VALIDA);
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(
@@ -133,16 +213,16 @@ test.describe("ativação com sucesso", () => {
     });
 
     await page.goto(INVITE);
-    await page.getByLabel("Nova senha").fill("senhaSegura123");
-    await page.getByLabel("Confirmar senha").fill("senhaSegura123");
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill(SENHA_VALIDA);
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(page).toHaveURL(/\/login$/);
     expect(payload).toEqual({
       token: "convite-e2e",
       email: "novo@luxclin.dev",
-      password: "senhaSegura123",
-      password_confirmation: "senhaSegura123",
+      password: SENHA_VALIDA,
+      password_confirmation: SENHA_VALIDA,
     });
   });
 });
@@ -163,8 +243,8 @@ test.describe("ativação recusada pelo backend", () => {
     });
 
     await page.goto(INVITE);
-    await page.getByLabel("Nova senha").fill("senhaSegura123");
-    await page.getByLabel("Confirmar senha").fill("senhaSegura123");
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill(SENHA_VALIDA);
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(page.getByText("Convite expirado. Solicite um novo.")).toBeVisible();
@@ -185,8 +265,8 @@ test.describe("ativação recusada pelo backend", () => {
     });
 
     await page.goto(INVITE);
-    await page.getByLabel("Nova senha").fill("senhaSegura123");
-    await page.getByLabel("Confirmar senha").fill("senhaSegura123");
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill(SENHA_VALIDA);
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(
@@ -205,8 +285,8 @@ test.describe("ativação recusada pelo backend", () => {
     });
 
     await page.goto(INVITE);
-    await page.getByLabel("Nova senha").fill("senhaSegura123");
-    await page.getByLabel("Confirmar senha").fill("senhaSegura123");
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill(SENHA_VALIDA);
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(page.getByText("Link inválido ou expirado.")).toBeVisible();

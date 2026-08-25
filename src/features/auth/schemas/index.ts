@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passwordSchema } from "@/shared/lib/password";
 
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -6,3 +7,15 @@ export const loginSchema = z.object({
 });
 
 export type LoginSchema = z.infer<typeof loginSchema>;
+
+export const setPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, "Confirme a senha"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "As senhas não coincidem.",
+    path: ["confirmPassword"],
+  });
+
+export type SetPasswordSchema = z.infer<typeof setPasswordSchema>;

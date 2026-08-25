@@ -175,7 +175,12 @@ test.describe("acesso vencido em rota privada", () => {
 
     for (const value of forged) {
       await context.clearCookies();
-      await seedCookies(context, { access: STALE_ACCESS, refresh: refreshTokenFor("admin") });
+      // Um token por passada: reaproveitar o mesmo entre specs mistura o estado
+      // da renovação no stub e faz a asserção falhar por vizinhança, não por bug.
+      await seedCookies(context, {
+        access: STALE_ACCESS,
+        refresh: taggedRefreshToken("admin", tagFor(`x-pathname-${forged.indexOf(value)}`)),
+      });
       await page.setExtraHTTPHeaders({ "x-pathname": value });
 
       await page.goto("/appointments");
