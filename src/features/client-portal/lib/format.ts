@@ -26,14 +26,18 @@ export function formatFullDate(iso: string, timeZone: string | undefined): strin
   });
 }
 
-export function todayOnDevice(): string {
-  const now = new Date();
+export function todayAtClinic(timeZone: string | undefined): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(Date.now());
 
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)!.value;
+
+  return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
 export function formatPrice(value: string): string {

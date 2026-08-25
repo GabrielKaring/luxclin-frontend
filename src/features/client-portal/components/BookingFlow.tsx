@@ -7,8 +7,9 @@ import { toast } from "sonner";
 import { Button, LuxPageHeader } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
+import { useClinicTimezone } from "../hooks/useClinicTimezone";
 import { useCreatePortalAppointment, type SlotError } from "../hooks/usePortalBooking";
-import { todayOnDevice } from "../lib/format";
+import { todayAtClinic } from "../lib/format";
 import { ConfirmStep } from "./booking/ConfirmStep";
 import { ProcedureStep } from "./booking/ProcedureStep";
 import { SlotStep } from "./booking/SlotStep";
@@ -46,7 +47,8 @@ export function BookingFlow() {
   const router = useRouter();
   const [procedure, setProcedure] = useState<PortalProcedure | null>(null);
   const [slot, setSlot] = useState<PortalSlot | null>(null);
-  const [date, setDate] = useState(todayOnDevice);
+  const timeZone = useClinicTimezone();
+  const [date, setDate] = useState(() => todayAtClinic(timeZone));
   const [error, setError] = useState<string | null>(null);
 
   const createAppointment = useCreatePortalAppointment();
@@ -114,7 +116,7 @@ export function BookingFlow() {
         <SlotStep
           procedureId={procedure.id}
           date={date}
-          minDate={todayOnDevice()}
+          minDate={todayAtClinic(timeZone)}
           onDateChange={setDate}
           onSelect={setSlot}
         />
