@@ -140,7 +140,7 @@ test.describe("virada da meia-noite com o dia escolhido já vencido", () => {
     await crossClinicMidnight(page);
 
     await expect(dateField(page)).toHaveValue(NEW_CLINIC_DAY);
-    expect(await page.getByRole("main").getByRole("alert").count()).toBe(0);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   });
 
   test("a disponibilidade passa a ser pedida para o dia novo, nunca mais para o vencido", async ({
