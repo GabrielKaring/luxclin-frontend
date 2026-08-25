@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { parseApiError } from "@/shared/api";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
-import { setPasswordSchema, type SetPasswordSchema } from "../schemas";
+import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
 
 export function SetPasswordForm() {
   const router = useRouter();
@@ -19,9 +19,9 @@ export function SetPasswordForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<SetPasswordSchema>({ resolver: zodResolver(setPasswordSchema) });
+  } = useForm<NewPasswordSchema>({ resolver: zodResolver(newPasswordSchema) });
 
-  async function onSubmit(data: SetPasswordSchema) {
+  async function onSubmit(data: NewPasswordSchema) {
     const response = await fetch("/api/proxy/api/v1/auth/set-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

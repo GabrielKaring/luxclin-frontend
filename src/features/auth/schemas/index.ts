@@ -18,7 +18,7 @@ export const forgotPasswordSchema = z.object({
 
 export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
 
-export const setPasswordSchema = z
+export const newPasswordSchema = z
   .object({
     password: passwordSchema,
     confirmPassword: z.string().min(1, "Confirme a senha"),
@@ -28,4 +28,4 @@ export const setPasswordSchema = z
     path: ["confirmPassword"],
   });
 
-export type SetPasswordSchema = z.infer<typeof setPasswordSchema>;
+export type NewPasswordSchema = z.infer<typeof newPasswordSchema>;
