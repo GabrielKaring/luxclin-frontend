@@ -173,6 +173,29 @@ fuso fixo, asserção de data vira tautologia justamente onde ela precisa valer.
 com o do browser para que uma data que passe a ser formatada em render de servidor não apareça como
 mismatch de hidratação.
 
+**Exceção:** spec cujo propósito é provar que o fuso da *clínica* manda no que se exibe **deve**
+sobrescrever o fuso do dispositivo por `describe`. Sem o override, clínica e dispositivo caem no mesmo
+dia e a asserção volta a ser tautologia — o oposto do que a regra protege. É o caso de
+`portal-clinic-timezone-display.spec.ts` e `portal-booking-clinic-day.spec.ts`, em que o fuso divergente
+é a hipótese sob teste, e não um detalhe de ambiente. Spec de outra feature que só precise de data
+estável segue sem override, mesmo quando a data incomoda.
+
+## Probe em Node, quando o browser não observa
+
+Duas specs (`portal-today-at-clinic.spec.ts`, `portal-clinic-timezone.spec.ts`) executam um arquivo de
+`tests/unit/*-probe.ts` por `execFileSync(process.execPath, ["--import", "tsx", ...])` e afirmam sobre o
+JSON que ele imprime. Existem por dois motivos que o navegador não cobre:
+
+- O `page.clock.setFixedTime` substitui o `Date` global, e sob o Chromium do Playwright o `Intl`
+  acompanha esse relógio falso. Em Node não acompanha — é lá que se prova que o helper passa o instante
+  explicitamente ao `Intl`, em vez de deixar o `Intl` ler o "agora" por conta própria. Sem o probe,
+  reintroduzir esse desvio deixa a suíte verde.
+- O transform do Playwright reescreve o JSX de `src/`, então renderizar um componente de produção com
+  `renderToStaticMarkup` dentro de uma spec falha: o JSX vira objeto `__pw_type` e o React recusa.
+
+O `tests/unit/tsconfig.json` é obrigatório e entra por `TSX_TSCONFIG_PATH`: o tsconfig da raiz usa
+`jsx: "preserve"`, e sem o override o probe morre com `ReferenceError: React is not defined`.
+
 ## Escrevendo um spec novo
 
 1. Descubra os endpoints que a feature chama (`grep` por `/api/proxy/` nos hooks e componentes) e

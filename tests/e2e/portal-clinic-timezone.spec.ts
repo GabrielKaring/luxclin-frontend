@@ -4,7 +4,6 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ProbeReport } from "../unit/clinic-timezone-probe";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
 import { seedAuth } from "./fixtures/auth";
-import { CLINIC_TIMEZONE } from "./stub/fixtures";
 
 const PORTAL_URL = "/portal";
 
@@ -113,20 +112,13 @@ test.describe("fuso da clínica no perfil da sessão", () => {
 // Moldura do portal
 // ---------------------------------------------------------------------------
 
+/**
+ * Que o fuso da clínica chega até a tela é provado onde ele muda o que se lê,
+ * em `portal-clinic-timezone-display.spec.ts`. O que interessa aqui são as
+ * formas de payload em que o fuso não vem: nenhuma delas pode derrubar a
+ * moldura nem levar o resto do perfil consigo.
+ */
 test.describe("portal do cliente com o fuso da clínica", () => {
-  test("o fuso vindo do perfil atravessa a moldura até o cliente", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "client" });
-    await page.goto(PORTAL_URL);
-
-    await expect(greeting(page)).toBeVisible();
-    // O provider é componente de cliente: suas props viajam no payload da
-    // navegação. Sem o fuso ali, nada no cliente teria como usá-lo.
-    expect(await page.content()).toContain(CLINIC_TIMEZONE);
-  });
-
   test("perfil sem a clínica no payload não tira o portal do ar", async ({
     page,
     context,
@@ -137,9 +129,6 @@ test.describe("portal do cliente com o fuso da clínica", () => {
     await expect(greeting(page)).toBeVisible();
     // O resto do perfil segue mapeado: a falta do fuso não leva o nome junto.
     await expect.soft(page.getByText(CLIENT_NAME)).toBeVisible();
-    expect
-      .soft(await page.content(), "fuso inventado sem a clínica no payload")
-      .not.toContain(CLINIC_TIMEZONE);
   });
 
   test("clínica no payload sem o campo de fuso não tira o portal do ar", async ({

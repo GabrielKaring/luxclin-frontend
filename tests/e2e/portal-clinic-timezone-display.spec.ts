@@ -388,10 +388,15 @@ test.describe("grade de horários no fuso da clínica", () => {
 // Degradação: sem fuso utilizável, a tela fica de pé no fuso do dispositivo
 // ---------------------------------------------------------------------------
 
+/**
+ * Dois faults, porque são dois os caminhos que sobram sem fuso da clínica: o
+ * campo chega vazio, ou chega preenchido com algo que o `Intl` recusa. As
+ * outras formas de payload sem fuso (clínica ausente, campo ausente) desembocam
+ * no primeiro e são cobertas onde o perfil é mapeado, em
+ * `portal-clinic-timezone.spec.ts`.
+ */
 const WITHOUT_TIMEZONE: readonly { name: string; fault: Fault }[] = [
   { name: "fuso nulo no payload da clínica", fault: "clinic-timezone-null" },
-  { name: "clínica sem o campo de fuso", fault: "clinic-without-commission" },
-  { name: "perfil sem clínica alguma", fault: "me-without-clinic" },
   { name: "fuso que o navegador não conhece", fault: "clinic-timezone-unknown" },
 ];
 
