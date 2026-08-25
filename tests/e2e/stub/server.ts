@@ -491,6 +491,13 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
+  // Resposta única, exista ou não conta para o e-mail: diferenciar transformaria
+  // a rota pública num verificador de cadastro.
+  "POST /api/v1/auth/forgot-password": (_ctx, res) =>
+    ok(res, {
+      message: "Se houver uma conta para este e-mail, enviamos o link de redefinição.",
+    }),
+
   // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
   // passo do cadastro por cima.
   "POST /api/v1/onboarding/session": ({ body }, res) => {
