@@ -12,9 +12,10 @@ import { ProfileError, usePortalProfile, useUpdatePortalProfile } from "../hooks
 interface MyProfileViewProps {
   name: string;
   email: string;
+  children?: React.ReactNode;
 }
 
-export function MyProfileView({ name, email }: Readonly<MyProfileViewProps>) {
+export function MyProfileView({ name, email, children }: Readonly<MyProfileViewProps>) {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const profile = usePortalProfile();
   const updateProfile = useUpdatePortalProfile();
@@ -140,11 +141,13 @@ export function MyProfileView({ name, email }: Readonly<MyProfileViewProps>) {
         </form>
       )}
 
+      {children && <div className="mt-6">{children}</div>}
+
       <p className="text-body-sm mt-6 flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-neutral-600">
         <Info className="mt-0.5 size-4 shrink-0 text-neutral-400" />
         <span>
-          Para trocar seu e-mail ou sua senha, fale com a clínica. São alterações que precisam
-          de confirmação para proteger sua conta.
+          Para trocar seu e-mail, fale com a clínica. É uma alteração que precisa de confirmação
+          para proteger sua conta.
         </span>
       </p>
     </div>

@@ -9,6 +9,10 @@ const PROFILE_URL = "/portal/profile";
 
 const READ_ROUTE = "GET api/v1/portal/profile";
 const SAVE_ROUTE = "PATCH api/v1/portal/profile";
+const CHANGE_PASSWORD_ROUTE = "POST api/v1/auth/change-password";
+
+const CURRENT_PASSWORD = "atualSenhA123#";
+const NEW_PASSWORD = "novaSenhA456#";
 
 const PATTERN_MESSAGE = "Telefone inválido (use (00) 00000-0000)";
 const CONNECTION_MESSAGE =
@@ -55,6 +59,44 @@ async function json(route: Route, body: unknown, status = 200): Promise<void> {
 
 function profileBody(phone: string | null) {
   return { data: { name: USERS.client.name, email: USERS.client.email, phone } };
+}
+
+function currentPasswordField(page: Page) {
+  return page.getByLabel("Senha atual", { exact: true });
+}
+
+function newPasswordField(page: Page) {
+  return page.getByLabel("Nova senha", { exact: true });
+}
+
+function confirmPasswordField(page: Page) {
+  return page.getByLabel("Confirmar nova senha", { exact: true });
+}
+
+function changePasswordButton(page: Page) {
+  return page.getByRole("button", { name: /Salvar nova senha|Salvando/ });
+}
+
+async function fillNewPassword(
+  page: Page,
+  values: { current: string; next: string; confirm?: string }
+): Promise<void> {
+  await currentPasswordField(page).fill(values.current);
+  await newPasswordField(page).fill(values.next);
+  await confirmPasswordField(page).fill(values.confirm ?? values.next);
+}
+
+function recordPasswordChanges(page: Page): Record<string, unknown>[] {
+  const sent: Record<string, unknown>[] = [];
+
+  page.on("request", (request) => {
+    if (request.method() !== "POST") return;
+    if (!request.url().includes("/api/proxy/api/v1/auth/change-password")) return;
+
+    sent.push((request.postDataJSON() ?? {}) as Record<string, unknown>);
+  });
+
+  return sent;
 }
 
 // ---------------------------------------------------------------------------
@@ -298,6 +340,117 @@ test.describe("o servidor recusa o telefone", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Trocar a própria senha pelo portal
+// ---------------------------------------------------------------------------
+
+test.describe("troca de senha do cliente", () => {
+  test("a troca manda as três senhas e termina no login, com a sessão apagada", async ({
+    page,
+    context,
+  }) => {
+    await openPortal(page, context);
+    const sent = recordPasswordChanges(page);
+    await mockProxy(page, {
+      [READ_ROUTE]: { body: profileBody(PORTAL_PROFILE.phone) },
+      // O backend revoga o token da própria requisição que trocou a senha:
+      // depois deste 200 nenhuma tela pode seguir usando a sessão antiga.
+      [CHANGE_PASSWORD_ROUTE]: { body: { data: { message: "ok" } } },
+    });
+    await page.goto(PROFILE_URL);
+
+    await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+
+    await fillNewPassword(page, { current: CURRENT_PASSWORD, next: NEW_PASSWORD });
+    await changePasswordButton(page).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+    // O sintoma proibido: a sessão morta virar erro na cara do cliente.
+    await expect.soft(page).not.toHaveURL(/session-unavailable/);
+    await expect.soft(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+
+    const names = (await context.cookies()).map((cookie) => cookie.name);
+    expect.soft(names).not.toContain("access_token");
+    expect.soft(names).not.toContain("refresh_token");
+
+    expect(sent).toEqual([
+      {
+        current_password: CURRENT_PASSWORD,
+        password: NEW_PASSWORD,
+        password_confirmation: NEW_PASSWORD,
+      },
+    ]);
+  });
+
+  test("senha atual recusada pelo servidor aparece no campo dela e o formulário segue utilizável", async ({
+    page,
+    context,
+  }) => {
+    await openPortal(page, context);
+    await mockProxy(page, {
+      [READ_ROUTE]: { body: profileBody(PORTAL_PROFILE.phone) },
+      [CHANGE_PASSWORD_ROUTE]: {
+        status: 422,
+        body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+          current_password: ["A senha atual está incorreta."],
+        }),
+      },
+    });
+    await page.goto(PROFILE_URL);
+
+    await fillNewPassword(page, { current: "senhaErradA1#", next: NEW_PASSWORD });
+    await changePasswordButton(page).click();
+
+    await expect(page.locator("#current-password-error")).toHaveText(
+      "A senha atual está incorreta."
+    );
+    await expect.soft(currentPasswordField(page)).toHaveAttribute("aria-invalid", "true");
+    // Culpar a senha nova mandaria o cliente trocar o que estava certo.
+    await expect.soft(page.locator("#new-password-error")).toHaveCount(0);
+    await expect.soft(page).toHaveURL(/\/portal\/profile$/);
+    await expect.soft(changePasswordButton(page)).toBeEnabled();
+
+    await mockProxy(page, {
+      [READ_ROUTE]: { body: profileBody(PORTAL_PROFILE.phone) },
+      [CHANGE_PASSWORD_ROUTE]: { body: { data: { message: "ok" } } },
+    });
+    await currentPasswordField(page).fill(CURRENT_PASSWORD);
+    await changePasswordButton(page).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("repetir a senha atual como nova para no formulário, sem chegar ao servidor", async ({
+    page,
+    context,
+  }) => {
+    await openPortal(page, context);
+    const sent = recordPasswordChanges(page);
+    await mockProxy(page, {
+      [READ_ROUTE]: { body: profileBody(PORTAL_PROFILE.phone) },
+      [CHANGE_PASSWORD_ROUTE]: { body: { data: { message: "ok" } } },
+    });
+    await page.goto(PROFILE_URL);
+
+    await fillNewPassword(page, { current: CURRENT_PASSWORD, next: CURRENT_PASSWORD });
+    await changePasswordButton(page).click();
+
+    await expect(page.locator("#new-password-error")).toHaveText(
+      "A nova senha precisa ser diferente da atual."
+    );
+    await expect.soft(newPasswordField(page)).toHaveAttribute("aria-invalid", "true");
+    // Trocar uma senha por ela mesma derrubaria todas as sessões à toa.
+    expect.soft(sent).toEqual([]);
+    await expect.soft(page).toHaveURL(/\/portal\/profile$/);
+
+    await newPasswordField(page).fill(NEW_PASSWORD);
+    await confirmPasswordField(page).fill(NEW_PASSWORD);
+    await changePasswordButton(page).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Como se chega ao perfil, e o que ele não mostra
 // ---------------------------------------------------------------------------
 
@@ -324,13 +477,12 @@ test.describe("acesso ao perfil pelo portal", () => {
     await expect.soft(main).not.toContainText(/prontuário/i);
     await expect.soft(main).not.toContainText(/comissão/i);
     await expect.soft(main).not.toContainText(/pagamento/i);
-    // Trocar e-mail e senha ficou de fora: a tela precisa dizer isso, senão o
-    // cliente procura um campo que não existe.
-    await expect
-      .soft(main)
-      .toContainText("Para trocar seu e-mail ou sua senha, fale com a clínica.");
+    // Só o e-mail continua fora do alcance do cliente; mandá-lo procurar a
+    // clínica para trocar a senha viraria mentira agora que a tela troca.
+    await expect.soft(main).toContainText("Para trocar seu e-mail, fale com a clínica.");
+    await expect.soft(main).not.toContainText(/sua senha, fale com a clínica/i);
     await expect.soft(page.getByLabel("E-mail")).toHaveCount(0);
-    await expect.soft(page.getByLabel("Senha")).toHaveCount(0);
+    await expect.soft(newPasswordField(page)).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "Navegação do portal" });
     await expect.soft(nav.getByRole("link", { name: "Início" })).toBeVisible();
