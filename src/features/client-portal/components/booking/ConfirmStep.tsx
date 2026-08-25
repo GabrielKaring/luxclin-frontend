@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
 import {
-  formatAppointmentWhen,
+  formatWhenAtClinic,
   formatDuration,
   formatPrice,
 } from "../../lib/format";
@@ -57,7 +57,7 @@ export function ConfirmStep({
           <Row
             icon={<CalendarDays className="size-4 shrink-0 text-neutral-400" />}
             label="Data"
-            value={formatAppointmentWhen(slot.starts_at, timeZone)}
+            value={formatWhenAtClinic(slot.starts_at, timeZone)}
           />
           {duration && (
             <Row

@@ -48,11 +48,11 @@ function when(iso: string, timeZone: string | undefined): string {
   return `${formatAppointmentDate(iso, timeZone)} às ${formatAppointmentTime(iso, timeZone)}`;
 }
 
-export function formatAppointmentWhen(iso: string, timeZone: string | undefined): string {
+export function formatWhenAtClinic(iso: string, timeZone: string | undefined): string {
   return withClinicHint(when(iso, timeZone), when(iso, undefined));
 }
 
-export function formatFullDateWhen(iso: string, timeZone: string | undefined): string {
+export function formatFullDateAtClinic(iso: string, timeZone: string | undefined): string {
   return withClinicHint(formatFullDate(iso, timeZone), formatFullDate(iso, undefined));
 }
 

@@ -4,7 +4,7 @@ import { CalendarCheck, Info } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { ProcedureHistory } from "../../hooks/useProcedureHistory";
 import { useClinicTimezone } from "../../hooks/useClinicTimezone";
-import { formatAppointmentWhen, formatFullDateWhen } from "../../lib/format";
+import { formatWhenAtClinic, formatFullDateAtClinic } from "../../lib/format";
 
 interface RepeatNoticeProps {
   procedureName: string;
@@ -29,7 +29,7 @@ export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticePr
           <CalendarCheck className="mt-0.5 size-4 shrink-0" />
           <span>
             Você já tem um agendamento de {procedureName} em{" "}
-            {formatAppointmentWhen(alreadyBooked.starts_at, timeZone)}.
+            {formatWhenAtClinic(alreadyBooked.starts_at, timeZone)}.
           </span>
         </span>
       )}
@@ -39,7 +39,7 @@ export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticePr
           <Info className="mt-0.5 size-4 shrink-0 text-neutral-400" />
           <span>
             Seu último atendimento de {procedureName} foi em{" "}
-            {formatFullDateWhen(lastCompleted.starts_at, timeZone)}.
+            {formatFullDateAtClinic(lastCompleted.starts_at, timeZone)}.
           </span>
         </span>
       )}
