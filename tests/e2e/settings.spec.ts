@@ -1085,6 +1085,8 @@ function accessDeniedTitle(page: import("@playwright/test").Page) {
   return page.getByRole("heading", { name: "Sem permissão de acesso" });
 }
 
+const SETTINGS_SUBTITLE = "Ajustes disponíveis para o seu perfil.";
+
 const READ_FAILURE_MESSAGE =
   "Falhou a leitura do seu perfil, então não sabemos o que liberar.";
 
@@ -1096,12 +1098,12 @@ async function expectGatedSettingsScreen(
   page: import("@playwright/test").Page,
   counts: () => GatedCounts,
 ) {
-  await expect(accessDeniedTitle(page)).toBeVisible();
-  await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toBeVisible();
-
-  // A tela é da conta e da clínica: quem não administra a clínica ainda tem uma
-  // senha para trocar, e é só a parte da clínica que fica barrada.
-  await expect.soft(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+  // A tela mostra o que se aplica ao perfil: quem não administra a clínica abre
+  // direto na própria senha, sem um bloco anunciando o que não pode ver.
+  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+  await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+  await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toHaveCount(0);
+  await expect.soft(page.getByText(SETTINGS_SUBTITLE)).toBeVisible();
   await expect.soft(page.getByLabel("Senha atual", { exact: true })).toBeVisible();
   await expect
     .soft(page.getByRole("button", { name: "Salvar nova senha", exact: true }))
@@ -1130,7 +1132,7 @@ async function expectGatedSettingsScreen(
 }
 
 test.describe("configurações — acesso por papel", () => {
-  test("profissional vê o aviso de falta de permissão e a tela não busca configurações nem usuários", async ({
+  test("profissional abre a tela só com a própria senha e ela não busca configurações nem usuários", async ({
     page,
     context,
   }) => {
@@ -1141,7 +1143,7 @@ test.describe("configurações — acesso por papel", () => {
     await expectGatedSettingsScreen(page, counts);
   });
 
-  test("recepcionista vê o aviso de falta de permissão e a tela não busca configurações nem usuários", async ({
+  test("recepcionista abre a tela só com a própria senha e ela não busca configurações nem usuários", async ({
     page,
     context,
   }) => {
@@ -1170,9 +1172,7 @@ test.describe("configurações — acesso por papel", () => {
     // Quem administra a clínica não perde a própria conta de vista: a tela tem
     // as duas coisas, uma acima da outra.
     await expect.soft(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
-    await expect
-      .soft(page.getByRole("heading", { name: "Configurações da clínica" }))
-      .toBeVisible();
+    await expect.soft(page.getByText(SETTINGS_SUBTITLE)).toBeVisible();
 
     // O mesmo contador que acusa zero no papel sem permissão registra as duas
     // leituras aqui — sem isso, o zero poderia ser um seletor que nunca casa.
