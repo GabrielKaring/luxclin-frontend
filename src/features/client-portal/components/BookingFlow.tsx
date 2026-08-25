@@ -48,8 +48,11 @@ export function BookingFlow() {
   const [procedure, setProcedure] = useState<PortalProcedure | null>(null);
   const [slot, setSlot] = useState<PortalSlot | null>(null);
   const timeZone = useClinicTimezone();
-  const [date, setDate] = useState(() => todayAtClinic(timeZone));
+  const [pickedDate, setPickedDate] = useState(() => todayAtClinic(timeZone));
   const [error, setError] = useState<string | null>(null);
+
+  const minDate = todayAtClinic(timeZone);
+  const date = pickedDate < minDate ? minDate : pickedDate;
 
   const createAppointment = useCreatePortalAppointment();
 
@@ -116,8 +119,8 @@ export function BookingFlow() {
         <SlotStep
           procedureId={procedure.id}
           date={date}
-          minDate={todayAtClinic(timeZone)}
-          onDateChange={setDate}
+          minDate={minDate}
+          onDateChange={setPickedDate}
           onSelect={setSlot}
         />
       )}

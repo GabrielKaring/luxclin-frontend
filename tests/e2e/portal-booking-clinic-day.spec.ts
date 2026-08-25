@@ -183,11 +183,12 @@ test.describe("seletor de data com o dispositivo atrás da clínica", () => {
     expect(state.value).not.toBe(HONOLULU_DAY);
   });
 
-  test("o dia que na clínica já acabou fica abaixo do piso do seletor", async ({
+  test("o dia que na clínica já acabou não fica no campo: volta para o hoje da clínica", async ({
     page,
     context,
   }) => {
     await openBooking(page, context, AFTER_MIDNIGHT_AT_CLINIC);
+    const dates = recordAvailabilityDates(page);
     await page.goto(BOOKING_URL);
     await goToSlotStep(page);
 
@@ -195,10 +196,12 @@ test.describe("seletor de data com o dispositivo atrás da clínica", () => {
 
     await dateField(page).fill(HONOLULU_DAY);
 
-    expect(
-      (await dateFieldState(page)).rangeUnderflow,
-      "o seletor ofereceu um dia que na clínica já terminou",
-    ).toBe(true);
+    const state = await dateFieldState(page);
+    expect(state.value).toBe(CLINIC_DAY);
+    expect(state.rangeUnderflow, "o campo aceitou um dia abaixo do próprio piso").toBe(false);
+    expect(dates, "a grade foi pedida para um dia que na clínica já terminou").not.toContain(
+      HONOLULU_DAY,
+    );
   });
 });
 
