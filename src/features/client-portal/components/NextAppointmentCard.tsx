@@ -5,8 +5,7 @@ import { LuxStatusBadge } from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { useClinicTimezone } from "../hooks/useClinicTimezone";
 import {
-  formatAppointmentDate,
-  formatAppointmentTime,
+  formatAppointmentWhen,
   formatDuration,
 } from "../lib/format";
 
@@ -35,8 +34,7 @@ export function NextAppointmentCard({ appointment }: Readonly<NextAppointmentCar
           <CalendarDays className="size-4 shrink-0 text-neutral-400" />
           <dt className="sr-only">Data</dt>
           <dd className="lux-num font-semibold text-neutral-800">
-            {formatAppointmentDate(appointment.starts_at, timeZone)} às{" "}
-            {formatAppointmentTime(appointment.starts_at, timeZone)}
+            {formatAppointmentWhen(appointment.starts_at, timeZone)}
           </dd>
         </div>
 

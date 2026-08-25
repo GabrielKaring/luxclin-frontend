@@ -21,7 +21,7 @@ import {
   type PortalAppointmentScope,
 } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "../hooks/useClinicTimezone";
-import { formatAppointmentDate, formatAppointmentTime } from "../lib/format";
+import { formatAppointmentWhen } from "../lib/format";
 import { AppointmentListItem } from "./AppointmentListItem";
 import { LoadMore } from "./LoadMore";
 
@@ -167,9 +167,8 @@ export function MyAppointmentsView() {
           toCancel ? (
             <>
               {toCancel.procedure?.name ?? "O procedimento"} de{" "}
-              {formatAppointmentDate(toCancel.starts_at, timeZone)} às{" "}
-              {formatAppointmentTime(toCancel.starts_at, timeZone)} será cancelado. Para remarcar, será
-              preciso agendar de novo.
+              {formatAppointmentWhen(toCancel.starts_at, timeZone)} será cancelado. Para
+              remarcar, será preciso agendar de novo.
             </>
           ) : null
         }

@@ -311,7 +311,7 @@ test.describe("avisos de procedimento repetido no fuso da clínica", () => {
     await goToConfirmStep(page);
 
     await expect(page.getByText(/Você já tem um agendamento de/)).toHaveText(
-      "Você já tem um agendamento de Limpeza de Pele em sáb., 29 de ago. às 21:30.",
+      "Você já tem um agendamento de Limpeza de Pele em sáb., 29 de ago. às 21:30 (horário da clínica).",
     );
   });
 
@@ -335,7 +335,7 @@ test.describe("avisos de procedimento repetido no fuso da clínica", () => {
     await goToConfirmStep(page);
 
     await expect(page.getByText(/Seu último atendimento de/)).toHaveText(
-      `Seu último atendimento de Limpeza de Pele foi em ${PAST_LATE_NIGHT_AT_CLINIC}.`,
+      `Seu último atendimento de Limpeza de Pele foi em ${PAST_LATE_NIGHT_AT_CLINIC} (horário da clínica).`,
     );
     await expect
       .soft(page.getByRole("main"))

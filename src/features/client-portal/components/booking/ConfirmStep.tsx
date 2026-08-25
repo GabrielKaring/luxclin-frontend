@@ -2,10 +2,10 @@
 
 import { AlertTriangle, CalendarDays, Clock, User } from "lucide-react";
 import { Button } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
 import {
-  formatAppointmentDate,
-  formatAppointmentTime,
+  formatAppointmentWhen,
   formatDuration,
   formatPrice,
 } from "../../lib/format";
@@ -26,12 +26,13 @@ function Row({
   icon,
   label,
   value,
-}: Readonly<{ icon: React.ReactNode; label: string; value: string }>) {
+  truncate = false,
+}: Readonly<{ icon: React.ReactNode; label: string; value: string; truncate?: boolean }>) {
   return (
     <div className="flex items-center gap-2">
       {icon}
       <dt className="sr-only">{label}</dt>
-      <dd className="min-w-0 truncate">{value}</dd>
+      <dd className={cn("min-w-0", truncate && "truncate")}>{value}</dd>
     </div>
   );
 }
@@ -56,7 +57,7 @@ export function ConfirmStep({
           <Row
             icon={<CalendarDays className="size-4 shrink-0 text-neutral-400" />}
             label="Data"
-            value={`${formatAppointmentDate(slot.starts_at, timeZone)} às ${formatAppointmentTime(slot.starts_at, timeZone)}`}
+            value={formatAppointmentWhen(slot.starts_at, timeZone)}
           />
           {duration && (
             <Row
@@ -69,6 +70,7 @@ export function ConfirmStep({
             icon={<User className="size-4 shrink-0 text-neutral-400" />}
             label="Profissional"
             value={slot.professional.name}
+            truncate
           />
         </dl>
 

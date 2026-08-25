@@ -1,6 +1,6 @@
 import { formatCurrency } from "@/shared/lib/utils";
 
-export function formatAppointmentDate(iso: string, timeZone: string | undefined): string {
+function formatAppointmentDate(iso: string, timeZone: string | undefined): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     weekday: "short",
     day: "2-digit",
@@ -38,6 +38,22 @@ export function todayAtClinic(timeZone: string | undefined): string {
     parts.find((part) => part.type === type)!.value;
 
   return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
+function withClinicHint(shown: string, onDevice: string): string {
+  return shown === onDevice ? shown : `${shown} (horário da clínica)`;
+}
+
+function when(iso: string, timeZone: string | undefined): string {
+  return `${formatAppointmentDate(iso, timeZone)} às ${formatAppointmentTime(iso, timeZone)}`;
+}
+
+export function formatAppointmentWhen(iso: string, timeZone: string | undefined): string {
+  return withClinicHint(when(iso, timeZone), when(iso, undefined));
+}
+
+export function formatFullDateWhen(iso: string, timeZone: string | undefined): string {
+  return withClinicHint(formatFullDate(iso, timeZone), formatFullDate(iso, undefined));
 }
 
 export function formatPrice(value: string): string {

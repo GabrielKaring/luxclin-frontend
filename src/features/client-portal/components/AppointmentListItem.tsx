@@ -13,8 +13,7 @@ import {
 } from "../lib/appointments";
 import { useClinicTimezone } from "../hooks/useClinicTimezone";
 import {
-  formatAppointmentDate,
-  formatAppointmentTime,
+  formatAppointmentWhen,
   formatDuration,
 } from "../lib/format";
 
@@ -45,8 +44,7 @@ export function AppointmentListItem({
         <div className="min-w-0">
           <h2 className="text-h2 truncate">{appointment.procedure?.name ?? "Procedimento"}</h2>
           <p className="lux-num text-body-sm mt-1 font-semibold text-neutral-800">
-            {formatAppointmentDate(appointment.starts_at, timeZone)} às{" "}
-            {formatAppointmentTime(appointment.starts_at, timeZone)}
+            {formatAppointmentWhen(appointment.starts_at, timeZone)}
           </p>
         </div>
         <LuxStatusBadge status={appointment.status} />

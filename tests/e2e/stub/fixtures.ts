@@ -17,6 +17,7 @@ export type Fault =
   | "clinic-without-commission"
   | "clinic-timezone-null"
   | "clinic-timezone-unknown"
+  | "clinic-timezone-equivalent"
   | "onboarding-pending"
   | "close-rejected"
   | "close-unavailable"
@@ -45,6 +46,7 @@ const FAULTS: readonly Fault[] = [
   "clinic-without-commission",
   "clinic-timezone-null",
   "clinic-timezone-unknown",
+  "clinic-timezone-equivalent",
   "onboarding-pending",
   "close-rejected",
   "close-unavailable",
@@ -83,6 +85,14 @@ export const CLINIC_TIMEZONE = "America/Manaus";
  * `RangeError` e derruba a tela em vez de cair no fuso do dispositivo.
  */
 export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
+
+/**
+ * Fuso diferente do dispositivo dos testes (`America/Sao_Paulo`) por
+ * identificador, mas idêntico por valor: hoje ambos são UTC-3 o ano inteiro.
+ * É o par que separa "comparei o que a tela mostra" de "comparei o nome do
+ * fuso" na hora de decidir se cabe dizer de quem é o relógio.
+ */
+export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
 // Perfil retornado por GET /api/v1/me, por papel.
 export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
