@@ -1339,6 +1339,12 @@ const server = createServer(async (req, res) => {
   const pathname = url.pathname.replace(/\/$/, "") || "/";
   const key = `${method} ${pathname}`;
 
+  // Espelho dos headers recebidos: é o único jeito de um teste afirmar o que o
+  // backend enxerga depois que o proxy BFF filtra o que veio do cliente.
+  if (pathname === "/api/v1/echo-headers") {
+    return send(res, 200, { data: { headers: req.headers } });
+  }
+
   const handler =
     routes[key] ??
     dynamicRoutes.find((r) => r.method === method && r.pattern.test(pathname))?.handler;
