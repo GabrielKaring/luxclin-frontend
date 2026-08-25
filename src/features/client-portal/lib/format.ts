@@ -1,33 +1,59 @@
 import { formatCurrency } from "@/shared/lib/utils";
 
-export function formatAppointmentDate(iso: string): string {
+function formatAppointmentDate(iso: string, timeZone: string | undefined): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     weekday: "short",
     day: "2-digit",
     month: "short",
+    timeZone,
   });
 }
 
-export function formatAppointmentTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+export function formatAppointmentTime(iso: string, timeZone: string | undefined): string {
+  return new Date(iso).toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
 }
 
-export function formatFullDate(iso: string): string {
+export function formatFullDate(iso: string, timeZone: string | undefined): string {
   return new Date(iso).toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    timeZone,
   });
 }
 
-export function todayOnDevice(): string {
-  const now = new Date();
+export function todayAtClinic(timeZone: string | undefined): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(Date.now());
 
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)!.value;
+
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
+function withClinicHint(shown: string, onDevice: string): string {
+  return shown === onDevice ? shown : `${shown} (horário da clínica)`;
+}
+
+function when(iso: string, timeZone: string | undefined): string {
+  return `${formatAppointmentDate(iso, timeZone)} às ${formatAppointmentTime(iso, timeZone)}`;
+}
+
+export function formatWhenAtClinic(iso: string, timeZone: string | undefined): string {
+  return withClinicHint(when(iso, timeZone), when(iso, undefined));
+}
+
+export function formatFullDateAtClinic(iso: string, timeZone: string | undefined): string {
+  return withClinicHint(formatFullDate(iso, timeZone), formatFullDate(iso, undefined));
 }
 
 export function formatPrice(value: string): string {

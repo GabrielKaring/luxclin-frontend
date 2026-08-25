@@ -5,6 +5,7 @@ import { Button, Input, Label, LuxEmptyState, LuxLoadFailed } from "@/shared/ui"
 import { cn } from "@/shared/lib/utils";
 import type { PortalSlot } from "@/shared/types/portalBooking";
 import { usePortalAvailability } from "../../hooks/usePortalBooking";
+import { useClinicTimezone } from "../../hooks/useClinicTimezone";
 import { formatAppointmentTime } from "../../lib/format";
 
 interface SlotStepProps {
@@ -24,6 +25,7 @@ function SlotGrid({
     procedureId,
     date
   );
+  const timeZone = useClinicTimezone();
 
   if (isLoading) {
     return <div className="h-24 animate-pulse rounded-md border border-neutral-200 bg-white" />;
@@ -66,7 +68,7 @@ function SlotGrid({
           <button
             type="button"
             disabled={isFetching}
-            aria-label={`${formatAppointmentTime(slot.starts_at)} com ${slot.professional.name}`}
+            aria-label={`${formatAppointmentTime(slot.starts_at, timeZone)} com ${slot.professional.name}`}
             onClick={() => onSelect(slot)}
             className={cn(
               "lux-num w-full rounded-md border border-neutral-200 bg-white py-3 font-semibold",
@@ -74,7 +76,7 @@ function SlotGrid({
               "disabled:pointer-events-none"
             )}
           >
-            {formatAppointmentTime(slot.starts_at)}
+            {formatAppointmentTime(slot.starts_at, timeZone)}
           </button>
         </li>
       ))}

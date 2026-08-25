@@ -163,33 +163,25 @@ test.describe("acesso vencido em rota privada", () => {
     expect(jar[RETRY_COOKIE]).toBe("1");
   });
 
-  test("o x-pathname enviado pelo cliente não escolhe o destino da renovação", async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    // O destino da renovação vem do que o servidor observou na requisição. Se o header
-    // do cliente vencesse, um link forjado mandaria a renovação para outro lugar — ou
-    // para fora da origem do app.
-    const forged = ["/settings", "/dashboard", "https://evil.com/", "//evil.com"];
-
-    for (const value of forged) {
-      await context.clearCookies();
-      await seedCookies(context, { access: STALE_ACCESS, refresh: refreshTokenFor("admin") });
-      await page.setExtraHTTPHeaders({ "x-pathname": value });
+  for (const forged of ["/settings", "/dashboard", "https://evil.com/", "//evil.com"]) {
+    test(`o x-pathname "${forged}" enviado pelo cliente não escolhe o destino da renovação`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await seedCookies(context, {
+        access: STALE_ACCESS,
+        refresh: taggedRefreshToken("admin", tagFor("x-pathname")),
+      });
+      await page.setExtraHTTPHeaders({ "x-pathname": forged });
 
       await page.goto("/appointments");
 
-      expect.soft(new URL(page.url()).pathname, `x-pathname: ${value}`).toBe("/appointments");
-      expect.soft(new URL(page.url()).origin, `x-pathname: ${value}`).toBe(baseURL);
-      // Chegou renovado, e não por sorte de o gate ter deixado passar sem sessão.
-      expect
-        .soft((await cookieJar(context))[ACCESS_COOKIE], `x-pathname: ${value}`)
-        .toBe(accessTokenFor("admin"));
-    }
-
-    await page.setExtraHTTPHeaders({});
-  });
+      expect.soft(new URL(page.url()).pathname).toBe("/appointments");
+      expect.soft(new URL(page.url()).origin).toBe(baseURL);
+      expect((await cookieJar(context))[ACCESS_COOKIE]).toBe(accessTokenFor("admin"));
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------

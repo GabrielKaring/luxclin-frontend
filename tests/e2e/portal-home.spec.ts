@@ -4,6 +4,10 @@ import { seedAuth } from "./fixtures/auth";
 import { mockProxy } from "./fixtures/proxy-mock";
 import { PORTAL_NOW } from "./stub/fixtures";
 
+// As horas esperadas nas asserções são as do fuso da clínica (UTC-4 em
+// CLINIC_TIMEZONE), não as do offset -03:00 que as fixtures usam no payload
+// nem as do dispositivo: é a clínica que manda no que o portal exibe.
+
 const NOW = new Date(PORTAL_NOW);
 
 const LIST_ROUTE = "GET api/v1/portal/appointments";
@@ -75,7 +79,7 @@ test.describe("home do portal do cliente", () => {
     await expect(destaque).toBeVisible();
     await expect.soft(destaque).toContainText("Massagem Relaxante");
     await expect.soft(destaque).toContainText("20 de ago");
-    await expect.soft(destaque).toContainText("às 09:00");
+    await expect.soft(destaque).toContainText("às 08:00");
     await expect.soft(destaque).toContainText("30 min");
     await expect.soft(destaque).toContainText("Dra. E2E");
     await expect.soft(destaque).toContainText("Agendado");
@@ -207,7 +211,7 @@ test.describe("home do portal do cliente", () => {
 
     const destaque = card(page);
     await expect(destaque).toContainText("21 de ago");
-    await expect.soft(destaque).toContainText("às 14:30");
+    await expect.soft(destaque).toContainText("às 13:30");
     await expect.soft(destaque).toContainText("Procedimento");
     await expect.soft(destaque).toContainText("Confirmado");
     // Sem dado não se inventa rótulo vazio nem duração de zero minuto.

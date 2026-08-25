@@ -3,7 +3,8 @@
 import { CalendarCheck, Info } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { ProcedureHistory } from "../../hooks/useProcedureHistory";
-import { formatAppointmentDate, formatAppointmentTime, formatFullDate } from "../../lib/format";
+import { useClinicTimezone } from "../../hooks/useClinicTimezone";
+import { formatWhenAtClinic, formatFullDateAtClinic } from "../../lib/format";
 
 interface RepeatNoticeProps {
   procedureName: string;
@@ -13,6 +14,7 @@ interface RepeatNoticeProps {
 
 export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticeProps>) {
   const { alreadyBooked, lastCompleted } = history;
+  const timeZone = useClinicTimezone();
 
   return (
     <output
@@ -27,8 +29,7 @@ export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticePr
           <CalendarCheck className="mt-0.5 size-4 shrink-0" />
           <span>
             Você já tem um agendamento de {procedureName} em{" "}
-            {formatAppointmentDate(alreadyBooked.starts_at)} às{" "}
-            {formatAppointmentTime(alreadyBooked.starts_at)}.
+            {formatWhenAtClinic(alreadyBooked.starts_at, timeZone)}.
           </span>
         </span>
       )}
@@ -38,7 +39,7 @@ export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticePr
           <Info className="mt-0.5 size-4 shrink-0 text-neutral-400" />
           <span>
             Seu último atendimento de {procedureName} foi em{" "}
-            {formatFullDate(lastCompleted.starts_at)}.
+            {formatFullDateAtClinic(lastCompleted.starts_at, timeZone)}.
           </span>
         </span>
       )}

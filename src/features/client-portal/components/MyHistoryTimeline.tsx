@@ -4,10 +4,13 @@ import { History, User } from "lucide-react";
 import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
+import { useClinicTimezone } from "../hooks/useClinicTimezone";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
 import { LoadMore } from "./LoadMore";
 
 function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointment }>) {
+  const timeZone = useClinicTimezone();
+
   return (
     <li className="group relative flex gap-4 pb-6 last:pb-0">
       <span
@@ -21,8 +24,10 @@ function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointmen
 
       <div className="min-w-0 flex-1">
         <p className="text-caption text-neutral-600">
-          {formatFullDate(appointment.starts_at)} às{" "}
-          <span className="lux-num">{formatAppointmentTime(appointment.starts_at)}</span>
+          {formatFullDate(appointment.starts_at, timeZone)} às{" "}
+          <span className="lux-num">
+            {formatAppointmentTime(appointment.starts_at, timeZone)}
+          </span>
         </p>
         <h2 className="text-h2 mt-0.5 truncate">
           {appointment.procedure?.name ?? "Procedimento"}

@@ -10,6 +10,7 @@ export interface CurrentUser {
   onboardingCompleted: boolean;
   onboardingStep: OnboardingStep;
   clinicDocument: string | null;
+  clinicTimezone: string | null;
 }
 
 export type CurrentUserResult =
@@ -37,6 +38,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         email?: string;
         roles?: string[];
         clinic?: {
+          timezone?: string;
           uses_commission?: boolean;
           onboarding_completed?: boolean;
           onboarding_step?: string;
@@ -57,6 +59,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         usesCommission: data?.clinic?.uses_commission !== false,
         onboardingCompleted: completed,
         clinicDocument: data?.clinic?.document ?? null,
+        clinicTimezone: data?.clinic?.timezone ?? null,
         onboardingStep: resolveStep(step, completed),
       },
     };
