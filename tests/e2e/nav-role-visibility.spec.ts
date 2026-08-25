@@ -23,7 +23,6 @@ const MANAGEMENT_ONLY_ITEMS = [
   "Profissionais",
   "Salas & Recursos",
   "Equipamentos",
-  "Configurações",
 ] as const;
 
 const PRIVILEGED: Role[] = ["admin", "owner"];
@@ -66,18 +65,6 @@ test.describe("grupos sem item visível", () => {
     await expect(groupHeading(page, "GESTÃO")).toHaveCount(0);
   });
 
-  test("recepcionista não recebe o cabeçalho AJUSTES órfão", async ({ page, context }) => {
-    await openDashboardAs(page, context, "receptionist");
-
-    await expect(groupHeading(page, "AJUSTES")).toHaveCount(0);
-  });
-
-  test("profissional não recebe o cabeçalho AJUSTES órfão", async ({ page, context }) => {
-    await openDashboardAs(page, context, "professional");
-
-    await expect(groupHeading(page, "AJUSTES")).toHaveCount(0);
-  });
-
   test("GESTÃO sobrevive para o profissional, que ainda tem Comissões ali", async ({
     page,
     context,
@@ -95,6 +82,31 @@ test.describe("grupos sem item visível", () => {
 
     await expect(groupHeading(page, "OPERAÇÃO")).toBeVisible();
   });
+});
+
+// ---------------------------------------------------------------------------
+// Configurações: a conta é de todo mundo, a clínica é da gestão
+// ---------------------------------------------------------------------------
+
+test.describe("item de configurações", () => {
+  for (const role of NON_PRIVILEGED) {
+    test(`${role} chega em configurações pelo menu e cai na própria conta`, async ({
+      page,
+      context,
+    }) => {
+      await openDashboardAs(page, context, role);
+
+      await expect(groupHeading(page, "AJUSTES")).toBeVisible();
+      await expect(navItem(page, "Configurações")).toHaveAttribute("href", "/settings");
+
+      await navItem(page, "Configurações").click();
+
+      await expect(page).toHaveURL(/\/settings$/);
+      // O link não pode levar a uma tela que só recusa: quem não administra a
+      // clínica vai lá justamente para trocar a própria senha.
+      await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------

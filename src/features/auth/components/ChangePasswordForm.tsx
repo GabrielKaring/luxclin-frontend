@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,6 +13,9 @@ import { changePasswordSchema, type ChangePasswordSchema } from "../schemas";
 import { ChangePasswordError, useChangePassword } from "../hooks/useChangePassword";
 import { signOutAction } from "../actions";
 
+const SIGN_OUT_FAILED_MESSAGE =
+  "Sua senha foi alterada, mas não conseguimos encerrar a sessão neste dispositivo. Recarregue a página para entrar com a nova senha.";
+
 const FIELD_BY_API_KEY: Record<string, keyof ChangePasswordSchema> = {
   current_password: "currentPassword",
   password: "password",
@@ -21,6 +25,7 @@ const FIELD_BY_API_KEY: Record<string, keyof ChangePasswordSchema> = {
 export function ChangePasswordForm() {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const queryClient = useQueryClient();
   const changePassword = useChangePassword();
 
@@ -43,7 +48,14 @@ export function ChangePasswordForm() {
         await queryClient.cancelQueries();
         queryClient.clear();
         toast.success("Senha alterada com sucesso. Entre novamente com a nova senha.");
-        await signOutAction();
+
+        try {
+          await signOutAction();
+        } catch (error) {
+          unstable_rethrow(error);
+          setSignOutFailed(true);
+          setGeneralError(SIGN_OUT_FAILED_MESSAGE);
+        }
       },
       onError: (error) => {
         const fields = error instanceof ChangePasswordError ? error.fields : {};
@@ -142,7 +154,7 @@ export function ChangePasswordForm() {
         )}
 
         <Button type="submit" className="w-full sm:w-auto" disabled={busy}>
-          {busy ? "Salvando…" : "Salvar nova senha"}
+          {signOutFailed ? "Senha alterada" : busy ? "Salvando…" : "Salvar nova senha"}
         </Button>
       </form>
     </section>

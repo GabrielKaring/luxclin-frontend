@@ -110,7 +110,7 @@ test.describe("configurações — o que a tela reencontra depois de salvar", ()
     await page.getByLabel("Abertura de Segunda-feira").selectOption("07:00");
     await page.getByLabel("Fuso horário").selectOption("America/Manaus");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toBeVisible();
 
@@ -146,7 +146,7 @@ test.describe("configurações — o que a tela reencontra depois de salvar", ()
     await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
 
     await page.getByLabel("Fechamento de Sábado").selectOption("16:00");
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Erro ao salvar as configurações da clínica.")).toBeVisible();
 
     // Enquanto a pessoa continua na tela, a alteração recusada segue no formulário

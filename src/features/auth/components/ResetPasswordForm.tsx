@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -25,6 +25,9 @@ import { signOutAction } from "../actions";
 const MISSING_TOKEN_MESSAGE =
   "Este link está incompleto. Solicite uma nova redefinição de senha.";
 
+const SIGN_OUT_FAILED_MESSAGE =
+  "Sua senha foi redefinida, mas não conseguimos encerrar a sessão neste dispositivo. Recarregue a página para entrar com a nova senha.";
+
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -32,6 +35,7 @@ export function ResetPasswordForm() {
   const [deadLink, setDeadLink] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const resetPassword = useResetPassword();
 
   const {
@@ -53,7 +57,14 @@ export function ResetPasswordForm() {
         onSuccess: async () => {
           setCompleted(true);
           toast.success("Senha redefinida com sucesso. Entre com a nova senha.");
-          await signOutAction();
+
+          try {
+            await signOutAction();
+          } catch (error) {
+            unstable_rethrow(error);
+            setSignOutFailed(true);
+            setGeneralError(SIGN_OUT_FAILED_MESSAGE);
+          }
         },
         onError: (error) => {
           const fields = error instanceof ResetPasswordError ? error.fields : {};
@@ -168,7 +179,11 @@ export function ResetPasswordForm() {
             className="w-full"
             disabled={resetPassword.isPending || completed}
           >
-            {resetPassword.isPending || completed ? "Salvando..." : "Salvar nova senha"}
+            {signOutFailed
+              ? "Senha redefinida"
+              : resetPassword.isPending || completed
+                ? "Salvando..."
+                : "Salvar nova senha"}
           </Button>
         </form>
       </CardContent>

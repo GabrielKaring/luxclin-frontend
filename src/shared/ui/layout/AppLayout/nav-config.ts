@@ -56,7 +56,7 @@ export const NAV: NavGroup[] = [
   {
     label: "AJUSTES",
     items: [
-      { href: "/settings", label: "Configurações", icon: Settings, roles: PRIVILEGED_ROLES },
+      { href: "/settings", label: "Configurações", icon: Settings },
     ],
   },
 ];
