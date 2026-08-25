@@ -21,6 +21,7 @@ import {
   PORTAL_AVAILABILITY_DATE,
   PORTAL_NOW,
   PORTAL_PROCEDURES,
+  PORTAL_PROFILE,
   PORTAL_TAKEN_SLOT,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
@@ -902,6 +903,8 @@ const routes: Record<string, Handler> = {
 
     return raw(res, commissionsBody(items, period, currentPage, closed));
   }),
+
+  "GET /api/v1/portal/profile": guard(["client"], (_ctx, res) => ok(res, PORTAL_PROFILE)),
 
   "PATCH /api/v1/portal/profile": guard(["client"], ({ body }, res) => {
     const { phone } = (body ?? {}) as { phone?: unknown };
