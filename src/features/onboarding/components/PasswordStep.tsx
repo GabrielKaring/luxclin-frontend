@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input } from "@/shared/ui";
+import { PASSWORD_HINT } from "@/shared/lib/password";
 import {
   onboardingPasswordSchema,
   type OnboardingPasswordSchema,
@@ -49,8 +50,12 @@ export function PasswordStep() {
           type="password"
           autoComplete="new-password"
           placeholder="••••••••"
+          aria-describedby="password-hint"
           {...register("password")}
         />
+        <p id="password-hint" className="text-body-sm text-neutral-600">
+          {PASSWORD_HINT}
+        </p>
       </StepField>
 
       <StepField

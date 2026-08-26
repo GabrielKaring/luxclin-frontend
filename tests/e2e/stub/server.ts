@@ -24,6 +24,7 @@ import {
   PORTAL_AVAILABILITY_DATE,
   PORTAL_NOW,
   PORTAL_PROCEDURES,
+  PORTAL_PROFILE,
   PORTAL_TAKEN_SLOT,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
@@ -494,6 +495,13 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
+  // Resposta única, exista ou não conta para o e-mail: diferenciar transformaria
+  // a rota pública num verificador de cadastro.
+  "POST /api/v1/auth/forgot-password": (_ctx, res) =>
+    ok(res, {
+      message: "Se houver uma conta para este e-mail, enviamos o link de redefinição.",
+    }),
+
   // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
   // passo do cadastro por cima.
   "POST /api/v1/onboarding/session": ({ body }, res) => {
@@ -915,6 +923,8 @@ const routes: Record<string, Handler> = {
 
     return raw(res, commissionsBody(items, period, currentPage, closed));
   }),
+
+  "GET /api/v1/portal/profile": guard(["client"], (_ctx, res) => ok(res, PORTAL_PROFILE)),
 
   "PATCH /api/v1/portal/profile": guard(["client"], ({ body }, res) => {
     const { phone } = (body ?? {}) as { phone?: unknown };

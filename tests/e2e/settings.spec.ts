@@ -174,7 +174,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await page.getByLabel("Fechamento de Domingo").selectOption("13:00");
     await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     const days = putBody()?.business_hours;
@@ -239,7 +239,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
     // Os outros dias seguem editáveis.
     await expect(page.getByLabel("Abertura de Quinta-feira")).toBeEnabled();
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     // O horário do dia desmarcado é ignorado no envio.
@@ -288,7 +288,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await page.goto("/settings");
     await expect(page.getByLabel("Fechamento de Quarta-feira")).toHaveValue("18:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     // A mensagem cai no campo que a originou — fechamento de quarta.
     await expect(
@@ -335,7 +335,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
 
     await page.goto("/settings");
     await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     const gridError = page.getByText(backendMessage, { exact: true });
     await expect(gridError).toBeVisible();
@@ -389,7 +389,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await page.goto("/settings");
     await expect(page.getByLabel("Abertura de Terça-feira")).toHaveValue("08:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     await expect(page.getByText(weekdayMessage)).toBeVisible();
     // A mensagem é do dia inteiro, não de um dos dois horários da terça.
@@ -401,7 +401,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
       .toHaveCount(0);
     await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     await expect(
       page.getByText("Erro ao salvar as configurações da clínica."),
@@ -437,7 +437,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
 
     await page.goto("/settings");
     await expect(page.getByLabel("Abertura de Quinta-feira")).toHaveValue("08:00");
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     await expect(
       fieldBox(page, "Abertura de Quinta-feira").getByText(openingMessage),
@@ -490,7 +490,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
       await expect.soft(page.getByLabel(`Fechamento de ${label}`)).not.toHaveValue("23:00");
     }
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     // O PUT leva só o fuso e a grade — a janela única não volta pro backend.
@@ -529,7 +529,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
 
     // Nenhum dia aberto: o Zod barra antes de chegar no backend (mensagem sem
     // ponto final, ao contrário da do servidor).
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(
       page.getByText("A clínica precisa atender em pelo menos um dia da semana", {
         exact: true,
@@ -539,7 +539,7 @@ test.describe("configurações — dias e horários de atendimento", () => {
 
     // Reabrir um dia sem escolher horário também é barrado, campo a campo.
     await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(
       fieldBox(page, "Abertura de Domingo").getByText("Informe o horário de abertura"),
     ).toBeVisible();
@@ -622,7 +622,7 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     // Nenhum alternador mudou: sábado meio-período e domingo fechado seguem iguais.
     expect(await openFlags(page)).toEqual(flagsBefore);
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     expect(putBody()?.business_hours).toEqual([
@@ -661,7 +661,7 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
     expect(await openFlags(page)).toEqual(flagsBefore);
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     expect(putBody()?.business_hours?.map((day) => day.closing_time)).toEqual([
@@ -712,7 +712,7 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await expect.soft(page.getByLabel("Abertura de Quarta-feira")).toHaveValue("09:00");
     await page.getByRole("checkbox", { name: "Quarta-feira", exact: true }).click();
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     expect(putBody()?.business_hours?.[3]).toEqual({
@@ -900,7 +900,7 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
 
     // Primeiro gatilho: um dia deixa de ser atendido.
     await page.getByRole("checkbox", { name: "Sexta-feira", exact: true }).click();
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     const banner = reviewBanner(page);
     await expect(banner).toBeVisible();
@@ -918,7 +918,7 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
 
     // Fica colado no botão que disparou o save, depois da grade — no mobile um
     // aviso no topo do card nasceria fora da viewport.
-    const saveButton = page.getByRole("button", { name: "Salvar" });
+    const saveButton = page.getByRole("button", { name: "Salvar", exact: true });
     const lastRow = page.getByRole("checkbox", { name: "Sábado", exact: true });
     const bannerBox = await banner.boundingBox();
     expect.soft(bannerBox!.y).toBeGreaterThan((await lastRow.boundingBox())!.y);
@@ -953,13 +953,13 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await page.goto("/settings");
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
 
     // Contrato antigo, sem o campo na resposta: também não inventa aviso.
     await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect.poll(() => puts()).toBe(2);
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText(SAVE_ERROR_TOAST)).toHaveCount(0);
@@ -974,7 +974,7 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await page.goto("/settings");
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     const banner = reviewBanner(page);
     await expect(banner).toContainText("Domingo: 2");
@@ -994,7 +994,7 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     // Salvar de propósito é a testemunha do zero: o contador enxerga saves (vai a
     // 2) e, como ele é incrementado no momento em que a requisição sai, um save
     // escondido no "Dispensar" — emitido antes deste — já teria virado um 3.
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(banner).toContainText("Domingo: 2");
     expect(puts()).toBe(2);
   });
@@ -1008,19 +1008,19 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await page.goto("/settings");
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     const banner = reviewBanner(page);
     await expect(banner).toContainText("Domingo: 4");
 
     // O save falhou: os agendamentos do save anterior continuam pendentes no
     // backend, e a contagem não voltaria por nenhum outro caminho.
     await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText(SAVE_ERROR_TOAST)).toBeVisible();
     await expect(banner).toContainText("Domingo: 4");
 
     // Sucesso sem nada marcado é o único caminho que apaga o aviso.
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
     expect(puts()).toBe(3);
   });
@@ -1041,7 +1041,7 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await page.goto("/settings");
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
 
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     const banner = reviewBanner(page);
     await expect(banner).toContainText("dia 9: 2 · Sábado: 1");
@@ -1085,6 +1085,8 @@ function accessDeniedTitle(page: import("@playwright/test").Page) {
   return page.getByRole("heading", { name: "Sem permissão de acesso" });
 }
 
+const SETTINGS_SUBTITLE = "Ajustes disponíveis para o seu perfil.";
+
 const READ_FAILURE_MESSAGE =
   "Falhou a leitura do seu perfil, então não sabemos o que liberar.";
 
@@ -1096,12 +1098,22 @@ async function expectGatedSettingsScreen(
   page: import("@playwright/test").Page,
   counts: () => GatedCounts,
 ) {
-  await expect(accessDeniedTitle(page)).toBeVisible();
-  await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toBeVisible();
+  // A tela mostra o que se aplica ao perfil: quem não administra a clínica abre
+  // direto na própria senha, sem um bloco anunciando o que não pode ver.
+  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+  await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+  await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toHaveCount(0);
+  await expect.soft(page.getByText(SETTINGS_SUBTITLE)).toBeVisible();
+  await expect.soft(page.getByLabel("Senha atual", { exact: true })).toBeVisible();
+  await expect
+    .soft(page.getByRole("button", { name: "Salvar nova senha", exact: true }))
+    .toBeEnabled();
 
   await expect.soft(readFailureTitle(page)).toHaveCount(0);
 
-  await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+  await expect
+    .soft(page.getByRole("heading", { name: "Configurações", exact: true }))
+    .toBeVisible();
 
   await expect
     .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
@@ -1109,7 +1121,7 @@ async function expectGatedSettingsScreen(
   await expect
     .soft(page.getByRole("checkbox", { name: "Segunda-feira", exact: true }))
     .toHaveCount(0);
-  await expect.soft(page.getByRole("button", { name: "Salvar" })).toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCount(0);
 
   await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: "Convidar Usuário" })).toHaveCount(0);
@@ -1120,7 +1132,7 @@ async function expectGatedSettingsScreen(
 }
 
 test.describe("configurações — acesso por papel", () => {
-  test("profissional vê o aviso de falta de permissão e a tela não busca configurações nem usuários", async ({
+  test("profissional abre a tela só com a própria senha e ela não busca configurações nem usuários", async ({
     page,
     context,
   }) => {
@@ -1131,7 +1143,7 @@ test.describe("configurações — acesso por papel", () => {
     await expectGatedSettingsScreen(page, counts);
   });
 
-  test("recepcionista vê o aviso de falta de permissão e a tela não busca configurações nem usuários", async ({
+  test("recepcionista abre a tela só com a própria senha e ela não busca configurações nem usuários", async ({
     page,
     context,
   }) => {
@@ -1156,6 +1168,11 @@ test.describe("configurações — acesso por papel", () => {
     await expect.soft(page.getByText("Gestão de Usuários")).toBeVisible();
     await expect(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+
+    // Quem administra a clínica não perde a própria conta de vista: a tela tem
+    // as duas coisas, uma acima da outra.
+    await expect.soft(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+    await expect.soft(page.getByText(SETTINGS_SUBTITLE)).toBeVisible();
 
     // O mesmo contador que acusa zero no papel sem permissão registra as duas
     // leituras aqui — sem isso, o zero poderia ser um seletor que nunca casa.
@@ -1233,7 +1250,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "Salvar" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
@@ -1256,6 +1273,47 @@ test.describe("configurações — acesso por papel", () => {
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
     await expect.poll(() => counts().settings).toBeGreaterThan(0);
     await expect.poll(() => counts().users).toBeGreaterThan(0);
+  });
+
+  test("a troca de senha da recepcionista sai de /settings e termina no login, com a sessão apagada", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+
+    const sent: Record<string, unknown>[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "POST") return;
+      if (!request.url().includes("/api/proxy/api/v1/auth/change-password")) return;
+      sent.push((request.postDataJSON() ?? {}) as Record<string, unknown>);
+    });
+
+    // O backend revoga o token da requisição que trocou a senha — depois deste
+    // 200 nenhuma tela pode seguir usando a sessão antiga.
+    await mockProxy(page, {
+      "POST api/v1/auth/change-password": { body: { data: { message: "ok" } } },
+    });
+    await page.goto("/settings");
+
+    await page.getByLabel("Senha atual", { exact: true }).fill("atualSenhA123#");
+    await page.getByLabel("Nova senha", { exact: true }).fill("novaSenhA456#");
+    await page.getByLabel("Confirmar nova senha", { exact: true }).fill("novaSenhA456#");
+    await page.getByRole("button", { name: "Salvar nova senha", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.soft(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+
+    expect(sent).toEqual([
+      {
+        current_password: "atualSenhA123#",
+        password: "novaSenhA456#",
+        password_confirmation: "novaSenhA456#",
+      },
+    ]);
+
+    const names = (await context.cookies()).map((cookie) => cookie.name);
+    expect.soft(names).not.toContain("access_token");
+    expect(names).not.toContain("refresh_token");
   });
 
   test("administrador tem o mesmo acesso do dono", async ({ page, context }) => {

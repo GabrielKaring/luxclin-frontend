@@ -242,7 +242,7 @@ test("quem não é gestão não alcança o modelo de remuneração", async ({ pa
 
   await page.goto(SETTINGS_URL);
 
-  await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
   await expect.soft(page.getByText(SECTION_TITLE)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_OFF)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
@@ -250,7 +250,7 @@ test("quem não é gestão não alcança o modelo de remuneração", async ({ pa
   await switchAuth(context, { role: "receptionist" });
   await page.goto(SETTINGS_URL);
 
-  await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
   await expect.soft(page.getByText(SECTION_TITLE)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
   expect.soft(writes, "escritas de quem não é gestão").toEqual([]);

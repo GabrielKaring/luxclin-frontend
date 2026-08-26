@@ -459,6 +459,18 @@ export const CLIENT_APPOINTMENTS = [
 export const PORTAL_NOW = "2026-08-19T12:00:00-03:00";
 
 /**
+ * Perfil do cliente autenticado (`GET /portal/profile`). O telefone vem
+ * preenchido porque é o caso normal: a tela abre mostrando o número que a
+ * clínica usa hoje.
+ */
+export const PORTAL_PROFILE = {
+  id: IDS.client,
+  name: USERS.client.name,
+  email: USERS.client.email,
+  phone: "(48) 93333-2222",
+};
+
+/**
  * Agendamentos do cliente autenticado, em relação ao PORTAL_NOW: um futuro
  * acima da janela de 24h (cancelável), um futuro dentro dela (recusado no
  * cancelamento), um realizado e um já cancelado.

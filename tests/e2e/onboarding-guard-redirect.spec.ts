@@ -216,8 +216,8 @@ test("a mesma recusa dentro do cadastro é mostrada em vez de recarregar a tela 
     }),
   );
 
-  await page.getByLabel("Senha", { exact: true }).fill("SenhaForte123");
-  await page.getByLabel("Confirmar senha").fill("SenhaForte123");
+  await page.getByLabel("Senha", { exact: true }).fill("batatinhA123#");
+  await page.getByLabel("Confirmar senha").fill("batatinhA123#");
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(

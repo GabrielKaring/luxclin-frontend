@@ -11,6 +11,9 @@ import { apiError, mockProxy } from "./fixtures/proxy-mock";
 const PASSWORD_TITLE = "Defina sua senha";
 const PROFILE_TITLE = "Seus dados";
 
+const VALID_PASSWORD = "batatinhA123#";
+const PASSWORD_TOO_SHORT = "O campo senha deve ter ao menos 8 caracteres.";
+
 const VALID_CPF = "52998224725";
 const VALID_PHONE = "11987654321";
 
@@ -88,8 +91,8 @@ test("gravar a senha leva ao passo seguinte e recarregar a página mantém o ava
   const sent = stepRequests(page);
 
   await page.goto("/onboarding");
-  await page.getByLabel("Senha", { exact: true }).fill("senhaSegura1");
-  await page.getByLabel("Confirmar senha").fill("senhaSegura1");
+  await page.getByLabel("Senha", { exact: true }).fill(VALID_PASSWORD);
+  await page.getByLabel("Confirmar senha").fill(VALID_PASSWORD);
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page.getByRole("heading", { name: PROFILE_TITLE, level: 2 })).toBeVisible();
@@ -97,7 +100,10 @@ test("gravar a senha leva ao passo seguinte e recarregar a página mantém o ava
   expect.soft(sent()).toEqual([
     {
       path: "password",
-      body: JSON.stringify({ password: "senhaSegura1", password_confirmation: "senhaSegura1" }),
+      body: JSON.stringify({
+        password: VALID_PASSWORD,
+        password_confirmation: VALID_PASSWORD,
+      }),
     },
   ]);
 
@@ -169,17 +175,17 @@ test("senha curta ou confirmação divergente não chegam a ser enviadas", async
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "Continuar" }).click();
 
-  await expect(page.getByText("A senha deve ter no mínimo 8 caracteres")).toBeVisible();
+  await expect(page.getByText(PASSWORD_TOO_SHORT)).toBeVisible();
   await expect.soft(page.getByText("Confirme a senha")).toBeVisible();
 
-  await page.getByLabel("Senha", { exact: true }).fill("curta12");
-  await page.getByLabel("Confirmar senha").fill("curta12");
+  await page.getByLabel("Senha", { exact: true }).fill("cuRta1#");
+  await page.getByLabel("Confirmar senha").fill("cuRta1#");
   await page.getByRole("button", { name: "Continuar" }).click();
 
-  await expect(page.getByText("A senha deve ter no mínimo 8 caracteres")).toBeVisible();
+  await expect(page.getByText(PASSWORD_TOO_SHORT)).toBeVisible();
 
-  await page.getByLabel("Senha", { exact: true }).fill("senhaSegura1");
-  await page.getByLabel("Confirmar senha").fill("senhaSegura2");
+  await page.getByLabel("Senha", { exact: true }).fill(VALID_PASSWORD);
+  await page.getByLabel("Confirmar senha").fill("batatinhA456#");
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page.getByText("As senhas não conferem")).toBeVisible();

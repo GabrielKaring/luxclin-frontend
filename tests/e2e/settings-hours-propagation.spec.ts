@@ -127,7 +127,7 @@ test.describe("configurações — efeito da grade salva na agenda", () => {
     await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
 
     await page.getByLabel("Fechamento de Sábado").selectOption("16:00");
-    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     await page.getByRole("link", { name: "Agenda" }).click();

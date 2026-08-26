@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidCpf } from "@/shared/lib/cpf";
+import { passwordSchema } from "@/shared/lib/password";
 import { PHONE_PATTERN } from "@/shared/lib/phone";
 import { ZIP_CODE_PATTERN } from "@/shared/lib/zip-code";
 import { HALF_HOUR_PATTERN, TIMEZONE_VALUES } from "@/shared/lib/clinic-schedule";
@@ -13,7 +14,7 @@ export type ResendInviteSchema = z.infer<typeof resendInviteSchema>;
 
 export const onboardingPasswordSchema = z
   .object({
-    password: z.string().min(8, "A senha deve ter no mínimo 8 caracteres"),
+    password: passwordSchema,
     password_confirmation: z.string().min(1, "Confirme a senha"),
   })
   .refine((data) => data.password === data.password_confirmation, {
