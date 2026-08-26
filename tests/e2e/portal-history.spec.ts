@@ -3,6 +3,10 @@ import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { PORTAL_NOW } from "./stub/fixtures";
 
+// As horas esperadas nas asserções são as do fuso da clínica (UTC-4 em
+// CLINIC_TIMEZONE), não as do offset -03:00 que as fixtures usam no payload
+// nem as do dispositivo: é a clínica que manda no que o portal exibe.
+
 const NOW = new Date(PORTAL_NOW);
 
 const LIST_ROUTE = "GET api/v1/portal/appointments";
@@ -132,7 +136,7 @@ test.describe("linha do tempo do cliente", () => {
     await expect(entries(page)).toHaveCount(1);
     const realizado = entries(page).first();
     await expect.soft(realizado).toContainText("01 de julho de 2026");
-    await expect.soft(realizado).toContainText("às 09:00");
+    await expect.soft(realizado).toContainText("às 08:00");
     await expect.soft(realizado).toContainText("Limpeza de Pele");
     await expect.soft(realizado).toContainText("Dra. E2E");
 

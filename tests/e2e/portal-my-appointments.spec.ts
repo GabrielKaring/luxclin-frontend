@@ -3,6 +3,10 @@ import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { IDS, PORTAL_NOW } from "./stub/fixtures";
 
+// As horas esperadas nas asserções são as do fuso da clínica (UTC-4 em
+// CLINIC_TIMEZONE), não as do offset -03:00 que as fixtures usam no payload
+// nem as do dispositivo: é a clínica que manda no que o portal exibe.
+
 const NOW = new Date(PORTAL_NOW);
 
 const LIST_ROUTE = "GET api/v1/portal/appointments";
@@ -111,14 +115,14 @@ test.describe("meus agendamentos", () => {
     await expect(items(page)).toHaveCount(2);
     const proximo = item(page, "Massagem Relaxante");
     await expect.soft(proximo).toContainText("20 de ago");
-    await expect.soft(proximo).toContainText("às 09:00");
+    await expect.soft(proximo).toContainText("às 08:00");
     await expect.soft(proximo).toContainText("30 min");
     await expect.soft(proximo).toContainText("Dra. E2E");
     await expect.soft(proximo).toContainText("Agendado");
 
     const distante = item(page, "Limpeza de Pele");
     await expect.soft(distante).toContainText("25 de ago");
-    await expect.soft(distante).toContainText("às 14:00");
+    await expect.soft(distante).toContainText("às 13:00");
     await expect.soft(distante).toContainText("1h");
     await expect.soft(distante).toContainText("Confirmado");
 
@@ -281,7 +285,7 @@ test.describe("confirmação do cancelamento", () => {
     await expect(dialog).toBeVisible();
     await expect.soft(dialog).toContainText("Limpeza de Pele");
     await expect.soft(dialog).toContainText("25 de ago");
-    await expect.soft(dialog).toContainText("às 14:00");
+    await expect.soft(dialog).toContainText("às 13:00");
     // Confirmar o agendamento errado é irreversível: o texto precisa apontar um só.
     await expect.soft(dialog).not.toContainText("Massagem Relaxante");
     await expect.soft(dialog).not.toContainText("20 de ago");

@@ -8,6 +8,9 @@ import {
   CLIENT_APPOINTMENTS,
   CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
+  CLINIC_TIMEZONE,
+  CLINIC_TIMEZONE_EQUIVALENT,
+  CLINIC_TIMEZONE_UNKNOWN,
   COMMISSIONS_PAID_AT,
   COMMISSION_OFF_PAID_AT,
   COMMISSION_OFF_PAID_PERIOD,
@@ -621,8 +624,25 @@ const routes: Record<string, Handler> = {
     if (fault === "me-nameless") {
       return ok(res, { ...USERS[role], name: "" });
     }
-    // Sem `clinic` no payload é o que a API devolve hoje; a clínica que não
-    // trabalha com comissão traz a flag desligada.
+    // Payload sem `clinic`: perfil que o backend devolve quando não há clínica
+    // resolvida para o usuário. Nada além do fuso pode se perder com isso.
+    if (fault === "me-without-clinic") {
+      return ok(res, USERS[role]);
+    }
+    // Clínica cujo fuso está gravado como nulo: o campo veio, vazio.
+    if (fault === "clinic-timezone-null") {
+      return ok(res, { ...USERS[role], clinic: { timezone: null } });
+    }
+    // Fuso que o navegador não conhece — dado inválido chegando do backend.
+    if (fault === "clinic-timezone-unknown") {
+      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_UNKNOWN } });
+    }
+    // Fuso válido, diferente do dispositivo no nome e igual no que ele exibe.
+    if (fault === "clinic-timezone-equivalent") {
+      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_EQUIVALENT } });
+    }
+    // Clínica que não trabalha com comissão: flag desligada e, como o backend
+    // só manda o que a tela pediu, sem o fuso no payload.
     if (fault === "clinic-without-commission") {
       return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
     }
@@ -646,7 +666,7 @@ const routes: Record<string, Handler> = {
         },
       });
     }
-    return ok(res, USERS[role]);
+    return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
   },
 
   // --- Agendamento (grade + drawer de criação) ---

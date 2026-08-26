@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { requireSession } from "@/shared/lib/require-session";
 import { signOutAction } from "@/features/auth/actions";
+import { ClinicTimezoneProvider } from "@/features/client-portal/hooks/useClinicTimezone";
 import {
   Button,
   LuxAccessUnconfirmed,
@@ -49,7 +50,9 @@ export default async function ClientPortalLayout({
 
   return (
     <PortalLayout userName={result.user.name} showNav headerAction={<SignOutButton />}>
-      {children}
+      <ClinicTimezoneProvider timezone={result.user.clinicTimezone}>
+        {children}
+      </ClinicTimezoneProvider>
     </PortalLayout>
   );
 }
