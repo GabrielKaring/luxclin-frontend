@@ -28,6 +28,13 @@ const MISSING_TOKEN_MESSAGE =
 const SIGN_OUT_FAILED_MESSAGE =
   "Sua senha foi redefinida, mas não conseguimos encerrar a sessão neste dispositivo. Recarregue a página para entrar com a nova senha.";
 
+function submitLabel(signOutFailed: boolean, busy: boolean): string {
+  if (signOutFailed) return "Senha redefinida";
+  if (busy) return "Salvando...";
+
+  return "Salvar nova senha";
+}
+
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -109,6 +116,8 @@ export function ResetPasswordForm() {
     );
   }
 
+  const busy = resetPassword.isPending || completed;
+
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
@@ -177,13 +186,9 @@ export function ResetPasswordForm() {
           <Button
             type="submit"
             className="w-full"
-            disabled={resetPassword.isPending || completed}
+            disabled={busy}
           >
-            {signOutFailed
-              ? "Senha redefinida"
-              : resetPassword.isPending || completed
-                ? "Salvando..."
-                : "Salvar nova senha"}
+            {submitLabel(signOutFailed, busy)}
           </Button>
         </form>
       </CardContent>

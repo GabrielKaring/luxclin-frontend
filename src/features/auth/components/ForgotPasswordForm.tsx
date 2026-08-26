@@ -50,7 +50,7 @@ export function ForgotPasswordForm() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div role="status" className="space-y-2">
+          <output className="block space-y-2">
             <p className="text-body-sm text-neutral-800">
               Se houver uma conta para <strong>{sentTo}</strong>, o link de redefinição acabou de
               ser enviado. O link vale por 15 minutos e só pode ser usado uma vez.
@@ -58,7 +58,7 @@ export function ForgotPasswordForm() {
             <p className="text-body-sm text-neutral-600">
               Não chegou? Confira a caixa de spam.
             </p>
-          </div>
+          </output>
           <Button type="button" variant="outline" className="w-full" onClick={backToForm}>
             Usar outro e-mail
           </Button>

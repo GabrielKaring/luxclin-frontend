@@ -22,6 +22,13 @@ const FIELD_BY_API_KEY: Record<string, keyof ChangePasswordSchema> = {
   password_confirmation: "confirmPassword",
 };
 
+function submitLabel(signOutFailed: boolean, busy: boolean): string {
+  if (signOutFailed) return "Senha alterada";
+  if (busy) return "Salvando…";
+
+  return "Salvar nova senha";
+}
+
 export function ChangePasswordForm() {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
@@ -154,7 +161,7 @@ export function ChangePasswordForm() {
         )}
 
         <Button type="submit" className="w-full sm:w-auto" disabled={busy}>
-          {signOutFailed ? "Senha alterada" : busy ? "Salvando…" : "Salvar nova senha"}
+          {submitLabel(signOutFailed, busy)}
         </Button>
       </form>
     </section>
