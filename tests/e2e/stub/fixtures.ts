@@ -13,7 +13,11 @@ export type Fault =
   | "me-forbidden"
   | "me-nameless"
   | "me-unavailable"
+  | "me-without-clinic"
   | "clinic-without-commission"
+  | "clinic-timezone-null"
+  | "clinic-timezone-unknown"
+  | "clinic-timezone-equivalent"
   | "onboarding-pending"
   | "close-rejected"
   | "close-unavailable"
@@ -38,7 +42,11 @@ const FAULTS: readonly Fault[] = [
   "me-forbidden",
   "me-nameless",
   "me-unavailable",
+  "me-without-clinic",
   "clinic-without-commission",
+  "clinic-timezone-null",
+  "clinic-timezone-unknown",
+  "clinic-timezone-equivalent",
   "onboarding-pending",
   "close-rejected",
   "close-unavailable",
@@ -68,6 +76,23 @@ export const ROLES: readonly Role[] = [
   "receptionist",
   "client",
 ];
+
+export const CLINIC_TIMEZONE = "America/Manaus";
+
+/**
+ * Fuso que o ICU não conhece. Serve para o caso em que o backend devolve um
+ * identificador que o navegador recusa — sem tratamento, o `Intl` lança
+ * `RangeError` e derruba a tela em vez de cair no fuso do dispositivo.
+ */
+export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
+
+/**
+ * Fuso diferente do dispositivo dos testes (`America/Sao_Paulo`) por
+ * identificador, mas idêntico por valor: hoje ambos são UTC-3 o ano inteiro.
+ * É o par que separa "comparei o que a tela mostra" de "comparei o nome do
+ * fuso" na hora de decidir se cabe dizer de quem é o relógio.
+ */
+export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
 // Perfil retornado por GET /api/v1/me, por papel.
 export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {

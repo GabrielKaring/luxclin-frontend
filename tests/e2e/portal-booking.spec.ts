@@ -11,6 +11,10 @@ import {
   PORTAL_TAKEN_SLOT,
 } from "./stub/fixtures";
 
+// As horas esperadas nas asserções são as do fuso da clínica (UTC-4 em
+// CLINIC_TIMEZONE), não as do offset -03:00 que as fixtures usam no payload
+// nem as do dispositivo: é a clínica que manda no que o portal exibe.
+
 const NOW = new Date(PORTAL_NOW);
 
 const TODAY = "2026-08-19";
@@ -141,20 +145,20 @@ test.describe("agendamento online em três passos", () => {
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
 
     await expect(slotButtons(page)).toHaveCount(3);
+    await expect.soft(page.getByRole("button", { name: "08:00 com Dra. E2E" })).toBeVisible();
     await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toBeVisible();
-    await expect.soft(page.getByRole("button", { name: "10:00 com Dra. E2E" })).toBeVisible();
     await expect
-      .soft(page.getByRole("button", { name: "14:00 com Dr. E2E Segundo" }))
+      .soft(page.getByRole("button", { name: "13:00 com Dr. E2E Segundo" }))
       .toBeVisible();
     expect.soft(requests.availabilityDates).toEqual([TODAY, PORTAL_AVAILABILITY_DATE]);
 
-    await page.getByRole("button", { name: "09:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: "08:00 com Dra. E2E" }).click();
 
     await expect(stepAnnouncement(page)).toHaveText("Passo 3 de 3: Confirmação");
     const summary = page.getByRole("main");
     await expect.soft(summary.getByRole("heading", { name: "Limpeza de Pele" })).toBeVisible();
     await expect.soft(summary).toContainText("27 de ago");
-    await expect.soft(summary).toContainText("às 09:00");
+    await expect.soft(summary).toContainText("às 08:00");
     await expect.soft(summary).toContainText("1h");
     await expect.soft(summary).toContainText("Dra. E2E");
     await expect.soft(summary).toContainText(/R\$\s*150,00/);
@@ -182,7 +186,7 @@ test.describe("agendamento online em três passos", () => {
 
     await procedureOptions(page).first().click();
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
-    await page.getByRole("button", { name: "14:00 com Dr. E2E Segundo" }).click();
+    await page.getByRole("button", { name: "13:00 com Dr. E2E Segundo" }).click();
 
     const summary = page.getByRole("main");
     await expect(summary).toContainText("Dr. E2E Segundo");
@@ -292,7 +296,7 @@ test.describe("horário recusado na confirmação", () => {
 
     await procedureOptions(page).first().click();
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
-    await page.getByRole("button", { name: "10:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: "09:00 com Dra. E2E" }).click();
     await expect(stepAnnouncement(page)).toHaveText("Passo 3 de 3: Confirmação");
 
     const consultasAntes = requests.availabilityDates.length;
@@ -360,7 +364,7 @@ test.describe("horário recusado na confirmação", () => {
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
     await expect(slotButtons(page)).toHaveCount(3);
 
-    await page.getByRole("button", { name: "10:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: "09:00 com Dra. E2E" }).click();
     await page.getByRole("button", { name: CONFIRM_LABEL }).click();
 
     const grade = page.getByRole("list", { name: "Horários disponíveis" });
@@ -369,15 +373,15 @@ test.describe("horário recusado na confirmação", () => {
     // ela fica visível, mas nenhum horário dali ainda vale ser clicado.
     await expect(grade).toHaveAttribute("aria-busy", "true");
     await expect.soft(slotButtons(page)).toHaveCount(3);
-    await expect.soft(page.getByRole("button", { name: "10:00 com Dra. E2E" })).toBeDisabled();
     await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toBeDisabled();
+    await expect.soft(page.getByRole("button", { name: "08:00 com Dra. E2E" })).toBeDisabled();
     await expect.soft(page.getByText(NO_SLOTS_TITLE)).toHaveCount(0);
 
     release();
 
     await expect(slotButtons(page)).toHaveCount(2);
     await expect.soft(grade).toHaveAttribute("aria-busy", "false");
-    await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toBeEnabled();
+    await expect.soft(page.getByRole("button", { name: "08:00 com Dra. E2E" })).toBeEnabled();
   });
 
   test("a grade recarregada deixa de oferecer o horário recusado e mantém os demais", async ({
@@ -418,14 +422,14 @@ test.describe("horário recusado na confirmação", () => {
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
     await expect(slotButtons(page)).toHaveCount(3);
 
-    await page.getByRole("button", { name: "10:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: "09:00 com Dra. E2E" }).click();
     await page.getByRole("button", { name: CONFIRM_LABEL }).click();
 
     await expect(slotButtons(page)).toHaveCount(2);
-    await expect.soft(page.getByRole("button", { name: "10:00 com Dra. E2E" })).toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "09:00 com Dra. E2E" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "08:00 com Dra. E2E" })).toBeVisible();
     await expect
-      .soft(page.getByRole("button", { name: "14:00 com Dr. E2E Segundo" }))
+      .soft(page.getByRole("button", { name: "13:00 com Dr. E2E Segundo" }))
       .toBeVisible();
   });
 
@@ -449,7 +453,7 @@ test.describe("horário recusado na confirmação", () => {
 
     await procedureOptions(page).first().click();
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
-    await page.getByRole("button", { name: "09:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: "08:00 com Dra. E2E" }).click();
     await page.getByRole("button", { name: CONFIRM_LABEL }).click();
 
     const alerta = page.getByRole("main").getByRole("alert");
@@ -457,7 +461,7 @@ test.describe("horário recusado na confirmação", () => {
       "Este procedimento não está disponível para agendamento online."
     );
     await expect(stepAnnouncement(page)).toHaveText("Passo 3 de 3: Confirmação");
-    await expect.soft(page.getByRole("main")).toContainText("às 09:00");
+    await expect.soft(page.getByRole("main")).toContainText("às 08:00");
     await expect.soft(page.getByRole("button", { name: CONFIRM_LABEL })).toBeEnabled();
 
     await mockProxy(
@@ -490,7 +494,7 @@ test.describe("voltar dentro do fluxo", () => {
 
     await procedureOptions(page).first().click();
     await chooseDate(page, PORTAL_AVAILABILITY_DATE);
-    await page.getByRole("button", { name: "09:00 com Dra. E2E" }).click();
+    await page.getByRole("button", { name: "08:00 com Dra. E2E" }).click();
     await expect(stepAnnouncement(page)).toHaveText("Passo 3 de 3: Confirmação");
 
     await page.getByRole("button", { name: BACK_LABEL }).click();
