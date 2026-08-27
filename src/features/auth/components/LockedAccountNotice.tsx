@@ -14,7 +14,7 @@ export function LockedAccountNotice({
   email,
   requested,
   onRequested,
-}: LockedAccountNoticeProps) {
+}: Readonly<LockedAccountNoticeProps>) {
   const forgotPassword = useForgotPassword();
 
   return (
