@@ -132,6 +132,14 @@ export function loginRetryAfterFrom(email: string | undefined): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
+const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.dev$/;
+
+export function lockedThenThrottledWaitFrom(email: string | undefined): number | null {
+  const seconds = Number(email?.match(LOCKED_THEN_THROTTLED_LOGIN)?.[1]);
+
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
 export function accessTokenFor(role: Role, fault?: Fault): string {
   const token = `${ACCESS_PREFIX}${role}`;
   return fault ? `${token}${FAULT_SEPARATOR}${fault}` : token;

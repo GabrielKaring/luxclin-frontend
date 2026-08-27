@@ -7,18 +7,23 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Clock } from "lucide-react";
 import { loginSchema, type LoginSchema } from "../schemas";
 import { signInAction, type LoginFailureCode } from "../actions";
+import { LockedAccountNotice } from "./LockedAccountNotice";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
 
 const DEFAULT_WAIT_SECONDS = 60;
 
-const FAILURE_MESSAGES: Record<Exclude<LoginFailureCode, "TOO_MANY_REQUESTS">, string> = {
+type PlainFailureCode = Exclude<LoginFailureCode, "TOO_MANY_REQUESTS" | "ACCOUNT_LOCKED">;
+
+const FAILURE_MESSAGES: Record<PlainFailureCode, string> = {
   INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
-  ACCOUNT_LOCKED:
-    "A conta foi travada por tentativas de acesso em série. Verifique seu e-mail para definir uma nova senha.",
   CONNECTION_ERROR:
     "Não foi possível falar com o servidor. Verifique a conexão e tente de novo.",
   UNKNOWN: "Não foi possível entrar agora. Tente novamente em instantes.",
 };
+
+function accountKey(email: string): string {
+  return email.trim().toLowerCase();
+}
 
 function formatWait(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
@@ -34,6 +39,8 @@ function formatWait(totalSeconds: number): string {
 
 export function LoginForm() {
   const [failure, setFailure] = useState<LoginFailureCode | null>(null);
+  const [lockedEmail, setLockedEmail] = useState("");
+  const [linkRequests, setLinkRequests] = useState<ReadonlySet<string>>(new Set());
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
   const [waitSeconds, setWaitSeconds] = useState(0);
 
@@ -68,8 +75,6 @@ export function LoginForm() {
   }, [waitUntil]);
 
   async function onSubmit(data: LoginSchema) {
-    setFailure(null);
-
     const result = await signInAction(data);
 
     if (!result || result.success) return;
@@ -77,6 +82,13 @@ export function LoginForm() {
     const code = result.code ?? "UNKNOWN";
 
     setFailure(code);
+
+    setLockedEmail((current) => {
+      if (code === "ACCOUNT_LOCKED") return data.email;
+      if (code === "INVALID_CREDENTIALS") return "";
+
+      return accountKey(data.email) === accountKey(current) ? current : "";
+    });
 
     if (code !== "TOO_MANY_REQUESTS") return;
 
@@ -153,7 +165,19 @@ export function LoginForm() {
             </div>
           )}
 
-          {failure && failure !== "TOO_MANY_REQUESTS" && (
+          {lockedEmail !== "" && (
+            <LockedAccountNotice
+              email={lockedEmail}
+              requested={linkRequests.has(accountKey(lockedEmail))}
+              onRequested={() =>
+                setLinkRequests((current) =>
+                  new Set(current).add(accountKey(lockedEmail))
+                )
+              }
+            />
+          )}
+
+          {failure && failure !== "TOO_MANY_REQUESTS" && failure !== "ACCOUNT_LOCKED" && (
             <p
               role="alert"
               className="text-body-sm flex items-start gap-2 rounded-md border border-danger-border bg-danger-bg p-3 text-danger-fg"

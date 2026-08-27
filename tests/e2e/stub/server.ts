@@ -24,6 +24,7 @@ import {
   IDS,
   LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
+  lockedThenThrottledWaitFrom,
   loginRetryAfterFrom,
   MEDICAL_RECORD,
   PORTAL_APPOINTMENTS,
@@ -361,6 +362,9 @@ const logoutCalls: string[] = [];
 // é assim que um teste afirma qual IP o backend enxerga na tentativa de login.
 const loginForwardedFor: { email: string; forwardedFor: string | null }[] = [];
 
+// Quantas tentativas cada conta "travada e em espera" já fez.
+const lockedLoginAttempts = new Map<string, number>();
+
 // Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
 
@@ -461,6 +465,30 @@ const routes: Record<string, Handler> = {
       email: email ?? "",
       forwardedFor: (headers["x-forwarded-for"] as string | undefined) ?? null,
     });
+
+    const lockedThenThrottled = lockedThenThrottledWaitFrom(email);
+
+    if (lockedThenThrottled !== null) {
+      const previous = lockedLoginAttempts.get(email ?? "") ?? 0;
+      lockedLoginAttempts.set(email ?? "", previous + 1);
+
+      if (previous === 0) {
+        return fail(
+          res,
+          401,
+          "ACCOUNT_LOCKED",
+          "A conta foi travada por tentativas de acesso em série. Verifique seu e-mail para definir uma nova senha.",
+        );
+      }
+
+      res.setHeader("Retry-After", String(lockedThenThrottled));
+      return fail(
+        res,
+        429,
+        "TOO_MANY_REQUESTS",
+        "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
+      );
+    }
 
     const waitSeconds = loginRetryAfterFrom(email);
 

@@ -85,7 +85,6 @@ test("recusa por credencial deixa tentar de novo; conta travada só informa", as
   );
   await expect.soft(credencial).toHaveCount(0);
   await expect.soft(travada.getByRole("link")).toHaveCount(0);
-  await expect.soft(travada.getByRole("button")).toHaveCount(0);
 });
 
 test("a tentativa de login chega ao backend com o IP do cliente", async ({ page }) => {
