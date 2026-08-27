@@ -1,3 +1,4 @@
+import "server-only";
 import { getSession } from "@/shared/lib/get-session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";

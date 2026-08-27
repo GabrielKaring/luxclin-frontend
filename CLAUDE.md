@@ -125,6 +125,12 @@ Never call the backend URL directly from the client.
 - Login is a server action (`src/features/auth/actions/index.ts`): calls `POST /api/v1/auth/login` on the backend and sets the cookies server-side
 - Middleware (`src/middleware.ts` → `proxy()` in `src/shared/lib/proxy.ts`) protects the private route prefixes, refreshes an expired access token via `POST /api/v1/auth/refresh` when possible, and redirects to `/login` otherwise
 - The `api()` client (`src/shared/api/client.ts`) handles 401s transparently: single-flight refresh via `POST /api/auth/refresh-token`, then retries the original request once
+- **Any module that reads the session or a server-only API must open with `import "server-only";`** — anything
+  touching `next/headers`, `next/server`, `node:*` or `serverApi`. Without it an accidental import from a client
+  component fails deep in the bundler; with it the error names the offending file. Current set: `client-ip.ts`,
+  `proxy.ts`, `auth-tokens.ts`, `get-session.ts`, `get-current-user.ts`, `require-session.ts` and
+  `shared/api/server.ts`. This is why `@/shared/api` does not re-export `serverApi` — Server Components import
+  it from `@/shared/api/server`
 
 ## UI Components
 

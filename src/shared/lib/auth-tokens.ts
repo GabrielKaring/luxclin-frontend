@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 

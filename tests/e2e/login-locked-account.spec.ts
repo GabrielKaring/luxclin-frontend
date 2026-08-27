@@ -1,12 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 
-const ROTA_LINK = "api/v1/auth/forgot-password";
-const CAMINHO_BFF = `/api/proxy/${ROTA_LINK}`;
+const LINK_ROUTE = "api/v1/auth/forgot-password";
+const LINK_BFF_PATH = `/api/proxy/${LINK_ROUTE}`;
 
-const TRAVADA = "conta-travada@luxclin.dev";
+const LOCKED_EMAIL = "conta-travada@luxclin.dev";
 
-const AVISO_TRAVAMENTO = "A conta foi travada por tentativas de acesso em série.";
+const LOCK_NOTICE = "A conta foi travada por tentativas de acesso em série.";
 
 async function submitLogin(page: Page, email: string, password = "password") {
   await page.getByLabel("E-mail").fill(email);
@@ -14,20 +15,20 @@ async function submitLogin(page: Page, email: string, password = "password") {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-function avisoTravamento(page: Page) {
-  return page.getByRole("alert").filter({ hasText: AVISO_TRAVAMENTO });
+function lockNotice(page: Page) {
+  return page.getByRole("alert").filter({ hasText: LOCK_NOTICE });
 }
 
-function contadorEspera(page: Page) {
+function waitCounter(page: Page) {
   return page.getByRole("alert").filter({ hasText: "Muitas tentativas seguidas." });
 }
 
-function rastrearPedidosDeLink(page: Page): string[] {
+function trackLinkRequests(page: Page): string[] {
   const payloads: string[] = [];
 
   page.on("request", (req: Request) => {
     if (req.method() !== "POST") return;
-    if (new URL(req.url()).pathname !== CAMINHO_BFF) return;
+    if (new URL(req.url()).pathname !== LINK_BFF_PATH) return;
     payloads.push(req.postData() ?? "");
   });
 
@@ -37,94 +38,96 @@ function rastrearPedidosDeLink(page: Page): string[] {
 test("pedir o link no aviso de conta travada confirma sem prometer entrega e não reabre o pedido", async ({
   page,
 }) => {
-  const pedidos = rastrearPedidosDeLink(page);
+  const requests = trackLinkRequests(page);
 
   await page.goto("/login");
-  await submitLogin(page, TRAVADA);
+  await submitLogin(page, LOCKED_EMAIL);
 
-  const aviso = avisoTravamento(page);
-  const pedirLink = aviso.getByRole("button", { name: "Solicitar novo link" });
+  const notice = lockNotice(page);
+  const requestLink = notice.getByRole("button", { name: "Solicitar novo link" });
 
-  await expect(aviso).toContainText("Verifique seu e-mail para definir uma nova senha.");
-  await expect(pedirLink).toBeVisible();
-
-  await pedirLink.click();
-
-  await expect(aviso).toContainText(
-    `Se houver uma conta para ${TRAVADA}, o link de redefinição foi enviado.`,
+  await expect(notice).toContainText(
+    "Verifique seu e-mail para definir uma nova senha.",
   );
-  await expect(aviso.getByRole("button")).toHaveCount(0);
+  await expect(requestLink).toBeVisible();
 
-  expect(pedidos).toEqual([JSON.stringify({ email: TRAVADA })]);
+  await requestLink.click();
 
-  await submitLogin(page, TRAVADA);
+  await expect(notice).toContainText(
+    `Se houver uma conta para ${LOCKED_EMAIL}, o link de redefinição foi enviado.`,
+  );
+  await expect(notice.getByRole("button")).toHaveCount(0);
 
-  await expect(aviso).toContainText(AVISO_TRAVAMENTO);
+  expect(requests).toEqual([JSON.stringify({ email: LOCKED_EMAIL })]);
+
+  await submitLogin(page, LOCKED_EMAIL);
+
+  await expect(notice).toContainText(LOCK_NOTICE);
   await expect
-    .soft(aviso, "um segundo pedido não gera um segundo e-mail: o botão não volta")
+    .soft(notice, "um segundo pedido não gera um segundo e-mail: o botão não volta")
     .toContainText("o link de redefinição foi enviado.");
-  await expect.soft(aviso.getByRole("button")).toHaveCount(0);
+  await expect.soft(notice.getByRole("button")).toHaveCount(0);
 
-  expect(pedidos).toHaveLength(1);
+  expect(requests).toHaveLength(1);
 });
 
 test("aviso de travamento acompanha o 429 da mesma conta e some quando outra conta tenta", async ({
   page,
 }) => {
-  const ESPERA = 45;
-  const travadaEmEspera = `travada-espera-${ESPERA}+pegajoso@luxclin.dev`;
+  const WAIT_SECONDS = 45;
+  const lockedInWait = `travada-espera-${WAIT_SECONDS}+${randomUUID()}@luxclin.dev`;
 
   await page.clock.install();
   await page.goto("/login");
 
-  await submitLogin(page, travadaEmEspera);
+  await submitLogin(page, lockedInWait);
 
-  const aviso = avisoTravamento(page);
-  const contador = contadorEspera(page);
-  const entrar = page.getByRole("button", { name: "Entrar" });
+  const notice = lockNotice(page);
+  const counter = waitCounter(page);
+  const submitButton = page.getByRole("button", { name: "Entrar" });
 
-  await expect(aviso).toBeVisible();
-  await expect.soft(contador).toHaveCount(0);
+  await expect(notice).toBeVisible();
+  await expect.soft(counter).toHaveCount(0);
 
-  await submitLogin(page, travadaEmEspera);
+  await submitLogin(page, lockedInWait);
 
-  await expect(contador).toContainText(
-    `Você poderá tentar novamente em ${ESPERA} segundos.`,
+  await expect(counter).toContainText(
+    `Você poderá tentar novamente em ${WAIT_SECONDS} segundos.`,
   );
-  await expect(aviso).toBeVisible();
+  await expect(notice).toBeVisible();
   await expect
-    .soft(aviso.getByRole("button", { name: "Solicitar novo link" }))
+    .soft(notice.getByRole("button", { name: "Solicitar novo link" }))
     .toBeVisible();
 
-  await page.clock.runFor(ESPERA * 1000);
-  await expect(entrar).toBeEnabled();
+  await page.clock.runFor(WAIT_SECONDS * 1000);
+  await expect(submitButton).toBeEnabled();
 
   await submitLogin(page, "admin@luxclin.dev", "senhaerrada");
 
   await expect(
     page.getByRole("alert").filter({ hasText: "E-mail ou senha incorretos." }),
   ).toBeVisible();
-  await expect(aviso).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
 
-  await submitLogin(page, TRAVADA);
-  await expect(aviso).toBeVisible();
+  await submitLogin(page, LOCKED_EMAIL);
+  await expect(notice).toBeVisible();
 
-  await submitLogin(page, `espera-${ESPERA}@luxclin.dev`);
+  await submitLogin(page, `espera-${WAIT_SECONDS}@luxclin.dev`);
 
-  await expect(contador).toContainText(
-    `Você poderá tentar novamente em ${ESPERA} segundos.`,
+  await expect(counter).toContainText(
+    `Você poderá tentar novamente em ${WAIT_SECONDS} segundos.`,
   );
-  await expect(aviso).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
 });
 
 test("falha ao pedir o link mantém o botão para tentar de novo", async ({ page }) => {
-  let tentativa = 0;
+  let attempt = 0;
 
   await mockProxy(page, {
-    [`POST ${ROTA_LINK}`]: async (route) => {
-      tentativa += 1;
+    [`POST ${LINK_ROUTE}`]: async (route) => {
+      attempt += 1;
 
-      if (tentativa === 1) {
+      if (attempt === 1) {
         return route.fulfill({
           status: 429,
           contentType: "application/json",
@@ -141,21 +144,21 @@ test("falha ao pedir o link mantém o botão para tentar de novo", async ({ page
   });
 
   await page.goto("/login");
-  await submitLogin(page, TRAVADA);
+  await submitLogin(page, LOCKED_EMAIL);
 
-  const aviso = avisoTravamento(page);
-  const pedirLink = aviso.getByRole("button", { name: "Solicitar novo link" });
+  const notice = lockNotice(page);
+  const requestLink = notice.getByRole("button", { name: "Solicitar novo link" });
 
-  await pedirLink.click();
+  await requestLink.click();
 
-  await expect(aviso).toContainText(
+  await expect(notice).toContainText(
     "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
   );
-  await expect(pedirLink).toBeEnabled();
+  await expect(requestLink).toBeEnabled();
 
-  await pedirLink.click();
+  await requestLink.click();
 
-  await expect(aviso).toContainText("o link de redefinição foi enviado.");
-  await expect(aviso.getByRole("button")).toHaveCount(0);
-  expect(tentativa).toBe(2);
+  await expect(notice).toContainText("o link de redefinição foi enviado.");
+  await expect(notice.getByRole("button")).toHaveCount(0);
+  expect(attempt).toBe(2);
 });

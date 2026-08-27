@@ -75,7 +75,13 @@ export function LoginForm() {
   }, [waitUntil]);
 
   async function onSubmit(data: LoginSchema) {
-    const result = await signInAction(data);
+    let result: Awaited<ReturnType<typeof signInAction>>;
+
+    try {
+      result = await signInAction(data);
+    } catch {
+      result = { success: false, code: "CONNECTION_ERROR" };
+    }
 
     if (!result || result.success) return;
 

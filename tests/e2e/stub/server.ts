@@ -358,11 +358,8 @@ function invalidStatus(res: ServerResponse, reason: string): void {
 
 const logoutCalls: string[] = [];
 
-// Cadeia x-forwarded-for de cada POST /api/v1/auth/login, por e-mail tentado:
-// é assim que um teste afirma qual IP o backend enxerga na tentativa de login.
 const loginForwardedFor: { email: string; forwardedFor: string | null }[] = [];
 
-// Quantas tentativas cada conta "travada e em espera" já fez.
 const lockedLoginAttempts = new Map<string, number>();
 
 // Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.

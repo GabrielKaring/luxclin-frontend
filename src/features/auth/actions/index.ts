@@ -67,8 +67,8 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
     };
   }
 
-  const json = await response.json();
-  const { access_token, refresh_token } = json?.data ?? json;
+  const json = await response.json().catch(() => null);
+  const { access_token, refresh_token } = json?.data ?? json ?? {};
 
   if (!access_token || !refresh_token) {
     return { success: false, code: "UNKNOWN" };
