@@ -1,4 +1,9 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import {
   APPOINTMENTS,
   APPOINTMENTS_IN_REVIEW,
@@ -17,7 +22,9 @@ import {
   EQUIPMENT,
   FINALIZED_RECORD_IDS,
   IDS,
+  LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
+  loginRetryAfterFrom,
   MEDICAL_RECORD,
   PORTAL_APPOINTMENTS,
   PORTAL_AVAILABILITY,
@@ -84,6 +91,7 @@ type Ctx = {
   body: unknown;
   search: URLSearchParams;
   path: string;
+  headers: IncomingHttpHeaders;
 };
 
 type Handler = (ctx: Ctx, res: ServerResponse) => void;
@@ -349,6 +357,10 @@ function invalidStatus(res: ServerResponse, reason: string): void {
 
 const logoutCalls: string[] = [];
 
+// Cadeia x-forwarded-for de cada POST /api/v1/auth/login, por e-mail tentado:
+// é assim que um teste afirma qual IP o backend enxerga na tentativa de login.
+const loginForwardedFor: { email: string; forwardedFor: string | null }[] = [];
+
 // Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
 
@@ -442,11 +454,38 @@ const FINANCIAL_MANAGERS: readonly Role[] = ["admin", "owner"];
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
 
-  "POST /api/v1/auth/login": ({ body }, res) => {
+  "POST /api/v1/auth/login": ({ body, headers }, res) => {
     const { email, password } = (body ?? {}) as { email?: string; password?: string };
+
+    loginForwardedFor.push({
+      email: email ?? "",
+      forwardedFor: (headers["x-forwarded-for"] as string | undefined) ?? null,
+    });
+
+    const waitSeconds = loginRetryAfterFrom(email);
+
+    if (waitSeconds) {
+      res.setHeader("Retry-After", String(waitSeconds));
+      return fail(
+        res,
+        429,
+        "TOO_MANY_REQUESTS",
+        "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+
+    if (email === LOCKED_ACCOUNT_EMAIL) {
+      return fail(
+        res,
+        401,
+        "ACCOUNT_LOCKED",
+        "A conta foi travada por tentativas de acesso em série. Verifique seu e-mail para definir uma nova senha.",
+      );
+    }
+
     const role = email ? LOGIN_CREDENTIALS[email] : undefined;
     if (!role || password !== SEED_PASSWORD) {
-      return fail(res, 401, "UNAUTHENTICATED", "E-mail ou senha incorretos.");
+      return fail(res, 401, "INVALID_CREDENTIALS", "As credenciais fornecidas estão incorretas.");
     }
     return ok(res, {
       access_token: accessTokenFor(role),
@@ -491,6 +530,7 @@ const routes: Record<string, Handler> = {
 
   // Espelhos de inspeção do stub (não existem no backend real).
   "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
+  "GET /__e2e/login-calls": (_ctx, res) => raw(res, { logins: loginForwardedFor }),
   "GET /__e2e/refresh-calls": (_ctx, res) => raw(res, { tokens: refreshCalls }),
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
@@ -1389,6 +1429,7 @@ const server = createServer(async (req, res) => {
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
     path: pathname,
+    headers: req.headers,
   };
   handler(ctx, res);
 });

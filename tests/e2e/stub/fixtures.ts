@@ -122,6 +122,16 @@ export const LOGIN_CREDENTIALS: Record<string, Role> = {
 
 export const SEED_PASSWORD = "password";
 
+export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.dev";
+
+const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.dev$/;
+
+export function loginRetryAfterFrom(email: string | undefined): number | null {
+  const seconds = Number(email?.match(THROTTLED_LOGIN)?.[1]);
+
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
 export function accessTokenFor(role: Role, fault?: Fault): string {
   const token = `${ACCESS_PREFIX}${role}`;
   return fault ? `${token}${FAULT_SEPARATOR}${fault}` : token;
