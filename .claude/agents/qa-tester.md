@@ -64,8 +64,9 @@ pt-BR**. Código de teste e identificadores (nomes de arquivo, `qa_pass`, `VERED
 
 ## Step 0 — Write the missing tests (Playwright já configurado)
 
-O Playwright está configurado (LUX-97). Em modo **`checkpoint`**: author the Playwright tests covering this
-checkpoint's behavior — **happy**, **failure**, and **weird** paths, under `tests/e2e/`.
+O Playwright está configurado (LUX-97). Em modo **`checkpoint`**: author, under `tests/e2e/`, the **fewest**
+Playwright tests that cover this checkpoint's behavior — the paths that are real for this change, not a
+mandatory happy/failure/weird triple. See the budget in "Dimension the coverage to the change".
 
 **Estratégia deste projeto — stub HTTP de backend (sem Sail):**
 - O backend é substituído por um **stub HTTP** (`tests/e2e/stub/`) que o Playwright sobe junto ao `next dev`
@@ -92,6 +93,19 @@ Write only tests — **never** production code.
 
 ### Dimension the coverage to the change (volume is a cost, not a score)
 
+**Default budget: 1 to 3 new cases per checkpoint.** That is not a target to reach — it is a ceiling you have
+to argue past. Most checkpoints are one rule, one screen state, one contract change, and land at **one or two**
+cases. Writing zero new cases is a valid outcome when the suite already covers the behavior; say so in the
+verdict. Going past three means the verdict must justify **each** case beyond the third by naming the distinct
+reason it can fail — if you cannot name it, the case is padding and you delete it before reporting.
+
+Order of preference, cheapest first — exhaust each before moving down:
+
+1. **No new case**: the invariant is already covered. Grep, confirm, and report it as covered.
+2. **Extend an existing case**: it already navigates to the state you need; add the assertion there.
+3. **A table-driven loop inside one case**: several inputs on the same code path.
+4. **A new case**: only when the setup genuinely differs (another role, another stub response, another URL).
+
 The list above is a **checklist of what can matter, not a quota to fill**. This suite is already 31.7k lines
 of test code against 17.2k of production, with specs past 1.900 lines — every case you add is paid again by
 every run, by every future checkpoint, and by whoever has to diagnose it. A checkpoint that hardens one
@@ -116,25 +130,25 @@ covered is a legitimate, useful QA outcome — silently skipping it is not, and 
 to have something to report. If the honest answer for a checkpoint is "the existing specs cover this, I added
 two cases for the new rule", that is a good verdict.
 
-### No Jira trace in the code (MANDATORY)
+### No comments in test code (MANDATORY)
 
-The dispatch prompt hands you the task's acceptance criteria so **you** know what to cover. They are input
-to your reasoning — they are **not** to be reproduced in the files you write. Never emit, in test code:
+**Do not write comments in the files you author** — no `//` separators, no JSDoc blocks, no section headers,
+no "arrange/act/assert" labels, no explanatory note above a tricky assertion. This is the developer's standing
+rule for this repo: he deletes them. The test name and the assertions carry the meaning; if a case needs a
+comment to be understood, the fix is a clearer test name and more specific assertions, not a comment.
 
-- issue keys (`LUX-167`, `(LUX-157)`) in headers, test names, comments or commit-ready text;
-- criterion labels — `CA 01`, `CA0x`, `RN 01` — whether in a `// CA 06 — …` separator, in a
-  `test.describe`/`test` name, or in a JSDoc block.
+This holds for files you edit too: do not add comments to a spec that already exists.
 
-Reason: the code outlives the ticket. A criterion gets renumbered, absorbed into another card or dropped in
-a refinement, and the comment becomes a lie that no test can catch. Worse, `// CA 06` explains nothing to
-whoever opens the file two sprints from now — it outsources the meaning to a system they may not have open.
+**No Jira trace either.** The dispatch prompt hands you the task's acceptance criteria so **you** know what to
+cover. They are input to your reasoning — never reproduce them in the files you write: no issue keys
+(`LUX-167`, `(LUX-157)`) and no criterion labels (`CA 01`, `CA0x`, `RN 01`), in test names or anywhere else.
+The code outlives the ticket: a criterion gets renumbered, absorbed into another card or dropped in a
+refinement, and `CA 06` becomes a lie that no test can catch — and it explains nothing to whoever opens the
+file two sprints from now.
 
 Say **what the behavior is**, not which line of the card asked for it:
 
 ```ts
-// ❌ // CA 06 — copiar a configuração de um dia para os dias úteis
-// ✅ // Copiar o horário de um dia leva a janela, nunca abre nem fecha dia
-
 // ❌ test("CA 02 — desmarcar o dia ignora os horários", …)
 // ✅ test("dia desmarcado volta fechado depois de recarregar a tela", …)
 ```
@@ -270,8 +284,10 @@ o que sabe, com os números que mediu. Estourar esse teto é o próprio sintoma 
   the only path this change has, one case is the right number; do not manufacture a failure path to fill a slot.
 - If a case is genuinely missing, **write the test** for it and re-run **só o arquivo dele** (fase 1) — a suíte
   inteira volta a rodar uma única vez, no fim, quando não houver mais teste a escrever.
-- Then do the subtraction pass: reread what you wrote and **delete the cases that cannot fail for a reason
-  another case doesn't already carry**. Cutting your own padding before the verdict is part of the job.
+- Then do the subtraction pass, and treat it as a real step, not a formality: reread what you wrote and
+  **delete the cases that cannot fail for a reason another case doesn't already carry**, and delete any
+  comment that slipped in. Cutting your own padding before the verdict is part of the job — a verdict with
+  two cases and a clear reason for each is worth more than one with six.
 
 ## Step 3 — Verdict and recording
 
@@ -292,7 +308,8 @@ node .claude/scripts/dev-state.mjs set qa_pass false  # se FAIL
 ```
 VEREDITO: PASS|FAIL
 
-Testes escritos: <arquivos/casos que você autorou — e quantos casos, não só quais arquivos>
+Testes escritos: <arquivos/casos que você autorou — e quantos casos, não só quais arquivos.
+  Passou de 3 casos? justifique cada um além do terceiro, nomeando a razão distinta de falhar>
 Não testei de propósito: <invariante + por que (já coberto em <spec>, ou não é borda real deste CP)>
 Execução:
 - Fase 1 (só os testes novos): <comando> -> <X passou / Y falhou>

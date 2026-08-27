@@ -79,10 +79,6 @@ test.describe("login com sucesso", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Login inválido — stub responde 401, action devolve mensagem e não redireciona
-// ---------------------------------------------------------------------------
-
 test.describe("login inválido", () => {
   test("credencial incorreta exibe a mensagem de erro do contrato", async ({
     page,
@@ -93,7 +89,6 @@ test.describe("login inválido", () => {
     await page.getByLabel("Senha").fill("senhaerrada");
     await page.getByRole("button", { name: "Entrar" }).click();
 
-    // stub -> 401; signInAction -> { success:false, message } -> toast (sonner).
     await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
   });
 
@@ -106,7 +101,6 @@ test.describe("login inválido", () => {
     await page.getByLabel("Senha").fill("senhaerrada");
     await page.getByRole("button", { name: "Entrar" }).click();
 
-    // O toast confirma que o submit foi processado; a URL não pode ter mudado.
     await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
   });

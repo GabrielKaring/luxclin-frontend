@@ -1,3 +1,4 @@
+import "server-only";
 import { cache } from "react";
 import { serverApi } from "@/shared/api/server";
 import { isOnboardingStep, type OnboardingStep } from "@/shared/types/onboarding";
