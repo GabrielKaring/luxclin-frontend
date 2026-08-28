@@ -40,9 +40,13 @@ export interface AppointmentsInReview {
   firstDate?: string;
 }
 
-export function useAppointmentsInReview(professionalId?: string) {
+export function useAppointmentsInReview(
+  professionalId?: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery<AppointmentsInReview>({
     queryKey: [AGENDA_KEY, "in-review", professionalId ?? "all"],
+    enabled,
     queryFn: async () => {
       const from = todayDate();
       const params = new URLSearchParams({ date: from, to: shiftDate(from, REVIEW_WINDOW_DAYS) });

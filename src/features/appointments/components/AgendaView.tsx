@@ -39,9 +39,9 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Appointment | null>(null);
 
-  const { data: professionals = [] } = useProfessionalOptions();
+  const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
   const { data: appointments = [], isLoading, error } = useAgenda(date, professionalId);
-  const { data: inReview } = useAppointmentsInReview(professionalId);
+  const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
   const confirm = useConfirmAppointment();
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }

@@ -343,76 +343,22 @@ test.describe("marcação de falta pelo painel de detalhes", () => {
   });
 });
 
-test.describe("painel de detalhes para perfil sem gestão de agendamento", () => {
-  test("o profissional não recebe nenhuma ação de gestão, só prontuário e fechar", async ({
+test.describe("perfil sem gestão de agendamento", () => {
+  test("o profissional não chega ao painel: a agenda dele é negada pela API", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "professional" });
     await page.clock.setFixedTime(NOW);
 
-    const late: Planned = {
-      id: "66666666-6666-4666-8666-0000000000c1",
-      status: "pending",
-      start: -30,
-      end: 30,
-      patient: "Atrasado Do Profissional",
-    };
-    const upcoming: Planned = {
-      id: "66666666-6666-4666-8666-0000000000c2",
-      status: "pending",
-      start: 60,
-      end: 120,
-      patient: "Por Vir Do Profissional",
-    };
-    const missed: Planned = {
-      id: "66666666-6666-4666-8666-0000000000c3",
-      status: "no_show",
-      start: -20,
-      end: 40,
-      patient: "Faltou Do Profissional",
-    };
-    const finished: Planned = {
-      id: IDS.appointment,
-      status: "completed",
-      start: -60,
-      end: -45,
-      patient: "Atendido Do Profissional",
-    };
-
-    await serveAgenda(page, [late, upcoming, finished, missed]);
     await page.goto("/appointments");
 
-    await openPanel(page, late);
-    for (const name of [
-      "Iniciar atendimento",
-      "Cancelar agendamento",
-      "Editar",
-      "Confirmar presença",
-      "Marcar falta",
-    ]) {
-      await expect.soft(action(page, late.patient, name), `${name} em atendimento vencido`).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
+    await expect.soft(block(page, UPCOMING)).toHaveCount(0);
+    await expect.soft(page.getByRole("dialog")).toHaveCount(0);
+    for (const name of ["Confirmar presença", "Marcar falta", "Reagendar paciente"]) {
+      await expect.soft(page.getByRole("button", { name, exact: true }), name).toHaveCount(0);
     }
-    await expect(action(page, late.patient, "Fechar")).toBeVisible();
-    await closePanel(page, late.patient);
-
-    await openPanel(page, upcoming);
-    await expect.soft(action(page, upcoming.patient, "Confirmar presença")).toBeHidden();
-    await expect.soft(action(page, upcoming.patient, "Editar")).toBeHidden();
-    await expect(action(page, upcoming.patient, "Fechar")).toBeVisible();
-    await closePanel(page, upcoming.patient);
-
-    // Reagendar cria um agendamento novo: é gestão de agenda, não leitura.
-    await openPanel(page, missed);
-    await expect.soft(action(page, missed.patient, "Reagendar paciente")).toBeHidden();
-    await expect(action(page, missed.patient, "Fechar")).toBeVisible();
-    await closePanel(page, missed.patient);
-
-    // A leitura do prontuário não depende da gestão da agenda.
-    await openPanel(page, finished);
-    await expect(
-      panel(page, finished.patient).getByRole("link", { name: "Prontuário" }),
-    ).toBeVisible();
-    await expect.soft(action(page, finished.patient, "Marcar falta")).toBeHidden();
+    await expect.soft(noShowDialog(page)).toHaveCount(0);
   });
 });

@@ -775,13 +775,14 @@ const routes: Record<string, Handler> = {
   }),
 
   // A agenda com revisões tem dois profissionais, para que o filtro recorte a conta.
-  "GET /api/v1/professionals": ({ fault }, res) =>
-    raw(
+  "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) =>
+    ok(
       res,
       fault === "appointments-in-review"
         ? [...PROFESSIONALS, PROFESSIONAL_IN_REVIEW]
         : PROFESSIONALS,
     ),
+  ),
 
   // --- Pacientes (lista paginada + filtros; o lookup do drawer lê só .data) ---
   "GET /api/v1/clients": ({ search }, res) => {

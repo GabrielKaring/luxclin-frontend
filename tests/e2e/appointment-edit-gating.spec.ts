@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const BEFORE_START = "2026-08-03T11:00:00Z";
@@ -102,10 +102,6 @@ const freeSlots = (page: Page): Locator =>
 const freeSlotAt = (page: Page, hour: string): Locator =>
   page.getByText(hour, { exact: true }).locator("xpath=following-sibling::button[1]");
 
-/** Célula da linha de uma hora, seja ela botão de criação ou div inerte. */
-const cellAt = (page: Page, hour: string): Locator =>
-  page.getByText(hour, { exact: true }).locator("xpath=following-sibling::*[1]");
-
 const createDrawer = (page: Page): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Novo Agendamento" }) });
 
@@ -164,45 +160,6 @@ test.describe("papel do usuário", () => {
     await page.goto("/appointments");
 
     await expect(page).toHaveURL(/\/portal/);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Papel sem atribuição de agendamento: mesmo com a agenda carregando, os
-// pontos de entrada de criar e editar não são oferecidos.
-// ---------------------------------------------------------------------------
-
-test.describe("profissional com a agenda visível", () => {
-  test("não vê o botão Editar num agendamento futuro e aberto", async ({ page, context }) => {
-    await openDetailsAs(page, context, "professional");
-
-    await expect(editButton(page)).toBeHidden();
-  });
-
-  test("continua enxergando os dados do agendamento", async ({ page, context }) => {
-    await openDetailsAs(page, context, "professional");
-
-    await expect(detailsDrawer(page).getByText("Limpeza de Pele")).toBeVisible();
-  });
-
-  test("não vê o botão Novo agendamento", async ({ page, context }) => {
-    await openAgendaAs(page, context, "professional");
-
-    await expect(newAppointmentButton(page)).toBeHidden();
-  });
-
-  test("não tem células livres clicáveis na grade", async ({ page, context }) => {
-    await openAgendaAs(page, context, "professional");
-
-    await expect(freeSlots(page)).toHaveCount(0);
-  });
-
-  test("clicar numa célula livre não abre o drawer de criação", async ({ page, context }) => {
-    await openAgendaAs(page, context, "professional");
-
-    await cellAt(page, "11:00").click();
-
-    await expect(createDrawer(page)).toBeHidden();
   });
 });
 
@@ -499,11 +456,45 @@ test.describe("agenda negada pela API", () => {
     await expect(page.getByRole("button", { name: "Hoje" })).toHaveCount(0);
   });
 
-  test("não oferece Novo agendamento", async ({ page, context }) => {
+  test("não oferece nenhuma porta de escrita da agenda", async ({ page, context }) => {
     await loadAgendaFromApi(page, context, "professional");
     await expect(accessDeniedTitle(page)).toBeVisible();
 
-    await expect(newAppointmentButton(page)).toHaveCount(0);
+    await expect.soft(newAppointmentButton(page)).toHaveCount(0);
+    await expect.soft(freeSlots(page)).toHaveCount(0);
+    await expect.soft(createDrawer(page)).toHaveCount(0);
+    await expect.soft(editButton(page)).toHaveCount(0);
+    await expect.soft(detailsDrawer(page)).toHaveCount(0);
+  });
+
+  test("não dispara os lookups restritos ao papel de agendamento", async ({ page, context }) => {
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/proxy/api/v1/")) requested.push(url.pathname + url.search);
+    });
+
+    await loadAgendaFromApi(page, context, "professional");
+    await expect(accessDeniedTitle(page)).toBeVisible();
+
+    const professionalsLookup = (paths: string[]) =>
+      paths.filter((p) => p.startsWith("/api/proxy/api/v1/professionals"));
+    const inReviewLookup = (paths: string[]) =>
+      paths.filter((p) => p.startsWith(`${AGENDA_PATH}?`) && p.includes("to="));
+    const agendaOfTheDay = (paths: string[]) =>
+      paths.filter((p) => p.startsWith(`${AGENDA_PATH}?`) && !p.includes("to="));
+
+    expect.soft(agendaOfTheDay(requested)).toHaveLength(1);
+    expect.soft(professionalsLookup(requested)).toHaveLength(0);
+    expect.soft(inReviewLookup(requested)).toHaveLength(0);
+
+    await switchAuth(context, { role: "receptionist" });
+    requested.length = 0;
+    await page.goto("/appointments");
+    await expect(page.getByText("08:00", { exact: true })).toBeVisible();
+
+    expect.soft(professionalsLookup(requested)).toHaveLength(1);
+    expect.soft(inReviewLookup(requested)).toHaveLength(1);
   });
 
   test("não afirma que o dia está sem agendamentos", async ({ page, context }) => {
