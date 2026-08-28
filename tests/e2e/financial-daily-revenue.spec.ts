@@ -148,7 +148,7 @@ async function serveProfessionals(page: Page, people: readonly unknown[]): Promi
       route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(people),
+        body: JSON.stringify({ data: people }),
       }),
   );
 }

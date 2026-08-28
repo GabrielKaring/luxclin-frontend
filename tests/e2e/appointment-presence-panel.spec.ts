@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, appointmentWithStatus } from "./stub/fixtures";
+import { IDS, PROFESSIONALS, appointmentWithStatus } from "./stub/fixtures";
 
 const TZ = "America/Sao_Paulo";
 const NOW = new Date("2026-08-03T12:00:00Z");
@@ -35,6 +35,16 @@ function entry(plan: Planned): Record<string, unknown> {
 
 async function serveAgenda(page: Page, plans: Planned[]) {
   let current = plans.map(entry);
+
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/professionals",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: PROFESSIONALS }),
+      }),
+  );
 
   await page.route(
     (url) => url.pathname === "/api/proxy/api/v1/appointments",

@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
+import { IDS, PROFESSIONALS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const NOW = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
@@ -39,6 +39,18 @@ async function stubAgenda(page: Page, appointment: Record<string, unknown>): Pro
   );
 }
 
+async function stubProfessionals(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/professionals",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: PROFESSIONALS }),
+      }),
+  );
+}
+
 const agendaBlock = (page: Page): Locator =>
   page.getByRole("button", { name: /10:00.*Paciente E2E/ });
 
@@ -59,6 +71,7 @@ async function openDetails(
 
   await page.clock.setFixedTime(new Date(NOW));
   await stubAgenda(page, { status: opts.status ?? "completed" });
+  await stubProfessionals(page);
   await page.goto("/appointments");
   await agendaBlock(page).click();
   await expect(detailsDrawer(page)).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
+import { IDS, PROFESSIONALS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const BEFORE_START = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
@@ -35,6 +35,18 @@ async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
         body: JSON.stringify({ data: appointments }),
       });
     },
+  );
+}
+
+async function stubProfessionals(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/professionals",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: PROFESSIONALS }),
+      }),
   );
 }
 
@@ -173,6 +185,10 @@ test.describe("papel do usuário", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("profissional com a agenda visível", () => {
+  test.beforeEach(async ({ page }) => {
+    await stubProfessionals(page);
+  });
+
   test("não vê o botão Editar num agendamento futuro e aberto", async ({ page, context }) => {
     await openDetailsAs(page, context, "professional");
 

@@ -61,7 +61,7 @@ async function serveProfessionals(page: Page): Promise<void> {
       route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(COMMISSION_PROFESSIONALS),
+        body: JSON.stringify({ data: COMMISSION_PROFESSIONALS }),
       }),
   );
 }

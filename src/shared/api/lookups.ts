@@ -29,7 +29,8 @@ export function useProfessionalOptions() {
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/professionals");
       if (!response.ok) throw new Error("Erro ao carregar profissionais.");
-      return response.json();
+      const body = (await response.json()) as { data: ProfessionalOption[] };
+      return body.data;
     },
   });
 }
