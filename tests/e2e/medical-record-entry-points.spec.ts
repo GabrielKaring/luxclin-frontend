@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, PROFESSIONALS, accessTokenFor, type Role } from "./stub/fixtures";
+import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
 const NOW = "2026-08-03T11:00:00Z";
 const STARTS_AT = "2026-08-03T13:00:00Z";
@@ -39,18 +39,6 @@ async function stubAgenda(page: Page, appointment: Record<string, unknown>): Pro
   );
 }
 
-async function stubProfessionals(page: Page): Promise<void> {
-  await page.route(
-    (url) => url.pathname === "/api/proxy/api/v1/professionals",
-    (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ data: PROFESSIONALS }),
-      }),
-  );
-}
-
 const agendaBlock = (page: Page): Locator =>
   page.getByRole("button", { name: /10:00.*Paciente E2E/ });
 
@@ -71,7 +59,6 @@ async function openDetails(
 
   await page.clock.setFixedTime(new Date(NOW));
   await stubAgenda(page, { status: opts.status ?? "completed" });
-  await stubProfessionals(page);
   await page.goto("/appointments");
   await agendaBlock(page).click();
   await expect(detailsDrawer(page)).toBeVisible();
@@ -112,13 +99,31 @@ test.describe("entrada pelo agendamento — status", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — papel do usuário", () => {
-  for (const role of ["owner", "admin", "professional"] as const) {
+  for (const role of ["owner", "admin"] as const) {
     test(`${role} vê o botão Prontuário num agendamento concluído`, async ({ page, context }) => {
       await openDetails(page, context, { role });
 
       await expect(recordButton(page)).toBeVisible();
     });
   }
+
+  test("o profissional alcança o prontuário pela tela, não pela agenda", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await page.clock.setFixedTime(new Date(NOW));
+
+    await page.goto("/appointments");
+    await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
+    await expect.soft(agendaBlock(page)).toHaveCount(0);
+    await expect.soft(detailsDrawer(page)).toHaveCount(0);
+
+    await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
+
+    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
+  });
 
   test("recepcionista não vê o botão Prontuário num agendamento concluído", async ({
     page,
