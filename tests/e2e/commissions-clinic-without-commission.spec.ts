@@ -359,7 +359,7 @@ test("sem comissão, o financeiro some do menu de quem não é gestão", async (
   await seedAuth(context, { role: "professional", fault: "clinic-without-commission" });
   await page.goto("/dashboard");
 
-  await expect(navItem(page, "Agenda")).toBeVisible();
+  await expect(navItem(page, "Pacientes")).toBeVisible();
   await expect.soft(sidebar(page).getByText("Comissões")).toHaveCount(0);
   await expect.soft(sidebar(page).getByText("Financeiro")).toHaveCount(0);
   // Comissões era o único item de GESTÃO do profissional: sem ele, nem o rótulo.
