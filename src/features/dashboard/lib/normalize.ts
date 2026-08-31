@@ -1,6 +1,9 @@
 import { toAppointmentStatus } from "@/shared/types/appointment";
 import type {
   AppointmentStatusCounts,
+  ClinicDashboard,
+  ClinicResourceType,
+  InactiveResource,
   ProfessionalDashboard,
   UpcomingAppointment,
 } from "@/shared/types/dashboard";
@@ -14,17 +17,33 @@ export interface ApiUpcomingAppointment {
   procedure: { id: string; name: string } | null;
 }
 
+export interface ApiInactiveResource {
+  type: string;
+  id: string;
+  name: string;
+}
+
+export interface ApiDashboardToday {
+  date: string;
+  total: number;
+  by_status: Record<string, number>;
+}
+
+export interface ApiDashboardMonth {
+  period: string;
+  procedures_completed: number;
+}
+
+export interface ApiClinicDashboard {
+  today: ApiDashboardToday;
+  month: ApiDashboardMonth;
+  inactive_resources: ApiInactiveResource[];
+}
+
 export interface ApiProfessionalDashboard {
-  today: {
-    date: string;
-    total: number;
-    by_status: Record<string, number>;
-  };
+  today: ApiDashboardToday;
   upcoming: ApiUpcomingAppointment[];
-  month: {
-    period: string;
-    procedures_completed: number;
-  };
+  month: ApiDashboardMonth;
 }
 
 export function normalizeStatusCounts(byStatus: Record<string, number>): AppointmentStatusCounts {
@@ -37,6 +56,35 @@ export function normalizeStatusCounts(byStatus: Record<string, number>): Appoint
     completed: count("completed"),
     cancelled: count("cancelled"),
     no_show: count("no_show"),
+  };
+}
+
+const RESOURCE_TYPES = new Set<string>(["room", "equipment", "procedure"]);
+
+function isResourceType(type: string): type is ClinicResourceType {
+  return RESOURCE_TYPES.has(type);
+}
+
+function normalizeInactiveResource(resource: ApiInactiveResource): InactiveResource {
+  return {
+    type: isResourceType(resource.type) ? resource.type : "unknown",
+    id: resource.id,
+    name: resource.name,
+  };
+}
+
+export function normalizeClinicDashboard(data: ApiClinicDashboard): ClinicDashboard {
+  return {
+    today: {
+      date: data.today.date,
+      total: data.today.total,
+      by_status: normalizeStatusCounts(data.today.by_status),
+    },
+    month: {
+      period: data.month.period,
+      procedures_completed: data.month.procedures_completed,
+    },
+    inactive_resources: data.inactive_resources.map(normalizeInactiveResource),
   };
 }
 

@@ -2,13 +2,13 @@ import type { Appointment } from "./appointment";
 
 export type AppointmentStatusCounts = Record<Appointment["status"], number>;
 
-export interface ProfessionalDashboardToday {
+export interface DashboardToday {
   date: string;
   total: number;
   by_status: AppointmentStatusCounts;
 }
 
-export interface ProfessionalDashboardMonth {
+export interface DashboardMonth {
   period: string;
   procedures_completed: number;
 }
@@ -23,7 +23,21 @@ export interface UpcomingAppointment {
 }
 
 export interface ProfessionalDashboard {
-  today: ProfessionalDashboardToday;
+  today: DashboardToday;
   upcoming: UpcomingAppointment[];
-  month: ProfessionalDashboardMonth;
+  month: DashboardMonth;
+}
+
+export type ClinicResourceType = "room" | "equipment" | "procedure";
+
+export interface InactiveResource {
+  type: ClinicResourceType | "unknown";
+  id: string;
+  name: string;
+}
+
+export interface ClinicDashboard {
+  today: DashboardToday;
+  month: DashboardMonth;
+  inactive_resources: InactiveResource[];
 }

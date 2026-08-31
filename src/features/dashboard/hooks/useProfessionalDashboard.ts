@@ -4,10 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { PROFESSIONAL_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
+import { DASHBOARD_STALE_TIME } from "../lib/cache";
 import { DashboardLoadError, isRetryable } from "../lib/errors";
 import { type ApiProfessionalDashboard, normalizeProfessionalDashboard } from "../lib/normalize";
-
-export const DASHBOARD_STALE_TIME = 5 * 60 * 1000;
 
 export function useProfessionalDashboard() {
   return useQuery<ProfessionalDashboard>({
