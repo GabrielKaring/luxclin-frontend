@@ -7,6 +7,7 @@ import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
 import { isForbidden } from "../lib/errors";
 import { ProfessionalPanelSkeleton } from "./ProfessionalPanelSkeleton";
+import { UpcomingAppointments } from "./UpcomingAppointments";
 
 function DayIndicators({ data }: Readonly<{ data: ProfessionalDashboard }>) {
   const { today, month } = data;
@@ -29,7 +30,11 @@ function DayIndicators({ data }: Readonly<{ data: ProfessionalDashboard }>) {
   );
 }
 
-export function ProfessionalPanel() {
+interface ProfessionalPanelProps {
+  timeZone?: string;
+}
+
+export function ProfessionalPanel({ timeZone }: Readonly<ProfessionalPanelProps>) {
   const { data, isPending, isFetching, isError, error, refetch } = useProfessionalDashboard();
 
   if (isPending) return <ProfessionalPanelSkeleton />;
@@ -49,5 +54,14 @@ export function ProfessionalPanel() {
     );
   }
 
-  return <DayIndicators data={data} />;
+  return (
+    <>
+      <DayIndicators data={data} />
+      <UpcomingAppointments
+        appointments={data.upcoming}
+        today={data.today.date}
+        timeZone={timeZone}
+      />
+    </>
+  );
 }

@@ -14,7 +14,7 @@ export default async function DashboardPage() {
         subtitle={showsProfessionalPanel ? "Seus atendimentos de hoje e do mês." : undefined}
       />
       {showsProfessionalPanel ? (
-        <ProfessionalPanel />
+        <ProfessionalPanel timeZone={result.user.clinicTimezone ?? undefined} />
       ) : (
         <p className="text-muted-foreground">Bem-vindo ao Luxclin.</p>
       )}

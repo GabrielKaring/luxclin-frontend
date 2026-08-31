@@ -1,3 +1,4 @@
+import { calendarDate, formatTime, safeTimeZone } from "@/shared/lib/datetime";
 import { formatCurrency } from "@/shared/lib/utils";
 
 function formatAppointmentDate(iso: string, timeZone: string | undefined): string {
@@ -5,16 +6,12 @@ function formatAppointmentDate(iso: string, timeZone: string | undefined): strin
     weekday: "short",
     day: "2-digit",
     month: "short",
-    timeZone,
+    timeZone: safeTimeZone(timeZone),
   });
 }
 
 export function formatAppointmentTime(iso: string, timeZone: string | undefined): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  });
+  return formatTime(iso, timeZone);
 }
 
 export function formatFullDate(iso: string, timeZone: string | undefined): string {
@@ -22,22 +19,12 @@ export function formatFullDate(iso: string, timeZone: string | undefined): strin
     day: "2-digit",
     month: "long",
     year: "numeric",
-    timeZone,
+    timeZone: safeTimeZone(timeZone),
   });
 }
 
 export function todayAtClinic(timeZone: string | undefined): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(Date.now());
-
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)!.value;
-
-  return `${value("year")}-${value("month")}-${value("day")}`;
+  return calendarDate(Date.now(), timeZone);
 }
 
 function withClinicHint(shown: string, onDevice: string): string {
