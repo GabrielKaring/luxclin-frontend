@@ -12,6 +12,7 @@ export type Fault =
   | "appointments-in-review"
   | "me-forbidden"
   | "me-nameless"
+  | "me-professional-and-admin"
   | "me-unavailable"
   | "me-without-clinic"
   | "clinic-without-commission"
@@ -41,6 +42,7 @@ const FAULTS: readonly Fault[] = [
   "appointments-in-review",
   "me-forbidden",
   "me-nameless",
+  "me-professional-and-admin",
   "me-unavailable",
   "me-without-clinic",
   "clinic-without-commission",
@@ -1512,3 +1514,29 @@ export function commissionsBody(
     },
   };
 }
+
+export const PROFESSIONAL_DASHBOARD = {
+  today: {
+    date: "2026-08-31",
+    total: 6,
+    by_status: {
+      pending: 1,
+      confirmed: 3,
+      in_progress: 1,
+      completed: 1,
+      cancelled: 0,
+      no_show: 0,
+    },
+  },
+  upcoming: [
+    {
+      id: IDS.appointmentUpcoming,
+      starts_at: "2026-08-31T17:00:00.000000Z",
+      ends_at: "2026-08-31T18:00:00.000000Z",
+      status: "confirmed",
+      client: { id: IDS.client, name: "Maria Silva" },
+      procedure: { id: IDS.procedure, name: "Limpeza de pele" },
+    },
+  ],
+  month: { period: "2026-08", procedures_completed: 42 },
+};

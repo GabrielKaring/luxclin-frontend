@@ -1,0 +1,16 @@
+import { LuxSkeleton } from "@/shared/ui";
+
+const CARDS = [0, 1, 2, 3, 4, 5, 6, 7];
+
+export function ProfessionalPanelSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Carregando indicadores</span>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {CARDS.map((card) => (
+          <LuxSkeleton key={card} className="h-[92px]" />
+        ))}
+      </div>
+    </div>
+  );
+}

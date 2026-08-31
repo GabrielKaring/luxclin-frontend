@@ -38,6 +38,7 @@ import {
   PRIVACY_REQUESTS,
   PROCEDURES,
   PROFESSIONALS,
+  PROFESSIONAL_DASHBOARD,
   PROFESSIONAL_IN_REVIEW,
   RECORD_ADDENDUM,
   ROOMS,
@@ -697,6 +698,13 @@ const routes: Record<string, Handler> = {
     if (fault === "me-nameless") {
       return ok(res, { ...USERS[role], name: "" });
     }
+    if (fault === "me-professional-and-admin") {
+      return ok(res, {
+        ...USERS[role],
+        roles: ["professional", "admin"],
+        clinic: { timezone: CLINIC_TIMEZONE },
+      });
+    }
     // Payload sem `clinic`: perfil que o backend devolve quando não há clínica
     // resolvida para o usuário. Nada além do fuso pode se perder com isso.
     if (fault === "me-without-clinic") {
@@ -741,6 +749,10 @@ const routes: Record<string, Handler> = {
     }
     return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
   },
+
+  "GET /api/v1/dashboard/professional": guard(["professional"], (_ctx, res) =>
+    ok(res, PROFESSIONAL_DASHBOARD),
+  ),
 
   // --- Agendamento (grade + drawer de criação) ---
   "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
