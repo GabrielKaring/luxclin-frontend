@@ -6,6 +6,7 @@ import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
 import { isForbidden } from "../lib/errors";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
+import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
 import { ClinicUpcoming } from "./ClinicUpcoming";
 
@@ -38,6 +39,7 @@ export function ClinicPanel({ usesCommission, timeZone }: Readonly<ClinicPanelPr
 
   return (
     <>
+      <ClinicInactiveResources resources={data.inactive_resources} />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <LuxStatCard label="Agendamentos hoje" value={today.total} sub={formatDate(today.date)} />
         <LuxStatCard label="Confirmados" value={today.by_status.confirmed} />
