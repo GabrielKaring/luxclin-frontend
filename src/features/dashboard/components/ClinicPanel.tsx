@@ -7,12 +7,14 @@ import { useClinicDashboard } from "../hooks/useClinicDashboard";
 import { isForbidden } from "../lib/errors";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
+import { ClinicUpcoming } from "./ClinicUpcoming";
 
 interface ClinicPanelProps {
   usesCommission: boolean;
+  timeZone?: string;
 }
 
-export function ClinicPanel({ usesCommission }: Readonly<ClinicPanelProps>) {
+export function ClinicPanel({ usesCommission, timeZone }: Readonly<ClinicPanelProps>) {
   const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
 
   if (isPending) return <ClinicPanelSkeleton usesCommission={usesCommission} />;
@@ -35,20 +37,23 @@ export function ClinicPanel({ usesCommission }: Readonly<ClinicPanelProps>) {
   const { today, month } = data;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <LuxStatCard label="Agendamentos hoje" value={today.total} sub={formatDate(today.date)} />
-      <LuxStatCard label="Confirmados" value={today.by_status.confirmed} />
-      <LuxStatCard label="Cancelados" value={today.by_status.cancelled} />
-      <LuxStatCard
-        label="Procedimentos realizados"
-        value={month.procedures_completed}
-        sub={formatPeriod(month.period)}
-      />
-      <ClinicFinancialCards
-        date={today.date}
-        period={month.period}
-        usesCommission={usesCommission}
-      />
-    </div>
+    <>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <LuxStatCard label="Agendamentos hoje" value={today.total} sub={formatDate(today.date)} />
+        <LuxStatCard label="Confirmados" value={today.by_status.confirmed} />
+        <LuxStatCard label="Cancelados" value={today.by_status.cancelled} />
+        <LuxStatCard
+          label="Procedimentos realizados"
+          value={month.procedures_completed}
+          sub={formatPeriod(month.period)}
+        />
+        <ClinicFinancialCards
+          date={today.date}
+          period={month.period}
+          usesCommission={usesCommission}
+        />
+      </div>
+      <ClinicUpcoming date={today.date} timeZone={timeZone} />
+    </>
   );
 }

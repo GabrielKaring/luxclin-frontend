@@ -21,7 +21,12 @@ export default async function DashboardPage() {
         subtitle={showsProfessionalPanel || showsClinicPanel ? subtitle : undefined}
       />
       {showsProfessionalPanel && <ProfessionalPanel timeZone={user?.clinicTimezone ?? undefined} />}
-      {showsClinicPanel && <ClinicPanel usesCommission={user?.usesCommission ?? false} />}
+      {showsClinicPanel && (
+        <ClinicPanel
+          usesCommission={user?.usesCommission ?? false}
+          timeZone={user?.clinicTimezone ?? undefined}
+        />
+      )}
       {!showsProfessionalPanel && !showsClinicPanel && (
         <p className="text-muted-foreground">Bem-vindo ao Luxclin.</p>
       )}
