@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 
 const DailyRevenueChart = dynamic(
-  () => import("./DailyRevenueChart").then((mod) => mod.DailyRevenueChart),
+  () => import("@/shared/ui/charts/DailyRevenueChart").then((mod) => mod.DailyRevenueChart),
   { ssr: false },
 );
 

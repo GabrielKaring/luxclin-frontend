@@ -4,10 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { FINANCIAL_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import type { FinancialSummary } from "@/shared/types/financial";
-import { CommissionsLoadError, isRetryable } from "../lib/errors";
-import { type ApiFinancialSummary, normalizeSummary } from "../lib/normalize";
+import { CommissionsLoadError, isRetryable } from "@/shared/lib/financial/errors";
+import {
+  type ApiFinancialSummary,
+  normalizeSummary,
+} from "@/shared/lib/financial/normalize";
 
-export function useFinancialSummary(period: string, professionalId = "") {
+export function useFinancialSummary(period: string, professionalId = "", staleTime?: number) {
   return useQuery<FinancialSummary>({
     queryKey: [FINANCIAL_SUMMARY_KEY, period, professionalId],
     queryFn: async () => {
@@ -23,6 +26,7 @@ export function useFinancialSummary(period: string, professionalId = "") {
 
       return normalizeSummary(body.data);
     },
+    ...(staleTime !== undefined && { staleTime }),
     retry: (count, error) => isRetryable(error) && count < 1,
   });
 }

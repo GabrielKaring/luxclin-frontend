@@ -11,7 +11,7 @@ import { appointmentFormSchema, type AppointmentForm } from "../schemas";
 import { useUpdateAppointment } from "../hooks/useAppointments";
 import { ConflictSuggestions } from "./ConflictSuggestions";
 import { AppointmentFormFields, type EditingSlot } from "./AppointmentFormFields";
-import { AppointmentConflictError, conflictLabel } from "../lib/errors";
+import { AppointmentConflictError, conflictLabel } from "@/shared/lib/appointments/errors";
 import { slotDate, slotTime } from "../lib/datetime";
 
 interface ConflictState {

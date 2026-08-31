@@ -3,18 +3,20 @@
 import { useId } from "react";
 import { CalendarRange } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
+import { FinancialPayloadError, isForbidden, isRetryable } from "@/shared/lib/financial/errors";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { Button } from "../primitives/button";
+import { LuxEmptyState } from "../primitives/lux-empty-state";
+import { LuxLoadFailed } from "../primitives/lux-load-failed";
 import {
   LuxChartContainer,
   LuxChartTooltip,
   LuxChartTooltipContent,
   type ChartConfig,
-} from "@/shared/ui/charts";
-import { useRevenueDaily } from "../hooks/useRevenueDaily";
-import { FinancialPayloadError, isForbidden, isRetryable } from "../lib/errors";
+} from "../primitives/lux-chart";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 const FRAME = "h-[280px]";

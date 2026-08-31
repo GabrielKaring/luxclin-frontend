@@ -4,34 +4,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
-import type { Appointment } from "@/shared/types/appointment";
-import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
-import { shiftDate, slotDate, todayDate } from "../lib/datetime";
-import { needsReview } from "../lib/eligibility";
 import {
   AgendaLoadError,
   AppointmentConflictError,
   isForbidden,
   type ConflictResource,
-} from "../lib/errors";
+} from "@/shared/lib/appointments/errors";
+import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
+import { shiftDate, slotDate, todayDate } from "../lib/datetime";
+import { needsReview } from "../lib/eligibility";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
-
-export function useAgenda(date: string, professionalId?: string) {
-  return useQuery<Appointment[]>({
-    queryKey: [AGENDA_KEY, date, professionalId ?? "all"],
-    queryFn: async () => {
-      const params = new URLSearchParams({ date });
-      if (professionalId) params.set("professional_id", professionalId);
-
-      const response = await api(`/api/proxy/api/v1/appointments?${params}`);
-      if (!response.ok) throw new AgendaLoadError(response.status, "Erro ao carregar a agenda.");
-
-      const body = (await response.json()) as { data: ApiAppointment[] };
-      return body.data.map(normalizeAppointment);
-    },
-    retry: (count, error) => !isForbidden(error) && count < 1,
-  });
-}
 
 const REVIEW_WINDOW_DAYS = 28;
 

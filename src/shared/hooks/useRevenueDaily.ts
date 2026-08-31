@@ -4,10 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { REVENUE_DAILY_KEY } from "@/shared/lib/queryKeys";
 import type { DailyRevenue } from "@/shared/types/financial";
-import { CommissionsLoadError, isRetryable } from "../lib/errors";
-import { type ApiDailyRevenue, normalizeDailyRevenue } from "../lib/normalize";
+import { CommissionsLoadError, isRetryable } from "@/shared/lib/financial/errors";
+import {
+  type ApiDailyRevenue,
+  normalizeDailyRevenue,
+} from "@/shared/lib/financial/normalize";
 
-export function useRevenueDaily(period: string, professionalId = "") {
+export function useRevenueDaily(period: string, professionalId = "", staleTime?: number) {
   return useQuery<DailyRevenue[]>({
     queryKey: [REVENUE_DAILY_KEY, period, professionalId],
     queryFn: async () => {
@@ -23,6 +26,7 @@ export function useRevenueDaily(period: string, professionalId = "") {
 
       return normalizeDailyRevenue(body.data);
     },
+    ...(staleTime !== undefined && { staleTime }),
     retry: (count, error) => isRetryable(error) && count < 1,
   });
 }

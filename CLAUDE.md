@@ -52,7 +52,9 @@ src/
 │       └── schemas/      # Zod schemas for this feature
 └── shared/            # Bottom layer — no imports from features or app
     ├── api/           # HTTP client (api() with auto token refresh)
-    ├── lib/           # Utilities (session, cn())
+    ├── hooks/         # Query hooks promoted from a slice on their second consumer
+    ├── lib/           # Utilities (session, cn()); one folder per domain when promoted
+    │                  # from a slice (financial/, appointments/)
     ├── providers/     # React context providers
     ├── stores/        # Zustand stores
     ├── types/         # Global TypeScript types
@@ -104,8 +106,12 @@ Never call the backend URL directly from the client.
 - All queries and mutations live in `features/<feature>/hooks/`. When a second feature needs the same
   endpoint, move the hook to `shared/hooks/` instead of importing across slices — cross-feature imports
   are forbidden. Promote on the second consumer, never in anticipation: a hook in the slice has an owner,
-  and in `shared/` it becomes public contract for the whole project. `shared/hooks/` does not exist yet —
-  create it at the moment of the first real promotion
+  and in `shared/` it becomes public contract for the whole project. `shared/hooks/` already holds the
+  first promotions: `useFinancialSummary`, `useRevenueDaily` and `useAgenda`, shared by the financial and
+  agenda screens and by the clinic dashboard. A promoted hook takes an optional `staleTime`, spread in
+  only when defined — a literal `staleTime: undefined` would overwrite the provider default instead of
+  falling back to it. What the hook needed (its error classes and normalizers) went to
+  `shared/lib/<domain>/`, since `shared` cannot import from `features`
 - Map API errors by `code`, never by the backend message. Exception: when the backend reuses one `code`
   for distinct reasons, `details` is what disambiguates — use `parseApiError` from `shared/api`
   (`useCloseCommissionsPeriod` is the precedent)
@@ -143,6 +149,14 @@ re-exported by `@/shared/ui` on purpose: `recharts` pulls in redux, immer and d3
 dependencies, and a static import from the main barrel put ~158 KB of chart library in the First
 Load JS of every screen, including `/login`. Import charts from `@/shared/ui/charts`; the rule
 against reaching into `primitives/*` still holds.
+
+That entry point is also where a **chart shared by more than one screen** lives, even when it fetches
+its own data — `DailyRevenueChart` is the precedent, used by the financial screen and by the clinic
+dashboard. It is deliberately **not** re-exported by `charts/index.ts`: consumers load it with
+`dynamic(() => import("@/shared/ui/charts/DailyRevenueChart"))`, so `recharts` stays in that chunk.
+Everything that pulls `recharts` lives behind this one folder, which is what keeps the bundle policy
+enforceable — a file here is understood to be outside the barrel, while the same file in
+`ui/components/` would invite someone to "fix" it by exporting it.
 
 ### shadcn/ui base primitives
 

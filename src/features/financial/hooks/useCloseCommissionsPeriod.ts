@@ -7,7 +7,7 @@ import type { ApiErrorBody } from "@/shared/api";
 import { COMMISSIONS_KEY, FINANCIAL_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { CommissionsClosed } from "@/shared/types/financial";
-import { type ApiCommissionsClosed, normalizeClosed } from "../lib/normalize";
+import { type ApiCommissionsClosed, normalizeClosed } from "@/shared/lib/financial/normalize";
 
 const MESSAGES: Record<string, string> = {
   FORBIDDEN: "Você não tem permissão para fechar o período.",
