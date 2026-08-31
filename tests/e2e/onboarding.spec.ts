@@ -67,7 +67,7 @@ test("onboarding pendente segura o dono no cadastro em vez de abrir o app", asyn
   await expect(page.getByRole("heading", { name: RESUME_TITLE })).toBeVisible();
   // Nada do app privado vaza junto: nem o shell, nem o conteúdo do dashboard.
   await expect.soft(page.getByRole("complementary")).toHaveCount(0);
-  await expect.soft(page.getByText("Bem-vindo ao Luxclin.")).toHaveCount(0);
+  await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
 
   // Outra rota privada tem o mesmo desfecho — o desvio é do layout, não da tela.
   await page.goto("/appointments");

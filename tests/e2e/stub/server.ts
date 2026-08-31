@@ -11,6 +11,7 @@ import {
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLINIC_DASHBOARD,
   CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
   CLINIC_TIMEZONE,
@@ -453,6 +454,9 @@ const COMMISSION_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
 /** `financial.view-reports`: a visão consolidada da clínica é só da gestão. */
 const FINANCIAL_MANAGERS: readonly Role[] = ["admin", "owner"];
 
+/** `dashboard.view-clinic`: os indicadores operacionais da clínica. */
+const CLINIC_MANAGERS: readonly Role[] = ["admin", "owner", "receptionist"];
+
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
 
@@ -753,6 +757,8 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/dashboard/professional": guard(["professional"], (_ctx, res) =>
     ok(res, PROFESSIONAL_DASHBOARD),
   ),
+
+  "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, (_ctx, res) => ok(res, CLINIC_DASHBOARD)),
 
   // --- Agendamento (grade + drawer de criação) ---
   "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {

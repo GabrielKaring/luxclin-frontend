@@ -1,0 +1,54 @@
+"use client";
+
+import { formatPeriod } from "@/shared/lib/period";
+import { formatDate } from "@/shared/lib/utils";
+import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui";
+import { useClinicDashboard } from "../hooks/useClinicDashboard";
+import { isForbidden } from "../lib/errors";
+import { ClinicFinancialCards } from "./ClinicFinancialCards";
+import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
+
+interface ClinicPanelProps {
+  usesCommission: boolean;
+}
+
+export function ClinicPanel({ usesCommission }: Readonly<ClinicPanelProps>) {
+  const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
+
+  if (isPending) return <ClinicPanelSkeleton usesCommission={usesCommission} />;
+
+  if (isError || !data) {
+    if (isForbidden(error)) return <LuxAccessDenied />;
+
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar os indicadores da clínica"
+        action={
+          <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+            {isFetching ? "Carregando..." : "Tentar de novo"}
+          </Button>
+        }
+      />
+    );
+  }
+
+  const { today, month } = data;
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <LuxStatCard label="Agendamentos hoje" value={today.total} sub={formatDate(today.date)} />
+      <LuxStatCard label="Confirmados" value={today.by_status.confirmed} />
+      <LuxStatCard label="Cancelados" value={today.by_status.cancelled} />
+      <LuxStatCard
+        label="Procedimentos realizados"
+        value={month.procedures_completed}
+        sub={formatPeriod(month.period)}
+      />
+      <ClinicFinancialCards
+        date={today.date}
+        period={month.period}
+        usesCommission={usesCommission}
+      />
+    </div>
+  );
+}

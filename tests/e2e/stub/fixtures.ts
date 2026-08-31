@@ -1540,3 +1540,12 @@ export const PROFESSIONAL_DASHBOARD = {
   ],
   month: { period: "2026-08", procedures_completed: 42 },
 };
+
+export const CLINIC_DASHBOARD = {
+  today: PROFESSIONAL_DASHBOARD.today,
+  month: PROFESSIONAL_DASHBOARD.month,
+  inactive_resources: [
+    { type: "room", id: IDS.room, name: "Sala 1" },
+    { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
+  ],
+};

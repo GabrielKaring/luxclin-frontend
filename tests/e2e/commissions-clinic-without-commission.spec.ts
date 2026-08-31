@@ -405,10 +405,12 @@ test("perfil ilegível usa o nome neutro do módulo, sem chutar o modo da clíni
   context,
 }) => {
   await seedAuth(context, { role: "admin" });
-  const calls = trackFinancialRequests(page);
 
   await page.goto("/dashboard");
   await expect(navItem(page, "Comissões")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  const calls = trackFinancialRequests(page);
 
   // A leitura do perfil cai com a tela já montada: a troca de segmento não
   // re-executa o layout, então quem responde pelo estado degradado é a página.

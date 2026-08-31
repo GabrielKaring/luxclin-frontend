@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
+import { CLINIC_DASHBOARD } from "./stub/fixtures";
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
@@ -63,7 +64,7 @@ test.describe("painel do profissional no dashboard", () => {
     expect(urls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
   });
 
-  test("profissional que acumula papel de gestão continua na tela de boas-vindas", async ({
+  test("profissional que acumula papel de gestão recebe só o painel da clínica", async ({
     page,
     context,
   }) => {
@@ -78,12 +79,17 @@ test.describe("painel do profissional no dashboard", () => {
       if (pathname.includes("/dashboard/professional")) calls.push(pathname);
     });
 
+    await mockProxy(page, {
+      "GET api/v1/dashboard": { body: { data: CLINIC_DASHBOARD } },
+    });
+
     await page.goto("/dashboard");
 
-    await expect(page.getByText("Bem-vindo ao Luxclin.")).toBeVisible();
+    await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
     await expect.soft(page.getByText("Atendimentos hoje", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Procedimentos no mês", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText("Bem-vindo ao Luxclin.")).toHaveCount(0);
 
     expect(calls).toEqual([]);
   });

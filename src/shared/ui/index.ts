@@ -60,7 +60,7 @@ export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
-export { LuxSkeleton } from "./primitives/lux-skeleton";
+export { LuxSkeleton, LuxStatCardSkeleton } from "./primitives/lux-skeleton";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
 export { LuxLoadFailed } from "./primitives/lux-load-failed";
 export { LuxProfileUnavailable } from "./primitives/lux-profile-unavailable";

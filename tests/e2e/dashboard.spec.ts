@@ -3,24 +3,27 @@ import { seedAuth } from "./fixtures/auth";
 import { blockProxy } from "./fixtures/proxy-mock";
 
 test.describe("dashboard", () => {
-  test("usuário autenticado vê a tela de boas-vindas", async ({
+  test("a tela responde sem o BFF e oferece nova tentativa dos indicadores", async ({
     page,
     context,
   }) => {
-    await seedAuth(context, { role: "admin" });
-    await page.goto("/dashboard");
-
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-    await expect(page.getByText("Bem-vindo ao Luxclin.")).toBeVisible();
-  });
-
-  test("a tela não depende do BFF para renderizar", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
     await blockProxy(page);
 
     await page.goto("/dashboard");
 
-    await expect(page.getByText("Bem-vindo ao Luxclin.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar os indicadores da clínica" }),
+    ).toBeVisible();
+
+    await page.unroute("**/api/proxy/**");
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar os indicadores da clínica" }),
+    ).toHaveCount(0);
   });
 });
 

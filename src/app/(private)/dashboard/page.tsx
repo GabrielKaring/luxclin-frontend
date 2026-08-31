@@ -1,21 +1,28 @@
+import { ClinicPanel } from "@/features/dashboard/components/ClinicPanel";
 import { ProfessionalPanel } from "@/features/dashboard/components/ProfessionalPanel";
 import { requireSession } from "@/shared/lib/require-session";
-import { isProfessionalOnly } from "@/shared/types/user";
+import { hasSchedulingRole, isProfessionalOnly } from "@/shared/types/user";
 import { LuxPageHeader } from "@/shared/ui";
 
 export default async function DashboardPage() {
   const result = await requireSession();
-  const showsProfessionalPanel = result.status === "ok" && isProfessionalOnly(result.user.roles);
+  const user = result.status === "ok" ? result.user : null;
+  const showsProfessionalPanel = isProfessionalOnly(user?.roles);
+  const showsClinicPanel = hasSchedulingRole(user?.roles);
+
+  const subtitle = showsProfessionalPanel
+    ? "Seus atendimentos de hoje e do mês."
+    : "A operação da clínica hoje e no mês.";
 
   return (
     <div>
       <LuxPageHeader
         title="Dashboard"
-        subtitle={showsProfessionalPanel ? "Seus atendimentos de hoje e do mês." : undefined}
+        subtitle={showsProfessionalPanel || showsClinicPanel ? subtitle : undefined}
       />
-      {showsProfessionalPanel ? (
-        <ProfessionalPanel timeZone={result.user.clinicTimezone ?? undefined} />
-      ) : (
+      {showsProfessionalPanel && <ProfessionalPanel timeZone={user?.clinicTimezone ?? undefined} />}
+      {showsClinicPanel && <ClinicPanel usesCommission={user?.usesCommission ?? false} />}
+      {!showsProfessionalPanel && !showsClinicPanel && (
         <p className="text-muted-foreground">Bem-vindo ao Luxclin.</p>
       )}
     </div>
