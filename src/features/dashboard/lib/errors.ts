@@ -13,5 +13,7 @@ export function isForbidden(error: unknown): boolean {
 }
 
 export function isRetryable(error: unknown): boolean {
-  return !isForbidden(error);
+  if (!(error instanceof DashboardLoadError)) return true;
+
+  return error.status < 400 || error.status >= 500;
 }

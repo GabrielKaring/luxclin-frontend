@@ -1,6 +1,7 @@
 import { LuxSkeleton } from "@/shared/ui";
 
 const CARDS = [0, 1, 2, 3, 4, 5, 6, 7];
+const ROWS = [0, 1, 2];
 
 export function ProfessionalPanelSkeleton() {
   return (
@@ -10,6 +11,15 @@ export function ProfessionalPanelSkeleton() {
         {CARDS.map((card) => (
           <LuxSkeleton key={card} className="h-[92px]" />
         ))}
+      </div>
+      <div className="mt-6">
+        <LuxSkeleton className="mb-3 h-6 w-52" />
+        <div className="flex flex-col gap-2">
+          <LuxSkeleton className="h-4 w-16" />
+          {ROWS.map((row) => (
+            <LuxSkeleton key={row} className="h-[74px]" />
+          ))}
+        </div>
       </div>
     </div>
   );

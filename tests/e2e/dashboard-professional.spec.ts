@@ -165,6 +165,31 @@ test.describe("painel do profissional no dashboard", () => {
     await expect.soft(statCard(page, "Atendimentos hoje")).toHaveCount(0);
   });
 
+  test("rota ausente mostra o erro de carga sem repetir a requisição", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.includes("/dashboard/professional")) calls.push(pathname);
+    });
+
+    await mockProxy(page, {
+      [DASHBOARD_ROUTE]: { status: 404, body: apiError("NOT_FOUND", "Rota não encontrada.") },
+    });
+
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
+
+    expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
+  });
+
   test("falha do servidor mostra o erro de carga e tentar de novo traz os indicadores", async ({
     page,
     context,

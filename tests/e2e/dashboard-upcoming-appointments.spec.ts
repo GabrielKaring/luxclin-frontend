@@ -63,7 +63,7 @@ test.describe("próximos atendimentos do profissional", () => {
     await expect.soft(section.getByRole("button")).toHaveCount(0);
   });
 
-  test("atendimentos de dois dias ficam sob Hoje e sob a data do dia seguinte, pelo calendário da clínica", async ({
+  test("os grupos por dia são Hoje, Amanhã e a data dos dias seguintes, pelo calendário da clínica", async ({
     page,
     context,
   }) => {
@@ -95,6 +95,14 @@ test.describe("próximos atendimentos do profissional", () => {
             client: { id: "c3", name: "Carla Amanhã" },
             procedure: { id: "p3", name: "Peeling químico" },
           },
+          {
+            id: "44444444-4444-4444-8444-444444444440",
+            starts_at: "2026-09-02T14:00:00.000000Z",
+            ends_at: "2026-09-02T15:00:00.000000Z",
+            status: "pending",
+            client: { id: "c4", name: "Bruno Depois" },
+            procedure: { id: "p4", name: "Massagem relaxante" },
+          },
         ]),
       },
     });
@@ -102,7 +110,8 @@ test.describe("próximos atendimentos do profissional", () => {
     await page.goto("/dashboard");
 
     const today = dayGroup(page, "Hoje");
-    const tomorrow = dayGroup(page, "01/09/2026");
+    const tomorrow = dayGroup(page, "Amanhã");
+    const later = dayGroup(page, "02/09/2026");
 
     await expect(today).toContainText("Maria Silva");
     await expect.soft(today).toContainText("Rafael Noturno");
@@ -112,6 +121,12 @@ test.describe("próximos atendimentos do profissional", () => {
     await expect.soft(tomorrow).toContainText("10:00");
     await expect.soft(tomorrow).toContainText("30min");
     await expect.soft(tomorrow).not.toContainText("Maria Silva");
+    await expect.soft(later).toContainText("Bruno Depois");
+    await expect.soft(later).toContainText("10:00");
+    await expect.soft(later).not.toContainText("Carla Amanhã");
+    await expect
+      .soft(upcomingSection(page).getByRole("heading", { name: "01/09/2026", exact: true }))
+      .toHaveCount(0);
   });
 
   test("lista vazia mostra o aviso de nenhum atendimento em aberto sem esconder os indicadores", async ({
