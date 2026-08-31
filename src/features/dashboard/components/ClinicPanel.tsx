@@ -8,6 +8,7 @@ import { isForbidden } from "../lib/errors";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
+import { ClinicRevenueChart } from "./ClinicRevenueChart";
 import { ClinicUpcoming } from "./ClinicUpcoming";
 
 interface ClinicPanelProps {
@@ -55,6 +56,7 @@ export function ClinicPanel({ usesCommission, timeZone }: Readonly<ClinicPanelPr
           usesCommission={usesCommission}
         />
       </div>
+      <ClinicRevenueChart period={month.period} />
       <ClinicUpcoming date={today.date} timeZone={timeZone} />
     </>
   );
