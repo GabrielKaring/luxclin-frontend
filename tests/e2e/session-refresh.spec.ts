@@ -1,6 +1,7 @@
 import {
   expect,
   test,
+  type APIRequestContext,
   type APIResponse,
   type BrowserContext,
   type Page,
@@ -10,6 +11,7 @@ import {
   REVOKED_REFRESH_TOKEN,
   ROOMS,
   accessTokenFor,
+  delayedRefreshToken,
   refreshTokenFor,
   refreshTokenWithShape,
   refreshTokenWithStatus,
@@ -20,6 +22,13 @@ import {
 const ACCESS_COOKIE = "access_token";
 const REFRESH_COOKIE = "refresh_token";
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
+const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
+
+async function refreshCallsWith(request: APIRequestContext, token: string): Promise<number> {
+  const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
+  const { tokens } = (await response.json()) as { tokens: string[] };
+  return tokens.filter((value) => value === token).length;
+}
 
 type SeededCookies = { access?: string; refresh?: string };
 
@@ -255,6 +264,34 @@ test.describe("POST /api/auth/refresh-token", () => {
     expect(await cookieJar(context)).toMatchObject({
       [ACCESS_COOKIE]: accessTokenFor("professional"),
       [REFRESH_COOKIE]: refreshTokenFor("professional"),
+    });
+  });
+
+  test("duas renovações concorrentes com o mesmo refresh token cobram uma renovação só do backend", async ({
+    context,
+    request,
+  }) => {
+    const refresh = delayedRefreshToken("admin", `concorrente-${test.info().testId}`, 500);
+    await seedCookies(context, { access: "stale-access-token", refresh });
+
+    const [first, second] = await Promise.all([refreshToken(context), refreshToken(context)]);
+
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
+
+    for (const [label, response] of [
+      ["primeira", first],
+      ["segunda", second],
+    ] as const) {
+      expect.soft(response.status(), label).toBe(200);
+      expect.soft(await response.json(), label).toEqual({ ok: true });
+      expect.soft(setCookieFor(response, ACCESS_COOKIE), label).toContain(
+        accessTokenFor("admin"),
+      );
+    }
+
+    expect(await cookieJar(context)).toMatchObject({
+      [ACCESS_COOKIE]: accessTokenFor("admin"),
+      [REFRESH_COOKIE]: refresh,
     });
   });
 });

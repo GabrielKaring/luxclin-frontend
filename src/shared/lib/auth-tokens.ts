@@ -8,8 +8,8 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const REFRESH_TIMEOUT_MS = 5_000;
 
 export interface AuthTokens {
-  access_token: string;
-  refresh_token: string;
+  readonly access_token: string;
+  readonly refresh_token: string;
 }
 
 export type RefreshResult =
@@ -18,7 +18,23 @@ export type RefreshResult =
   | { status: "unavailable" }
   | { status: "invalid" };
 
-export async function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> {
+const inFlight = new Map<string, Promise<RefreshResult>>();
+
+export function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> {
+  const running = inFlight.get(refreshToken);
+
+  if (running) return running;
+
+  const attempt = requestRefresh(refreshToken).finally(() => {
+    inFlight.delete(refreshToken);
+  });
+
+  inFlight.set(refreshToken, attempt);
+
+  return attempt;
+}
+
+async function requestRefresh(refreshToken: string): Promise<RefreshResult> {
   let response: Response;
 
   try {

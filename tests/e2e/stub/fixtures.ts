@@ -269,6 +269,17 @@ export function refreshTagFrom(token: string | undefined): string | null {
   return token.split(TAG_SEPARATOR)[1] ?? null;
 }
 
+const DELAY_MARKER = /\.delay(\d+)$/;
+
+export function delayedRefreshToken(role: Role, tag: string, ms: number): string {
+  return taggedRefreshToken(role, `${tag}.delay${ms}`);
+}
+
+export function refreshDelayFrom(token: string | undefined): number | null {
+  const delay = Number(refreshTagFrom(token)?.match(DELAY_MARKER)?.[1]);
+  return Number.isFinite(delay) && delay > 0 ? delay : null;
+}
+
 // Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
 // devolve um token limpo, o que também cobre a recuperação após a falha.
 export function faultFromAuthHeader(header: string | undefined): Fault | null {
