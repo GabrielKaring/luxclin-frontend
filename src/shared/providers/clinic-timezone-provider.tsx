@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
+import { safeTimeZone } from "@/shared/lib/datetime";
 
 const ClinicTimezoneContext = createContext<string | undefined>(undefined);
 
@@ -9,24 +10,11 @@ interface ClinicTimezoneProviderProps {
   children: React.ReactNode;
 }
 
-/** Fuso ausente ou desconhecido vira `undefined`: o `Intl` cai no dispositivo, mas lança nos dois. */
-function resolveTimeZone(timezone: string | null): string | undefined {
-  if (!timezone) return undefined;
-
-  try {
-    new Intl.DateTimeFormat("pt-BR", { timeZone: timezone });
-
-    return timezone;
-  } catch {
-    return undefined;
-  }
-}
-
 export function ClinicTimezoneProvider({
   timezone,
   children,
 }: Readonly<ClinicTimezoneProviderProps>) {
-  const value = useMemo(() => resolveTimeZone(timezone), [timezone]);
+  const value = useMemo(() => safeTimeZone(timezone), [timezone]);
 
   return (
     <ClinicTimezoneContext.Provider value={value}>

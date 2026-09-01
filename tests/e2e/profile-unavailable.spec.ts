@@ -67,7 +67,7 @@ async function reloadFromNotice(page: Page, loads: () => number): Promise<void> 
   }).toPass({ timeout: 15_000 });
 }
 
-const AGENDA_NOW = "2026-08-03T11:00:00Z";
+const AGENDA_NOW = "2026-08-03T12:00:00Z";
 
 /** Um atendimento concluído do dia — o único caminho de link para o prontuário. */
 async function stubAgenda(page: Page): Promise<void> {
@@ -83,8 +83,8 @@ async function stubAgenda(page: Page): Promise<void> {
             {
               id: IDS.appointment,
               status: "completed",
-              starts_at: "2026-08-03T13:00:00Z",
-              ends_at: "2026-08-03T14:00:00Z",
+              starts_at: "2026-08-03T14:00:00Z",
+              ends_at: "2026-08-03T15:00:00Z",
               notes: null,
               client_id: IDS.client,
               professional_id: IDS.professional,

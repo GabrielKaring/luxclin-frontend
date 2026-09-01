@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, appointmentWithStatus } from "./stub/fixtures";
+import { CLINIC_TIMEZONE, IDS, appointmentWithStatus } from "./stub/fixtures";
 
-const TZ = "America/Sao_Paulo";
-const NOW = new Date("2026-08-03T12:00:00Z");
+const TZ = CLINIC_TIMEZONE;
+const NOW = new Date("2026-08-03T13:00:00Z");
 const TODAY = "2026-08-03";
 
 function fromNow(minutes: number): string {

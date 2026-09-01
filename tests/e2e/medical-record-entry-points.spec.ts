@@ -2,9 +2,9 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 import { seedAuth } from "./fixtures/auth";
 import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
-const NOW = "2026-08-03T11:00:00Z";
-const STARTS_AT = "2026-08-03T13:00:00Z";
-const ENDS_AT = "2026-08-03T14:00:00Z";
+const NOW = "2026-08-03T12:00:00Z";
+const STARTS_AT = "2026-08-03T14:00:00Z";
+const ENDS_AT = "2026-08-03T15:00:00Z";
 
 const APPOINTMENT = {
   id: IDS.appointment,

@@ -1,3 +1,5 @@
+import { isRetryableStatus } from "@/shared/lib/http-status";
+
 export class AgendaLoadError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
@@ -7,6 +9,12 @@ export class AgendaLoadError extends Error {
 
 export function isForbidden(error: unknown): boolean {
   return error instanceof AgendaLoadError && error.status === 403;
+}
+
+export function isRetryable(error: unknown): boolean {
+  if (!(error instanceof AgendaLoadError)) return true;
+
+  return isRetryableStatus(error.status);
 }
 
 export type ConflictResource = "professional" | "room" | "equipment";

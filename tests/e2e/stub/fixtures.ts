@@ -12,6 +12,7 @@ export type Fault =
   | "appointments-in-review"
   | "me-forbidden"
   | "me-nameless"
+  | "me-professional-and-admin"
   | "me-unavailable"
   | "me-without-clinic"
   | "clinic-without-commission"
@@ -41,6 +42,7 @@ const FAULTS: readonly Fault[] = [
   "appointments-in-review",
   "me-forbidden",
   "me-nameless",
+  "me-professional-and-admin",
   "me-unavailable",
   "me-without-clinic",
   "clinic-without-commission",
@@ -78,6 +80,12 @@ export const ROLES: readonly Role[] = [
 ];
 
 export const CLINIC_TIMEZONE = "America/Manaus";
+
+export const CLINIC_OFFSET = "-04:00";
+
+export function atClinic(day: string, time: string): string {
+  return `${day}T${time}:00${CLINIC_OFFSET}`;
+}
 
 /**
  * Fuso que o ICU não conhece. Serve para o caso em que o backend devolve um
@@ -866,9 +874,9 @@ export const PRIVACY_EXPORT = {
 };
 
 export const AVAILABILITY = [
-  "2026-08-03T09:00:00",
-  "2026-08-03T10:00:00",
-  "2026-08-03T11:00:00",
+  atClinic("2026-08-03", "09:00"),
+  atClinic("2026-08-03", "10:00"),
+  atClinic("2026-08-03", "11:00"),
 ];
 
 // Agendamento existente para a grade da agenda (formato ApiAppointment).
@@ -876,8 +884,8 @@ export const APPOINTMENTS = [
   {
     id: IDS.appointment,
     status: "confirmed",
-    starts_at: "2026-08-03T09:00:00",
-    ends_at: "2026-08-03T10:00:00",
+    starts_at: atClinic("2026-08-03", "09:00"),
+    ends_at: atClinic("2026-08-03", "10:00"),
     notes: null,
     review_reason: null,
     client_id: IDS.client,
@@ -920,8 +928,8 @@ function reviewAppointment(
   return {
     id,
     status: overrides.status ?? "pending",
-    starts_at: startsAt,
-    ends_at: `${day}T${String(hour + 1).padStart(2, "0")}:00:00`,
+    starts_at: `${startsAt}${CLINIC_OFFSET}`,
+    ends_at: atClinic(day, `${String(hour + 1).padStart(2, "0")}:00`),
     notes: null,
     review_reason: overrides.review_reason ?? null,
     client_id: IDS.client,
@@ -1512,3 +1520,38 @@ export function commissionsBody(
     },
   };
 }
+
+export const PROFESSIONAL_DASHBOARD = {
+  today: {
+    date: "2026-08-31",
+    total: 6,
+    by_status: {
+      pending: 1,
+      confirmed: 3,
+      in_progress: 1,
+      completed: 1,
+      cancelled: 0,
+      no_show: 0,
+    },
+  },
+  upcoming: [
+    {
+      id: IDS.appointmentUpcoming,
+      starts_at: "2026-08-31T17:00:00.000000Z",
+      ends_at: "2026-08-31T18:00:00.000000Z",
+      status: "confirmed",
+      client: { id: IDS.client, name: "Maria Silva" },
+      procedure: { id: IDS.procedure, name: "Limpeza de pele" },
+    },
+  ],
+  month: { period: "2026-08", procedures_completed: 42 },
+};
+
+export const CLINIC_DASHBOARD = {
+  today: PROFESSIONAL_DASHBOARD.today,
+  month: PROFESSIONAL_DASHBOARD.month,
+  inactive_resources: [
+    { type: "room", id: IDS.room, name: "Sala 1" },
+    { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
+  ],
+};

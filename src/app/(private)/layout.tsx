@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { AppLayout, Button, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
+import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { requireSession } from "@/shared/lib/require-session";
 import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
@@ -67,7 +68,9 @@ export default async function PrivateLayout({
       features={{ usesCommission: user.usesCommission }}
       onLogout={signOutAction}
     >
-      {children}
+      <ClinicTimezoneProvider timezone={user.clinicTimezone}>
+        {children}
+      </ClinicTimezoneProvider>
     </AppLayout>
   );
 }

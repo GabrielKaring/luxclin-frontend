@@ -147,6 +147,33 @@ test.describe("item de comissões", () => {
 // Equipamentos deixa de ser uma tela inalcançável
 // ---------------------------------------------------------------------------
 
+test.describe("item de agenda", () => {
+  test("o profissional perde a Agenda e mantém os destinos que consegue abrir", async ({
+    page,
+    context,
+  }) => {
+    await openDashboardAs(page, context, "professional");
+
+    await expect(navItem(page, "Pacientes")).toBeVisible();
+    await expect.soft(navItem(page, "Agenda")).toHaveCount(0);
+    await expect.soft(sidebar(page).getByText("Agenda", { exact: true })).toHaveCount(0);
+    await expect.soft(navItem(page, "Dashboard")).toBeVisible();
+    await expect.soft(navItem(page, "Dashboard")).toHaveAttribute("href", "/dashboard");
+  });
+
+  test("a recepcionista vê a Agenda e chega na grade por ela", async ({ page, context }) => {
+    await openDashboardAs(page, context, "receptionist");
+
+    await expect(navItem(page, "Agenda")).toBeVisible();
+    await expect.soft(navItem(page, "Dashboard")).toBeVisible();
+
+    await navItem(page, "Agenda").click();
+
+    await expect(page).toHaveURL(/\/appointments(\?|$)/);
+    await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
+  });
+});
+
 test.describe("item de equipamentos", () => {
   test("Equipamentos aponta para a tela de equipamentos", async ({ page, context }) => {
     await openDashboardAs(page, context, "admin");

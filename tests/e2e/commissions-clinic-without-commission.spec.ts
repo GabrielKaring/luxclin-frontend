@@ -359,7 +359,7 @@ test("sem comissão, o financeiro some do menu de quem não é gestão", async (
   await seedAuth(context, { role: "professional", fault: "clinic-without-commission" });
   await page.goto("/dashboard");
 
-  await expect(navItem(page, "Agenda")).toBeVisible();
+  await expect(navItem(page, "Pacientes")).toBeVisible();
   await expect.soft(sidebar(page).getByText("Comissões")).toHaveCount(0);
   await expect.soft(sidebar(page).getByText("Financeiro")).toHaveCount(0);
   // Comissões era o único item de GESTÃO do profissional: sem ele, nem o rótulo.
@@ -405,10 +405,13 @@ test("perfil ilegível usa o nome neutro do módulo, sem chutar o modo da clíni
   context,
 }) => {
   await seedAuth(context, { role: "admin" });
-  const calls = trackFinancialRequests(page);
 
   await page.goto("/dashboard");
   await expect(navItem(page, "Comissões")).toBeVisible();
+  await expect(statCard(page, "Faturamento mensal")).toContainText(GROSS);
+  await expect(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
+
+  const calls = trackFinancialRequests(page);
 
   // A leitura do perfil cai com a tela já montada: a troca de segmento não
   // re-executa o layout, então quem responde pelo estado degradado é a página.

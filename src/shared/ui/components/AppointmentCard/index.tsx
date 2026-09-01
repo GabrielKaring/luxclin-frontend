@@ -41,19 +41,22 @@ export function LuxAppointmentCard({
   // subárvore e levaria o selo de status junto.
   const dim = isDimmedStatus(status) ? "opacity-60" : undefined;
 
+  const Body = onClick ? "button" : "div";
+
   return (
     <div
       className={cn(
         "flex gap-3 rounded-md border border-l-[3px] bg-white p-3 px-4",
-        "transition-colors hover:bg-neutral-50",
+        "transition-colors",
+        onClick && "hover:bg-neutral-50",
         dim ? "border-neutral-100" : "border-neutral-200",
         statusBorderColors[status],
       )}
     >
-      <button
-        type="button"
+      <Body
+        type={onClick ? "button" : undefined}
         onClick={onClick}
-        className="flex min-w-0 flex-1 cursor-pointer gap-3 text-left"
+        className={cn("flex min-w-0 flex-1 gap-3 text-left", onClick && "cursor-pointer")}
       >
         <div className={cn("min-w-16", dim)}>
           <div className="lux-num text-[15px] font-bold">{time}</div>
@@ -79,7 +82,7 @@ export function LuxAppointmentCard({
             )}
           </div>
         </div>
-      </button>
+      </Body>
       {action && <div className="self-start">{action}</div>}
     </div>
   );

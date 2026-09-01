@@ -9,7 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-import { shiftDate, todayDate } from "../lib/datetime";
+import { shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Professional {
   id: string;
@@ -41,16 +42,18 @@ export function AgendaToolbar({
   onProfessionalChange,
   professionals,
 }: AgendaToolbarProps) {
+  const timeZone = useClinicTimezone();
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => onDateChange(shiftDate(date, -1))}>
+        <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => onDateChange(shiftCalendarDate(date, -1))}>
           <ChevronLeft className="size-4" />
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onDateChange(todayDate())}>
+        <Button variant="outline" size="sm" onClick={() => onDateChange(todayDate(timeZone))}>
           Hoje
         </Button>
-        <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftDate(date, 1))}>
+        <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftCalendarDate(date, 1))}>
           <ChevronRight className="size-4" />
         </Button>
         <span className="ml-1 text-sm font-medium capitalize text-neutral-700">{formatFull(date)}</span>

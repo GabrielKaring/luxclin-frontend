@@ -1,3 +1,5 @@
+import { isRetryableStatus } from "@/shared/lib/http-status";
+
 export class CommissionsLoadError extends Error {
   constructor(
     public readonly status: number,
@@ -20,5 +22,8 @@ export function isForbidden(error: unknown): boolean {
 }
 
 export function isRetryable(error: unknown): boolean {
-  return !isForbidden(error) && !(error instanceof FinancialPayloadError);
+  if (error instanceof FinancialPayloadError) return false;
+  if (!(error instanceof CommissionsLoadError)) return true;
+
+  return isRetryableStatus(error.status);
 }

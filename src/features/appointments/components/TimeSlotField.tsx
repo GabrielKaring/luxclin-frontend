@@ -10,7 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-import { slotTime } from "../lib/datetime";
+import { formatTime } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface TimeSlotFieldProps<T extends FieldValues> {
   control: Control<T>;
@@ -31,6 +32,7 @@ export function TimeSlotField<T extends FieldValues>({
   isError,
   enabled,
 }: TimeSlotFieldProps<T>) {
+  const timeZone = useClinicTimezone();
   const useFreeInput = !enabled || isError;
   const hint = !enabled
     ? "Escolha procedimento, profissional e data para ver os horários livres."
@@ -60,7 +62,9 @@ export function TimeSlotField<T extends FieldValues>({
               <SelectTrigger id="time"><SelectValue placeholder="Selecione o horário" /></SelectTrigger>
               <SelectContent>
                 {(slots ?? []).map((iso) => (
-                  <SelectItem key={iso} value={slotTime(iso)}>{slotTime(iso)}</SelectItem>
+                  <SelectItem key={iso} value={formatTime(iso, timeZone)}>
+                    {formatTime(iso, timeZone)}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>

@@ -3,21 +3,23 @@
 import { useId } from "react";
 import { CalendarRange } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
+import { FinancialPayloadError, isForbidden, isRetryable } from "@/shared/lib/financial/errors";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { Button } from "../primitives/button";
+import { LuxEmptyState } from "../primitives/lux-empty-state";
+import { LuxLoadFailed } from "../primitives/lux-load-failed";
 import {
   LuxChartContainer,
   LuxChartTooltip,
   LuxChartTooltipContent,
   type ChartConfig,
-} from "@/shared/ui/charts";
-import { useRevenueDaily } from "../hooks/useRevenueDaily";
-import { FinancialPayloadError, isForbidden, isRetryable } from "../lib/errors";
+} from "../primitives/lux-chart";
+import { DAILY_REVENUE_FRAME } from "./daily-revenue-frame";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
-const FRAME = "h-[280px]";
 
 const compact = new Intl.NumberFormat("pt-BR", {
   notation: "compact",
@@ -52,10 +54,19 @@ function upToToday(series: DailyRevenue[], period: string): ChartPoint[] {
 interface DailyRevenueChartProps {
   period: string;
   professionalId: string;
+  staleTime?: number;
 }
 
-export function DailyRevenueChart({ period, professionalId }: Readonly<DailyRevenueChartProps>) {
-  const { data, isPending, isError, error, refetch } = useRevenueDaily(period, professionalId);
+export function DailyRevenueChart({
+  period,
+  professionalId,
+  staleTime,
+}: Readonly<DailyRevenueChartProps>) {
+  const { data, isPending, isError, error, refetch } = useRevenueDaily(
+    period,
+    professionalId,
+    staleTime,
+  );
 
   if (isError && isForbidden(error)) return null;
 
@@ -68,7 +79,7 @@ export function DailyRevenueChart({ period, professionalId }: Readonly<DailyReve
         </p>
       </div>
 
-      <div className={`flex flex-col justify-center ${FRAME}`}>
+      <div className={`flex flex-col justify-center ${DAILY_REVENUE_FRAME}`}>
         <Body
           data={data}
           isPending={isPending}
@@ -110,7 +121,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
 
   if (isPending || !data) {
     return (
-      <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${FRAME}`} />
+      <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${DAILY_REVENUE_FRAME}`} />
     );
   }
 
@@ -135,7 +146,7 @@ function Chart({ data, period }: Readonly<{ data: DailyRevenue[]; period: string
   const gradientId = `lux-daily-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
 
   return (
-    <LuxChartContainer config={CONFIG} className={FRAME}>
+    <LuxChartContainer config={CONFIG} className={DAILY_REVENUE_FRAME}>
       <AreaChart
         accessibilityLayer
         data={upToToday(data, period)}

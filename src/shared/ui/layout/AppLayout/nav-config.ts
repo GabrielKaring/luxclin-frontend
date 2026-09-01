@@ -10,7 +10,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
-import { PRIVILEGED_ROLES, type UserRole } from "@/shared/types/user";
+import { PRIVILEGED_ROLES, SCHEDULING_ROLES, type UserRole } from "@/shared/types/user";
 
 export interface NavFeatures {
   usesCommission?: boolean;
@@ -38,7 +38,7 @@ export const NAV: NavGroup[] = [
     label: "OPERAÇÃO",
     items: [
       { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard },
-      { href: "/appointments", label: "Agenda",        icon: CalendarDays, countKey: "appointments" },
+      { href: "/appointments", label: "Agenda",        icon: CalendarDays, countKey: "appointments", roles: SCHEDULING_ROLES },
       { href: "/patients",     label: "Pacientes",     icon: Users },
       { href: "/procedures",   label: "Procedimentos", icon: ClipboardList },
     ],

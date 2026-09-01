@@ -1,0 +1,298 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { seedAuth } from "./fixtures/auth";
+import { apiError, mockProxy } from "./fixtures/proxy-mock";
+import { CLINIC_DASHBOARD } from "./stub/fixtures";
+
+const statCard = (page: Page, label: string): Locator =>
+  page.getByText(label, { exact: true }).locator("..");
+
+const CLINIC_ROUTE = "GET api/v1/dashboard";
+
+const CLINIC_PATH = "/api/proxy/api/v1/dashboard";
+
+const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
+
+const REVENUE_DAILY_PATH = "/api/proxy/api/v1/financial/revenue-daily";
+
+function gate(): [Promise<void>, () => void] {
+  let release = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  return [waiting, release];
+}
+
+const LOAD_FAILED = "Não foi possível carregar os indicadores da clínica";
+
+const TERMINAL_MESSAGE =
+  "Tentar de novo não resolve esse erro. Fale com um administrador se ele continuar.";
+
+const BROKEN_PAYLOADS: { payload: unknown; message: string }[] = [
+  {
+    payload: { ...CLINIC_DASHBOARD, today: { ...CLINIC_DASHBOARD.today, date: 20260831 } },
+    message: "Não foi possível ler a data do dia no painel.",
+  },
+  {
+    payload: { ...CLINIC_DASHBOARD, today: { ...CLINIC_DASHBOARD.today, by_status: [] } },
+    message: "Não foi possível ler os status do dia no painel.",
+  },
+  {
+    payload: { ...CLINIC_DASHBOARD, inactive_resources: {} },
+    message: "Não foi possível ler os recursos desativados no painel.",
+  },
+];
+
+test.describe("painel da clínica no dashboard", () => {
+  test("gestor vê os indicadores operacionais e financeiros com os números da API", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await page.goto("/dashboard");
+
+    await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
+    await expect.soft(statCard(page, "Agendamentos hoje")).toContainText("31/08/2026");
+    await expect.soft(statCard(page, "Confirmados")).toContainText("3");
+    await expect.soft(statCard(page, "Cancelados")).toContainText("0");
+    await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("42");
+    await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("agosto de 2026");
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("31/08/2026");
+    await expect.soft(statCard(page, "Faturamento mensal")).toContainText("R$ 4.200,00");
+    await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 575,00");
+    await expect.soft(page.getByText("Bem-vindo ao Luxclin.")).toHaveCount(0);
+    await expect.soft(page.getByText("Atendimentos hoje", { exact: true })).toHaveCount(0);
+  });
+
+  test("recepcionista vê os indicadores operacionais sem nenhum número financeiro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+
+    await page.goto("/dashboard");
+
+    await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
+    await expect.soft(statCard(page, "Confirmados")).toContainText("3");
+    await expect.soft(statCard(page, "Cancelados")).toContainText("0");
+    await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("42");
+    await expect.soft(page.getByText("Faturamento do dia", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText("Total de comissões", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
+  });
+
+  test("clínica que não trabalha com comissão perde só o card de comissões", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", fault: "clinic-without-commission" });
+
+    await page.goto("/dashboard");
+
+    await expect(statCard(page, "Faturamento mensal")).toContainText("R$ 4.200,00");
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
+    await expect.soft(page.getByText("Total de comissões", { exact: true })).toHaveCount(0);
+    await expect.soft(statCard(page, "Agendamentos hoje")).toContainText("6");
+  });
+
+  test("faturamento do dia fica sem valor quando a série do mês não carrega", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", fault: "revenue-daily-unavailable" });
+
+    await page.goto("/dashboard");
+
+    await expect(statCard(page, "Faturamento do dia")).toContainText("—");
+    await expect.soft(statCard(page, "Faturamento do dia")).not.toContainText("R$");
+    await expect
+      .soft(statCard(page, "Faturamento do dia"))
+      .toContainText("Não foi possível carregar");
+    await expect
+      .soft(statCard(page, "Faturamento do dia").getByRole("button", { name: "Tentar de novo" }))
+      .toHaveCount(0);
+    await expect.soft(statCard(page, "Faturamento mensal")).toContainText("R$ 4.200,00");
+    await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 575,00");
+    await expect.soft(statCard(page, "Agendamentos hoje")).toContainText("6");
+  });
+
+  test("resumo do mês que falha derruba só os cards do mês e o retry do card os recupera", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    let dailyCalls = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === REVENUE_DAILY_PATH) dailyCalls += 1;
+    });
+
+    let attempts = 0;
+    await page.route(
+      (url) => url.pathname === SUMMARY_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        attempts += 1;
+
+        if (attempts <= 2) {
+          return route.fulfill({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify(apiError("SERVER_ERROR", "Falha ao carregar o resumo.")),
+          });
+        }
+
+        await route.continue();
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    const monthly = statCard(page, "Faturamento mensal");
+    await expect(monthly).toContainText("Não foi possível carregar");
+    await expect.soft(monthly).toContainText("—");
+    await expect.soft(monthly).not.toContainText("R$");
+    await expect
+      .soft(statCard(page, "Total de comissões"))
+      .toContainText("Não foi possível carregar");
+    await expect
+      .soft(statCard(page, "Total de comissões").getByRole("button", { name: "Tentar de novo" }))
+      .toHaveCount(0);
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
+    await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
+
+    await monthly.getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(monthly).toContainText("R$ 4.200,00");
+    await expect.soft(monthly).toContainText("agosto de 2026");
+    await expect.soft(monthly).not.toContainText("Não foi possível carregar");
+    await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 575,00");
+    expect(dailyCalls).toBe(1);
+  });
+
+  test("recepcionista não vê esqueleto financeiro enquanto carrega, mas vê os cards que a API devolver", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "receptionist" });
+
+    const [panelGate, releasePanel] = gate();
+    const [financialGate, releaseFinancial] = gate();
+
+    await page.route(
+      (url) => url.pathname === CLINIC_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await panelGate;
+        await route.continue();
+      },
+    );
+
+    await page.route(
+      (url) => url.pathname === SUMMARY_PATH || url.pathname === REVENUE_DAILY_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await financialGate;
+
+        const daily = new URL(route.request().url()).pathname === REVENUE_DAILY_PATH;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: daily
+              ? [{ date: "2026-08-31", revenue: 1250.5 }]
+              : {
+                  period: "2026-08",
+                  gross_revenue: 9900,
+                  total_commissions: 0,
+                  paid_commissions: 0,
+                  open_commissions: 0,
+                  net_profit: 9900,
+                },
+          }),
+        });
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    const loading = page.getByRole("status");
+    await expect(loading).toContainText("Carregando indicadores");
+    await expect(loading.locator("div.grid > div")).toHaveCount(4);
+    await expect.soft(page.getByText("Carregando o faturamento por dia")).toHaveCount(0);
+
+    releasePanel();
+
+    await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
+    await expect.soft(page.getByText("Carregando o faturamento por dia")).toHaveCount(0);
+    await expect.soft(page.getByText("Faturamento do dia", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
+
+    releaseFinancial();
+
+    await expect(statCard(page, "Faturamento mensal")).toContainText("R$ 9.900,00");
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 1.250,50");
+    await expect.soft(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
+  });
+
+  test("payload ilegível nomeia o campo que faltou e não oferece nova tentativa", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === CLINIC_PATH) calls.push(request.url());
+    });
+
+    let broken: unknown = null;
+    await page.route(
+      (url) => url.pathname === CLINIC_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: broken }),
+        });
+      },
+    );
+
+    for (const { payload, message } of BROKEN_PAYLOADS) {
+      broken = payload;
+      await page.goto("/dashboard");
+
+      await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
+      await expect.soft(page.getByText(message)).toBeVisible();
+      await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
+      await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+      await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
+    }
+
+    expect(calls).toHaveLength(BROKEN_PAYLOADS.length);
+  });
+
+  test("403 nos indicadores da clínica mostra a tela de sem permissão", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await mockProxy(page, {
+      [CLINIC_ROUTE]: { status: 403, body: apiError("FORBIDDEN", "Acesso negado.") },
+    });
+
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
+    await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
+  });
+});

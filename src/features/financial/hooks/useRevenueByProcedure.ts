@@ -4,8 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { REVENUE_BY_PROCEDURE_KEY } from "@/shared/lib/queryKeys";
 import type { ProcedureRevenue } from "@/shared/types/financial";
-import { CommissionsLoadError, isRetryable } from "../lib/errors";
-import { type ApiProcedureRevenue, normalizeProcedureRevenue } from "../lib/normalize";
+import { CommissionsLoadError, isRetryable } from "@/shared/lib/financial/errors";
+import {
+  type ApiProcedureRevenue,
+  normalizeProcedureRevenue,
+} from "@/shared/lib/financial/normalize";
 
 export function useRevenueByProcedure(period: string, professionalId = "") {
   return useQuery<ProcedureRevenue[]>({

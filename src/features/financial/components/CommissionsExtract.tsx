@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, LuxLoadFailed } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
-import { FinancialPayloadError } from "../lib/errors";
+import { FinancialPayloadError } from "@/shared/lib/financial/errors";
 import { CommissionsSummary } from "./CommissionsSummary";
 import { CommissionsTable } from "./CommissionsTable";
 

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button, LuxPageHeader } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
-import { useClinicTimezone } from "../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCreatePortalAppointment, type SlotError } from "../hooks/usePortalBooking";
 import { todayAtClinic } from "../lib/format";
 import { ConfirmStep } from "./booking/ConfirmStep";

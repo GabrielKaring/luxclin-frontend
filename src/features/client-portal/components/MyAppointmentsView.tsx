@@ -20,7 +20,7 @@ import {
   usePortalAppointmentList,
   type PortalAppointmentScope,
 } from "../hooks/usePortalAppointments";
-import { useClinicTimezone } from "../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { formatWhenAtClinic } from "../lib/format";
 import { AppointmentListItem } from "./AppointmentListItem";
 import { LoadMore } from "./LoadMore";

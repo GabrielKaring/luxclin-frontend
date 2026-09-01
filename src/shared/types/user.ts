@@ -52,6 +52,10 @@ export function hasSchedulingRole(roles: string[] | undefined): boolean {
   return (roles ?? []).some((role) => SCHEDULING_ROLES.includes(role as UserRole));
 }
 
+export function isProfessionalOnly(roles: string[] | undefined): boolean {
+  return (roles ?? []).includes("professional") && !hasSchedulingRole(roles);
+}
+
 /**
  * Espelha os papéis que recebem as permissões `medical-records.*` no backend.
  * A recepcionista não está entre eles: oferecer o prontuário a ela só produziria

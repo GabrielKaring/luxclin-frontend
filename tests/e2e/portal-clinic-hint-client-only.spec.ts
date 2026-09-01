@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 const REPO_ROOT = join(__dirname, "..", "..");
 
-const DECISION = "docs/arquitetura/08-fuso-do-portal.md";
+const DECISION = "docs/arquitetura/08-fuso-da-clinica.md";
 
 const SOURCE_ROOT = "src";
 

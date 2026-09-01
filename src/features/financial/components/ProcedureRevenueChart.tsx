@@ -15,7 +15,7 @@ import {
   type ChartConfig,
 } from "@/shared/ui/charts";
 import { useRevenueByProcedure } from "../hooks/useRevenueByProcedure";
-import { FinancialPayloadError, isForbidden, isRetryable } from "../lib/errors";
+import { FinancialPayloadError, isForbidden, isRetryable } from "@/shared/lib/financial/errors";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 const FRAME = "h-[280px]";
