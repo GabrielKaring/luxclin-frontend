@@ -28,5 +28,6 @@ export function useRevenueDaily(period: string, professionalId = "", staleTime?:
     },
     ...(staleTime !== undefined && { staleTime }),
     retry: (count, error) => isRetryable(error) && count < 1,
+    retryOnMount: false,
   });
 }
