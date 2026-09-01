@@ -15,6 +15,7 @@ import {
   refreshTokenFor,
   refreshTokenWithShape,
   refreshTokenWithStatus,
+  taggedRefreshToken,
   type RefreshShape,
 } from "./stub/fixtures";
 
@@ -23,6 +24,7 @@ const ACCESS_COOKIE = "access_token";
 const REFRESH_COOKIE = "refresh_token";
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
 const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
+const RETENTION_MS = 2_000;
 
 async function refreshCallsWith(request: APIRequestContext, token: string): Promise<number> {
   const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
@@ -293,6 +295,61 @@ test.describe("POST /api/auth/refresh-token", () => {
       [ACCESS_COOKIE]: accessTokenFor("admin"),
       [REFRESH_COOKIE]: refresh,
     });
+  });
+
+  test("renovar de novo com o mesmo refresh token só volta a cobrar o backend depois da janela de retenção", async ({
+    context,
+    request,
+  }) => {
+    const refresh = taggedRefreshToken("admin", `retencao-${test.info().testId}`);
+    await seedCookies(context, { access: "stale-access-token", refresh });
+
+    const first = await refreshToken(context);
+    const withinWindow = await refreshToken(context);
+
+    expect.soft(first.status(), "primeira").toBe(200);
+    expect.soft(withinWindow.status(), "dentro da janela").toBe(200);
+    expect
+      .soft(setCookieFor(withinWindow, ACCESS_COOKIE), "dentro da janela")
+      .toContain(accessTokenFor("admin"));
+    expect.soft(await refreshCallsWith(request, refresh), "dentro da janela").toBe(1);
+
+    await new Promise((resolve) => setTimeout(resolve, RETENTION_MS + 500));
+
+    const afterWindow = await refreshToken(context);
+
+    expect.soft(afterWindow.status(), "depois da janela").toBe(200);
+    expect(await refreshCallsWith(request, refresh), "depois da janela").toBe(2);
+  });
+
+  test("renovação recusada ou indisponível não fica retida, e a tentativa seguinte volta ao backend", async ({
+    context,
+    request,
+  }) => {
+    for (const [backendStatus, expectedStatus] of [
+      [500, 503],
+      [401, 401],
+    ] as const) {
+      const refresh = refreshTokenWithStatus(
+        backendStatus,
+        `sem-retencao-${backendStatus}-${test.info().testId}`,
+      );
+
+      for (const attempt of ["primeira", "segunda"] as const) {
+        await context.clearCookies();
+        await seedCookies(context, { access: accessTokenFor("admin"), refresh });
+
+        const response = await refreshToken(context);
+
+        expect
+          .soft(response.status(), `backend ${backendStatus} — ${attempt} tentativa`)
+          .toBe(expectedStatus);
+      }
+
+      expect
+        .soft(await refreshCallsWith(request, refresh), `backend ${backendStatus}`)
+        .toBe(2);
+    }
   });
 });
 

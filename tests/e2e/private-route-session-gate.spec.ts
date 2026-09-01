@@ -358,7 +358,9 @@ test.describe("acesso vencido no portal do cliente", () => {
     await expect(page.getByRole("heading", { name: "Privacidade / Meus dados" })).toBeVisible();
     expect.soft(visited(), "navegações até a sub-rota").not.toContain("/dashboard");
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
-    expect.soft(await refreshCallsWith(request, refresh)).toBe(2);
+    expect
+      .soft(await refreshCallsWith(request, refresh), "renovações das duas navegações")
+      .toBeLessThanOrEqual(2);
 
     const jar = await cookieJar(context);
     expect.soft(jar[ACCESS_COOKIE]).toBe(accessTokenFor("client"));

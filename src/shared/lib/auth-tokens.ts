@@ -7,6 +7,8 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const REFRESH_TIMEOUT_MS = 5_000;
 
+const REFRESH_RETENTION_MS = 2_000;
+
 export interface AuthTokens {
   readonly access_token: string;
   readonly refresh_token: string;
@@ -19,19 +21,38 @@ export type RefreshResult =
   | { status: "invalid" };
 
 const inFlight = new Map<string, Promise<RefreshResult>>();
+const issued = new Map<string, AuthTokens>();
 
 export function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> {
+  const tokens = issued.get(refreshToken);
+
+  if (tokens) return Promise.resolve({ status: "ok", tokens });
+
   const running = inFlight.get(refreshToken);
 
   if (running) return running;
 
-  const attempt = requestRefresh(refreshToken).finally(() => {
-    inFlight.delete(refreshToken);
-  });
+  const attempt = requestRefresh(refreshToken)
+    .then((result) => {
+      if (result.status === "ok") retainIssued(refreshToken, result.tokens);
+
+      return result;
+    })
+    .finally(() => {
+      inFlight.delete(refreshToken);
+    });
 
   inFlight.set(refreshToken, attempt);
 
   return attempt;
+}
+
+function retainIssued(refreshToken: string, tokens: AuthTokens): void {
+  issued.set(refreshToken, tokens);
+
+  const expiry = setTimeout(() => issued.delete(refreshToken), REFRESH_RETENTION_MS);
+
+  expiry.unref?.();
 }
 
 async function requestRefresh(refreshToken: string): Promise<RefreshResult> {

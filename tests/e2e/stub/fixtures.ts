@@ -217,13 +217,14 @@ export function refreshShapeFrom(token: string | undefined): RefreshShape | null
 
 const STATUS_PREFIX = `${REFRESH_PREFIX}status.`;
 
-export function refreshTokenWithStatus(status: number): string {
-  return `${STATUS_PREFIX}${status}`;
+export function refreshTokenWithStatus(status: number, tag?: string): string {
+  const token = `${STATUS_PREFIX}${status}`;
+  return tag ? `${token}${TAG_SEPARATOR}${tag}` : token;
 }
 
 export function refreshStatusFrom(token: string | undefined): number | null {
   if (!token || !token.startsWith(STATUS_PREFIX)) return null;
-  const status = Number(token.slice(STATUS_PREFIX.length));
+  const status = Number(token.slice(STATUS_PREFIX.length).split(TAG_SEPARATOR)[0]);
   return Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
 }
 
