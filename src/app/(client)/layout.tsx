@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { requireSession } from "@/shared/lib/require-session";
 import { signOutAction } from "@/features/auth/actions";
-import { ClinicTimezoneProvider } from "@/features/client-portal/hooks/useClinicTimezone";
+import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import {
   Button,
   LuxAccessUnconfirmed,

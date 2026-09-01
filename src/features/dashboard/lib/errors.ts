@@ -1,3 +1,5 @@
+import { isRetryableStatus } from "@/shared/lib/http-status";
+
 export class DashboardLoadError extends Error {
   constructor(
     public readonly status: number,
@@ -26,7 +28,7 @@ export function isRetryable(error: unknown): boolean {
   if (error instanceof DashboardPayloadError) return false;
   if (!(error instanceof DashboardLoadError)) return true;
 
-  return error.status < 400 || error.status >= 500;
+  return isRetryableStatus(error.status);
 }
 
 export function failureMessage(error: unknown): string | undefined {

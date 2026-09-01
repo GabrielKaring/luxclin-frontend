@@ -3,7 +3,7 @@
 import { CalendarCheck, Info } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { ProcedureHistory } from "../../hooks/useProcedureHistory";
-import { useClinicTimezone } from "../../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { formatWhenAtClinic, formatFullDateAtClinic } from "../../lib/format";
 
 interface RepeatNoticeProps {

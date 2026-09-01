@@ -73,6 +73,65 @@ export function calendarDate(instant: string | number | Date, timeZone?: string)
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+const WALL_CLOCK_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+function wallClockFormatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = WALL_CLOCK_FORMATTERS.get(timeZone);
+
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat("pt-BR", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  WALL_CLOCK_FORMATTERS.set(timeZone, formatter);
+
+  return formatter;
+}
+
+function zoneOffset(instant: number, timeZone: string): number {
+  const parts = wallClockFormatter(timeZone).formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((candidate) => candidate.type === type)?.value);
+
+  const asUtc = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+
+  return asUtc - instant;
+}
+
+export function hourAt(iso: string, timeZone?: string): number {
+  const zone = safeTimeZone(timeZone);
+  const at = new Date(iso);
+
+  if (!zone) return at.getHours();
+
+  return new Date(at.getTime() + zoneOffset(at.getTime(), zone)).getUTCHours();
+}
+
+export function instantAt(date: string, time: string, timeZone?: string): string {
+  const zone = safeTimeZone(timeZone);
+  const asUtc = Date.parse(`${date}T${time}:00Z`);
+
+  if (!zone || Number.isNaN(asUtc)) return new Date(`${date}T${time}:00`).toISOString();
+
+  const guess = asUtc - zoneOffset(asUtc, zone);
+
+  return new Date(asUtc - zoneOffset(guess, zone)).toISOString();
+}
+
 const HOUR_IN_MS = 60 * 60 * 1000;
 
 export function withinNextHours(instant: string, hours: number, now = Date.now()): boolean {

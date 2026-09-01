@@ -5,7 +5,8 @@ import { cn } from "@/shared/lib/utils";
 import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { canConfirmPresence, needsReview } from "../lib/eligibility";
-import { formatTime } from "@/shared/lib/datetime";
+import { formatTime, hourAt } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Professional {
   id: string;
@@ -24,10 +25,6 @@ interface AgendaGridProps {
 
 const HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08h–18h
 
-function hourOf(iso: string): number {
-  return new Date(iso).getHours();
-}
-
 export function AgendaGrid({
   date,
   appointments,
@@ -37,6 +34,8 @@ export function AgendaGrid({
   onConfirmPresence,
   confirmingIds,
 }: Readonly<AgendaGridProps>) {
+  const timeZone = useClinicTimezone();
+
   function confirmAction(appointment: Appointment) {
     if (!onConfirmPresence || !canConfirmPresence(appointment)) return undefined;
 
@@ -82,7 +81,7 @@ export function AgendaGrid({
               </div>
               {professionals.map((p) => {
                 const cell = appointments.filter(
-                  (a) => a.professional_id === p.id && hourOf(a.scheduled_at) === hour,
+                  (a) => a.professional_id === p.id && hourAt(a.scheduled_at, timeZone) === hour,
                 );
                 const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
 
@@ -107,7 +106,7 @@ export function AgendaGrid({
                     {cell.map((a) => (
                       <LuxAppointmentBlock
                         key={a.id}
-                        time={formatTime(a.scheduled_at)}
+                        time={formatTime(a.scheduled_at, timeZone)}
                         patient={a.patient_name ?? "Paciente"}
                         service={a.procedure_name}
                         status={a.status}
@@ -132,7 +131,7 @@ export function AgendaGrid({
             .map((a) => (
               <LuxAppointmentCard
                 key={a.id}
-                time={formatTime(a.scheduled_at)}
+                time={formatTime(a.scheduled_at, timeZone)}
                 duration={`${a.duration_minutes}min`}
                 patient={a.patient_name ?? "Paciente"}
                 service={a.procedure_name ?? ""}

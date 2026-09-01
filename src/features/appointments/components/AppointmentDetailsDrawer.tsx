@@ -14,6 +14,8 @@ import {
 import { AppointmentCancelForm } from "./AppointmentCancelForm";
 import { AppointmentDetailRow } from "./AppointmentDetailRow";
 import { AppointmentDetailsActions } from "./AppointmentDetailsActions";
+import { formatTime, safeTimeZone } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface AppointmentDetailsDrawerProps {
   appointment: Appointment | null;
@@ -30,17 +32,17 @@ function recordHref(appointment: Appointment): string {
   return `/patients/${appointment.patient_id}/records?${params}`;
 }
 
-function formatDay(appointment: Appointment): string {
-  return new Date(appointment.scheduled_at).toLocaleDateString("pt-BR");
+function formatDay(appointment: Appointment, timeZone?: string): string {
+  return new Date(appointment.scheduled_at).toLocaleDateString("pt-BR", {
+    timeZone: safeTimeZone(timeZone),
+  });
 }
 
-function formatRange(appointment: Appointment): string {
-  const start = new Date(appointment.scheduled_at);
-  const opts: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
-  const startStr = start.toLocaleTimeString("pt-BR", opts);
+function formatRange(appointment: Appointment, timeZone?: string): string {
+  const startStr = formatTime(appointment.scheduled_at, timeZone);
   if (!appointment.ends_at) return startStr;
-  const endStr = new Date(appointment.ends_at).toLocaleTimeString("pt-BR", opts);
-  return `${startStr} – ${endStr}`;
+
+  return `${startStr} – ${formatTime(appointment.ends_at, timeZone)}`;
 }
 
 export function AppointmentDetailsDrawer({
@@ -52,6 +54,7 @@ export function AppointmentDetailsDrawer({
   canManage,
   canOpenMedicalRecord,
 }: Readonly<AppointmentDetailsDrawerProps>) {
+  const timeZone = useClinicTimezone();
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [markingNoShow, setMarkingNoShow] = useState(false);
@@ -127,7 +130,7 @@ export function AppointmentDetailsDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title={appointment.patient_name ?? "Agendamento"}
-      subtitle={formatRange(appointment)}
+      subtitle={formatRange(appointment, timeZone)}
       footer={
         <AppointmentDetailsActions
           recordHref={showRecord ? recordHref(appointment) : undefined}
@@ -160,7 +163,7 @@ export function AppointmentDetailsDrawer({
       <Separator />
 
       <dl className="flex flex-col gap-3 text-sm">
-        <AppointmentDetailRow icon={<Clock className="size-4" />} label="Horário" value={formatRange(appointment)} />
+        <AppointmentDetailRow icon={<Clock className="size-4" />} label="Horário" value={formatRange(appointment, timeZone)} />
         <AppointmentDetailRow icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
         <AppointmentDetailRow icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
         <AppointmentDetailRow icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
@@ -193,7 +196,7 @@ export function AppointmentDetailsDrawer({
         description={
           <>
             <p>
-              {appointment.patient_name ?? "O paciente"} — {formatDay(appointment)}, {formatRange(appointment)}.
+              {appointment.patient_name ?? "O paciente"} — {formatDay(appointment, timeZone)}, {formatRange(appointment, timeZone)}.
             </p>
             <p className="mt-2">O registro de falta não pode ser desfeito.</p>
           </>

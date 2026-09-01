@@ -4,7 +4,7 @@ import { History, User } from "lucide-react";
 import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
-import { useClinicTimezone } from "../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
 import { LoadMore } from "./LoadMore";
 

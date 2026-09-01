@@ -200,6 +200,58 @@ test.describe("painel do profissional no dashboard", () => {
     expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
   });
 
+  test("excesso de requisições oferece nova tentativa, repete a requisição e recupera os indicadores", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.includes("/dashboard/professional")) calls.push(pathname);
+    });
+
+    let throttled = true;
+    await mockProxy(page, {
+      [DASHBOARD_ROUTE]: async (route) => {
+        if (throttled) {
+          await route.fulfill({
+            status: 429,
+            contentType: "application/json",
+            body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+          });
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(
+            payload(
+              { date: "2026-08-31", total: 4 },
+              { period: "2026-08", procedures_completed: 11 },
+            ),
+          ),
+        });
+      },
+    });
+
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
+    await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
+
+    expect(calls).toHaveLength(2);
+
+    throttled = false;
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(statCard(page, "Atendimentos hoje")).toContainText("4");
+    await expect(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
+  });
+
   test("falha do servidor mostra o erro de carga e tentar de novo traz os indicadores", async ({
     page,
     context,

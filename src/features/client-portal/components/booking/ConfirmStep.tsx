@@ -11,7 +11,7 @@ import {
 } from "../../lib/format";
 
 import { useProcedureHistory } from "../../hooks/useProcedureHistory";
-import { useClinicTimezone } from "../../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { RepeatNotice } from "./RepeatNotice";
 
 interface ConfirmStepProps {

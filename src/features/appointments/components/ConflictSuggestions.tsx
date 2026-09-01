@@ -2,6 +2,7 @@
 
 import { LuxConflictBanner, Button } from "@/shared/ui";
 import { formatTime } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface ConflictSuggestionsProps {
   message: string;
@@ -17,6 +18,8 @@ export function ConflictSuggestions({
   onDismiss,
   onSelect,
 }: ConflictSuggestionsProps) {
+  const timeZone = useClinicTimezone();
+
   return (
     <div className="flex flex-col gap-2">
       <LuxConflictBanner title="Conflito de recurso" message={message} onDismiss={onDismiss} />
@@ -32,10 +35,10 @@ export function ConflictSuggestions({
                 type="button"
                 variant="outline"
                 size="sm"
-                aria-label={`Selecionar horário ${formatTime(iso)}`}
+                aria-label={`Selecionar horário ${formatTime(iso, timeZone)}`}
                 onClick={() => onSelect(iso)}
               >
-                {formatTime(iso)}
+                {formatTime(iso, timeZone)}
               </Button>
             ))}
           </div>

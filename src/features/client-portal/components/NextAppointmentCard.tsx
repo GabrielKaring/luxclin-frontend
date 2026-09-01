@@ -3,7 +3,7 @@
 import { CalendarDays, Clock, User } from "lucide-react";
 import { LuxStatusBadge } from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
-import { useClinicTimezone } from "../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
   formatWhenAtClinic,
   formatDuration,

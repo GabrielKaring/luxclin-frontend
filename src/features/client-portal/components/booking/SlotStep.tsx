@@ -5,7 +5,7 @@ import { Button, Input, Label, LuxEmptyState, LuxLoadFailed } from "@/shared/ui"
 import { cn } from "@/shared/lib/utils";
 import type { PortalSlot } from "@/shared/types/portalBooking";
 import { usePortalAvailability } from "../../hooks/usePortalBooking";
-import { useClinicTimezone } from "../../hooks/useClinicTimezone";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { formatAppointmentTime } from "../../lib/format";
 
 interface SlotStepProps {

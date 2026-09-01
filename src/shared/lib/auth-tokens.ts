@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { isRetryableStatus } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -34,9 +35,7 @@ export async function refreshAuthTokens(refreshToken: string): Promise<RefreshRe
     return { status: "unavailable" };
   }
 
-  if (response.status >= 500 || response.status === 408 || response.status === 429) {
-    return { status: "unavailable" };
-  }
+  if (isRetryableStatus(response.status)) return { status: "unavailable" };
 
   if (!response.ok) return { status: "rejected" };
 

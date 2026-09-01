@@ -8,6 +8,7 @@ import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppointments";
 import { todayDate } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
@@ -33,7 +34,8 @@ function describeInReview(count: number, firstDate: string): string {
 }
 
 export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaViewProps>) {
-  const [date, setDate] = useState(todayDate);
+  const timeZone = useClinicTimezone();
+  const [date, setDate] = useState(() => todayDate(timeZone));
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();

@@ -1,9 +1,10 @@
-# Fuso horário no portal do cliente
+# Fuso horário da clínica
 
-O portal exibe **o relógio da clínica**, não o do aparelho. O motivo não é técnico: o compromisso é
-físico, e quem agenda precisa estar na porta da clínica naquele horário. Exibir no fuso do
-dispositivo faria cliente e recepção discordarem sobre o **dia** quando o cliente estivesse viajando
-— os dois lendo o mesmo instante, só que em relógios diferentes.
+O produto exibe **o relógio da clínica**, não o do aparelho, tanto no portal do cliente quanto nas
+telas de dentro da clínica. O motivo não é técnico: o compromisso é físico, e quem agenda precisa
+estar na porta da clínica naquele horário. Exibir no fuso do dispositivo faria cliente e recepção
+discordarem sobre o **dia** quando um dos dois estivesse fora do fuso — os dois lendo o mesmo
+instante, só que em relógios diferentes.
 
 O backend já partia dessa premissa: no repositório `luxclin-backend`, o `PortalAvailabilityRequest`
 documenta o `date` como *"Dia consultado, no fuso da clínica"* e o `AppointmentSchedulingService` faz
@@ -12,17 +13,24 @@ documenta o `date` como *"Dia consultado, no fuso da clínica"* e o `Appointment
 ## De onde vem o fuso
 
 `GET /api/v1/me` devolve `clinic.timezone`. O `getCurrentUserResult`
-(`src/shared/lib/get-current-user.ts`) o lê, o layout do portal (`src/app/(client)/layout.tsx`) o
-entrega pelo `ClinicTimezoneProvider`, e os componentes leem por `useClinicTimezone()`.
+(`src/shared/lib/get-current-user.ts`) o lê, e os dois layouts o entregam pelo
+`ClinicTimezoneProvider` (`src/shared/providers/clinic-timezone-provider.tsx`): o do portal
+(`src/app/(client)/layout.tsx`) e o das telas privadas (`src/app/(private)/layout.tsx`). Os
+componentes leem por `useClinicTimezone()`.
+
+O provider nasceu dentro do `client-portal` e foi promovido para `shared/providers/` quando a agenda
+virou o segundo consumidor, pela regra de promoção do `CLAUDE.md`. Um contexto em vez de prop
+threading porque os consumidores da agenda são folhas fundas — `ConflictSuggestions` e
+`TimeSlotField` vivem dois níveis abaixo dos drawers, que já recebem tudo por prop.
 
 Resolvido no **servidor** de propósito: buscá-lo por `useMe()` no cliente exibiria as datas no fuso
 do dispositivo até a resposta chegar, e elas mudariam sob os olhos do usuário.
 
-Fuso ausente ou que o ICU não conhece vira `undefined` no `resolveTimeZone`, que é o valor que o
+Fuso ausente ou que o ICU não conhece vira `undefined` no `safeTimeZone`, que é o valor que o
 `Intl` interpreta como "use o dispositivo" (`null` faria o `Intl` lançar). A falha degrada para o
 comportamento antigo em vez de derrubar a tela.
 
-## Qual helper usar
+## Qual helper usar no portal
 
 `src/features/client-portal/lib/format.ts` expõe dois níveis:
 
@@ -64,3 +72,24 @@ seletor de data. Ele passa o instante explicitamente ao `Intl` — sem isso, o `
 A data escolhida que envelhece (aba aberta atravessando a meia-noite da clínica) é corrigida por
 **derivação**, não por efeito: vale o piso quando a escolha ficou abaixo dele, e escolha de dia
 futuro permanece intacta.
+
+## A agenda de dentro da clínica
+
+A agenda lê e **escreve** horário, o que traz um segundo problema: exibir no fuso certo não basta se
+o formulário devolver o instante do fuso do aparelho. Os dois lados vivem em
+`src/shared/lib/datetime.ts`:
+
+- `hourAt(iso, timeZone)` dá a hora do relógio de parede da clínica, e é o que põe o atendimento na
+  linha certa da grade do `AgendaGrid`. Antes era `new Date(iso).getHours()`, a hora do aparelho.
+- `instantAt(date, time, timeZone)` é o inverso do par `calendarDate` + `formatTime`: o dia e a hora
+  que a tela mostra viram o instante ISO que o backend recebe. É o que os drawers de criar e de
+  editar usam no `starts_at`, no lugar de `new Date("YYYY-MM-DDTHH:mm:00")`, que lia o texto como
+  relógio do aparelho.
+
+Os dois derivam o deslocamento do fuso **no instante em questão**, não no de agora, e o `instantAt`
+aplica a correção duas vezes: o primeiro deslocamento é lido num instante que ainda é chute, e
+horário de verão o move. Sem a segunda passada, o dia da virada erra em uma hora.
+
+**Aqui não há rótulo "(horário da clínica)".** Quem opera a tela está na clínica: o rótulo em cada
+horário da grade seria ruído numa tela que é toda, e só, o relógio da clínica. O rótulo existe no
+portal porque lá o cliente pode estar em outro fuso e não tem como saber qual dos dois está lendo.
