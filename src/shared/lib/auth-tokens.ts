@@ -55,6 +55,16 @@ function retainIssued(refreshToken: string, tokens: AuthTokens): void {
   expiry.unref?.();
 }
 
+export function forgetIssuedTokens(refreshToken: string | undefined): void {
+  if (!refreshToken) return;
+
+  issued.delete(refreshToken);
+
+  for (const [presented, tokens] of issued) {
+    if (tokens.refresh_token === refreshToken) issued.delete(presented);
+  }
+}
+
 async function requestRefresh(refreshToken: string): Promise<RefreshResult> {
   let response: Response;
 
@@ -111,7 +121,12 @@ export function setAuthCookies(response: NextResponse, tokens: AuthTokens): void
   response.cookies.set(COOKIE_NAMES.REFRESH_TOKEN, tokens.refresh_token, cookieOptions);
 }
 
-export function clearAuthCookies(response: NextResponse): void {
+export function clearAuthCookies(
+  response: NextResponse,
+  refreshToken: string | undefined
+): void {
+  forgetIssuedTokens(refreshToken);
+
   response.cookies.delete(COOKIE_NAMES.ACCESS_TOKEN);
   response.cookies.delete(COOKIE_NAMES.REFRESH_TOKEN);
   response.cookies.delete(COOKIE_NAMES.SESSION_RETRY);

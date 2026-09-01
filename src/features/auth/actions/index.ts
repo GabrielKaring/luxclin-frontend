@@ -3,6 +3,7 @@
 import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ApiErrorBody } from "@/shared/api";
+import { forgetIssuedTokens } from "@/shared/lib/auth-tokens";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 import type { LoginSchema } from "../schemas";
@@ -104,6 +105,8 @@ async function isClientRole(accessToken: string): Promise<boolean> {
 export async function signOutAction(): Promise<void> {
   const store = await cookies();
   const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
+
+  forgetIssuedTokens(store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value);
 
   if (accessToken) {
     await fetch(`${API_URL}/api/v1/auth/logout`, {

@@ -37,9 +37,12 @@ function forward(request: NextRequest): NextResponse {
   return NextResponse.next({ request: { headers } });
 }
 
-function redirectToLogin(request: NextRequest): NextResponse {
+function redirectToLogin(
+  request: NextRequest,
+  refreshToken: string | undefined
+): NextResponse {
   const response = NextResponse.redirect(new URL("/login", request.url));
-  clearAuthCookies(response);
+  clearAuthCookies(response, refreshToken);
   return response;
 }
 
@@ -98,7 +101,7 @@ async function handleUnauthenticated(
   }
 
   if (isPrivate) {
-    return redirectToLogin(request);
+    return redirectToLogin(request, refreshToken);
   }
 
   return forward(request);

@@ -687,3 +687,40 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     expect(jar).not.toHaveProperty(REFRESH_COOKIE);
   });
 });
+
+test.describe("encerramento de sessão diante do par retido", () => {
+  test("sair da conta invalida a retenção e a reapresentação do refresh token volta a custar o backend", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const refresh = taggedRefreshToken("admin", `logout-${test.info().testId}`);
+    await seedCookies(context, { access: accessTokenFor("admin"), refresh });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("complementary").getByRole("button", { name: "Sair" })).toBeVisible();
+
+    const startedAt = Date.now();
+    const renewal = await refreshToken(context);
+
+    expect.soft(renewal.status(), "renovação").toBe(200);
+    expect.soft(await refreshCallsWith(request, refresh), "renovação").toBe(1);
+
+    const retained = await refreshToken(context);
+
+    expect.soft(retained.status(), "dentro da janela").toBe(200);
+    expect.soft(await refreshCallsWith(request, refresh), "dentro da janela").toBe(1);
+
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    expect.soft(await cookieJar(context)).not.toHaveProperty(REFRESH_COOKIE);
+
+    await seedCookies(context, { access: "stale-access-token", refresh });
+    const afterSignOut = await refreshToken(context);
+
+    expect.soft(Date.now() - startedAt, "janela de retenção ainda aberta").toBeLessThan(
+      RETENTION_MS,
+    );
+    expect.soft(afterSignOut.status(), "depois de sair").toBe(200);
+    expect(await refreshCallsWith(request, refresh), "depois de sair").toBe(2);
+  });
+});
