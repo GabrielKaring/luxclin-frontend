@@ -17,7 +17,7 @@ import {
   useProcedureProfessionals,
   useProcedureRooms,
 } from "../hooks/useProcedureLookups";
-import { slotDate, slotTime } from "../lib/datetime";
+import { calendarDate, formatTime } from "@/shared/lib/datetime";
 import { TimeSlotField } from "./TimeSlotField";
 import { ControlledSelect } from "./ControlledSelect";
 
@@ -98,8 +98,8 @@ export function AppointmentFormFields({
 
     const keepsResources =
       editing.professionalId === professionalId && editing.procedureId === procedureId;
-    if (!keepsResources || slotDate(editing.startsAt) !== date) return available;
-    if (available.some((iso) => slotTime(iso) === slotTime(editing.startsAt))) return available;
+    if (!keepsResources || calendarDate(editing.startsAt) !== date) return available;
+    if (available.some((iso) => formatTime(iso) === formatTime(editing.startsAt))) return available;
 
     return [...available, editing.startsAt].sort(
       (a, b) => new Date(a).getTime() - new Date(b).getTime(),

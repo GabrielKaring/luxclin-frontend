@@ -5,7 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { canConfirmPresence, needsReview } from "../lib/eligibility";
-import { slotTime } from "../lib/datetime";
+import { formatTime } from "@/shared/lib/datetime";
 
 interface Professional {
   id: string;
@@ -107,7 +107,7 @@ export function AgendaGrid({
                     {cell.map((a) => (
                       <LuxAppointmentBlock
                         key={a.id}
-                        time={slotTime(a.scheduled_at)}
+                        time={formatTime(a.scheduled_at)}
                         patient={a.patient_name ?? "Paciente"}
                         service={a.procedure_name}
                         status={a.status}
@@ -132,7 +132,7 @@ export function AgendaGrid({
             .map((a) => (
               <LuxAppointmentCard
                 key={a.id}
-                time={slotTime(a.scheduled_at)}
+                time={formatTime(a.scheduled_at)}
                 duration={`${a.duration_minutes}min`}
                 patient={a.patient_name ?? "Paciente"}
                 service={a.procedure_name ?? ""}

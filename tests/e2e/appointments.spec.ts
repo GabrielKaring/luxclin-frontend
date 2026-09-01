@@ -282,7 +282,6 @@ test.describe("criação com conflito 409", () => {
     await mockProxy(page, { "POST api/v1/appointments": conflict });
     await page.getByRole("button", { name: "Confirmar agendamento" }).click();
 
-    // ConflictSuggestions renderiza slotTime("2026-08-03T10:00:00") = "10:00".
     await expect(
       page.getByRole("button", { name: "Selecionar horário 10:00" }),
     ).toBeVisible();

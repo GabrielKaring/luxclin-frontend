@@ -140,6 +140,26 @@ async function hoverBar(page: Page, index: number): Promise<void> {
   await page.mouse.move(box.x + box.width / 2, y);
 }
 
+const MOCKED_CLOCK_HYDRATION_MISMATCH = [
+  /Hydration failed because the server rendered text didn't match the client/,
+  /Minified React error #418/,
+];
+
+function collectConsoleProblems(page: Page): string[] {
+  const problems: string[] = [];
+  const isProblem = (text: string) =>
+    !MOCKED_CLOCK_HYDRATION_MISMATCH.some((noise) => noise.test(text));
+
+  page.on("console", (message) => {
+    if (message.type() === "error" && isProblem(message.text())) problems.push(message.text());
+  });
+  page.on("pageerror", (error) => {
+    if (isProblem(error.message)) problems.push(error.message);
+  });
+
+  return problems;
+}
+
 async function openPanel(
   page: Page,
   context: Parameters<typeof seedAuth>[0],
@@ -280,11 +300,7 @@ test("dois procedimentos com o mesmo nome desenham duas barras distinguíveis, c
   page,
   context,
 }) => {
-  const problems: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
-  page.on("pageerror", (error) => problems.push(error.message));
+  const problems = collectConsoleProblems(page);
 
   await serveRows(page, () => PROCEDURE_REVENUE_SAME_NAME);
   await openPanel(page, context);
@@ -330,11 +346,7 @@ test("a marca de excluído sai só quando o backend manda o campo em true", asyn
   page,
   context,
 }) => {
-  const problems: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
-  page.on("pageerror", (error) => problems.push(error.message));
+  const problems = collectConsoleProblems(page);
 
   type Row = Record<string, unknown>;
   let patch: (rows: Row[]) => Row[] = (rows) => rows;

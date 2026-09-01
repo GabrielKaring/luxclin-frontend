@@ -12,7 +12,7 @@ import { useUpdateAppointment } from "../hooks/useAppointments";
 import { ConflictSuggestions } from "./ConflictSuggestions";
 import { AppointmentFormFields, type EditingSlot } from "./AppointmentFormFields";
 import { AppointmentConflictError, conflictLabel } from "@/shared/lib/appointments/errors";
-import { slotDate, slotTime } from "../lib/datetime";
+import { calendarDate, formatTime } from "@/shared/lib/datetime";
 
 interface ConflictState {
   message: string;
@@ -29,8 +29,8 @@ function formValues(appointment: Appointment): AppointmentForm {
   return {
     patient_id: appointment.patient_id,
     procedure_id: appointment.procedure_id,
-    date: slotDate(appointment.scheduled_at),
-    time: slotTime(appointment.scheduled_at),
+    date: calendarDate(appointment.scheduled_at),
+    time: formatTime(appointment.scheduled_at),
     professional_id: appointment.professional_id,
     room_id: appointment.room_id ?? "",
     notes: appointment.notes ?? "",
@@ -93,8 +93,8 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
   }
 
   function applySuggestion(iso: string) {
-    setValue("date", slotDate(iso));
-    setValue("time", slotTime(iso));
+    setValue("date", calendarDate(iso));
+    setValue("time", formatTime(iso));
     setConflict(null);
   }
 

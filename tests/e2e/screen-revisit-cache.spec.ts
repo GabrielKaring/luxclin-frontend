@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
+import { APPOINTMENTS } from "./stub/fixtures";
 
 const STUB_DAY_NOON = new Date("2026-08-03T12:00:00Z");
+const PANEL_DAY_AFTERNOON = new Date("2026-08-31T18:00:00Z");
 
 const AGENDA_PATH = "/api/proxy/api/v1/appointments";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
@@ -53,6 +55,80 @@ test("voltar para a agenda e para o financeiro sem recarregar reaproveita a leit
 
   await openAgenda(page);
   expect.soft(reads()[AGENDA_PATH]).toBe(1);
+
+  await openFinancial(page);
+  expect(reads()[SUMMARY_PATH]).toBe(1);
+});
+
+const panelUpcoming = (page: Page) =>
+  page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Próximas 4 horas" }),
+  });
+
+const agendaDayBlock = (page: Page) =>
+  page.getByRole("button", { name: /16:00.*Paciente E2E/ });
+
+async function stubPanelDayAgenda(page: Page): Promise<void> {
+  await page.route(
+    (url) =>
+      url.pathname === "/api/proxy/api/v1/appointments" && !url.searchParams.has("to"),
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: [
+            {
+              ...APPOINTMENTS[0],
+              starts_at: "2026-08-31T16:00:00-03:00",
+              ends_at: "2026-08-31T17:00:00-03:00",
+            },
+          ],
+        }),
+      });
+    },
+  );
+}
+
+function trackAgendaQueries(page: Page): () => string[] {
+  const queries: string[] = [];
+
+  page.on("request", (request) => {
+    if (request.method() !== "GET") return;
+    const { pathname, searchParams } = new URL(request.url());
+    if (pathname !== AGENDA_PATH || searchParams.has("to")) return;
+    queries.push(searchParams.toString());
+  });
+
+  return () => [...queries];
+}
+
+test("sair do painel para a agenda e para o financeiro reaproveita as leituras do painel", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.install({ time: PANEL_DAY_AFTERNOON });
+  await stubPanelDayAgenda(page);
+  const reads = trackReads(page);
+  const agendaQueries = trackAgendaQueries(page);
+
+  await page.goto("/dashboard");
+  await expect(panelUpcoming(page)).toContainText("Paciente E2E");
+  await expect(page.getByText("Faturamento mensal", { exact: true })).toBeVisible();
+  await expect.poll(() => agendaQueries()).toEqual(["date=2026-08-31"]);
+  await expect.poll(() => reads()[SUMMARY_PATH]).toBe(1);
+  await page.waitForLoadState("networkidle");
+
+  await page.clock.fastForward(30_000);
+
+  await page.getByRole("link", { name: "Agenda" }).click();
+  await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
+  await expect(agendaDayBlock(page)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect.soft(agendaQueries()).toEqual(["date=2026-08-31"]);
 
   await openFinancial(page);
   expect(reads()[SUMMARY_PATH]).toBe(1);

@@ -2,6 +2,7 @@
 
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
+import { isForbidden } from "@/shared/lib/appointments/errors";
 import { formatTime } from "@/shared/lib/datetime";
 import type { Appointment } from "@/shared/types/appointment";
 import { Button, LuxAppointmentCard, LuxEmptyState, LuxLoadFailed, LuxSkeleton } from "@/shared/ui";
@@ -28,11 +29,13 @@ function upcoming(appointments: Appointment[]): Appointment[] {
 }
 
 export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>) {
-  const { data, isPending, isFetching, isError, refetch } = useAgenda(
+  const { data, isPending, isFetching, isError, error, refetch } = useAgenda(
     date,
     undefined,
     DASHBOARD_STALE_TIME,
   );
+
+  if (isForbidden(error)) return null;
 
   return (
     <section className="mt-6">

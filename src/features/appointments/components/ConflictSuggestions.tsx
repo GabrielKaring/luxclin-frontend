@@ -1,7 +1,7 @@
 "use client";
 
 import { LuxConflictBanner, Button } from "@/shared/ui";
-import { slotTime } from "../lib/datetime";
+import { formatTime } from "@/shared/lib/datetime";
 
 interface ConflictSuggestionsProps {
   message: string;
@@ -32,10 +32,10 @@ export function ConflictSuggestions({
                 type="button"
                 variant="outline"
                 size="sm"
-                aria-label={`Selecionar horário ${slotTime(iso)}`}
+                aria-label={`Selecionar horário ${formatTime(iso)}`}
                 onClick={() => onSelect(iso)}
               >
-                {slotTime(iso)}
+                {formatTime(iso)}
               </Button>
             ))}
           </div>

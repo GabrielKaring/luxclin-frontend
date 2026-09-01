@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-import { slotTime } from "../lib/datetime";
+import { formatTime } from "@/shared/lib/datetime";
 
 interface TimeSlotFieldProps<T extends FieldValues> {
   control: Control<T>;
@@ -60,7 +60,7 @@ export function TimeSlotField<T extends FieldValues>({
               <SelectTrigger id="time"><SelectValue placeholder="Selecione o horário" /></SelectTrigger>
               <SelectContent>
                 {(slots ?? []).map((iso) => (
-                  <SelectItem key={iso} value={slotTime(iso)}>{slotTime(iso)}</SelectItem>
+                  <SelectItem key={iso} value={formatTime(iso)}>{formatTime(iso)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

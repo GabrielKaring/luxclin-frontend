@@ -1,7 +1,8 @@
-import { LuxStatCardSkeleton } from "@/shared/ui";
+import { LuxSkeleton, LuxStatCardSkeleton } from "@/shared/ui";
 
 const OPERATIONAL_CARDS = 4;
 const FINANCIAL_CARDS = 2;
+const ROWS = [0, 1, 2];
 
 interface ClinicPanelSkeletonProps {
   usesCommission: boolean;
@@ -17,6 +18,14 @@ export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkel
         {Array.from({ length: cards }, (_, card) => (
           <LuxStatCardSkeleton key={card} />
         ))}
+      </div>
+      <div className="mt-6">
+        <LuxSkeleton className="mb-3 h-6 w-52" />
+        <div className="flex flex-col gap-2">
+          {ROWS.map((row) => (
+            <LuxSkeleton key={row} className="h-[74px]" />
+          ))}
+        </div>
       </div>
     </div>
   );

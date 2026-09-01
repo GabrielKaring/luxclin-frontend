@@ -7,7 +7,7 @@ import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppointments";
-import { todayDate } from "../lib/datetime";
+import { todayDate } from "@/shared/lib/datetime";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";

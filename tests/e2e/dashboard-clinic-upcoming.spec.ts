@@ -165,4 +165,38 @@ test.describe("próximas 4 horas no painel da clínica", () => {
       .soft(section.getByText("Não foi possível carregar os atendimentos do dia"))
       .toHaveCount(0);
   });
+
+  test("agenda negada some com a seção inteira e preserva os indicadores do painel", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/appointments",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+
+        await route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({ error: true, code: "FORBIDDEN", message: "Acesso negado." }),
+        });
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    await expect(
+      page.getByText("Agendamentos hoje", { exact: true }).locator(".."),
+    ).toContainText("6");
+    await expect(page.getByRole("heading", { name: "Próximas 4 horas" })).toHaveCount(0);
+    await expect
+      .soft(page.getByText("Não foi possível carregar os atendimentos do dia"))
+      .toHaveCount(0);
+    await expect
+      .soft(page.getByText("Nenhum atendimento nas próximas horas"))
+      .toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+  });
 });

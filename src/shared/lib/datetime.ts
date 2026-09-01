@@ -41,6 +41,10 @@ export function shiftCalendarDate(date: string, days: number): string {
   ].join("-");
 }
 
+export function todayDate(timeZone?: string): string {
+  return calendarDate(Date.now(), timeZone);
+}
+
 export function calendarDate(instant: string | number | Date, timeZone?: string): string {
   const parts = new Intl.DateTimeFormat("pt-BR", {
     timeZone: safeTimeZone(timeZone),

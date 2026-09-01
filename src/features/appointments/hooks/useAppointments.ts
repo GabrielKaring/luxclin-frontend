@@ -11,7 +11,7 @@ import {
   type ConflictResource,
 } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
-import { shiftDate, slotDate, todayDate } from "../lib/datetime";
+import { calendarDate, shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
 import { needsReview } from "../lib/eligibility";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
 
@@ -27,11 +27,11 @@ export function useAppointmentsInReview(
   { enabled = true }: { enabled?: boolean } = {},
 ) {
   return useQuery<AppointmentsInReview>({
-    queryKey: [AGENDA_KEY, "in-review", professionalId ?? "all"],
+    queryKey: [AGENDA_KEY, "in-review", professionalId || "all"],
     enabled,
     queryFn: async () => {
       const from = todayDate();
-      const params = new URLSearchParams({ date: from, to: shiftDate(from, REVIEW_WINDOW_DAYS) });
+      const params = new URLSearchParams({ date: from, to: shiftCalendarDate(from, REVIEW_WINDOW_DAYS) });
       if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
@@ -46,7 +46,7 @@ export function useAppointmentsInReview(
         .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
       const first = inReview[0];
-      return { count: inReview.length, firstDate: first && slotDate(first.scheduled_at) };
+      return { count: inReview.length, firstDate: first && calendarDate(first.scheduled_at) };
     },
     retry: (count, error) => !isForbidden(error) && count < 1,
   });
