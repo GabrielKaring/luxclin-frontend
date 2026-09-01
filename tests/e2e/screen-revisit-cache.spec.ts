@@ -82,8 +82,8 @@ async function stubPanelDayAgenda(page: Page): Promise<void> {
           data: [
             {
               ...APPOINTMENTS[0],
-              starts_at: "2026-08-31T16:00:00-03:00",
-              ends_at: "2026-08-31T17:00:00-03:00",
+              starts_at: "2026-08-31T16:00:00-04:00",
+              ends_at: "2026-08-31T17:00:00-04:00",
             },
           ],
         }),

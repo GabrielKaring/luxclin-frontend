@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ClinicTimezoneProvider,
   useClinicTimezone,
-} from "@/features/client-portal/hooks/useClinicTimezone";
+} from "@/shared/providers/clinic-timezone-provider";
 
 export interface Observation {
   type: string;

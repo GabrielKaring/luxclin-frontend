@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS } from "./stub/fixtures";
+import { atClinic, IDS } from "./stub/fixtures";
 
 // O backend devolve para `pending` o agendamento que voltou para revisão, e a UI
 // mapeia `pending` para "Agendado". Então os dois agendamentos deste dia têm o
@@ -10,8 +10,8 @@ const DAY = "2026-08-03";
 const IN_REVIEW = {
   id: "55555555-5555-4555-8555-5555555555a1",
   status: "pending",
-  starts_at: `${DAY}T09:00:00`,
-  ends_at: `${DAY}T10:00:00`,
+  starts_at: atClinic(DAY, "09:00"),
+  ends_at: atClinic(DAY, "10:00"),
   notes: null,
   review_reason: "Documentação incompleta",
   client_id: IDS.client,
@@ -30,8 +30,8 @@ const AWAITING = {
   ...IN_REVIEW,
   id: "55555555-5555-4555-8555-5555555555a2",
   review_reason: null,
-  starts_at: `${DAY}T10:00:00`,
-  ends_at: `${DAY}T11:00:00`,
+  starts_at: atClinic(DAY, "10:00"),
+  ends_at: atClinic(DAY, "11:00"),
   client: { id: IDS.client, name: "Bruno Aguardando" },
 };
 

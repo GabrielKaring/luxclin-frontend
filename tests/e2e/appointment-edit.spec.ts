@@ -12,8 +12,8 @@ const ROOM_B = { id: "44444444-4444-4444-8444-4444444444b4", name: "Sala 2" };
 const APPOINTMENT = {
   id: IDS.appointment,
   status: "confirmed",
-  starts_at: "2026-08-03T13:00:00Z",
-  ends_at: "2026-08-03T14:00:00Z",
+  starts_at: "2026-08-03T14:00:00Z",
+  ends_at: "2026-08-03T15:00:00Z",
   notes: "Trazer exames anteriores",
   client_id: IDS.client,
   professional_id: IDS.professional,
@@ -30,8 +30,8 @@ const APPOINTMENT = {
 // A availability do backend NÃO ignora o próprio agendamento: as 10:00 (que ele
 // ocupa) não voltam na lista. Offset da clínica, como o backend responde.
 const AVAILABILITY_WITHOUT_OWN_SLOT = [
-  "2026-08-03T09:00:00-03:00",
-  "2026-08-03T11:00:00-03:00",
+  "2026-08-03T09:00:00-04:00",
+  "2026-08-03T11:00:00-04:00",
 ];
 
 // --- helpers de stub client-side -------------------------------------------
@@ -187,7 +187,7 @@ test.describe("acesso à edição pelo drawer de detalhes", () => {
   });
 
   test("agendamento que já terminou não oferece o botão Editar", async ({ page }) => {
-    // Mesmo agendamento (10:00–11:00 locais), mas com o agora às 15:00 locais.
+    // Mesmo agendamento (10:00–11:00 na clínica), mas com o agora às 14:00 na clínica.
     await page.clock.setFixedTime(new Date("2026-08-03T18:00:00Z"));
     await page.goto("/appointments");
     await agendaBlock(page).click();
@@ -237,7 +237,7 @@ test.describe("pré-preenchimento do formulário de edição", () => {
     await expect(editDrawer(page).getByLabel("Data *")).toHaveValue(AGENDA_DATE);
   });
 
-  test("o horário vem preenchido com a hora local do agendamento", async ({ page }) => {
+  test("o horário vem preenchido com a hora do agendamento no fuso da clínica", async ({ page }) => {
     await expect(editDrawer(page).getByLabel("Horário *")).toContainText("10:00");
   });
 
@@ -291,16 +291,16 @@ test.describe("horário ocupado pelo próprio agendamento", () => {
   test("aparece na posição cronológica correta entre os slots livres", async ({ page }) => {
     await openEdit(page);
 
-    // A availability vem em -03:00 e o agendamento em UTC: ordenar as strings
-    // jogaria o 10:00 (13:00Z) para o fim da lista.
+    // A availability vem em -04:00 e o agendamento em UTC: ordenar as strings
+    // jogaria o 10:00 (14:00Z) para o fim da lista.
     await expect(await timeOptions(page)).toHaveText(["09:00", "10:00", "11:00"]);
   });
 
   test("não é duplicado quando a availability já o inclui", async ({ page }) => {
     await stubAvailability(page, [
-      "2026-08-03T09:00:00-03:00",
-      "2026-08-03T10:00:00-03:00",
-      "2026-08-03T11:00:00-03:00",
+      "2026-08-03T09:00:00-04:00",
+      "2026-08-03T10:00:00-04:00",
+      "2026-08-03T11:00:00-04:00",
     ]);
     await openEdit(page);
 
@@ -413,8 +413,8 @@ test.describe("payload do PUT de edição", () => {
       await p.getByRole("option", { name: "11:00" }).click();
     });
 
-    // 11:00 em America/Sao_Paulo = 14:00Z.
-    expect(new Date(body.starts_at as string).toISOString()).toBe("2026-08-03T14:00:00.000Z");
+    // 11:00 no fuso da clínica (America/Manaus) = 15:00Z.
+    expect(new Date(body.starts_at as string).toISOString()).toBe("2026-08-03T15:00:00.000Z");
   });
 
   test("as observações são enviadas sem espaços nas pontas", async ({ page }) => {
@@ -481,7 +481,7 @@ test.describe("payload do PUT de edição", () => {
 
     expect(body).toMatchObject({
       room_id: ROOM_B.id,
-      starts_at: "2026-08-03T13:00:00.000Z",
+      starts_at: "2026-08-03T14:00:00.000Z",
     });
   });
 
@@ -492,8 +492,8 @@ test.describe("payload do PUT de edição", () => {
       await p.getByRole("option", { name: "09:00" }).click();
     });
 
-    // 09:00 na clínica (-03:00) = 12:00Z.
-    expect(body).toMatchObject({ starts_at: "2026-08-04T12:00:00.000Z" });
+    // 09:00 na clínica (-04:00) = 13:00Z.
+    expect(body).toMatchObject({ starts_at: "2026-08-04T13:00:00.000Z" });
   });
 
   test("o corpo tem exatamente os campos do contrato de edição", async ({ page }) => {
@@ -559,8 +559,8 @@ test.describe("edição salva com sucesso", () => {
 const RESCHEDULED = {
   ...APPOINTMENT,
   status: "pending",
-  starts_at: "2026-08-03T12:00:00Z",
-  ends_at: "2026-08-03T13:00:00Z",
+  starts_at: "2026-08-03T13:00:00Z",
+  ends_at: "2026-08-03T14:00:00Z",
 };
 
 const NEW_NOTES = "Paciente remarcou por telefone";
@@ -712,7 +712,7 @@ const conflictResponse: PutResponse = {
   status: 409,
   body: {
     conflict: "room",
-    suggestions: ["2026-08-03T14:00:00Z"],
+    suggestions: ["2026-08-03T15:00:00Z"],
     message: "Sala já ocupada neste horário",
   },
 };
@@ -746,7 +746,7 @@ test.describe("conflito 409 na edição", () => {
   test("os horários sugeridos são oferecidos como botões", async ({ page }) => {
     await submitWithConflict(page);
 
-    // 14:00Z = 11:00 na clínica.
+    // 15:00Z = 11:00 na clínica.
     await expect(
       editDrawer(page).getByRole("button", { name: "Selecionar horário 11:00" }),
     ).toBeVisible();
@@ -765,7 +765,7 @@ test.describe("conflito 409 na edição", () => {
       status: 409,
       body: {
         conflict: "professional",
-        suggestions: ["2026-08-04T12:00:00Z"],
+        suggestions: ["2026-08-04T13:00:00Z"],
         message: "Profissional indisponível neste horário",
       },
     });

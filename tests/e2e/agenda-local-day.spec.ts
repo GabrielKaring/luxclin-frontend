@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS } from "./stub/fixtures";
+import { atClinic, IDS } from "./stub/fixtures";
 
 function appointment(id: string, day: string, hour: string, patient: string) {
   return {
     id,
     status: "pending",
-    starts_at: `${day}T${hour}:00:00`,
-    ends_at: `${day}T${hour}:59:00`,
+    starts_at: atClinic(day, `${hour}:00`),
+    ends_at: atClinic(day, `${hour}:59`),
     notes: null,
     review_reason: null,
     client_id: IDS.client,
@@ -19,7 +19,7 @@ function appointment(id: string, day: string, hour: string, patient: string) {
     professional: { id: IDS.professional, name: "Dra. E2E" },
     procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
     room: { id: IDS.room, name: "Sala 1" },
-    created_at: `${day}T08:00:00`,
+    created_at: atClinic(day, "08:00"),
   };
 }
 
@@ -63,14 +63,15 @@ const previousDay = (page: Page) => page.getByRole("button", { name: "Dia anteri
 const nextDay = (page: Page) => page.getByRole("button", { name: "Próximo dia" });
 const today = (page: Page) => page.getByRole("button", { name: "Hoje", exact: true });
 
-test.describe("dia da agenda no fuso de quem usa", () => {
+test.describe("dia da agenda no fuso da clínica", () => {
   test.beforeEach(async ({ context }) => {
     await seedAuth(context, { role: "admin" });
   });
 
-  test("às 22h a agenda abre no dia local, e o botão Hoje volta para ele", async ({ page }) => {
-    // 22:30 de sexta 14/08 em São Paulo já é sábado 15/08 em UTC.
-    await page.clock.setFixedTime(new Date("2026-08-15T01:30:00Z"));
+  test("com o dia já virado no aparelho, a agenda abre no dia da clínica e o botão Hoje volta para ele", async ({ page }) => {
+    // 00:30 de sábado 15/08 em São Paulo, quando a clínica (America/Manaus)
+    // ainda está às 23:30 de sexta 14/08.
+    await page.clock.setFixedTime(new Date("2026-08-15T03:30:00Z"));
 
     const requested = await stubAgendaByDay(page, {
       "2026-08-14": [appointment("a1", "2026-08-14", "09", "Ana Hoje")],
@@ -92,7 +93,8 @@ test.describe("dia da agenda no fuso de quem usa", () => {
     await expect.soft(atTime(page, "09:00")).toHaveCount(0);
     expect.soft(requested.at(-1)).toBe("2026-08-15");
 
-    // Ainda às 22:30, "Hoje" é 14/08 — o dia volta do cache, sem nova ida à API.
+    // Ainda às 23:30 na clínica, "Hoje" é 14/08 — o dia volta do cache, sem nova
+    // ida à API.
     await today(page).click();
     await expect(dateLabel(page)).toHaveText("sexta-feira, 14 de agosto");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
@@ -103,7 +105,7 @@ test.describe("dia da agenda no fuso de quem usa", () => {
   test("as setas somam e subtraem dias de calendário atravessando a virada de mês", async ({
     page,
   }) => {
-    await page.clock.setFixedTime(new Date("2026-08-31T18:00:00Z")); // 15:00 local
+    await page.clock.setFixedTime(new Date("2026-08-31T18:00:00Z")); // 14:00 na clínica
 
     const requested = await stubAgendaByDay(page, {});
     await page.goto("/appointments");
@@ -136,9 +138,10 @@ test.describe("dia da agenda no fuso de quem usa", () => {
   test("as setas atravessam dias sem meia-noite e com meia-noite repetida sem pular data", async ({
     page,
   }) => {
-    // Últimos anos de horário de verão no Brasil: em 04/11/2018 a meia-noite
-    // local não existiu, e em 17/02/2019 aconteceu duas vezes.
-    await page.clock.setFixedTime(new Date("2018-11-02T15:00:00Z")); // 12:00 local
+    // Últimos anos de horário de verão no Brasil: em 04/11/2018 a meia-noite não
+    // existiu no fuso do APARELHO (America/Sao_Paulo) e em 17/02/2019 aconteceu
+    // duas vezes. A aritmética das setas passa por ele, e não pode pular data.
+    await page.clock.setFixedTime(new Date("2018-11-02T15:00:00Z")); // 11:00 na clínica
 
     const requested = await stubAgendaByDay(page, {});
     await page.goto("/appointments");
@@ -160,7 +163,7 @@ test.describe("dia da agenda no fuso de quem usa", () => {
     await previousDay(page).click();
     await expect(dateLabel(page)).toHaveText("sábado, 03 de novembro");
 
-    await page.clock.setFixedTime(new Date("2019-02-16T15:00:00Z")); // 13:00 local (UTC-2)
+    await page.clock.setFixedTime(new Date("2019-02-16T15:00:00Z")); // 11:00 na clínica
     await today(page).click();
     await expect(dateLabel(page)).toHaveText("sábado, 16 de fevereiro");
 

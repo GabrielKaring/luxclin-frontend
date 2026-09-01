@@ -81,6 +81,12 @@ export const ROLES: readonly Role[] = [
 
 export const CLINIC_TIMEZONE = "America/Manaus";
 
+export const CLINIC_OFFSET = "-04:00";
+
+export function atClinic(day: string, time: string): string {
+  return `${day}T${time}:00${CLINIC_OFFSET}`;
+}
+
 /**
  * Fuso que o ICU não conhece. Serve para o caso em que o backend devolve um
  * identificador que o navegador recusa — sem tratamento, o `Intl` lança
@@ -868,9 +874,9 @@ export const PRIVACY_EXPORT = {
 };
 
 export const AVAILABILITY = [
-  "2026-08-03T09:00:00",
-  "2026-08-03T10:00:00",
-  "2026-08-03T11:00:00",
+  atClinic("2026-08-03", "09:00"),
+  atClinic("2026-08-03", "10:00"),
+  atClinic("2026-08-03", "11:00"),
 ];
 
 // Agendamento existente para a grade da agenda (formato ApiAppointment).
@@ -878,8 +884,8 @@ export const APPOINTMENTS = [
   {
     id: IDS.appointment,
     status: "confirmed",
-    starts_at: "2026-08-03T09:00:00",
-    ends_at: "2026-08-03T10:00:00",
+    starts_at: atClinic("2026-08-03", "09:00"),
+    ends_at: atClinic("2026-08-03", "10:00"),
     notes: null,
     review_reason: null,
     client_id: IDS.client,
@@ -922,8 +928,8 @@ function reviewAppointment(
   return {
     id,
     status: overrides.status ?? "pending",
-    starts_at: startsAt,
-    ends_at: `${day}T${String(hour + 1).padStart(2, "0")}:00:00`,
+    starts_at: `${startsAt}${CLINIC_OFFSET}`,
+    ends_at: atClinic(day, `${String(hour + 1).padStart(2, "0")}:00`),
     notes: null,
     review_reason: overrides.review_reason ?? null,
     client_id: IDS.client,

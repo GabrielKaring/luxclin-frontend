@@ -2,9 +2,9 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 import { seedAuth, switchAuth } from "./fixtures/auth";
 import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
 
-const BEFORE_START = "2026-08-03T11:00:00Z";
-const STARTS_AT = "2026-08-03T13:00:00Z";
-const ENDS_AT = "2026-08-03T14:00:00Z";
+const BEFORE_START = "2026-08-03T12:00:00Z";
+const STARTS_AT = "2026-08-03T14:00:00Z";
+const ENDS_AT = "2026-08-03T15:00:00Z";
 
 const APPOINTMENT = {
   id: IDS.appointment,
@@ -261,25 +261,25 @@ test.describe("agendamento que já começou", () => {
   });
 
   test("um minuto antes do início ainda oferece o botão Editar", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T12:59:00Z" });
+    await openDetails(page, { now: "2026-08-03T13:59:00Z" });
 
     await expect(editButton(page)).toBeVisible();
   });
 
   test("um minuto depois do início não oferece mais o botão Editar", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T13:01:00Z" });
+    await openDetails(page, { now: "2026-08-03T14:01:00Z" });
 
     await expect(editButton(page)).toBeHidden();
   });
 
   test("agendamento em curso (iniciado e não encerrado) não oferece Editar", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T13:30:00Z" });
+    await openDetails(page, { now: "2026-08-03T14:30:00Z" });
 
     await expect(editButton(page)).toBeHidden();
   });
 
   test("agendamento em curso ainda oferece Iniciar atendimento", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T13:30:00Z" });
+    await openDetails(page, { now: "2026-08-03T14:30:00Z" });
 
     await expect(
       detailsDrawer(page).getByRole("button", { name: "Iniciar atendimento" }),
@@ -287,7 +287,7 @@ test.describe("agendamento que já começou", () => {
   });
 
   test("agendamento em curso ainda oferece Cancelar agendamento", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T13:30:00Z" });
+    await openDetails(page, { now: "2026-08-03T14:30:00Z" });
 
     await expect(
       detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
@@ -295,13 +295,13 @@ test.describe("agendamento que já começou", () => {
   });
 
   test("agendamento já encerrado não oferece o botão Editar", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T15:00:00Z" });
+    await openDetails(page, { now: "2026-08-03T16:00:00Z" });
 
     await expect(editButton(page)).toBeHidden();
   });
 
   test("agendamento sem hora de término já iniciado não oferece Editar", async ({ page }) => {
-    await openDetails(page, { now: "2026-08-03T13:30:00Z", appointment: { ends_at: null } });
+    await openDetails(page, { now: "2026-08-03T14:30:00Z", appointment: { ends_at: null } });
 
     await expect(editButton(page)).toBeHidden();
   });

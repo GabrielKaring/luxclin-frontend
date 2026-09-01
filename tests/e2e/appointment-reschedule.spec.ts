@@ -1,10 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS } from "./stub/fixtures";
+import { CLINIC_TIMEZONE, IDS } from "./stub/fixtures";
 
-const TZ = "America/Sao_Paulo";
+const TZ = CLINIC_TIMEZONE;
 // 09:00 na clínica: sobra passado e futuro dentro da faixa 08h–18h da grade.
-const NOW = new Date("2026-08-03T12:00:00Z");
+const NOW = new Date("2026-08-03T13:00:00Z");
 const TODAY = "2026-08-03";
 
 const DEFAULT_PROCEDURE = { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 };

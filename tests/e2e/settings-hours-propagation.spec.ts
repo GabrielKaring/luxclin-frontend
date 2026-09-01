@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS } from "./stub/fixtures";
+import { atClinic, IDS } from "./stub/fixtures";
 
 
 const AGENDA_PATH = "/api/proxy/api/v1/appointments";
@@ -27,18 +27,18 @@ function appointment(startsAt: string, endsAt: string, patientName: string) {
 }
 
 const BEFORE_APPOINTMENT = appointment(
-  "2026-08-03T09:00:00",
-  "2026-08-03T10:00:00",
+  atClinic("2026-08-03", "09:00"),
+  atClinic("2026-08-03", "10:00"),
   "Paciente Da Manhã",
 );
 const AFTER_APPOINTMENT = appointment(
-  "2026-08-03T11:00:00",
-  "2026-08-03T12:00:00",
+  atClinic("2026-08-03", "11:00"),
+  atClinic("2026-08-03", "12:00"),
   "Paciente Da Tarde",
 );
 
-const BEFORE_SLOTS = ["2026-08-03T10:00:00"];
-const AFTER_SLOTS = ["2026-08-03T15:00:00"];
+const BEFORE_SLOTS = [atClinic("2026-08-03", "10:00")];
+const AFTER_SLOTS = [atClinic("2026-08-03", "15:00")];
 
 function json(body: unknown) {
   return { status: 200, contentType: "application/json", body: JSON.stringify(body) };

@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
-import { IDS, appointmentWithStatus } from "./stub/fixtures";
+import { CLINIC_TIMEZONE, IDS, appointmentWithStatus } from "./stub/fixtures";
 
-const TZ = "America/Sao_Paulo";
+const TZ = CLINIC_TIMEZONE;
 const NOW = new Date("2026-08-03T12:00:00Z");
 const STARTS_AT = "2026-08-03T14:00:00Z";
 const ENDS_AT = "2026-08-03T15:00:00Z";
