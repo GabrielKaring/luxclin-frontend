@@ -71,6 +71,8 @@ src/
 - `shared` must not import from `features` or `app`
 - Do not create cross-feature imports; extract shared logic to `shared/` instead
 - Feature components should have a maximum of 220 lines of code.
+- The `Readonly<>` rule for props (under **Other conventions**) is not exclusive to `shared/ui`: it applies to
+  every React component in the project, feature slices included.
 
 ## Naming Conventions (mandatory)
 
@@ -237,4 +239,9 @@ Navigation groups are defined in `shared/ui/layout/AppLayout/nav-config.ts` (`NA
 - Toasts via `sonner` — `toast.success()` / `toast.error()`
 - Theme (light/dark) via `next-themes`; toggle is in `shared/ui/components/ThemeToggle/`
 - If a component can be used like a primitive, consider build like a primitive
+- **Component props are always destructured as `Readonly<>`** — `}: Readonly<LuxStatCardProps>) {`, and
+  `}: Readonly<{ appointments: Appointment[] }>) {` when the type is inline. Props are the parent's data,
+  never the child's to write: the annotation makes an accidental `props.items.push(...)` a compile error
+  instead of a mutation the parent never sees. It is the project's dominant shape (110 of 116 components)
+  and Sonar flags every exception
 - Always remove console.log before commits

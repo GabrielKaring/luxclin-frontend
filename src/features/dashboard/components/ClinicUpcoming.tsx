@@ -12,7 +12,7 @@ import { TERMINAL_MESSAGE } from "../lib/errors";
 
 const WINDOW_HOURS = 4;
 const ROWS = [0, 1, 2];
-const OPEN_STATUSES: Appointment["status"][] = ["scheduled", "confirmed"];
+const OPEN_STATUSES = new Set<Appointment["status"]>(["scheduled", "confirmed"]);
 const TICK_IN_MS = 60_000;
 
 interface ClinicUpcomingProps {
@@ -24,7 +24,7 @@ function upcoming(appointments: Appointment[], now: number): Appointment[] {
   return appointments
     .filter(
       (appointment) =>
-        OPEN_STATUSES.includes(appointment.status) &&
+        OPEN_STATUSES.has(appointment.status) &&
         withinNextHours(appointment.scheduled_at, WINDOW_HOURS, now),
     )
     .sort((left, right) => left.scheduled_at.localeCompare(right.scheduled_at));
@@ -45,12 +45,12 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
       <h2 className="text-h2 mb-3">Próximas {WINDOW_HOURS} horas</h2>
 
       {isPending && (
-        <div className="flex flex-col gap-2" role="status">
+        <output className="flex flex-col gap-2">
           <span className="sr-only">Carregando atendimentos</span>
           {ROWS.map((row) => (
             <LuxSkeleton key={row} className="h-[74px]" />
           ))}
-        </div>
+        </output>
       )}
 
       {!isPending && isError && !data && (

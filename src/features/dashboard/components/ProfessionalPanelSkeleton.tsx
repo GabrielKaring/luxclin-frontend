@@ -5,7 +5,7 @@ const ROWS = [0, 1, 2];
 
 export function ProfessionalPanelSkeleton() {
   return (
-    <div role="status">
+    <output className="block">
       <span className="sr-only">Carregando indicadores</span>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {CARDS.map((card) => (
@@ -21,6 +21,6 @@ export function ProfessionalPanelSkeleton() {
           ))}
         </div>
       </div>
-    </div>
+    </output>
   );
 }

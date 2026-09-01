@@ -17,7 +17,7 @@ export function LuxStatCard({
   deltaDir = "up",
   sub,
   action,
-}: LuxStatCardProps) {
+}: Readonly<LuxStatCardProps>) {
   const positive = deltaDir === "up";
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-4 px-5 shadow-sm">

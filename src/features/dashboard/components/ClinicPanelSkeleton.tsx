@@ -13,11 +13,12 @@ export function ClinicPanelSkeleton({
   usesCommission,
   showsFinancial,
 }: Readonly<ClinicPanelSkeletonProps>) {
-  const financial = showsFinancial ? FINANCIAL_CARDS + (usesCommission ? 1 : 0) : 0;
+  const commissionCard = usesCommission ? 1 : 0;
+  const financial = showsFinancial ? FINANCIAL_CARDS + commissionCard : 0;
   const cards = OPERATIONAL_CARDS + financial;
 
   return (
-    <div role="status">
+    <output className="block">
       <span className="sr-only">Carregando indicadores</span>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: cards }, (_, card) => (
@@ -32,6 +33,6 @@ export function ClinicPanelSkeleton({
           ))}
         </div>
       </div>
-    </div>
+    </output>
   );
 }

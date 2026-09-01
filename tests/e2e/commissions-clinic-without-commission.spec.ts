@@ -408,7 +408,8 @@ test("perfil ilegível usa o nome neutro do módulo, sem chutar o modo da clíni
 
   await page.goto("/dashboard");
   await expect(navItem(page, "Comissões")).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await expect(statCard(page, "Faturamento mensal")).toContainText(GROSS);
+  await expect(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
 
   const calls = trackFinancialRequests(page);
 

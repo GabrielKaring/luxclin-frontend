@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { APPOINTMENTS } from "./stub/fixtures";
 
@@ -21,20 +21,23 @@ function trackReads(page: Page): () => Record<string, number> {
   return () => ({ ...counts });
 }
 
+const GROSS = "R$ 4.200,00";
+
 const agendaBlock = (page: Page) => page.getByRole("button", { name: /09:00.*Paciente E2E/ });
 
-async function openAgenda(page: Page) {
+const statCard = (page: Page, label: string): Locator =>
+  page.getByText(label, { exact: true }).locator("..");
+
+async function openAgenda(page: Page, block: Locator) {
   await page.getByRole("link", { name: "Agenda" }).click();
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
-  await expect(agendaBlock(page)).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await expect(block).toBeVisible();
 }
 
 async function openFinancial(page: Page) {
   await page.getByRole("link", { name: "Comissões" }).click();
   await expect(page.getByRole("heading", { name: "Resumo da clínica", exact: true })).toBeVisible();
-  await expect(page.getByText("Faturamento bruto", { exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await expect(statCard(page, "Faturamento bruto")).toContainText(GROSS);
 }
 
 test("voltar para a agenda e para o financeiro sem recarregar reaproveita a leitura recente", async ({
@@ -48,15 +51,15 @@ test("voltar para a agenda e para o financeiro sem recarregar reaproveita a leit
   await page.goto("/appointments");
   await expect(agendaBlock(page)).toBeVisible();
   await expect.poll(() => reads()[AGENDA_PATH]).toBe(1);
-  await page.waitForLoadState("networkidle");
 
   await openFinancial(page);
   await expect.poll(() => reads()[SUMMARY_PATH]).toBe(1);
 
-  await openAgenda(page);
-  expect.soft(reads()[AGENDA_PATH]).toBe(1);
-
+  await openAgenda(page, agendaBlock(page));
   await openFinancial(page);
+  await openAgenda(page, agendaBlock(page));
+
+  expect.soft(reads()[AGENDA_PATH]).toBe(1);
   expect(reads()[SUMMARY_PATH]).toBe(1);
 });
 
@@ -117,19 +120,16 @@ test("sair do painel para a agenda e para o financeiro reaproveita as leituras d
 
   await page.goto("/dashboard");
   await expect(panelUpcoming(page)).toContainText("Paciente E2E");
-  await expect(page.getByText("Faturamento mensal", { exact: true })).toBeVisible();
+  await expect(statCard(page, "Faturamento mensal")).toContainText(GROSS);
   await expect.poll(() => agendaQueries()).toEqual(["date=2026-08-31"]);
   await expect.poll(() => reads()[SUMMARY_PATH]).toBe(1);
-  await page.waitForLoadState("networkidle");
 
   await page.clock.fastForward(30_000);
 
-  await page.getByRole("link", { name: "Agenda" }).click();
-  await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
-  await expect(agendaDayBlock(page)).toBeVisible();
-  await page.waitForLoadState("networkidle");
-  expect.soft(agendaQueries()).toEqual(["date=2026-08-31"]);
-
+  await openAgenda(page, agendaDayBlock(page));
   await openFinancial(page);
+  await openAgenda(page, agendaDayBlock(page));
+
+  expect.soft(agendaQueries()).toEqual(["date=2026-08-31"]);
   expect(reads()[SUMMARY_PATH]).toBe(1);
 });

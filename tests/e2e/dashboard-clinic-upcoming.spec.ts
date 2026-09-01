@@ -124,15 +124,14 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await expect(section.locator(".lux-num")).toHaveText(["14:02", "17:30"]);
     await expect.soft(section).not.toContainText("Nina Logo Depois");
     await expect(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await expect.poll(() => reads).toBe(1);
 
-    const before = reads;
     await page.clock.fastForward("05:00");
 
     await expect(section.locator(".lux-num")).toHaveText(["17:30", "18:02"]);
     await expect.soft(section).not.toContainText("Lia Quase Agora");
     await expect.soft(section).toContainText("Nina Logo Depois");
-    expect(reads).toBe(before);
+    expect(reads).toBe(1);
   });
 
   test("agenda com atendimento fora da janela cai no aviso de nada marcado, sem esconder os indicadores", async ({
