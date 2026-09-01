@@ -93,6 +93,48 @@ test.describe("próximas 4 horas no painel da clínica", () => {
       .toHaveCount(0);
   });
 
+  test("a janela desliza com o relógio, sem recarregar a agenda", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.install({ time: new Date(NOW) });
+
+    let reads = 0;
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/appointments",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        reads += 1;
+
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [
+              appointment("d1", "2026-08-31T18:02:00Z", "confirmed", "Lia Quase Agora"),
+              appointment("d2", "2026-08-31T21:30:00Z", "confirmed", "Marta No Meio"),
+              appointment("d3", "2026-08-31T22:02:00Z", "confirmed", "Nina Logo Depois"),
+            ],
+          }),
+        });
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    const section = upcomingSection(page);
+    await expect(section.locator(".lux-num")).toHaveText(["14:02", "17:30"]);
+    await expect.soft(section).not.toContainText("Nina Logo Depois");
+    await expect(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    const before = reads;
+    await page.clock.fastForward("05:00");
+
+    await expect(section.locator(".lux-num")).toHaveText(["17:30", "18:02"]);
+    await expect.soft(section).not.toContainText("Lia Quase Agora");
+    await expect.soft(section).toContainText("Nina Logo Depois");
+    expect(reads).toBe(before);
+  });
+
   test("agenda com atendimento fora da janela cai no aviso de nada marcado, sem esconder os indicadores", async ({
     page,
     context,

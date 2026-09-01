@@ -1,7 +1,7 @@
 import { ClinicPanel } from "@/features/dashboard/components/ClinicPanel";
 import { ProfessionalPanel } from "@/features/dashboard/components/ProfessionalPanel";
 import { requireSession } from "@/shared/lib/require-session";
-import { hasSchedulingRole, isProfessionalOnly } from "@/shared/types/user";
+import { hasPrivilegedRole, hasSchedulingRole, isProfessionalOnly } from "@/shared/types/user";
 import { LuxPageHeader } from "@/shared/ui";
 
 export default async function DashboardPage() {
@@ -24,6 +24,7 @@ export default async function DashboardPage() {
       {showsClinicPanel && (
         <ClinicPanel
           usesCommission={user?.usesCommission ?? false}
+          showsFinancial={hasPrivilegedRole(user?.roles)}
           timeZone={user?.clinicTimezone ?? undefined}
         />
       )}

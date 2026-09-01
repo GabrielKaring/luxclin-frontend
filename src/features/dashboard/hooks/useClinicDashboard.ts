@@ -6,7 +6,7 @@ import { CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { ClinicDashboard } from "@/shared/types/dashboard";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 import { DashboardLoadError, isRetryable } from "../lib/errors";
-import { type ApiClinicDashboard, normalizeClinicDashboard } from "../lib/normalize";
+import { normalizeClinicDashboard } from "../lib/normalize";
 
 export function useClinicDashboard() {
   return useQuery<ClinicDashboard>({
@@ -20,7 +20,7 @@ export function useClinicDashboard() {
         );
       }
 
-      const body = (await response.json()) as { data: ApiClinicDashboard };
+      const body = (await response.json()) as { data: unknown };
 
       return normalizeClinicDashboard(body.data);
     },

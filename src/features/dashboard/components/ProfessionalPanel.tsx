@@ -5,7 +5,7 @@ import { formatDate } from "@/shared/lib/utils";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
 import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui";
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
-import { isForbidden } from "../lib/errors";
+import { failureMessage, isForbidden, isRetryable } from "../lib/errors";
 import { ProfessionalPanelSkeleton } from "./ProfessionalPanelSkeleton";
 import { UpcomingAppointments } from "./UpcomingAppointments";
 
@@ -45,10 +45,13 @@ export function ProfessionalPanel({ timeZone }: Readonly<ProfessionalPanelProps>
     return (
       <LuxLoadFailed
         title="Não foi possível carregar os seus indicadores"
+        message={failureMessage(error)}
         action={
-          <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando..." : "Tentar de novo"}
-          </Button>
+          isRetryable(error) ? (
+            <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+              {isFetching ? "Carregando..." : "Tentar de novo"}
+            </Button>
+          ) : undefined
         }
       />
     );

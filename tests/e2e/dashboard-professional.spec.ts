@@ -10,6 +10,9 @@ const DASHBOARD_ROUTE = "GET api/v1/dashboard/professional";
 
 const LOAD_FAILED = "Não foi possível carregar os seus indicadores";
 
+const TERMINAL_MESSAGE =
+  "Tentar de novo não resolve esse erro. Fale com um administrador se ele continuar.";
+
 function payload(
   today: { date: string; total: number },
   month: { period: string; procedures_completed: number },
@@ -171,7 +174,7 @@ test.describe("painel do profissional no dashboard", () => {
     await expect.soft(statCard(page, "Atendimentos hoje")).toHaveCount(0);
   });
 
-  test("rota ausente mostra o erro de carga sem repetir a requisição", async ({
+  test("rota ausente mostra erro sem nova tentativa e sem repetir a requisição", async ({
     page,
     context,
   }) => {
@@ -190,7 +193,8 @@ test.describe("painel do profissional no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(page.getByText(TERMINAL_MESSAGE)).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
 
     expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);

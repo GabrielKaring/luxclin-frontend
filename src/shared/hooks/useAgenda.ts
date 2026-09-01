@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { AgendaLoadError, isForbidden } from "@/shared/lib/appointments/errors";
+import { AgendaLoadError, isRetryable } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import type { Appointment } from "@/shared/types/appointment";
@@ -21,6 +21,6 @@ export function useAgenda(date: string, professionalId?: string, staleTime?: num
       return body.data.map(normalizeAppointment);
     },
     ...(staleTime !== undefined && { staleTime }),
-    retry: (count, error) => !isForbidden(error) && count < 1,
+    retry: (count, error) => isRetryable(error) && count < 1,
   });
 }

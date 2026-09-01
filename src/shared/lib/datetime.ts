@@ -45,16 +45,46 @@ export function todayDate(timeZone?: string): string {
   return calendarDate(Date.now(), timeZone);
 }
 
-export function calendarDate(instant: string | number | Date, timeZone?: string): string {
-  const parts = new Intl.DateTimeFormat("pt-BR", {
-    timeZone: safeTimeZone(timeZone),
+const CALENDAR_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+function calendarFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
+  const key = timeZone ?? "";
+  const cached = CALENDAR_FORMATTERS.get(key);
+
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat("pt-BR", {
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date(instant));
+  });
+  CALENDAR_FORMATTERS.set(key, formatter);
+
+  return formatter;
+}
+
+export function calendarDate(instant: string | number | Date, timeZone?: string): string {
+  const parts = calendarFormatter(safeTimeZone(timeZone)).formatToParts(new Date(instant));
 
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((candidate) => candidate.type === type)?.value ?? "";
 
   return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+const HOUR_IN_MS = 60 * 60 * 1000;
+
+export function withinNextHours(instant: string, hours: number, now = Date.now()): boolean {
+  const at = new Date(instant).getTime();
+
+  if (Number.isNaN(at)) return false;
+
+  return at >= now && at <= now + hours * HOUR_IN_MS;
+}
+
+export function durationLabel(startsAt: string, endsAt: string): string {
+  const minutes = Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000);
+
+  return Number.isFinite(minutes) ? `${minutes}min` : "";
 }

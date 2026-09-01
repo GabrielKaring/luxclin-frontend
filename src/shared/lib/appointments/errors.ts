@@ -9,6 +9,12 @@ export function isForbidden(error: unknown): boolean {
   return error instanceof AgendaLoadError && error.status === 403;
 }
 
+export function isRetryable(error: unknown): boolean {
+  if (!(error instanceof AgendaLoadError)) return true;
+
+  return error.status < 400 || error.status >= 500;
+}
+
 export type ConflictResource = "professional" | "room" | "equipment";
 
 export class AppointmentConflictError extends Error {

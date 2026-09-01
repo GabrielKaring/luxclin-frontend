@@ -2,33 +2,36 @@
 
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
-import { isForbidden } from "@/shared/lib/appointments/errors";
-import { formatTime } from "@/shared/lib/datetime";
+import { isForbidden, isRetryable } from "@/shared/lib/appointments/errors";
+import { formatTime, withinNextHours } from "@/shared/lib/datetime";
 import type { Appointment } from "@/shared/types/appointment";
 import { Button, LuxAppointmentCard, LuxEmptyState, LuxLoadFailed, LuxSkeleton } from "@/shared/ui";
+import { useTickingNow } from "../hooks/useTickingNow";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
-import { withinNextHours } from "../lib/datetime";
+import { TERMINAL_MESSAGE } from "../lib/errors";
 
 const WINDOW_HOURS = 4;
 const ROWS = [0, 1, 2];
 const OPEN_STATUSES: Appointment["status"][] = ["scheduled", "confirmed"];
+const TICK_IN_MS = 60_000;
 
 interface ClinicUpcomingProps {
   date: string;
   timeZone?: string;
 }
 
-function upcoming(appointments: Appointment[]): Appointment[] {
+function upcoming(appointments: Appointment[], now: number): Appointment[] {
   return appointments
     .filter(
       (appointment) =>
         OPEN_STATUSES.includes(appointment.status) &&
-        withinNextHours(appointment.scheduled_at, WINDOW_HOURS),
+        withinNextHours(appointment.scheduled_at, WINDOW_HOURS, now),
     )
     .sort((left, right) => left.scheduled_at.localeCompare(right.scheduled_at));
 }
 
 export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>) {
+  const now = useTickingNow(TICK_IN_MS);
   const { data, isPending, isFetching, isError, error, refetch } = useAgenda(
     date,
     undefined,
@@ -53,15 +56,18 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
       {!isPending && isError && !data && (
         <LuxLoadFailed
           title="Não foi possível carregar os atendimentos do dia"
+          message={isRetryable(error) ? undefined : TERMINAL_MESSAGE}
           action={
-            <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-              {isFetching ? "Carregando..." : "Tentar de novo"}
-            </Button>
+            isRetryable(error) ? (
+              <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+                {isFetching ? "Carregando..." : "Tentar de novo"}
+              </Button>
+            ) : undefined
           }
         />
       )}
 
-      {data && <UpcomingList appointments={upcoming(data)} timeZone={timeZone} />}
+      {data && <UpcomingList appointments={upcoming(data, now)} timeZone={timeZone} />}
     </section>
   );
 }

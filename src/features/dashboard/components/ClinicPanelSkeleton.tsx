@@ -6,10 +6,15 @@ const ROWS = [0, 1, 2];
 
 interface ClinicPanelSkeletonProps {
   usesCommission: boolean;
+  showsFinancial: boolean;
 }
 
-export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkeletonProps>) {
-  const cards = OPERATIONAL_CARDS + FINANCIAL_CARDS + (usesCommission ? 1 : 0);
+export function ClinicPanelSkeleton({
+  usesCommission,
+  showsFinancial,
+}: Readonly<ClinicPanelSkeletonProps>) {
+  const financial = showsFinancial ? FINANCIAL_CARDS + (usesCommission ? 1 : 0) : 0;
+  const cards = OPERATIONAL_CARDS + financial;
 
   return (
     <div role="status">

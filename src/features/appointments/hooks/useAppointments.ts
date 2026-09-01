@@ -7,7 +7,7 @@ import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import {
   AgendaLoadError,
   AppointmentConflictError,
-  isForbidden,
+  isRetryable,
   type ConflictResource,
 } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
@@ -48,7 +48,7 @@ export function useAppointmentsInReview(
       const first = inReview[0];
       return { count: inReview.length, firstDate: first && calendarDate(first.scheduled_at) };
     },
-    retry: (count, error) => !isForbidden(error) && count < 1,
+    retry: (count, error) => isRetryable(error) && count < 1,
   });
 }
 

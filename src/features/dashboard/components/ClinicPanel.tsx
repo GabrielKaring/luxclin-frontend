@@ -4,7 +4,7 @@ import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui";
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
-import { isForbidden } from "../lib/errors";
+import { failureMessage, isForbidden, isRetryable } from "../lib/errors";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
@@ -13,13 +13,20 @@ import { ClinicUpcoming } from "./ClinicUpcoming";
 
 interface ClinicPanelProps {
   usesCommission: boolean;
+  showsFinancial: boolean;
   timeZone?: string;
 }
 
-export function ClinicPanel({ usesCommission, timeZone }: Readonly<ClinicPanelProps>) {
+export function ClinicPanel({
+  usesCommission,
+  showsFinancial,
+  timeZone,
+}: Readonly<ClinicPanelProps>) {
   const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
 
-  if (isPending) return <ClinicPanelSkeleton usesCommission={usesCommission} />;
+  if (isPending) {
+    return <ClinicPanelSkeleton usesCommission={usesCommission} showsFinancial={showsFinancial} />;
+  }
 
   if (isError || !data) {
     if (isForbidden(error)) return <LuxAccessDenied />;
@@ -27,10 +34,13 @@ export function ClinicPanel({ usesCommission, timeZone }: Readonly<ClinicPanelPr
     return (
       <LuxLoadFailed
         title="Não foi possível carregar os indicadores da clínica"
+        message={failureMessage(error)}
         action={
-          <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando..." : "Tentar de novo"}
-          </Button>
+          isRetryable(error) ? (
+            <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+              {isFetching ? "Carregando..." : "Tentar de novo"}
+            </Button>
+          ) : undefined
         }
       />
     );
@@ -54,9 +64,10 @@ export function ClinicPanel({ usesCommission, timeZone }: Readonly<ClinicPanelPr
           date={today.date}
           period={month.period}
           usesCommission={usesCommission}
+          showsFinancial={showsFinancial}
         />
       </div>
-      <ClinicRevenueChart period={month.period} />
+      <ClinicRevenueChart period={month.period} showsFinancial={showsFinancial} />
       <ClinicUpcoming date={today.date} timeZone={timeZone} />
     </>
   );

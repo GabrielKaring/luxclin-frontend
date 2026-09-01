@@ -6,7 +6,7 @@ import { PROFESSIONAL_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 import { DashboardLoadError, isRetryable } from "../lib/errors";
-import { type ApiProfessionalDashboard, normalizeProfessionalDashboard } from "../lib/normalize";
+import { normalizeProfessionalDashboard } from "../lib/normalize";
 
 export function useProfessionalDashboard() {
   return useQuery<ProfessionalDashboard>({
@@ -20,7 +20,7 @@ export function useProfessionalDashboard() {
         );
       }
 
-      const body = (await response.json()) as { data: ApiProfessionalDashboard };
+      const body = (await response.json()) as { data: unknown };
 
       return normalizeProfessionalDashboard(body.data);
     },

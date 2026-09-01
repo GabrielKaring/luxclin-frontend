@@ -1,9 +1,13 @@
 import { CalendarCheck } from "lucide-react";
-import { calendarDate, formatTime, shiftCalendarDate } from "@/shared/lib/datetime";
+import {
+  calendarDate,
+  durationLabel,
+  formatTime,
+  shiftCalendarDate,
+} from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/utils";
 import type { UpcomingAppointment } from "@/shared/types/dashboard";
 import { LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
-import { durationLabel } from "../lib/datetime";
 
 interface DayGroup {
   date: string;

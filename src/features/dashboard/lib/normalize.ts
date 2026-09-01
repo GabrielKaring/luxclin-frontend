@@ -7,55 +7,48 @@ import type {
   ProfessionalDashboard,
   UpcomingAppointment,
 } from "@/shared/types/dashboard";
+import { DashboardPayloadError } from "./errors";
 
-export interface ApiUpcomingAppointment {
-  id: string;
-  starts_at: string;
-  ends_at: string;
-  status: string;
-  client: { id: string; name: string } | null;
-  procedure: { id: string; name: string } | null;
+function record(value: unknown, field: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new DashboardPayloadError(field);
+  }
+
+  return value as Record<string, unknown>;
 }
 
-export interface ApiInactiveResource {
-  type: string;
-  id: string;
-  name: string;
+function list(value: unknown, field: string): unknown[] {
+  if (!Array.isArray(value)) throw new DashboardPayloadError(field);
+
+  return value;
 }
 
-export interface ApiDashboardToday {
-  date: string;
-  total: number;
-  by_status: Record<string, number>;
+function count(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new DashboardPayloadError(field);
+  }
+
+  return value;
 }
 
-export interface ApiDashboardMonth {
-  period: string;
-  procedures_completed: number;
+function text(value: unknown, field: string): string {
+  if (typeof value !== "string" || value === "") throw new DashboardPayloadError(field);
+
+  return value;
 }
 
-export interface ApiClinicDashboard {
-  today: ApiDashboardToday;
-  month: ApiDashboardMonth;
-  inactive_resources: ApiInactiveResource[];
-}
-
-export interface ApiProfessionalDashboard {
-  today: ApiDashboardToday;
-  upcoming: ApiUpcomingAppointment[];
-  month: ApiDashboardMonth;
-}
-
-export function normalizeStatusCounts(byStatus: Record<string, number>): AppointmentStatusCounts {
-  const count = (key: string) => byStatus[key] ?? 0;
+export function normalizeStatusCounts(byStatus: unknown): AppointmentStatusCounts {
+  const counts = record(byStatus, "os status do dia");
+  const status = (key: string) =>
+    counts[key] === undefined ? 0 : count(counts[key], `o total de "${key}"`);
 
   return {
-    scheduled: count("pending"),
-    confirmed: count("confirmed"),
-    in_progress: count("in_progress"),
-    completed: count("completed"),
-    cancelled: count("cancelled"),
-    no_show: count("no_show"),
+    scheduled: status("pending"),
+    confirmed: status("confirmed"),
+    in_progress: status("in_progress"),
+    completed: status("completed"),
+    cancelled: status("cancelled"),
+    no_show: status("no_show"),
   };
 }
 
@@ -65,53 +58,75 @@ function isResourceType(type: string): type is ClinicResourceType {
   return RESOURCE_TYPES.has(type);
 }
 
-function normalizeInactiveResource(resource: ApiInactiveResource): InactiveResource {
+function normalizeInactiveResource(resource: unknown): InactiveResource {
+  const data = record(resource, "um recurso desativado");
+  const type = text(data.type, "o tipo de um recurso desativado");
+
   return {
-    type: isResourceType(resource.type) ? resource.type : "unknown",
-    id: resource.id,
-    name: resource.name,
+    type: isResourceType(type) ? type : "unknown",
+    id: text(data.id, "o identificador de um recurso desativado"),
+    name: text(data.name, "o nome de um recurso desativado"),
   };
 }
 
-export function normalizeClinicDashboard(data: ApiClinicDashboard): ClinicDashboard {
+function normalizeToday(today: unknown): ClinicDashboard["today"] {
+  const data = record(today, "os indicadores do dia");
+
   return {
-    today: {
-      date: data.today.date,
-      total: data.today.total,
-      by_status: normalizeStatusCounts(data.today.by_status),
-    },
-    month: {
-      period: data.month.period,
-      procedures_completed: data.month.procedures_completed,
-    },
-    inactive_resources: data.inactive_resources.map(normalizeInactiveResource),
+    date: text(data.date, "a data do dia"),
+    total: count(data.total, "o total do dia"),
+    by_status: normalizeStatusCounts(data.by_status),
   };
 }
 
-function normalizeUpcoming(appointment: ApiUpcomingAppointment): UpcomingAppointment {
+function normalizeMonth(month: unknown): ClinicDashboard["month"] {
+  const data = record(month, "os indicadores do mês");
+
   return {
-    id: appointment.id,
-    starts_at: appointment.starts_at,
-    ends_at: appointment.ends_at,
-    status: toAppointmentStatus(appointment.status),
-    client_name: appointment.client?.name ?? null,
-    procedure_name: appointment.procedure?.name ?? null,
+    period: text(data.period, "o período do mês"),
+    procedures_completed: count(data.procedures_completed, "os procedimentos do mês"),
   };
 }
 
-export function normalizeProfessionalDashboard(
-  data: ApiProfessionalDashboard,
-): ProfessionalDashboard {
+export function normalizeClinicDashboard(data: unknown): ClinicDashboard {
+  const payload = record(data, "o painel da clínica");
+
   return {
-    today: {
-      date: data.today.date,
-      total: data.today.total,
-      by_status: normalizeStatusCounts(data.today.by_status),
-    },
-    upcoming: data.upcoming.map(normalizeUpcoming),
-    month: {
-      period: data.month.period,
-      procedures_completed: data.month.procedures_completed,
-    },
+    today: normalizeToday(payload.today),
+    month: normalizeMonth(payload.month),
+    inactive_resources: list(payload.inactive_resources, "os recursos desativados").map(
+      normalizeInactiveResource,
+    ),
+  };
+}
+
+function namedEntity(value: unknown, entity: string): string | null {
+  if (value === null || value === undefined) return null;
+
+  const data = record(value, `o ${entity} de um atendimento`);
+
+  return text(data.name, `o nome do ${entity} de um atendimento`);
+}
+
+function normalizeUpcoming(appointment: unknown): UpcomingAppointment {
+  const data = record(appointment, "um atendimento da lista");
+
+  return {
+    id: text(data.id, "o identificador de um atendimento"),
+    starts_at: text(data.starts_at, "o início de um atendimento"),
+    ends_at: text(data.ends_at, "o fim de um atendimento"),
+    status: toAppointmentStatus(text(data.status, "o status de um atendimento")),
+    client_name: namedEntity(data.client, "cliente"),
+    procedure_name: namedEntity(data.procedure, "procedimento"),
+  };
+}
+
+export function normalizeProfessionalDashboard(data: unknown): ProfessionalDashboard {
+  const payload = record(data, "o painel do profissional");
+
+  return {
+    today: normalizeToday(payload.today),
+    upcoming: list(payload.upcoming, "os próximos atendimentos").map(normalizeUpcoming),
+    month: normalizeMonth(payload.month),
   };
 }

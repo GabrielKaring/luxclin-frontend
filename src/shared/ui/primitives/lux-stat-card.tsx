@@ -7,9 +7,17 @@ interface LuxStatCardProps {
   delta?: string;
   deltaDir?: "up" | "down";
   sub?: string;
+  action?: React.ReactNode;
 }
 
-export function LuxStatCard({ label, value, delta, deltaDir = "up", sub }: LuxStatCardProps) {
+export function LuxStatCard({
+  label,
+  value,
+  delta,
+  deltaDir = "up",
+  sub,
+  action,
+}: LuxStatCardProps) {
   const positive = deltaDir === "up";
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-4 px-5 shadow-sm">
@@ -29,6 +37,7 @@ export function LuxStatCard({ label, value, delta, deltaDir = "up", sub }: LuxSt
         )}
       </div>
       {sub && <div className="text-caption mt-1.5">{sub}</div>}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
