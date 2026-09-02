@@ -16,9 +16,9 @@ function redirectTo(request: NextRequest, path: string): NextResponse {
   return NextResponse.redirect(new URL(path, request.url));
 }
 
-function endSession(request: NextRequest): NextResponse {
+function endSession(request: NextRequest, refreshToken: string | undefined): NextResponse {
   const response = redirectTo(request, "/login");
-  clearAuthCookies(response);
+  clearAuthCookies(response, refreshToken);
   return response;
 }
 
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
   const store = await cookies();
   const refreshToken = store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
-  if (!refreshToken) return endSession(request);
+  if (!refreshToken) return endSession(request, refreshToken);
 
   if (store.has(COOKIE_NAMES.SESSION_RETRY)) return dropAccessToken(request);
 
@@ -64,5 +64,5 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return endSession(request);
+  return endSession(request, refreshToken);
 }

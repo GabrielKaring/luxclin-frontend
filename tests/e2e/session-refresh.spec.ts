@@ -1,6 +1,7 @@
 import {
   expect,
   test,
+  type APIRequestContext,
   type APIResponse,
   type BrowserContext,
   type Page,
@@ -10,9 +11,11 @@ import {
   REVOKED_REFRESH_TOKEN,
   ROOMS,
   accessTokenFor,
+  delayedRefreshToken,
   refreshTokenFor,
   refreshTokenWithShape,
   refreshTokenWithStatus,
+  taggedRefreshToken,
   type RefreshShape,
 } from "./stub/fixtures";
 
@@ -20,6 +23,14 @@ import {
 const ACCESS_COOKIE = "access_token";
 const REFRESH_COOKIE = "refresh_token";
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
+const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
+const RETENTION_MS = 2_000;
+
+async function refreshCallsWith(request: APIRequestContext, token: string): Promise<number> {
+  const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
+  const { tokens } = (await response.json()) as { tokens: string[] };
+  return tokens.filter((value) => value === token).length;
+}
 
 type SeededCookies = { access?: string; refresh?: string };
 
@@ -256,6 +267,89 @@ test.describe("POST /api/auth/refresh-token", () => {
       [ACCESS_COOKIE]: accessTokenFor("professional"),
       [REFRESH_COOKIE]: refreshTokenFor("professional"),
     });
+  });
+
+  test("duas renovações concorrentes com o mesmo refresh token cobram uma renovação só do backend", async ({
+    context,
+    request,
+  }) => {
+    const refresh = delayedRefreshToken("admin", `concorrente-${test.info().testId}`, 500);
+    await seedCookies(context, { access: "stale-access-token", refresh });
+
+    const [first, second] = await Promise.all([refreshToken(context), refreshToken(context)]);
+
+    expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
+
+    for (const [label, response] of [
+      ["primeira", first],
+      ["segunda", second],
+    ] as const) {
+      expect.soft(response.status(), label).toBe(200);
+      expect.soft(await response.json(), label).toEqual({ ok: true });
+      expect.soft(setCookieFor(response, ACCESS_COOKIE), label).toContain(
+        accessTokenFor("admin"),
+      );
+    }
+
+    expect(await cookieJar(context)).toMatchObject({
+      [ACCESS_COOKIE]: accessTokenFor("admin"),
+      [REFRESH_COOKIE]: refresh,
+    });
+  });
+
+  test("renovar de novo com o mesmo refresh token só volta a cobrar o backend depois da janela de retenção", async ({
+    context,
+    request,
+  }) => {
+    const refresh = taggedRefreshToken("admin", `retencao-${test.info().testId}`);
+    await seedCookies(context, { access: "stale-access-token", refresh });
+
+    const first = await refreshToken(context);
+    const withinWindow = await refreshToken(context);
+
+    expect.soft(first.status(), "primeira").toBe(200);
+    expect.soft(withinWindow.status(), "dentro da janela").toBe(200);
+    expect
+      .soft(setCookieFor(withinWindow, ACCESS_COOKIE), "dentro da janela")
+      .toContain(accessTokenFor("admin"));
+    expect.soft(await refreshCallsWith(request, refresh), "dentro da janela").toBe(1);
+
+    await new Promise((resolve) => setTimeout(resolve, RETENTION_MS + 500));
+
+    const afterWindow = await refreshToken(context);
+
+    expect.soft(afterWindow.status(), "depois da janela").toBe(200);
+    expect(await refreshCallsWith(request, refresh), "depois da janela").toBe(2);
+  });
+
+  test("renovação recusada ou indisponível não fica retida, e a tentativa seguinte volta ao backend", async ({
+    context,
+    request,
+  }) => {
+    for (const [backendStatus, expectedStatus] of [
+      [500, 503],
+      [401, 401],
+    ] as const) {
+      const refresh = refreshTokenWithStatus(
+        backendStatus,
+        `sem-retencao-${backendStatus}-${test.info().testId}`,
+      );
+
+      for (const attempt of ["primeira", "segunda"] as const) {
+        await context.clearCookies();
+        await seedCookies(context, { access: accessTokenFor("admin"), refresh });
+
+        const response = await refreshToken(context);
+
+        expect
+          .soft(response.status(), `backend ${backendStatus} — ${attempt} tentativa`)
+          .toBe(expectedStatus);
+      }
+
+      expect
+        .soft(await refreshCallsWith(request, refresh), `backend ${backendStatus}`)
+        .toBe(2);
+    }
   });
 });
 
@@ -591,5 +685,42 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     const jar = await cookieJar(context);
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
     expect(jar).not.toHaveProperty(REFRESH_COOKIE);
+  });
+});
+
+test.describe("encerramento de sessão diante do par retido", () => {
+  test("sair da conta invalida a retenção e a reapresentação do refresh token volta a custar o backend", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const refresh = taggedRefreshToken("admin", `logout-${test.info().testId}`);
+    await seedCookies(context, { access: accessTokenFor("admin"), refresh });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("complementary").getByRole("button", { name: "Sair" })).toBeVisible();
+
+    const startedAt = Date.now();
+    const renewal = await refreshToken(context);
+
+    expect.soft(renewal.status(), "renovação").toBe(200);
+    expect.soft(await refreshCallsWith(request, refresh), "renovação").toBe(1);
+
+    const retained = await refreshToken(context);
+
+    expect.soft(retained.status(), "dentro da janela").toBe(200);
+    expect.soft(await refreshCallsWith(request, refresh), "dentro da janela").toBe(1);
+
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    expect.soft(await cookieJar(context)).not.toHaveProperty(REFRESH_COOKIE);
+
+    await seedCookies(context, { access: "stale-access-token", refresh });
+    const afterSignOut = await refreshToken(context);
+
+    expect.soft(Date.now() - startedAt, "janela de retenção ainda aberta").toBeLessThan(
+      RETENTION_MS,
+    );
+    expect.soft(afterSignOut.status(), "depois de sair").toBe(200);
+    expect(await refreshCallsWith(request, refresh), "depois de sair").toBe(2);
   });
 });

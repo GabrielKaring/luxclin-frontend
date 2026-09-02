@@ -348,7 +348,11 @@ test.describe("acesso vencido no portal do cliente", () => {
     // O freio da renovação vale por 15s: sem soltá-lo, a segunda sessão morta
     // seria expulsa pelo freio, e não pelo destino que este caso mede.
     await context.clearCookies({ name: RETRY_COOKIE });
-    await seedCookies(context, { access: STALE_ACCESS });
+    const secondRefresh = taggedRefreshToken("client", tagFor("portal-sub-rota"));
+    await seedCookies(context, { access: STALE_ACCESS, refresh: secondRefresh });
+    expect
+      .soft((await cookieJar(context))[ACCESS_COOKIE], "acesso vencido na segunda navegação")
+      .toBe(STALE_ACCESS);
 
     await page.goto("/portal/privacy");
 
@@ -358,11 +362,16 @@ test.describe("acesso vencido no portal do cliente", () => {
     await expect(page.getByRole("heading", { name: "Privacidade / Meus dados" })).toBeVisible();
     expect.soft(visited(), "navegações até a sub-rota").not.toContain("/dashboard");
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
-    expect.soft(await refreshCallsWith(request, refresh)).toBe(2);
+    expect
+      .soft(await refreshCallsWith(request, refresh), "renovações da primeira navegação")
+      .toBe(1);
+    expect
+      .soft(await refreshCallsWith(request, secondRefresh), "renovações da segunda navegação")
+      .toBe(1);
 
     const jar = await cookieJar(context);
     expect.soft(jar[ACCESS_COOKIE]).toBe(accessTokenFor("client"));
-    expect(jar[REFRESH_COOKIE]).toBe(refresh);
+    expect(jar[REFRESH_COOKIE]).toBe(secondRefresh);
   });
 
   test("sem renovação possível o portal termina no login, com a sessão encerrada", async ({

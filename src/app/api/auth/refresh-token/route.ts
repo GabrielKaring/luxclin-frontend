@@ -9,7 +9,7 @@ export async function POST() {
 
   if (!refreshToken) {
     const res = NextResponse.json({ error: "Sem refresh token." }, { status: 401 });
-    clearAuthCookies(res);
+    clearAuthCookies(res, refreshToken);
     return res;
   }
 
@@ -17,7 +17,7 @@ export async function POST() {
 
   if (result.status === "rejected") {
     const res = NextResponse.json({ error: "Sessão expirada." }, { status: 401 });
-    clearAuthCookies(res);
+    clearAuthCookies(res, refreshToken);
     return res;
   }
 

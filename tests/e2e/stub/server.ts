@@ -67,6 +67,7 @@ import {
   onboardingSessionFrom,
   inviteOutcomeFrom,
   RATE_LIMITED_EMAIL,
+  refreshDelayFrom,
   refreshShapeFrom,
   refreshStatusFrom,
   refreshTagFrom,
@@ -545,12 +546,18 @@ const routes: Record<string, Handler> = {
     }
     const role = roleFromRefreshToken(refresh_token);
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
-    return ok(res, {
+    const renewed = {
       access_token: accessTokenFor(role),
       // O token carimbado volta inalterado para que a rotação não apague de qual
       // teste vem cada renovação registrada acima.
       refresh_token: refreshTagFrom(refresh_token) ? refresh_token : refreshTokenFor(role),
-    });
+    };
+    const delay = refreshDelayFrom(refresh_token);
+    if (delay) {
+      setTimeout(() => ok(res, renewed), delay);
+      return;
+    }
+    return ok(res, renewed);
   },
 
   "POST /api/v1/auth/logout": ({ role }, res) => {

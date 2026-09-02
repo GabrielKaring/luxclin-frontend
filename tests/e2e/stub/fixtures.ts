@@ -217,13 +217,14 @@ export function refreshShapeFrom(token: string | undefined): RefreshShape | null
 
 const STATUS_PREFIX = `${REFRESH_PREFIX}status.`;
 
-export function refreshTokenWithStatus(status: number): string {
-  return `${STATUS_PREFIX}${status}`;
+export function refreshTokenWithStatus(status: number, tag?: string): string {
+  const token = `${STATUS_PREFIX}${status}`;
+  return tag ? `${token}${TAG_SEPARATOR}${tag}` : token;
 }
 
 export function refreshStatusFrom(token: string | undefined): number | null {
   if (!token || !token.startsWith(STATUS_PREFIX)) return null;
-  const status = Number(token.slice(STATUS_PREFIX.length));
+  const status = Number(token.slice(STATUS_PREFIX.length).split(TAG_SEPARATOR)[0]);
   return Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
 }
 
@@ -267,6 +268,17 @@ export function taggedRefreshToken(role: Role, tag: string): string {
 export function refreshTagFrom(token: string | undefined): string | null {
   if (!token?.startsWith(REFRESH_PREFIX)) return null;
   return token.split(TAG_SEPARATOR)[1] ?? null;
+}
+
+const DELAY_MARKER = /\.delay(\d+)$/;
+
+export function delayedRefreshToken(role: Role, tag: string, ms: number): string {
+  return taggedRefreshToken(role, `${tag}.delay${ms}`);
+}
+
+export function refreshDelayFrom(token: string | undefined): number | null {
+  const delay = Number(refreshTagFrom(token)?.match(DELAY_MARKER)?.[1]);
+  return Number.isFinite(delay) && delay > 0 ? delay : null;
 }
 
 // Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
