@@ -1,11 +1,27 @@
-/**
- * Chaves de query usadas por mais de uma feature.
- *
- * Ficam no shared porque quem invalida nem sempre é quem consulta: alterar a
- * janela de funcionamento da clínica precisa derrubar o cache da agenda e dos
- * horários disponíveis, que são carregados por outra feature. Chave duplicada
- * em literal quebra em silêncio quando uma das pontas é renomeada.
- */
 export const AGENDA_KEY = "appointments";
 
+export const APPLIED_PRODUCTS_KEY = "applied-products";
+
 export const AVAILABILITY_KEY = "availability";
+
+export const COMMISSIONS_KEY = "commissions";
+
+export const CLINIC_SETTINGS_KEY = "clinic-settings";
+
+export const FINANCIAL_SUMMARY_KEY = "financial-summary";
+
+export const REVENUE_DAILY_KEY = "financial-revenue-daily";
+
+export const REVENUE_BY_PROCEDURE_KEY = "financial-revenue-by-procedure";
+
+export const CLINIC_DASHBOARD_KEY = "clinic-dashboard";
+
+export const PROFESSIONAL_DASHBOARD_KEY = "professional-dashboard";
+
+export const PORTAL_APPOINTMENTS_KEY = "portal-appointments";
+
+export const PORTAL_PROFILE_KEY = "portal-profile";
+
+export const PORTAL_PROCEDURES_KEY = "portal-procedures";
+
+export const PORTAL_AVAILABILITY_KEY = "portal-availability";

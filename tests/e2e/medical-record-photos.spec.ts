@@ -1,9 +1,25 @@
-import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type Route,
+} from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
-import { IDS, TIMELINE } from "./stub/fixtures";
+import {
+  IDS,
+  TIMELINE,
+  accessTokenFor,
+  delayedRefreshToken,
+  refreshTokenWithStatus,
+  taggedRefreshToken,
+} from "./stub/fixtures";
 
 const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
+const DRAFT_RECORD_PATH = `/api/proxy/api/v1/records/${IDS.recordDraft}`;
 const DRAFT_PHOTOS_PATH = `/api/proxy/api/v1/appointments/${IDS.appointmentDraft}/records/${IDS.recordDraft}/photos`;
 
 // PNG 1x1: arquivo real e minúsculo, abaixo do limite que dispara a compressão.
@@ -584,5 +600,159 @@ test.describe("prontuário — formatos aceitos de foto", () => {
 
     await expect(sendButton(page, "Antes")).toHaveText(/Enviar 1 foto\(s\)/);
     await expect(page.getByText(REJECTED_FORMAT_WARNING)).toHaveCount(0);
+  });
+});
+
+const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
+
+async function seedSession(context: BrowserContext, refresh: string): Promise<void> {
+  const base = { domain: "localhost", path: "/", httpOnly: false as const };
+  await context.addCookies([
+    { name: "access_token", value: accessTokenFor("admin"), ...base },
+    { name: "refresh_token", value: refresh, ...base },
+  ]);
+}
+
+async function backendRenewalsOf(request: APIRequestContext, token: string): Promise<number> {
+  const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
+  const { tokens } = (await response.json()) as { tokens: string[] };
+  return tokens.filter((value) => value === token).length;
+}
+
+function trackRenewals(page: Page): string[] {
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/auth/refresh-token") calls.push(request.method());
+  });
+  return calls;
+}
+
+function expiredTogether(total: number): { expire: (route: Route) => Promise<void> } {
+  let arrived = 0;
+  let ready: () => void;
+  const all = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  return {
+    expire: async (route: Route) => {
+      arrived += 1;
+      if (arrived === total) ready();
+      await all;
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify(apiError("UNAUTHENTICATED", "Não autenticado.")),
+      });
+    },
+  };
+}
+
+async function expireSessionOnFirstUpload(page: Page, attempts: { count: number }): Promise<void> {
+  await stubPhotoUpload(page, async (route) => {
+    attempts.count += 1;
+    if (attempts.count > 1) return route.fallback();
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify(apiError("UNAUTHENTICATED", "Não autenticado.")),
+    });
+  });
+}
+
+test.describe("prontuário — envio de fotos com a sessão expirada", () => {
+  test("401 no meio do envio renova a sessão uma vez, reenvia o lote e mantém o profissional na tela", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const refresh = taggedRefreshToken("admin", `upload-401-${test.info().testId}`);
+    await seedSession(context, refresh);
+    const renewals = trackRenewals(page);
+    const attempts = { count: 0 };
+    await expireSessionOnFirstUpload(page, attempts);
+    await openDraftRecord(page);
+
+    await dropzone(page, "Antes").setInputFiles([PNG_FILE, SECOND_PNG_FILE]);
+    await sendButton(page, "Antes").click();
+
+    await expect(page.getByText("Fotos enviadas.")).toBeVisible();
+    expect.soft(attempts.count, "tentativas de envio").toBe(2);
+    expect.soft(renewals, "renovações pedidas pelo navegador").toEqual(["POST"]);
+    expect.soft(await backendRenewalsOf(request, refresh), "renovações no backend").toBe(1);
+    await expect.soft(page).toHaveURL(recordsUrl(IDS.appointmentDraft));
+    await expect.soft(uploadAlert(page, "Antes")).toHaveCount(0);
+    await expect(
+      photoSection(page, "Antes").getByRole("img", { name: "pré-visualização" }),
+    ).toHaveCount(0);
+  });
+
+  test("401 do envio junto do 401 de outra requisição coalesce numa renovação só", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const refresh = delayedRefreshToken("admin", `upload-coalesce-${test.info().testId}`, 1_000);
+    await seedSession(context, refresh);
+    const renewals = trackRenewals(page);
+    const uploads = { count: 0 };
+    const saves = { count: 0 };
+    const arrivals = expiredTogether(2);
+    await stubPhotoUpload(page, async (route) => {
+      uploads.count += 1;
+      if (uploads.count > 1) return route.fallback();
+      await arrivals.expire(route);
+    });
+    await page.route(
+      (url) => url.pathname === DRAFT_RECORD_PATH,
+      async (route) => {
+        if (route.request().method() !== "PUT") return route.fallback();
+        saves.count += 1;
+        if (saves.count > 1) return route.fallback();
+        await arrivals.expire(route);
+      },
+    );
+    await openDraftRecord(page);
+
+    await dropzone(page, "Antes").setInputFiles([PNG_FILE]);
+    await dialog(page).getByLabel("Evolução clínica *").fill("Sessão registrada com fotos.");
+    await dialog(page).getByRole("button", { name: "Salvar alterações" }).click();
+    await sendButton(page, "Antes").click();
+
+    await expect(page.getByText("Fotos enviadas.")).toBeVisible();
+    await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
+    expect.soft(uploads.count, "tentativas de envio").toBe(2);
+    expect.soft(saves.count, "tentativas de gravação").toBe(2);
+    expect.soft(renewals, "renovações pedidas pelo navegador").toEqual(["POST"]);
+    expect(await backendRenewalsOf(request, refresh), "renovações no backend").toBe(1);
+  });
+
+  test("renovação indisponível durante o envio preserva o lote na tela sem levar ao login", async ({
+    page,
+    context,
+  }) => {
+    await seedSession(context, refreshTokenWithStatus(500, `upload-sem-renovacao-${test.info().testId}`));
+    const attempts = { count: 0 };
+    await stubPhotoUpload(page, async (route) => {
+      attempts.count += 1;
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify(apiError("UNAUTHENTICATED", "Não autenticado.")),
+      });
+    });
+    await openDraftRecord(page);
+
+    await dropzone(page, "Antes").setInputFiles([PNG_FILE, SECOND_PNG_FILE]);
+    await sendButton(page, "Antes").click();
+
+    await expect(uploadAlert(page, "Antes")).toHaveText(
+      /não foi possível renovar sua sessão.*tente novamente/i,
+    );
+    await expect.soft(sendButton(page, "Antes")).toHaveText(/Enviar novamente 2 foto\(s\)/);
+    await expect
+      .soft(photoSection(page, "Antes").getByRole("img", { name: "pré-visualização" }))
+      .toHaveCount(2);
+    await expect.soft(page).toHaveURL(recordsUrl(IDS.appointmentDraft));
+    expect(attempts.count, "tentativas de envio").toBe(1);
   });
 });

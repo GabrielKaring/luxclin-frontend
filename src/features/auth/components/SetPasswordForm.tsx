@@ -2,23 +2,12 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { parseApiError } from "@/shared/api";
+import { PASSWORD_HINT } from "@/shared/lib/password";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
-
-const schema = z
-  .object({
-    password: z.string().min(8, "A senha deve ter pelo menos 8 caracteres."),
-    confirmPassword: z.string(),
-  })
-  .refine((d) => d.password === d.confirmPassword, {
-    message: "As senhas não coincidem.",
-    path: ["confirmPassword"],
-  });
-
-type Schema = z.infer<typeof schema>;
+import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
 
 export function SetPasswordForm() {
   const router = useRouter();
@@ -30,9 +19,9 @@ export function SetPasswordForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<Schema>({ resolver: zodResolver(schema) });
+  } = useForm<NewPasswordSchema>({ resolver: zodResolver(newPasswordSchema) });
 
-  async function onSubmit(data: Schema) {
+  async function onSubmit(data: NewPasswordSchema) {
     const response = await fetch("/api/proxy/api/v1/auth/set-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -70,7 +59,17 @@ export function SetPasswordForm() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">Nova senha</Label>
-            <Input id="password" type="password" placeholder="••••••••" {...register("password")} />
+            <Input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              autoComplete="new-password"
+              aria-describedby="password-hint"
+              {...register("password")}
+            />
+            <p id="password-hint" className="text-body-sm text-neutral-600">
+              {PASSWORD_HINT}
+            </p>
             {errors.password && (
               <p className="text-sm text-destructive">{errors.password.message}</p>
             )}

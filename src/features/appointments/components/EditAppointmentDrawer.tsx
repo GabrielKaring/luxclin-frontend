@@ -11,8 +11,9 @@ import { appointmentFormSchema, type AppointmentForm } from "../schemas";
 import { useUpdateAppointment } from "../hooks/useAppointments";
 import { ConflictSuggestions } from "./ConflictSuggestions";
 import { AppointmentFormFields, type EditingSlot } from "./AppointmentFormFields";
-import { AppointmentConflictError, conflictLabel } from "../lib/errors";
-import { slotDate, slotTime } from "../lib/datetime";
+import { AppointmentConflictError, conflictLabel } from "@/shared/lib/appointments/errors";
+import { calendarDate, formatTime, instantAt } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface ConflictState {
   message: string;
@@ -25,12 +26,12 @@ interface EditAppointmentDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-function formValues(appointment: Appointment): AppointmentForm {
+function formValues(appointment: Appointment, timeZone?: string): AppointmentForm {
   return {
     patient_id: appointment.patient_id,
     procedure_id: appointment.procedure_id,
-    date: slotDate(appointment.scheduled_at),
-    time: slotTime(appointment.scheduled_at),
+    date: calendarDate(appointment.scheduled_at, timeZone),
+    time: formatTime(appointment.scheduled_at, timeZone),
     professional_id: appointment.professional_id,
     room_id: appointment.room_id ?? "",
     notes: appointment.notes ?? "",
@@ -38,6 +39,7 @@ function formValues(appointment: Appointment): AppointmentForm {
 }
 
 export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Readonly<EditAppointmentDrawerProps>) {
+  const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
   const { data: patients } = useClientOptions();
   const { data: procedures } = useProcedureOptions();
@@ -54,9 +56,9 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
 
   useEffect(() => {
     if (!open || !appointment) return;
-    reset(formValues(appointment));
+    reset(formValues(appointment, timeZone));
     setConflict(null);
-  }, [open, appointment, reset]);
+  }, [open, appointment, reset, timeZone]);
 
   const editing = useMemo<EditingSlot | undefined>(
     () =>
@@ -81,7 +83,7 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
         professional_id: data.professional_id,
         procedure_id: data.procedure_id,
         room_id: data.room_id,
-        starts_at: new Date(`${data.date}T${data.time}:00`).toISOString(),
+        starts_at: instantAt(data.date, data.time, timeZone),
         notes: data.notes?.trim() || null,
       });
       onOpenChange(false);
@@ -93,8 +95,8 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
   }
 
   function applySuggestion(iso: string) {
-    setValue("date", slotDate(iso));
-    setValue("time", slotTime(iso));
+    setValue("date", calendarDate(iso, timeZone));
+    setValue("time", formatTime(iso, timeZone));
     setConflict(null);
   }
 
@@ -130,6 +132,7 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
         setValue={setValue}
         patients={patients}
         procedures={procedures}
+        selectedNames={{ patient: appointment.patient_name, procedure: appointment.procedure_name }}
         lockPatient
         editing={editing}
       />

@@ -58,20 +58,29 @@ export { LuxBadge } from "./primitives/lux-badge";
 export type { LuxBadgeVariant } from "./primitives/lux-badge";
 export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxPageHeader } from "./primitives/lux-page-header";
+export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
+export { LuxSkeleton, LuxStatCardSkeleton } from "./primitives/lux-skeleton";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
+export { LuxLoadFailed } from "./primitives/lux-load-failed";
+export { LuxProfileUnavailable } from "./primitives/lux-profile-unavailable";
+export { LuxAccessUnconfirmed } from "./primitives/lux-access-unconfirmed";
 export { LuxAvatar, AVATAR_COLORS } from "./primitives/lux-avatar";
 export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
 export { LuxSignedImage } from "./primitives/lux-signed-image";
 export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
+export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
+// Os primitives de gráfico ficam em ./charts, fora deste barril: pelo import
+// estático, o recharts entraria no bundle de toda tela do app.
 
 // Componentes do Design System Luxclin
 export { LuxStatusBadge } from "./components/StatusBadge";
 export type { AppointmentStatus } from "./components/StatusBadge";
 export { LuxAppointmentCard } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
+export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 
@@ -80,6 +89,7 @@ export { ThemeToggle } from "./components/ThemeToggle";
 
 // Layouts
 export { AppLayout } from "./layout/AppLayout";
+export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";
 export { Sidebar } from "./layout/AppLayout/Sidebar";
 export { TopBar } from "./layout/AppLayout/TopBar";

@@ -8,6 +8,69 @@ export type Role =
 export const ACCESS_PREFIX = "e2e.";
 export const REFRESH_PREFIX = "e2e.refresh.";
 
+export type Fault =
+  | "appointments-in-review"
+  | "me-forbidden"
+  | "me-nameless"
+  | "me-professional-and-admin"
+  | "me-unavailable"
+  | "me-without-clinic"
+  | "clinic-without-commission"
+  | "clinic-timezone-null"
+  | "clinic-timezone-unknown"
+  | "clinic-timezone-equivalent"
+  | "onboarding-pending"
+  | "close-rejected"
+  | "close-unavailable"
+  | "close-without-commission"
+  | "commissions-empty"
+  | "commissions-forbidden"
+  | "commissions-paid"
+  | "commissions-unavailable"
+  | "commissions-unreadable"
+  | "revenue-by-procedure-empty"
+  | "revenue-by-procedure-forbidden"
+  | "revenue-by-procedure-unavailable"
+  | "revenue-daily-empty"
+  | "revenue-daily-forbidden"
+  | "revenue-daily-unavailable"
+  | "summary-unavailable"
+  | "vocabulary-seeded"
+  | "vocabulary-unavailable";
+
+const FAULTS: readonly Fault[] = [
+  "appointments-in-review",
+  "me-forbidden",
+  "me-nameless",
+  "me-professional-and-admin",
+  "me-unavailable",
+  "me-without-clinic",
+  "clinic-without-commission",
+  "clinic-timezone-null",
+  "clinic-timezone-unknown",
+  "clinic-timezone-equivalent",
+  "onboarding-pending",
+  "close-rejected",
+  "close-unavailable",
+  "close-without-commission",
+  "commissions-empty",
+  "commissions-forbidden",
+  "commissions-paid",
+  "commissions-unavailable",
+  "commissions-unreadable",
+  "revenue-by-procedure-empty",
+  "revenue-by-procedure-forbidden",
+  "revenue-by-procedure-unavailable",
+  "revenue-daily-empty",
+  "revenue-daily-forbidden",
+  "revenue-daily-unavailable",
+  "summary-unavailable",
+  "vocabulary-seeded",
+  "vocabulary-unavailable",
+];
+
+const FAULT_SEPARATOR = "!";
+
 export const ROLES: readonly Role[] = [
   "owner",
   "admin",
@@ -15,6 +78,29 @@ export const ROLES: readonly Role[] = [
   "receptionist",
   "client",
 ];
+
+export const CLINIC_TIMEZONE = "America/Manaus";
+
+export const CLINIC_OFFSET = "-04:00";
+
+export function atClinic(day: string, time: string): string {
+  return `${day}T${time}:00${CLINIC_OFFSET}`;
+}
+
+/**
+ * Fuso que o ICU não conhece. Serve para o caso em que o backend devolve um
+ * identificador que o navegador recusa — sem tratamento, o `Intl` lança
+ * `RangeError` e derruba a tela em vez de cair no fuso do dispositivo.
+ */
+export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
+
+/**
+ * Fuso diferente do dispositivo dos testes (`America/Sao_Paulo`) por
+ * identificador, mas idêntico por valor: hoje ambos são UTC-3 o ano inteiro.
+ * É o par que separa "comparei o que a tela mostra" de "comparei o nome do
+ * fuso" na hora de decidir se cabe dizer de quem é o relógio.
+ */
+export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
 // Perfil retornado por GET /api/v1/me, por papel.
 export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
@@ -44,8 +130,27 @@ export const LOGIN_CREDENTIALS: Record<string, Role> = {
 
 export const SEED_PASSWORD = "password";
 
-export function accessTokenFor(role: Role): string {
-  return `${ACCESS_PREFIX}${role}`;
+export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.dev";
+
+const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.dev$/;
+
+export function loginRetryAfterFrom(email: string | undefined): number | null {
+  const seconds = Number(email?.match(THROTTLED_LOGIN)?.[1]);
+
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.dev$/;
+
+export function lockedThenThrottledWaitFrom(email: string | undefined): number | null {
+  const seconds = Number(email?.match(LOCKED_THEN_THROTTLED_LOGIN)?.[1]);
+
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+export function accessTokenFor(role: Role, fault?: Fault): string {
+  const token = `${ACCESS_PREFIX}${role}`;
+  return fault ? `${token}${FAULT_SEPARATOR}${fault}` : token;
 }
 
 export function refreshTokenFor(role: Role): string {
@@ -54,7 +159,7 @@ export function refreshTokenFor(role: Role): string {
 
 function parseRole(value: string | undefined, prefix: string): Role | null {
   if (!value || !value.startsWith(prefix)) return null;
-  const role = value.slice(prefix.length) as Role;
+  const role = value.slice(prefix.length).split(/[!~]/)[0] as Role;
   return ROLES.includes(role) ? role : null;
 }
 
@@ -69,6 +174,229 @@ export function roleFromRefreshToken(token: string | undefined): Role | null {
   return parseRole(token, REFRESH_PREFIX);
 }
 
+export type RefreshShape =
+  | "envelope"
+  | "root"
+  | "data-null-root"
+  | "data-string"
+  | "data-array"
+  | "body-null"
+  | "scalar"
+  | "only-access"
+  | "only-refresh"
+  | "unreadable-body"
+  | "aborted-connection"
+  | "no-response";
+
+const REFRESH_SHAPES: readonly RefreshShape[] = [
+  "envelope",
+  "root",
+  "data-null-root",
+  "data-string",
+  "data-array",
+  "body-null",
+  "scalar",
+  "only-access",
+  "only-refresh",
+  "unreadable-body",
+  "aborted-connection",
+  "no-response",
+];
+
+const SHAPE_PREFIX = `${REFRESH_PREFIX}shape.`;
+
+export function refreshTokenWithShape(shape: RefreshShape): string {
+  return `${SHAPE_PREFIX}${shape}`;
+}
+
+export function refreshShapeFrom(token: string | undefined): RefreshShape | null {
+  if (!token || !token.startsWith(SHAPE_PREFIX)) return null;
+  const shape = token.slice(SHAPE_PREFIX.length) as RefreshShape;
+  return REFRESH_SHAPES.includes(shape) ? shape : null;
+}
+
+const STATUS_PREFIX = `${REFRESH_PREFIX}status.`;
+
+export function refreshTokenWithStatus(status: number, tag?: string): string {
+  const token = `${STATUS_PREFIX}${status}`;
+  return tag ? `${token}${TAG_SEPARATOR}${tag}` : token;
+}
+
+export function refreshStatusFrom(token: string | undefined): number | null {
+  if (!token || !token.startsWith(STATUS_PREFIX)) return null;
+  const status = Number(token.slice(STATUS_PREFIX.length).split(TAG_SEPARATOR)[0]);
+  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
+}
+
+export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
+
+/**
+ * Access token que nenhum papel reconhece: `GET /me` responde 401 com ele. É o
+ * que o refresh abaixo devolve, e o que faz a sessão continuar não identificada
+ * depois de uma renovação bem-sucedida.
+ */
+export const UNRECOGNIZED_ACCESS_TOKEN = `${ACCESS_PREFIX}nao-reconhecido`;
+
+const STALE_RENEWAL_PREFIX = `${REFRESH_PREFIX}stale.`;
+
+/**
+ * Refresh token que renova sempre, mas para uma sessão que o backend segue não
+ * identificando — o cenário em que o ciclo "renova e tenta de novo" só termina
+ * se alguém o interromper. O rótulo mantém a contagem de renovações atribuível
+ * a um teste só.
+ */
+export function refreshTokenRenewingIntoStale(tag: string): string {
+  return `${STALE_RENEWAL_PREFIX}${tag}`;
+}
+
+export function renewsIntoStale(token: string | undefined): boolean {
+  return Boolean(token?.startsWith(STALE_RENEWAL_PREFIX));
+}
+
+const TAG_SEPARATOR = "~";
+
+/**
+ * Refresh token válido de um papel, carimbado com um rótulo exclusivo do teste.
+ * O stub registra cada renovação pelo token recebido e devolve o token marcado
+ * inalterado, então a contagem de chamadas continua atribuível a um caso só —
+ * o que a contagem global não dá, com os workers dividindo o mesmo stub.
+ */
+export function taggedRefreshToken(role: Role, tag: string): string {
+  return `${REFRESH_PREFIX}${role}${TAG_SEPARATOR}${tag}`;
+}
+
+export function refreshTagFrom(token: string | undefined): string | null {
+  if (!token?.startsWith(REFRESH_PREFIX)) return null;
+  return token.split(TAG_SEPARATOR)[1] ?? null;
+}
+
+const DELAY_MARKER = /\.delay(\d+)$/;
+
+export function delayedRefreshToken(role: Role, tag: string, ms: number): string {
+  return taggedRefreshToken(role, `${tag}.delay${ms}`);
+}
+
+export function refreshDelayFrom(token: string | undefined): number | null {
+  const delay = Number(refreshTagFrom(token)?.match(DELAY_MARKER)?.[1]);
+  return Number.isFinite(delay) && delay > 0 ? delay : null;
+}
+
+// Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
+// devolve um token limpo, o que também cobre a recuperação após a falha.
+export function faultFromAuthHeader(header: string | undefined): Fault | null {
+  if (!header) return null;
+  const token = header.replace(/^Bearer\s+/i, "");
+  const fault = token.split(FAULT_SEPARATOR)[1]?.split(ONBOARDING_SEPARATOR)[0] as Fault;
+  return FAULTS.includes(fault) ? fault : null;
+}
+
+const ONBOARDING_SEPARATOR = "~";
+
+/**
+ * Conflito (409) que o backend devolve na gravação de um passo. `realStep` só
+ * tem sentido no conflito de passo: é onde o cadastro realmente está, e o stub
+ * passa a informá-lo no `/me` a partir da recusa.
+ */
+export type OnboardingConflict = { conflict: string; realStep?: string | null };
+
+export type OnboardingSession = {
+  step: string;
+  tag: string;
+  document: string | null;
+  conflict: OnboardingConflict | null;
+};
+
+export const ONBOARDING_CLINIC_DOCUMENT = "12345678000190";
+
+// Mensagem que acompanha cada conflito, como a do backend.
+export const ONBOARDING_CONFLICT_MESSAGES: Record<string, string> = {
+  onboarding_step: "Este não é o passo atual do cadastro.",
+  clinic_document: "Já existe uma clínica cadastrada com este CNPJ.",
+};
+
+const NO_DOCUMENT = "sem-documento";
+
+const NO_CONFLICT = "sem-conflito";
+
+const SAME_STEP = "mesmo-passo";
+
+
+export function onboardingAccessToken(
+  step: string,
+  tag: string,
+  document: string | null = ONBOARDING_CLINIC_DOCUMENT,
+  conflict: OnboardingConflict | null = null,
+): string {
+  const marker = [
+    step,
+    tag,
+    document ?? NO_DOCUMENT,
+    conflict?.conflict ?? NO_CONFLICT,
+    conflict?.realStep ?? SAME_STEP,
+  ].join(".");
+  return `${accessTokenFor("owner", "onboarding-pending")}${ONBOARDING_SEPARATOR}${marker}`;
+}
+
+export function onboardingSessionFrom(header: string | undefined): OnboardingSession | null {
+  if (!header) return null;
+  const marker = header.replace(/^Bearer\s+/i, "").split(ONBOARDING_SEPARATOR)[1];
+  if (!marker) return null;
+  const [step, tag, document, conflict, realStep] = marker.split(".");
+  if (!tag) return null;
+  return {
+    step,
+    tag,
+    document: !document || document === NO_DOCUMENT ? null : document,
+    conflict:
+      !conflict || conflict === NO_CONFLICT
+        ? null
+        : { conflict, realStep: !realStep || realStep === SAME_STEP ? null : realStep },
+  };
+}
+
+const ONBOARDING_RENEWAL_PREFIX = `${REFRESH_PREFIX}onboarding.`;
+
+/**
+ * Refresh vivo de um cadastro em curso, cujo access token o `/me` já recusa: a
+ * renovação devolve a sessão do dono no passo informado. É o cadastro
+ * interrompido por mais tempo do que o access token dura. O rótulo mantém o
+ * avanço e a contagem de renovações atribuíveis a um teste só.
+ */
+export function refreshTokenRenewingIntoOnboarding(step: string, tag: string): string {
+  return `${ONBOARDING_RENEWAL_PREFIX}${step}.${tag}`;
+}
+
+export function onboardingRenewalFrom(
+  token: string | undefined,
+): { step: string; tag: string } | null {
+  if (!token?.startsWith(ONBOARDING_RENEWAL_PREFIX)) return null;
+  const [step, tag] = token.slice(ONBOARDING_RENEWAL_PREFIX.length).split(".");
+  return step && tag ? { step, tag } : null;
+}
+
+export type InviteOutcome = "valid" | "refused" | "unavailable";
+
+const INVITE_OUTCOMES: readonly InviteOutcome[] = ["valid", "refused", "unavailable"];
+
+const INVITE_PREFIX = "e2e-invite.";
+const INVITE_TAG_SEPARATOR = "~";
+
+export function inviteToken(outcome: InviteOutcome, tag: string): string {
+  return `${INVITE_PREFIX}${outcome}${INVITE_TAG_SEPARATOR}${tag}`;
+}
+
+export function inviteOutcomeFrom(token: string | undefined): InviteOutcome {
+  if (!token?.startsWith(INVITE_PREFIX)) return "refused";
+  const outcome = token
+    .slice(INVITE_PREFIX.length)
+    .split(INVITE_TAG_SEPARATOR)[0] as InviteOutcome;
+  return INVITE_OUTCOMES.includes(outcome) ? outcome : "refused";
+}
+
+export const INVITE_NEXT_STEP = "setting_password";
+
+export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.dev";
+
 // ---------------------------------------------------------------------------
 // Domínio de agendamento (dados canônicos para o E2E da agenda).
 // IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).
@@ -79,11 +407,18 @@ export const CLINIC_ID = "00000000-0000-4000-8000-000000000000";
 export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
+  procedureSecond: "22222222-2222-4222-8222-222222222223",
   professional: "33333333-3333-4333-8333-333333333333",
+  professionalSecond: "33333333-3333-4333-8333-333333333334",
+  professionalThird: "33333333-3333-4333-8333-333333333335",
   room: "44444444-4444-4444-8444-444444444444",
   appointment: "55555555-5555-4555-8555-555555555555",
   appointmentNoAddenda: "55555555-5555-4555-8555-555555555556",
   appointmentDraft: "55555555-5555-4555-8555-555555555557",
+  appointmentPending: "55555555-5555-4555-8555-555555555558",
+  appointmentUpcoming: "55555555-5555-4555-8555-555555555559",
+  appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
+  appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
   userOwner: "88888888-8888-4888-8888-888888888881",
@@ -100,6 +435,11 @@ export const IDS = {
   photoAfter: "99999999-9999-4999-8999-99999999999b",
   privacyExport: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
   privacyDeletion: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+  portalUpcoming: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+  portalSoon: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+  portalPast: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
+  portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
+  portalCreated: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5",
 } as const;
 
 export const CLIENTS = [
@@ -148,6 +488,118 @@ export const CLIENT_APPOINTMENTS = [
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];
+
+/**
+ * Instante de referência do portal. A regra de 24h e o recorte futuro/passado
+ * dependem de "agora", então o stub congela o seu, e as specs congelam o relógio
+ * do browser no mesmo ponto — sem isso a fixture venceria com o calendário.
+ */
+export const PORTAL_NOW = "2026-08-19T12:00:00-03:00";
+
+/**
+ * Perfil do cliente autenticado (`GET /portal/profile`). O telefone vem
+ * preenchido porque é o caso normal: a tela abre mostrando o número que a
+ * clínica usa hoje.
+ */
+export const PORTAL_PROFILE = {
+  id: IDS.client,
+  name: USERS.client.name,
+  email: USERS.client.email,
+  phone: "(48) 93333-2222",
+};
+
+/**
+ * Agendamentos do cliente autenticado, em relação ao PORTAL_NOW: um futuro
+ * acima da janela de 24h (cancelável), um futuro dentro dela (recusado no
+ * cancelamento), um realizado e um já cancelado.
+ */
+export const PORTAL_APPOINTMENTS = [
+  {
+    id: IDS.portalUpcoming,
+    status: "confirmed",
+    starts_at: "2026-08-25T14:00:00-03:00",
+    ends_at: "2026-08-25T15:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalSoon,
+    status: "pending",
+    starts_at: "2026-08-20T09:00:00-03:00",
+    ends_at: "2026-08-20T09:30:00-03:00",
+    price: "80.00",
+    procedure: { id: IDS.procedureSecond, name: "Massagem Relaxante", duration_minutes: 30 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalPast,
+    status: "completed",
+    starts_at: "2026-07-01T09:00:00-03:00",
+    ends_at: "2026-07-01T10:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.portalCancelled,
+    status: "cancelled",
+    starts_at: "2026-06-15T10:00:00-03:00",
+    ends_at: "2026-06-15T11:00:00-03:00",
+    price: "150.00",
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+];
+
+/**
+ * Procedimentos agendáveis pelo cliente (`GET /portal/procedures`): recorte sem
+ * comissão nem `available_online`, ordenado por nome como o backend ordena.
+ */
+export const PORTAL_PROCEDURES = [
+  {
+    id: IDS.procedure,
+    name: "Limpeza de Pele",
+    description: "Limpeza de pele profunda",
+    duration_minutes: 60,
+    price: "150.00",
+  },
+  {
+    id: IDS.procedureSecond,
+    name: "Massagem Relaxante",
+    description: null,
+    duration_minutes: 30,
+    price: "80.00",
+  },
+];
+
+/**
+ * Disponibilidade por dia (`GET /portal/availability`). O profissional vem
+ * colado no horário: o cliente não escolhe quem atende, mas a criação exige o
+ * `professional_id`, então é este valor que a confirmação devolve.
+ * `PORTAL_CLOSED_DATE` é dia fora da grade — lista vazia, não erro.
+ */
+export const PORTAL_AVAILABILITY_DATE = "2026-08-27";
+
+export const PORTAL_CLOSED_DATE = "2026-08-30";
+
+export const PORTAL_AVAILABILITY = [
+  {
+    starts_at: "2026-08-27T09:00:00-03:00",
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    starts_at: "2026-08-27T10:00:00-03:00",
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    starts_at: "2026-08-27T14:00:00-03:00",
+    professional: { id: IDS.professionalSecond, name: "Dr. E2E Segundo" },
+  },
+];
+
+/** Horário que o stub recusa na criação, como slot tomado entre a consulta e a confirmação. */
+export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
 export const PROCEDURES = [
   {
@@ -233,13 +685,21 @@ export const STAFF = [
   },
 ];
 
-// Configurações da clínica (GET /clinic/settings) — renderiza a seção de
-// horário de funcionamento em /settings.
+export const CLINIC_BUSINESS_HOURS = [
+  { weekday: 0, is_open: false, opening_time: null, closing_time: null },
+  { weekday: 1, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 2, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 3, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 4, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 5, is_open: true, opening_time: "08:00", closing_time: "18:00" },
+  { weekday: 6, is_open: true, opening_time: "08:00", closing_time: "12:00" },
+];
+
 export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
   timezone: "America/Sao_Paulo",
-  opening_time: "08:00",
-  closing_time: "18:00",
+  uses_commission: true,
+  business_hours: CLINIC_BUSINESS_HOURS,
 };
 
 // ---------------------------------------------------------------------------
@@ -305,6 +765,24 @@ export const DRAFT_NOTES =
   "Primeira sessão de microagulhamento; rascunho em aberto. Profundidade de 0,5 mm na região malar e 0,25 mm na periorbital, sem intercorrências.";
 export const DRAFT_OBSERVATION = "Ressecada";
 export const DRAFT_PRODUCT = "Vitamina C";
+
+// Vocabulário da clínica: só responde assim sob a falha `vocabulary-seeded`,
+// porque lista não vazia por padrão quebraria as contagens já asseguradas nas
+// sugestões vindas do histórico do paciente.
+export const CLINIC_PRODUCT_VOCABULARY = [
+  { name: "Ácido hialurônico", uses: 12 },
+  { name: "Vitamina C", uses: 9 },
+  { name: "Ácido glicólico", uses: 8 },
+  { name: "Peeling de cristal", uses: 7 },
+  { name: "Máscara de argila", uses: 6 },
+  { name: "Protetor solar FPS 50", uses: 5 },
+  { name: "Sérum de niacinamida", uses: 4 },
+  { name: "Toxina botulínica", uses: 4 },
+  { name: "Bioestimulador de colágeno", uses: 3 },
+  { name: "Enzima recombinante", uses: 2 },
+  { name: "Ácido mandélico", uses: 2 },
+  { name: "Gel de calêndula", uses: 1 },
+];
 
 export const TIMELINE = [
   {
@@ -408,9 +886,9 @@ export const PRIVACY_EXPORT = {
 };
 
 export const AVAILABILITY = [
-  "2026-08-03T09:00:00",
-  "2026-08-03T10:00:00",
-  "2026-08-03T11:00:00",
+  atClinic("2026-08-03", "09:00"),
+  atClinic("2026-08-03", "10:00"),
+  atClinic("2026-08-03", "11:00"),
 ];
 
 // Agendamento existente para a grade da agenda (formato ApiAppointment).
@@ -418,9 +896,10 @@ export const APPOINTMENTS = [
   {
     id: IDS.appointment,
     status: "confirmed",
-    starts_at: "2026-08-03T09:00:00",
-    ends_at: "2026-08-03T10:00:00",
+    starts_at: atClinic("2026-08-03", "09:00"),
+    ends_at: atClinic("2026-08-03", "10:00"),
     notes: null,
+    review_reason: null,
     client_id: IDS.client,
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
@@ -433,3 +912,658 @@ export const APPOINTMENTS = [
     created_at: "2026-08-01T12:00:00",
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Agenda com devoluções para revisão (fault `appointments-in-review`).
+// Datas absolutas: o teste fixa o relógio em REVIEW_TODAY para que a janela de
+// varredura da agenda (28 dias) caia sobre este conjunto.
+// ---------------------------------------------------------------------------
+
+export const REVIEW_TODAY = "2026-09-07";
+
+export const PROFESSIONAL_IN_REVIEW = { id: IDS.professionalSecond, name: "Dr. Bento E2E" };
+
+function reviewAppointment(
+  id: string,
+  startsAt: string,
+  patient: string,
+  overrides: {
+    status?: string;
+    review_reason?: string | null;
+    professional?: { id: string; name: string };
+  } = {},
+): Record<string, unknown> {
+  const professional = overrides.professional ?? { id: IDS.professional, name: "Dra. E2E" };
+  const day = startsAt.slice(0, 10);
+  const hour = Number(startsAt.slice(11, 13));
+
+  return {
+    id,
+    status: overrides.status ?? "pending",
+    starts_at: `${startsAt}${CLINIC_OFFSET}`,
+    ends_at: atClinic(day, `${String(hour + 1).padStart(2, "0")}:00`),
+    notes: null,
+    review_reason: overrides.review_reason ?? null,
+    client_id: IDS.client,
+    professional_id: professional.id,
+    procedure_id: IDS.procedure,
+    room_id: IDS.room,
+    equipment_id: null,
+    client: { id: IDS.client, name: patient },
+    professional,
+    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
+    room: { id: IDS.room, name: "Sala 1" },
+    created_at: `${day}T07:00:00`,
+  };
+}
+
+export const REVIEW_REASONS = {
+  first: "Documentação do paciente incompleta.",
+  second: "A sala reservada ficou indisponível neste horário.",
+  cancelled: "Faltava o termo de consentimento assinado.",
+  completed: "O procedimento mudou de duração depois da confirmação.",
+} as const;
+
+/**
+ * Agenda de um mês com devoluções para revisão em situações distintas: duas em
+ * aberto (que a agenda deve contar), duas em situação terminal e duas fora da
+ * janela de 28 dias — nenhuma dessas quatro deve entrar na conta.
+ */
+export const APPOINTMENTS_IN_REVIEW: Record<string, unknown>[] = [
+  reviewAppointment("55555555-5555-4555-8555-5555555555b1", "2026-09-09T09:00:00", "Ana Revisada", {
+    review_reason: REVIEW_REASONS.first,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b2", "2026-09-21T14:00:00", "Bento Revisado", {
+    status: "confirmed",
+    review_reason: REVIEW_REASONS.second,
+    professional: PROFESSIONAL_IN_REVIEW,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b3", "2026-09-08T08:00:00", "Carla Cancelada", {
+    status: "cancelled",
+    review_reason: REVIEW_REASONS.cancelled,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b4", "2026-09-10T11:00:00", "Davi Atendido", {
+    status: "completed",
+    review_reason: REVIEW_REASONS.completed,
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b5", "2026-09-09T10:00:00", "Elisa Aguardando"),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b6", "2026-09-01T09:00:00", "Fábio Passado", {
+    review_reason: "Devolvido antes da janela consultada.",
+  }),
+  reviewAppointment("55555555-5555-4555-8555-5555555555b7", "2026-10-20T09:00:00", "Gisele Distante", {
+    review_reason: "Devolvido depois da janela consultada.",
+  }),
+];
+
+/**
+ * Situação do agendamento conhecida pelo stub. Confirmação e falta respondem
+ * a partir dela — indexada por id, e não pelo relógio ou por estado mutável,
+ * para que cada teste escolha o desfecho pelo id que usa. `upcoming` é um
+ * pendente cujo horário de início ainda não chegou; id fora do mapa é 404.
+ */
+export type StubAppointmentState = "pending" | "confirmed" | "upcoming" | "cancelled";
+
+export const APPOINTMENT_STATES: Record<string, StubAppointmentState> = {
+  [IDS.appointment]: "confirmed",
+  [IDS.appointmentPending]: "pending",
+  [IDS.appointmentUpcoming]: "upcoming",
+  [IDS.appointmentCancelled]: "cancelled",
+};
+
+export function appointmentWithStatus(
+  id: string,
+  status: string,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return { ...APPOINTMENTS[0], id, status, ...overrides };
+}
+
+// ---------------------------------------------------------------------------
+// Extrato de comissões (GET /api/v1/commissions).
+// Os monetários vêm em STRING, como o backend serializa decimais, e o mesmo
+// `meta` carrega paginação e totais do período.
+// ---------------------------------------------------------------------------
+
+export type StubCommission = {
+  id: string;
+  appointment_date: string;
+  procedure_name: string;
+  professional_name: string;
+  price: string;
+  commission_type: "percentage" | "fixed";
+  commission_value: string;
+  amount: string;
+  status: "open" | "paid";
+};
+
+/** O backend pagina o extrato em blocos fixos e ignora `per_page`. */
+export const COMMISSION_PAGE_SIZE = 20;
+
+export const OTHER_PROFESSIONAL = "Dra. Helena Prado";
+
+function commissionId(index: number): string {
+  return `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(index).padStart(2, "0")}`;
+}
+
+/** Comissões de manutenção que completam a coleção além da primeira página. */
+function filler(index: number): StubCommission {
+  return {
+    id: commissionId(index),
+    // 17:00Z = 14:00 em America/Sao_Paulo: um dia por comissão, sem virada.
+    appointment_date: `2026-08-${String(index + 6).padStart(2, "0")}T17:00:00.000Z`,
+    procedure_name: `Sessão de manutenção ${index}`,
+    professional_name: OTHER_PROFESSIONAL,
+    price: "100.00",
+    commission_type: "percentage",
+    commission_value: "10",
+    amount: "10.00",
+    status: "open",
+  };
+}
+
+export const COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(1),
+    appointment_date: "2026-08-03T17:00:00.000Z",
+    procedure_name: "Limpeza de pele profunda",
+    professional_name: USERS.professional.name,
+    price: "150.00",
+    commission_type: "percentage",
+    commission_value: "30",
+    amount: "45.00",
+    status: "open",
+  },
+  {
+    id: commissionId(2),
+    appointment_date: "2026-08-05T13:30:00.000Z",
+    procedure_name: "Aplicação de toxina botulínica",
+    professional_name: OTHER_PROFESSIONAL,
+    price: "1200.50",
+    commission_type: "fixed",
+    commission_value: "80.00",
+    amount: "80.00",
+    status: "open",
+  },
+  {
+    id: commissionId(3),
+    appointment_date: "2026-08-07T20:45:00.000Z",
+    procedure_name: "Peeling de diamante",
+    professional_name: USERS.professional.name,
+    price: "2000.00",
+    commission_type: "percentage",
+    commission_value: "12.5",
+    amount: "250.00",
+    status: "open",
+  },
+  ...Array.from({ length: 20 }, (_, position) => filler(position + 4)),
+];
+
+/**
+ * A comissão traz só o nome do profissional, e o recorte chega por id: este é o
+ * vínculo que no backend é chave estrangeira.
+ */
+export const COMMISSION_PROFESSIONALS: readonly { id: string; name: string }[] = [
+  { id: IDS.professional, name: USERS.professional.name },
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL },
+];
+
+/** Profissional da clínica sem nenhuma comissão em período algum. */
+export const PROFESSIONAL_WITHOUT_COMMISSIONS = {
+  id: IDS.professionalThird,
+  name: "Dra. Íris E2E",
+};
+
+/**
+ * Recorte por profissional. Id que a clínica não conhece — de outra clínica ou
+ * inexistente — não é erro: devolve coleção vazia, como o backend.
+ */
+export function commissionsOf(
+  items: readonly StubCommission[],
+  professionalId: string,
+): readonly StubCommission[] {
+  if (!professionalId) return items;
+
+  const name = COMMISSION_PROFESSIONALS.find(
+    (professional) => professional.id === professionalId,
+  )?.name;
+
+  return name ? items.filter((commission) => commission.professional_name === name) : [];
+}
+
+/** Só as comissões do próprio profissional, como o backend devolve para ele. */
+export function ownCommissions(items: readonly StubCommission[]): readonly StubCommission[] {
+  return items.filter((commission) => commission.professional_name === USERS.professional.name);
+}
+
+export const OWN_COMMISSIONS: readonly StubCommission[] = ownCommissions(COMMISSIONS);
+
+/**
+ * Coleção própria de um único período: qualquer outro mês cai na coleção padrão.
+ * É o que permite distinguir "a tela consultou o outro mês" de "a tela nem
+ * refez a busca" — as duas mostrariam a mesma tabela se a resposta não mudasse.
+ */
+export const PRIOR_PERIOD = "2026-07";
+
+export const PRIOR_PERIOD_COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(90),
+    appointment_date: "2026-07-14T17:00:00.000Z",
+    procedure_name: "Drenagem linfática",
+    professional_name: USERS.professional.name,
+    price: "300.00",
+    commission_type: "percentage",
+    commission_value: "20",
+    amount: "60.00",
+    status: "open",
+  },
+];
+
+export function commissionsFor(period: string): readonly StubCommission[] {
+  return period === PRIOR_PERIOD ? PRIOR_PERIOD_COMMISSIONS : COMMISSIONS;
+}
+
+
+export const FINANCIAL_EXPORT_TITLE = "Relatório financeiro";
+
+export const FINANCIAL_EXPORT_COMMISSION_COLUMNS =
+  "Data;Procedimento;Profissional;Valor cobrado;Comissão combinada;Valor creditado";
+
+function csvMoney(amount: number | string): string {
+  return Number(amount).toFixed(2).replace(".", ",");
+}
+
+function csvPercent(rate: string): string {
+  return `${csvMoney(rate).replace(/,?0+$/, "")}%`;
+}
+
+function csvDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR", { timeZone: CLINIC_SETTINGS.timezone });
+}
+
+function csvDay(date: string): string {
+  const [year, month, day] = date.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function csvCompetence(period: string): string {
+  const [year, month] = period.split("-");
+  return `${month}/${year}`;
+}
+
+function csvProfessional(professionalId: string): string {
+  if (!professionalId) return "Todos";
+
+  const known = [...COMMISSION_PROFESSIONALS, PROFESSIONAL_WITHOUT_COMMISSIONS];
+
+  return (
+    known.find((professional) => professional.id === professionalId)?.name ??
+    "Profissional não encontrado"
+  );
+}
+
+export function financialExportCsv(period: string, professionalId: string): string {
+  const summary = financialSummaryFor(period, false, professionalId);
+  const commissions = commissionsOf(commissionsFor(period), professionalId);
+
+  const rows: string[][] = [
+    [FINANCIAL_EXPORT_TITLE],
+    ["Competência", csvCompetence(period)],
+    ["Profissional", csvProfessional(professionalId)],
+    [],
+    ["Faturamento bruto", csvMoney(summary.gross_revenue)],
+    ["Comissões do período", csvMoney(summary.total_commissions)],
+    ["Comissões pagas", csvMoney(summary.paid_commissions)],
+    ["Comissões em aberto", csvMoney(summary.open_commissions)],
+    ["Resultado líquido", csvMoney(summary.net_profit)],
+    [],
+    ["Extrato de comissões"],
+    FINANCIAL_EXPORT_COMMISSION_COLUMNS.split(";"),
+    ...commissions.map((commission) => [
+      csvDate(commission.appointment_date),
+      commission.procedure_name,
+      commission.professional_name,
+      csvMoney(commission.price),
+      commission.commission_type === "percentage"
+        ? csvPercent(commission.commission_value)
+        : csvMoney(commission.commission_value),
+      csvMoney(commission.amount),
+    ]),
+    [],
+    ["Faturamento por dia"],
+    ["Data", "Faturamento"],
+    ...revenueDailyFor(period, professionalId).map((day) => [
+      csvDay(day.date),
+      csvMoney(day.revenue),
+    ]),
+    [],
+    ["Faturamento por procedimento"],
+    ["Procedimento", "Faturamento", "Atendimentos"],
+    ...revenueByProcedureFor(period, professionalId).map((procedure) => [
+      procedure.is_deleted ? `${procedure.name} (excluído do catálogo)` : procedure.name,
+      csvMoney(procedure.revenue),
+      String(procedure.appointments_count),
+    ]),
+  ];
+
+  return `${rows.map((cells) => cells.join(";")).join("\r\n")}\r\n`;
+}
+
+export const COMMISSION_OFF_PAID_PERIOD = "2026-06";
+export const COMMISSION_OFF_PAID_AT = "2026-06-30T21:15:00.000Z";
+
+export const COMMISSION_OFF_PAID_COMMISSIONS: readonly StubCommission[] = [
+  {
+    id: commissionId(80),
+    appointment_date: "2026-06-09T17:00:00.000Z",
+    procedure_name: "Massagem modeladora",
+    professional_name: USERS.professional.name,
+    price: "250.00",
+    commission_type: "percentage",
+    commission_value: "30",
+    amount: "75.00",
+    status: "paid",
+  },
+];
+
+export function commissionsWithModeOff(period: string): readonly StubCommission[] {
+  if (period === COMMISSION_OFF_PAID_PERIOD) return COMMISSION_OFF_PAID_COMMISSIONS;
+  if (period === PRIOR_PERIOD) return PRIOR_PERIOD_COMMISSIONS;
+  return [];
+}
+
+/** Faturamento do período, independente de a clínica trabalhar com comissão. */
+export const GROSS_REVENUE = "4200.00";
+
+type StubFinancialSummary = {
+  period: string;
+  gross_revenue: string;
+  total_commissions: string;
+  paid_commissions: string;
+  open_commissions: string;
+  net_profit: string;
+  uses_commission: boolean;
+};
+
+export function financialSummaryFor(
+  period: string,
+  withoutCommission = false,
+  professionalId = "",
+): StubFinancialSummary {
+  const all = withoutCommission ? commissionsWithModeOff(period) : commissionsFor(period);
+  const source = commissionsOf(all, professionalId);
+  const commissions = source.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const paid = source
+    .filter((item) => item.status === "paid")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  // Faturamento, comissões e resultado são recortados juntos: com o filtro, o
+  // faturamento é o dos atendimentos do profissional, não o da clínica.
+  const gross = professionalId
+    ? commissionsOf(commissionsFor(period), professionalId).reduce(
+        (sum, item) => sum + Number(item.price || 0),
+        0,
+      )
+    : Number(GROSS_REVENUE);
+
+  return {
+    period,
+    gross_revenue: gross.toFixed(2),
+    total_commissions: commissions.toFixed(2),
+    paid_commissions: paid.toFixed(2),
+    open_commissions: (commissions - paid).toFixed(2),
+    net_profit: (gross - commissions).toFixed(2),
+    uses_commission: !withoutCommission,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Faturamento por dia (GET /api/v1/financial/revenue-daily).
+// A série é montada a partir do período pedido, e não de datas literais: assim
+// ela acompanha o relógio que cada teste fixa, em qualquer mês.
+// ---------------------------------------------------------------------------
+
+/** Dia do mês -> faturamento do dia. Dia fora do mapa é dia parado. */
+type RevenueDays = Record<number, number>;
+
+const REVENUE_DAYS: RevenueDays = { 3: 150, 5: 1200.5, 7: 2000, 12: 100, 18: 480, 25: 320.5, 28: 90 };
+
+const REVENUE_DAYS_OF: Record<string, RevenueDays> = {
+  [IDS.professional]: { 3: 150, 7: 2000, 18: 480 },
+  [IDS.professionalSecond]: { 5: 1200.5, 12: 100, 25: 320.5, 28: 90 },
+  [IDS.professionalThird]: {},
+};
+
+export function daysInPeriod(period: string): number {
+  const [year, month] = period.split("-").map(Number);
+  return new Date(year, month, 0).getDate();
+}
+
+/**
+ * Série do mês inteiro: um item por dia, em ordem cronológica, e o dia parado
+ * presente com zero. Mês sem faturamento nenhum é a série completa zerada —
+ * nunca lista vazia. Id que a clínica não conhece não é erro, como no extrato:
+ * devolve o mês zerado.
+ */
+export function revenueDailyFor(
+  period: string,
+  professionalId = "",
+  zeroed = false,
+): { date: string; revenue: number }[] {
+  const days = zeroed
+    ? {}
+    : professionalId
+      ? (REVENUE_DAYS_OF[professionalId] ?? {})
+      : REVENUE_DAYS;
+
+  return Array.from({ length: daysInPeriod(period) }, (_, index) => {
+    const day = index + 1;
+    return { date: `${period}-${String(day).padStart(2, "0")}`, revenue: days[day] ?? 0 };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Faturamento por procedimento (GET /api/v1/financial/revenue-by-procedure).
+// A coleção já chega ordenada do backend, em ordem decrescente de faturamento,
+// e sem linha de agrupamento: o corte dos maiores é decisão da tela. Período
+// sem atendimento concluído devolve coleção vazia — aqui não existe linha
+// zerada, ao contrário do faturamento por dia.
+// ---------------------------------------------------------------------------
+
+export type StubProcedureRevenue = {
+  procedure_id: string;
+  name: string;
+  is_deleted: boolean;
+  revenue: number;
+  appointments_count: number;
+};
+
+function procedureId(index: number): string {
+  return `cccccccc-cccc-4ccc-8ccc-cccccccccc${String(index).padStart(2, "0")}`;
+}
+
+function procedureRevenue(
+  index: number,
+  name: string,
+  revenue: number,
+  appointments = 1,
+  deleted = false,
+): StubProcedureRevenue {
+  return {
+    procedure_id: procedureId(index),
+    name,
+    is_deleted: deleted,
+    revenue,
+    appointments_count: appointments,
+  };
+}
+
+/**
+ * Faturamento da clínica no período corrente: sete procedimentos, mais que o
+ * corte da tela, e a soma fecha com o `gross_revenue` do resumo — a mesma
+ * receita apurada de dois jeitos não pode divergir.
+ */
+export const PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
+  procedureRevenue(1, "Peeling de diamante", 1200, 6),
+  procedureRevenue(2, "Aplicação de toxina botulínica", 900, 3),
+  procedureRevenue(3, "Limpeza de pele profunda", 700, 5),
+  procedureRevenue(4, "Preenchimento labial com ácido hialurônico reticulado", 500, 2),
+  procedureRevenue(5, "Drenagem linfática", 370, 4),
+  procedureRevenue(6, "Microagulhamento", 320, 2),
+  procedureRevenue(7, "Massagem modeladora", 210, 3),
+];
+
+/** Cauda que a tela agrupa: o que sobra depois dos cinco maiores. */
+export const PROCEDURE_REVENUE_TAIL = PROCEDURE_REVENUE.slice(5);
+
+/**
+ * Recorte por profissional. Cada lista soma o `gross_revenue` que o resumo
+ * devolve para o mesmo filtro, e o profissional sem atendimento no mês fica com
+ * a coleção vazia.
+ */
+const PROCEDURE_REVENUE_OF: Record<string, readonly StubProcedureRevenue[]> = {
+  [IDS.professional]: [
+    procedureRevenue(1, "Peeling de diamante", 1200, 4),
+    procedureRevenue(3, "Limpeza de pele profunda", 500, 3),
+    procedureRevenue(6, "Microagulhamento", 300, 2),
+    procedureRevenue(5, "Drenagem linfática", 150, 1),
+  ],
+  [IDS.professionalSecond]: [
+    procedureRevenue(2, "Aplicação de toxina botulínica", 1200.5, 3),
+    procedureRevenue(1, "Peeling de diamante", 800, 2),
+    procedureRevenue(4, "Preenchimento labial com ácido hialurônico reticulado", 500, 1),
+    procedureRevenue(3, "Limpeza de pele profunda", 300, 2),
+    procedureRevenue(7, "Massagem modeladora", 250, 2),
+    procedureRevenue(5, "Drenagem linfática", 150, 1),
+  ],
+  [IDS.professionalThird]: [],
+};
+
+/** Período anterior com menos procedimentos que o corte da tela. */
+export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
+  procedureRevenue(1, "Peeling de diamante", 2500, 8),
+  procedureRevenue(3, "Limpeza de pele profunda", 1100, 7),
+  procedureRevenue(5, "Drenagem linfática", 600, 4),
+];
+
+/**
+ * Duas linhas com o mesmo nome e ids diferentes: o procedimento excluído do
+ * catálogo segue no histórico ao lado do que a clínica recriou com o mesmo
+ * nome. É contrato, não anomalia, e só a linha do excluído vem marcada.
+ */
+export const PROCEDURE_REVENUE_SAME_NAME: readonly StubProcedureRevenue[] = [
+  procedureRevenue(10, "Limpeza de pele profunda", 900, 5),
+  procedureRevenue(11, "Peeling de diamante", 600, 3),
+  procedureRevenue(12, "Limpeza de pele profunda", 400, 2, true),
+];
+
+/**
+ * Coleção do período pedido. Id que a clínica não conhece devolve coleção
+ * vazia, como no extrato — não é erro.
+ */
+export function revenueByProcedureFor(
+  period: string,
+  professionalId = "",
+  empty = false,
+): readonly StubProcedureRevenue[] {
+  if (empty) return [];
+
+  if (period === PRIOR_PERIOD) {
+    if (!professionalId) return PRIOR_PROCEDURE_REVENUE;
+
+    return professionalId === IDS.professional
+      ? [procedureRevenue(5, "Drenagem linfática", 300, 1)]
+      : [];
+  }
+
+  if (!professionalId) return PROCEDURE_REVENUE;
+
+  return PROCEDURE_REVENUE_OF[professionalId] ?? [];
+}
+
+/** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
+export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
+
+/** Resposta do fechamento: descreve só as comissões fechadas naquela chamada. */
+export function commissionsClosedFor(period: string): unknown {
+  const closed = commissionsFor(period).filter((item) => item.status === "open");
+  const total = closed.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    total_commissions: closed.length,
+    total_amount: total.toFixed(2),
+    professionals_count: new Set(closed.map((item) => item.professional_name)).size,
+  };
+}
+
+/** Valor creditado vazio: o extrato não tem como exibir a linha. */
+export const UNREADABLE_COMMISSIONS: readonly StubCommission[] = [
+  { ...COMMISSIONS[0], amount: "" },
+];
+
+export type StubCommissionMeta = {
+  period_status?: "open" | "paid";
+  paid_at?: string | null;
+  total_amount?: string;
+  commissions_count?: number;
+};
+
+export function commissionsBody(
+  items: readonly StubCommission[],
+  period: string,
+  currentPage: number,
+  meta: StubCommissionMeta = {},
+): unknown {
+  const lastPage = Math.max(1, Math.ceil(items.length / COMMISSION_PAGE_SIZE));
+  const start = (currentPage - 1) * COMMISSION_PAGE_SIZE;
+  const total = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  return {
+    data: items.slice(start, start + COMMISSION_PAGE_SIZE),
+    meta: {
+      current_page: currentPage,
+      last_page: lastPage,
+      total: items.length,
+      period,
+      total_amount: total.toFixed(2),
+      commissions_count: items.length,
+      period_status: "open",
+      paid_at: null,
+      ...meta,
+    },
+  };
+}
+
+export const PROFESSIONAL_DASHBOARD = {
+  today: {
+    date: "2026-08-31",
+    total: 6,
+    by_status: {
+      pending: 1,
+      confirmed: 3,
+      in_progress: 1,
+      completed: 1,
+      cancelled: 0,
+      no_show: 0,
+    },
+  },
+  upcoming: [
+    {
+      id: IDS.appointmentUpcoming,
+      starts_at: "2026-08-31T17:00:00.000000Z",
+      ends_at: "2026-08-31T18:00:00.000000Z",
+      status: "confirmed",
+      client: { id: IDS.client, name: "Maria Silva" },
+      procedure: { id: IDS.procedure, name: "Limpeza de pele" },
+    },
+  ],
+  month: { period: "2026-08", procedures_completed: 42 },
+};
+
+export const CLINIC_DASHBOARD = {
+  today: PROFESSIONAL_DASHBOARD.today,
+  month: PROFESSIONAL_DASHBOARD.month,
+  inactive_resources: [
+    { type: "room", id: IDS.room, name: "Sala 1" },
+    { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
+  ],
+};

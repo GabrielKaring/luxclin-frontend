@@ -17,7 +17,8 @@ import {
   useProcedureProfessionals,
   useProcedureRooms,
 } from "../hooks/useProcedureLookups";
-import { slotDate, slotTime } from "../lib/datetime";
+import { calendarDate, formatTime } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { TimeSlotField } from "./TimeSlotField";
 import { ControlledSelect } from "./ControlledSelect";
 
@@ -30,6 +31,7 @@ interface AppointmentFormFieldsProps {
   procedures: Procedure[] | undefined;
   lockPatient?: boolean;
   editing?: EditingSlot;
+  selectedNames?: { patient?: string; procedure?: string };
 }
 
 export interface EditingSlot {
@@ -64,7 +66,9 @@ export function AppointmentFormFields({
   procedures,
   lockPatient,
   editing,
+  selectedNames,
 }: Readonly<AppointmentFormFieldsProps>) {
+  const timeZone = useClinicTimezone();
   const procedureId = useWatch({ control, name: "procedure_id" });
   const professionalId = useWatch({ control, name: "professional_id" });
   const roomId = useWatch({ control, name: "room_id" });
@@ -96,13 +100,14 @@ export function AppointmentFormFields({
 
     const keepsResources =
       editing.professionalId === professionalId && editing.procedureId === procedureId;
-    if (!keepsResources || slotDate(editing.startsAt) !== date) return available;
-    if (available.some((iso) => slotTime(iso) === slotTime(editing.startsAt))) return available;
+    if (!keepsResources || calendarDate(editing.startsAt, timeZone) !== date) return available;
+    if (available.some((iso) => formatTime(iso, timeZone) === formatTime(editing.startsAt, timeZone)))
+      return available;
 
     return [...available, editing.startsAt].sort(
       (a, b) => new Date(a).getTime() - new Date(b).getTime(),
     );
-  }, [availabilityQuery.data, editing, professionalId, procedureId, date]);
+  }, [availabilityQuery.data, editing, professionalId, procedureId, date, timeZone]);
 
   return (
     <>
@@ -113,6 +118,7 @@ export function AppointmentFormFields({
         placeholder="Selecione o paciente"
         options={(patients ?? []).map((p) => ({ value: p.id, label: p.full_name }))}
         error={errors.patient_id?.message}
+        fallbackLabel={selectedNames?.patient}
         disabled={lockPatient}
         hint={lockPatient ? "O paciente não pode ser alterado na edição." : undefined}
       />
@@ -124,6 +130,7 @@ export function AppointmentFormFields({
         placeholder="Selecione o procedimento"
         options={(procedures ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.duration_minutes}min)` }))}
         error={errors.procedure_id?.message}
+        fallbackLabel={selectedNames?.procedure}
       />
 
       <div className="grid grid-cols-2 gap-3">

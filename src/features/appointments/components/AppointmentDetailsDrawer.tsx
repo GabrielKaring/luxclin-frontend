@@ -1,24 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { PlayCircle, XCircle, Clock, User, DoorOpen, Stethoscope, Pencil, FileText } from "lucide-react";
-import {
-  LuxDrawer,
-  LuxStatusBadge,
-  Button,
-  Label,
-  Separator,
-  Textarea,
-} from "@/shared/ui";
+import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
+import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
-import { useCancelAppointment, useCheckInAppointment } from "../hooks/useAppointments";
+import { canConfirmPresence, canMarkNoShow, isOpen } from "../lib/eligibility";
+import {
+  useCancelAppointment,
+  useCheckInAppointment,
+  useConfirmAppointment,
+  useMarkNoShow,
+} from "../hooks/useAppointments";
+import { AppointmentCancelForm } from "./AppointmentCancelForm";
+import { AppointmentDetailRow } from "./AppointmentDetailRow";
+import { AppointmentDetailsActions } from "./AppointmentDetailsActions";
+import { formatTime, safeTimeZone } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface AppointmentDetailsDrawerProps {
   appointment: Appointment | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit?: (appointment: Appointment) => void;
+  onReschedule?: (appointment: Appointment) => void;
+  canManage: boolean;
   canOpenMedicalRecord?: boolean;
 }
 
@@ -27,13 +32,17 @@ function recordHref(appointment: Appointment): string {
   return `/patients/${appointment.patient_id}/records?${params}`;
 }
 
-function formatRange(appointment: Appointment): string {
-  const start = new Date(appointment.scheduled_at);
-  const opts: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
-  const startStr = start.toLocaleTimeString("pt-BR", opts);
+function formatDay(appointment: Appointment, timeZone?: string): string {
+  return new Date(appointment.scheduled_at).toLocaleDateString("pt-BR", {
+    timeZone: safeTimeZone(timeZone),
+  });
+}
+
+function formatRange(appointment: Appointment, timeZone?: string): string {
+  const startStr = formatTime(appointment.scheduled_at, timeZone);
   if (!appointment.ends_at) return startStr;
-  const endStr = new Date(appointment.ends_at).toLocaleTimeString("pt-BR", opts);
-  return `${startStr} – ${endStr}`;
+
+  return `${startStr} – ${formatTime(appointment.ends_at, timeZone)}`;
 }
 
 export function AppointmentDetailsDrawer({
@@ -41,41 +50,79 @@ export function AppointmentDetailsDrawer({
   open,
   onOpenChange,
   onEdit,
+  onReschedule,
+  canManage,
   canOpenMedicalRecord,
 }: Readonly<AppointmentDetailsDrawerProps>) {
+  const timeZone = useClinicTimezone();
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [markingNoShow, setMarkingNoShow] = useState(false);
   const checkIn = useCheckInAppointment();
   const cancel = useCancelAppointment();
+  const confirm = useConfirmAppointment();
+  const noShow = useMarkNoShow();
 
   useEffect(() => {
     if (open) {
       setReason("");
       setCancelling(false);
+      setMarkingNoShow(false);
     }
   }, [open, appointment?.id]);
 
   if (!appointment) return null;
 
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
-  const statusIsOpen = appointment.status === "scheduled" || appointment.status === "confirmed";
-  const isActionable = !isPast && statusIsOpen;
+  const isActionable = canManage && !isPast && isOpen(appointment);
 
-  const isEditable =
-    !!onEdit && statusIsOpen && new Date(appointment.scheduled_at) > new Date();
+  const showEdit = !!onEdit && isActionable && new Date(appointment.scheduled_at) > new Date();
+  const showConfirm = canManage && canConfirmPresence(appointment);
+  const showNoShow = canManage && canMarkNoShow(appointment);
+  const showReschedule = !!onReschedule && canManage && appointment.status === "no_show";
 
   const showRecord = !!canOpenMedicalRecord && allowsMedicalRecord(appointment.status);
 
   async function handleCancel() {
     if (!appointment) return;
-    await cancel.mutateAsync({ id: appointment.id, reason });
-    onOpenChange(false);
+    try {
+      await cancel.mutateAsync({ id: appointment.id, reason });
+      onOpenChange(false);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    }
   }
 
   async function handleCheckIn() {
     if (!appointment) return;
-    await checkIn.mutateAsync(appointment.id);
-    onOpenChange(false);
+    try {
+      await checkIn.mutateAsync(appointment.id);
+      onOpenChange(false);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    }
+  }
+
+  async function handleConfirm() {
+    if (!appointment) return;
+    try {
+      await confirm.mutateAsync(appointment.id);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    }
+  }
+
+  async function handleNoShow() {
+    if (!appointment) return;
+    try {
+      await noShow.mutateAsync(appointment.id);
+      // Fecha o diálogo antes do drawer: o reset por efeito só roda na reabertura, e o próximo
+      // agendamento selecionado renderizaria o diálogo aberto por um frame.
+      setMarkingNoShow(false);
+      onOpenChange(false);
+    } catch {
+      // A mensagem de erro já é exibida pelo hook.
+    }
   }
 
   return (
@@ -83,56 +130,43 @@ export function AppointmentDetailsDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title={appointment.patient_name ?? "Agendamento"}
-      subtitle={formatRange(appointment)}
+      subtitle={formatRange(appointment, timeZone)}
       footer={
-        <>
-          {showRecord && (
-            <Button variant="outline" asChild>
-              <Link href={recordHref(appointment)}>
-                <FileText className="size-4" />
-                Prontuário
-              </Link>
-            </Button>
-          )}
-          {isActionable ? (
-            <>
-              {isEditable && (
-                <Button variant="outline" onClick={() => onEdit?.(appointment)}>
-                  <Pencil className="size-4" />
-                  Editar
-                </Button>
-              )}
-              <Button variant="outline" onClick={handleCheckIn} disabled={checkIn.isPending}>
-                <PlayCircle className="size-4" />
-                Iniciar atendimento
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-danger-fg hover:text-danger-fg"
-                onClick={() => setCancelling(true)}
-              >
-                <XCircle className="size-4" />
-                Cancelar agendamento
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
-          )}
-        </>
+        <AppointmentDetailsActions
+          recordHref={showRecord ? recordHref(appointment) : undefined}
+          isActionable={isActionable}
+          showEdit={showEdit}
+          showConfirm={showConfirm}
+          showNoShow={showNoShow}
+          showReschedule={showReschedule}
+          confirming={confirm.isPending}
+          checkingIn={checkIn.isPending}
+          onEdit={() => onEdit?.(appointment)}
+          onConfirm={handleConfirm}
+          onNoShow={() => setMarkingNoShow(true)}
+          onReschedule={() => onReschedule?.(appointment)}
+          onCheckIn={handleCheckIn}
+          onCancel={() => setCancelling(true)}
+          onClose={() => onOpenChange(false)}
+        />
       }
     >
       <div className="flex items-center gap-2">
         <LuxStatusBadge status={appointment.status} />
-        {isPast && <span className="text-caption">Somente leitura</span>}
+        {isPast && !showNoShow && <span className="text-caption">Somente leitura</span>}
       </div>
+
+      {appointment.review_reason && (
+        <LuxConflictBanner title="Motivo da revisão" message={appointment.review_reason} />
+      )}
 
       <Separator />
 
       <dl className="flex flex-col gap-3 text-sm">
-        <Detail icon={<Clock className="size-4" />} label="Horário" value={formatRange(appointment)} />
-        <Detail icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
-        <Detail icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
-        <Detail icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
+        <AppointmentDetailRow icon={<Clock className="size-4" />} label="Horário" value={formatRange(appointment, timeZone)} />
+        <AppointmentDetailRow icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
+        <AppointmentDetailRow icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
+        <AppointmentDetailRow icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
       </dl>
 
       {appointment.notes && (
@@ -146,42 +180,33 @@ export function AppointmentDetailsDrawer({
       )}
 
       {cancelling && (
-        <div className="flex flex-col gap-2 rounded-md border border-danger-border bg-danger-bg p-3">
-          <Label htmlFor="reason">Motivo do cancelamento *</Label>
-          <Textarea
-            id="reason"
-            rows={2}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Descreva o motivo..."
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setCancelling(false)}>Voltar</Button>
-            <Button
-              size="sm"
-              className="bg-danger-fg hover:bg-danger-fg/90"
-              disabled={reason.trim().length === 0 || cancel.isPending}
-              onClick={handleCancel}
-            >
-              Confirmar cancelamento
-            </Button>
-          </div>
-        </div>
+        <AppointmentCancelForm
+          reason={reason}
+          onReasonChange={setReason}
+          pending={cancel.isPending}
+          onBack={() => setCancelling(false)}
+          onConfirm={handleCancel}
+        />
       )}
-    </LuxDrawer>
-  );
-}
 
-function Detail({
-  icon,
-  label,
-  value,
-}: Readonly<{ icon: React.ReactNode; label: string; value?: string }>) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-neutral-400">{icon}</span>
-      <dt className="text-neutral-500 w-28">{label}</dt>
-      <dd className="text-neutral-800 flex-1">{value ?? "—"}</dd>
-    </div>
+      <LuxConfirmDialog
+        open={markingNoShow}
+        onOpenChange={setMarkingNoShow}
+        title="Marcar falta"
+        description={
+          <>
+            <p>
+              {appointment.patient_name ?? "O paciente"} — {formatDay(appointment, timeZone)}, {formatRange(appointment, timeZone)}.
+            </p>
+            <p className="mt-2">O registro de falta não pode ser desfeito.</p>
+          </>
+        }
+        confirmLabel="Marcar falta"
+        pendingLabel="Marcando..."
+        destructive
+        pending={noShow.isPending}
+        onConfirm={handleNoShow}
+      />
+    </LuxDrawer>
   );
 }

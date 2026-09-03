@@ -30,8 +30,7 @@ src/
     └── ui/          # primitivas, componentes e layout compartilhados
 ```
 
-Features existentes: `appointments`, `auth`, `dashboard`, `equipment`, `financial`, `landing`,
-`patients`, `procedures`, `professionals`, `rooms`, `users` — espelhando os domínios do backend.
+Features existentes: `appointments`, `auth`, `client-portal`, `client-privacy`, `clinic-settings`, `dashboard`, `equipment`, `financial`, `medical-records`, `onboarding`, `patients`, `procedures`, `professionals`, `rooms`, `users` — espelhando os domínios do backend.
 
 ## As regras de import (a parte que importa)
 

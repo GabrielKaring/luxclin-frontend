@@ -14,6 +14,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 | 5 | [Autenticação e sessão](05-autenticacao-sessao.md) | Cookies httpOnly e proteção de rotas no middleware |
 | 6 | [Design System Luxclin](06-design-system.md) | Tokens Tailwind v4, primitivas Lux* e o barrel `@/shared/ui` |
 | 7 | [Testes E2E com Playwright](07-testes-e2e.md) | Stub HTTP no lugar do backend, execução local e na CI |
+| 8 | [Fuso horário da clínica](08-fuso-da-clinica.md) | Por que o produto exibe o relógio da clínica, no portal e na agenda, e quando o rótulo aparece |
 
 Os documentos citam caminhos reais (ex.: `src/shared/api/client.ts`) — em caso de divergência
 entre a documentação e o código, o código na `develop` é a fonte da verdade e a documentação deve
@@ -36,4 +37,5 @@ ser atualizada.
 - Imports via path alias `@/*`; componentes de UI sempre pelo barrel `@/shared/ui`.
 - Ícones via `lucide-react`; toasts via `sonner`; classes condicionais via `cn()`
   (`src/shared/lib/utils.ts`).
-- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`.
+- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`
+  (e `npm run test:e2e:prod` para veredito de suíte inteira).

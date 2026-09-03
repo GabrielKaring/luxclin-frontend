@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { blockProxy, mockProxy } from "./fixtures/proxy-mock";
-import { IDS } from "./stub/fixtures";
+import { atClinic, IDS } from "./stub/fixtures";
 
 
 // Trigger de um ControlledSelect, localizado pelo texto exato do placeholder.
@@ -40,12 +40,18 @@ async function openAndFillForm(page: Page, date = "2026-08-03"): Promise<void> {
 // Grade da agenda — renderiza o agendamento existente do stub para admin
 // ---------------------------------------------------------------------------
 
+// Dia do agendamento canônico do stub. A agenda abre no dia de hoje e pede ao
+// backend só esse dia, então o relógio precisa cair sobre o dado.
+const STUB_DAY = "2026-08-03";
+const STUB_DAY_NOON = new Date(`${STUB_DAY}T12:00:00Z`);
+
 test.describe("grade da agenda", () => {
   test("admin vê o agendamento existente com paciente e horário na grade", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(STUB_DAY_NOON);
     await page.goto("/appointments");
 
     // Bloco na coluna do profissional/linha da hora: nome acessível concatena
@@ -84,6 +90,10 @@ async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
 }
 
 test.describe("detalhes do agendamento existente", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(STUB_DAY_NOON);
+  });
+
   test("abrir o agendamento da grade exibe o procedimento vindo da API", async ({
     page,
     context,
@@ -132,7 +142,7 @@ test.describe("detalhes do agendamento existente", () => {
       {
         id: "55555555-5555-4555-8555-555555555555",
         status: "confirmed",
-        starts_at: "2026-08-03T09:00:00",
+        starts_at: atClinic("2026-08-03", "09:00"),
         ends_at: null,
         notes: null,
         client_id: "11111111-1111-4111-8111-111111111111",
@@ -244,7 +254,7 @@ test.describe("criação com conflito 409", () => {
     status: 409,
     body: {
       conflict: "room",
-      suggestions: ["2026-08-03T10:00:00"],
+      suggestions: [atClinic("2026-08-03", "10:00")],
       message: "Sala já ocupada neste horário",
     },
   };
@@ -272,14 +282,13 @@ test.describe("criação com conflito 409", () => {
     await mockProxy(page, { "POST api/v1/appointments": conflict });
     await page.getByRole("button", { name: "Confirmar agendamento" }).click();
 
-    // ConflictSuggestions renderiza slotTime("2026-08-03T10:00:00") = "10:00".
     await expect(
       page.getByRole("button", { name: "Selecionar horário 10:00" }),
     ).toBeVisible();
   });
 });
 
-const SUGGESTED = "2026-08-03T10:00:00";
+const SUGGESTED = atClinic("2026-08-03", "10:00");
 
 async function stubConflictOnCreate(page: Page): Promise<void> {
   await page.route(
@@ -620,7 +629,7 @@ test.describe("lookups do drawer carregados com a agenda", () => {
 
 // ---------------------------------------------------------------------------
 // Corpo do POST de criação — contrato do backend (client_id identifica o
-// paciente; o horário vai em UTC a partir da data + hora locais escolhidas).
+// paciente; o horário vai em UTC a partir da data + hora escolhidas no fuso da clínica).
 // ---------------------------------------------------------------------------
 
 test.describe("payload da criação", () => {
@@ -689,11 +698,11 @@ test.describe("payload da criação", () => {
     });
   });
 
-  test("o starts_at é a data e o horário escolhidos convertidos para UTC", async ({ page }) => {
+  test("o starts_at é a data e o horário escolhidos no fuso da clínica", async ({ page }) => {
     const body = await submitCreation(page);
 
-    // 10:00 em America/Sao_Paulo = 13:00Z.
-    expect(new Date(body.starts_at as string).toISOString()).toBe("2026-08-03T13:00:00.000Z");
+    // 10:00 em America/Manaus (fuso da clínica) = 14:00Z; no do dispositivo seria 13:00Z.
+    expect(new Date(body.starts_at as string).toISOString()).toBe("2026-08-03T14:00:00.000Z");
   });
 
   test("as observações digitadas vão no corpo", async ({ page }) => {

@@ -10,6 +10,7 @@ export interface Appointment {
   duration_minutes: number;
   status: "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
   notes?: string;
+  review_reason?: string;
   created_at: string;
   updated_at: string;
 
@@ -17,6 +18,21 @@ export interface Appointment {
   professional_name?: string;
   procedure_name?: string;
   room_name?: string;
+}
+
+export function toAppointmentStatus(status: string): Appointment["status"] {
+  switch (status) {
+    case "pending":
+      return "scheduled";
+    case "confirmed":
+    case "in_progress":
+    case "completed":
+    case "cancelled":
+    case "no_show":
+      return status;
+    default:
+      return "scheduled";
+  }
 }
 
 export const RECORD_ENABLED_STATUSES: readonly Appointment["status"][] = ["in_progress", "completed"];

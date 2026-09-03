@@ -4,31 +4,57 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
-import type { Appointment } from "@/shared/types/appointment";
-import { type ApiAppointment, normalizeAppointment } from "../lib/normalize";
 import {
   AgendaLoadError,
   AppointmentConflictError,
-  isForbidden,
+  isRetryable,
   type ConflictResource,
-} from "../lib/errors";
+} from "@/shared/lib/appointments/errors";
+import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
+import { calendarDate, shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { needsReview } from "../lib/eligibility";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
 
-/** Lista a agenda de um dia, opcionalmente filtrada por profissional. */
-export function useAgenda(date: string, professionalId?: string) {
-  return useQuery<Appointment[]>({
-    queryKey: [AGENDA_KEY, date, professionalId ?? "all"],
+const REVIEW_WINDOW_DAYS = 28;
+
+export interface AppointmentsInReview {
+  count: number;
+  firstDate?: string;
+}
+
+export function useAppointmentsInReview(
+  professionalId?: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  const timeZone = useClinicTimezone();
+
+  return useQuery<AppointmentsInReview>({
+    queryKey: [AGENDA_KEY, "in-review", professionalId || "all", timeZone ?? "device"],
+    enabled,
     queryFn: async () => {
-      const params = new URLSearchParams({ date });
+      const from = todayDate(timeZone);
+      const params = new URLSearchParams({ date: from, to: shiftCalendarDate(from, REVIEW_WINDOW_DAYS) });
       if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
-      if (!response.ok) throw new AgendaLoadError(response.status, "Erro ao carregar a agenda.");
+      if (!response.ok) {
+        throw new AgendaLoadError(response.status, "Erro ao carregar os agendamentos em revisão.");
+      }
 
       const body = (await response.json()) as { data: ApiAppointment[] };
-      return body.data.map(normalizeAppointment);
+      const inReview = body.data
+        .map(normalizeAppointment)
+        .filter(needsReview)
+        .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+
+      const first = inReview[0];
+      return {
+        count: inReview.length,
+        firstDate: first && calendarDate(first.scheduled_at, timeZone),
+      };
     },
-    retry: (count, error) => !isForbidden(error) && count < 1,
+    retry: (count, error) => isRetryable(error) && count < 1,
   });
 }
 
@@ -136,6 +162,44 @@ export function useCheckInAppointment() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
       toast.success("Atendimento iniciado.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
+export function useConfirmAppointment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}/confirm`, {
+        method: "PATCH",
+      });
+      if (!response.ok) return parseError(response);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Presença confirmada.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+}
+
+export function useMarkNoShow() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/appointments/${id}/no-show`, {
+        method: "PATCH",
+      });
+      if (!response.ok) return parseError(response);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      toast.success("Falta registrada.");
     },
     onError: (error: Error) => toast.error(error.message),
   });

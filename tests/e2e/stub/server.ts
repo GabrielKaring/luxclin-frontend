@@ -1,30 +1,87 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import {
   APPOINTMENTS,
+  APPOINTMENTS_IN_REVIEW,
+  APPOINTMENT_STATES,
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLINIC_DASHBOARD,
+  CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
+  CLINIC_TIMEZONE,
+  CLINIC_TIMEZONE_EQUIVALENT,
+  CLINIC_TIMEZONE_UNKNOWN,
+  COMMISSIONS_PAID_AT,
+  COMMISSION_OFF_PAID_AT,
+  COMMISSION_OFF_PAID_PERIOD,
   EQUIPMENT,
   FINALIZED_RECORD_IDS,
   IDS,
+  LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
+  lockedThenThrottledWaitFrom,
+  loginRetryAfterFrom,
   MEDICAL_RECORD,
+  PORTAL_APPOINTMENTS,
+  PORTAL_AVAILABILITY,
+  PORTAL_AVAILABILITY_DATE,
+  PORTAL_NOW,
+  PORTAL_PROCEDURES,
+  PORTAL_PROFILE,
+  PORTAL_TAKEN_SLOT,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
   PROCEDURES,
   PROFESSIONALS,
+  PROFESSIONAL_DASHBOARD,
+  PROFESSIONAL_IN_REVIEW,
   RECORD_ADDENDUM,
   ROOMS,
   SEED_PASSWORD,
   STAFF,
   TIMELINE,
+  UNREADABLE_COMMISSIONS,
   USERS,
   accessTokenFor,
+  appointmentWithStatus,
+  commissionsBody,
+  commissionsClosedFor,
+  commissionsFor,
+  commissionsOf,
+  commissionsWithModeOff,
+  financialExportCsv,
+  financialSummaryFor,
+  ownCommissions,
   comparisonSessionFor,
+  faultFromAuthHeader,
+  INVITE_NEXT_STEP,
+  ONBOARDING_CONFLICT_MESSAGES,
+  onboardingAccessToken,
+  onboardingRenewalFrom,
+  onboardingSessionFrom,
+  inviteOutcomeFrom,
+  RATE_LIMITED_EMAIL,
+  refreshDelayFrom,
+  refreshShapeFrom,
+  refreshStatusFrom,
+  refreshTagFrom,
   refreshTokenFor,
+  renewsIntoStale,
+  revenueByProcedureFor,
+  revenueDailyFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
+  UNRECOGNIZED_ACCESS_TOKEN,
+  type Fault,
+  type OnboardingConflict,
+  type OnboardingSession,
+  type RefreshShape,
   type Role,
 } from "./fixtures";
 
@@ -33,9 +90,12 @@ const PORT = Number(process.env.STUB_PORT ?? 8788);
 
 type Ctx = {
   role: Role | null;
+  fault: Fault | null;
+  onboarding: OnboardingSession | null;
   body: unknown;
   search: URLSearchParams;
   path: string;
+  headers: IncomingHttpHeaders;
 };
 
 type Handler = (ctx: Ctx, res: ServerResponse) => void;
@@ -56,6 +116,19 @@ function ok(res: ServerResponse, data: unknown, status = 200): void {
 
 function raw(res: ServerResponse, body: unknown, status = 200): void {
   send(res, status, body);
+}
+
+/**
+ * Arquivo CSV como o export do backend devolve: BOM UTF-8 à frente dos bytes,
+ * `text/csv; charset=utf-8` e o nome do arquivo no Content-Disposition SEM
+ * aspas. Sem Content-Length — a resposta ainda passa pelo proxy do Next.
+ */
+function csvFile(res: ServerResponse, filename: string, body: string): void {
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename=${filename}`,
+  });
+  res.end(Buffer.from(`\uFEFF${body}`, "utf8"));
 }
 
 
@@ -123,17 +196,327 @@ function guard(allowed: readonly Role[], handler: Handler): Handler {
   };
 }
 
+function appointmentIdFrom(path: string): string {
+  return path.split("/").at(-2) ?? "";
+}
+
+function notFound(res: ServerResponse): void {
+  fail(res, 404, "NOT_FOUND", "Recurso não encontrado.");
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
+function isProfessionalId(value: string): boolean {
+  return value === "" || UUID.test(value);
+}
+
+const ONBOARDING_DONE_STEP = "completed";
+
+const REQUIRED_CLINIC_FIELDS = [
+  "legal_name",
+  "phone",
+  "zip_code",
+  "street",
+  "number",
+  "district",
+  "city",
+  "state",
+] as const;
+
+const HALF_HOUR = /^([01]\d|2[0-3]):(00|30)$/;
+
+const TIMEZONE_VALUES: readonly string[] = [
+  "America/Sao_Paulo",
+  "America/Fortaleza",
+  "America/Manaus",
+  "America/Cuiaba",
+  "America/Rio_Branco",
+  "America/Noronha",
+];
+
+function invalid(res: ServerResponse, details: Record<string, string[]>): void {
+  fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
+}
+
+function invalidProfessional(res: ServerResponse): void {
+  invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
+}
+
+type StubRange = { starts_at: string; ends_at: string | null };
+
+function overlapsRange(appointment: StubRange, from: string, to: string): boolean {
+  const startDay = appointment.starts_at.slice(0, 10);
+  const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
+  return startDay <= to && endDay >= from;
+}
+
+// --- Portal do cliente ---
+
+const PORTAL_MAX_PER_PAGE = 50;
+
+const PORTAL_CANCEL_WINDOW_HOURS = 24;
+
+const PORTAL_CANCELLABLE_STATUSES = ["pending", "confirmed"];
+
+const PORTAL_STATUSES = [
+  "pending",
+  "confirmed",
+  "in_progress",
+  "completed",
+  "cancelled",
+  "no_show",
+];
+
+type PortalAppointmentFixture = (typeof PORTAL_APPOINTMENTS)[number];
+
+function portalNow(): number {
+  return new Date(PORTAL_NOW).getTime();
+}
+
+function startsAt(appointment: PortalAppointmentFixture): number {
+  return new Date(appointment.starts_at).getTime();
+}
+
+function isPortalPerPage(value: string): boolean {
+  const parsed = Number(value);
+
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= PORTAL_MAX_PER_PAGE;
+}
+
+function portalScoped(scope: string | null): PortalAppointmentFixture[] {
+  const now = portalNow();
+  const descending = [...PORTAL_APPOINTMENTS].sort((a, b) => startsAt(b) - startsAt(a));
+
+  if (scope === "upcoming") {
+    return descending.filter((item) => startsAt(item) >= now).reverse();
+  }
+
+  if (scope === "past") {
+    return descending.filter((item) => startsAt(item) < now);
+  }
+
+  return descending;
+}
+
+const ISO_OFFSET = /([+-]\d{2}):(\d{2})$/;
+
+/** Fim = início + duração, mantendo o offset em que o início chegou. */
+function portalEndsAt(startsAt: string, durationMinutes: number): string {
+  const ends = new Date(new Date(startsAt).getTime() + durationMinutes * 60_000);
+  const offset = ISO_OFFSET.exec(startsAt);
+
+  if (!offset) return ends.toISOString();
+
+  const sign = offset[1].startsWith("-") ? -1 : 1;
+  const offsetMinutes = sign * (Math.abs(Number(offset[1])) * 60 + Number(offset[2]));
+  const shifted = new Date(ends.getTime() + offsetMinutes * 60_000);
+
+  return shifted.toISOString().replace(/\.\d{3}Z$/, `${offset[1]}:${offset[2]}`);
+}
+
+function portalProfessional(id: string): { id: string; name: string } {
+  const slot = PORTAL_AVAILABILITY.find((item) => item.professional.id === id);
+
+  return slot ? slot.professional : { id, name: "Dra. E2E" };
+}
+
+function portalFiltered(
+  items: PortalAppointmentFixture[],
+  status: string | null,
+  procedureId: string | null = null,
+): PortalAppointmentFixture[] {
+  return items
+    .filter((item) => !status || item.status === status)
+    .filter((item) => !procedureId || item.procedure.id === procedureId);
+}
+
+/** O paginador do Laravel serializado dentro de `data` — os itens ficam em `data.data`. */
+function portalPaginated(
+  res: ServerResponse,
+  items: readonly unknown[],
+  search: URLSearchParams,
+): void {
+  const requested = Number(search.get("per_page"));
+  const perPage = Number.isFinite(requested) && requested >= 1 ? Math.trunc(requested) : 15;
+  const page = Math.max(1, Math.trunc(Number(search.get("page")) || 1));
+  const start = (page - 1) * perPage;
+
+  return ok(res, {
+    current_page: page,
+    data: items.slice(start, start + perPage),
+    last_page: Math.max(1, Math.ceil(items.length / perPage)),
+    per_page: perPage,
+    total: items.length,
+  });
+}
+
+function invalidStatus(res: ServerResponse, reason: string): void {
+  fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
+}
+
+const logoutCalls: string[] = [];
+
+const loginForwardedFor: { email: string; forwardedFor: string | null }[] = [];
+
+const lockedLoginAttempts = new Map<string, number>();
+
+// Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
+const refreshCalls: string[] = [];
+
+// Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
+const onboardingSessionCalls: string[] = [];
+
+// Passo já alcançado por cada sessão de cadastro, pela etiqueta do access token.
+const onboardingSteps = new Map<string, string>();
+
+// Grava o avanço da sessão e devolve o passo, como o backend responde a cada
+// etapa concluída. A tela ignora este corpo e relê o /me — que é justamente
+// quem lê este mapa.
+function advanceOnboarding(
+  res: ServerResponse,
+  session: OnboardingSession | null,
+  step: string,
+): void {
+  if (session?.conflict) return refuseWithConflict(res, session.tag, session.conflict);
+  if (session) onboardingSteps.set(session.tag, step);
+  return ok(res, { step, completed: step === "completed" });
+}
+
+/**
+ * Recusa a gravação com o 409 do backend. No conflito de passo o cadastro está
+ * noutro ponto, então o passo real passa a valer a partir daqui — é o que o
+ * `/me` responde na releitura que a tela faz.
+ */
+function refuseWithConflict(
+  res: ServerResponse,
+  tag: string,
+  { conflict, realStep }: OnboardingConflict,
+): void {
+  if (conflict === "onboarding_step" && realStep) onboardingSteps.set(tag, realStep);
+
+  return send(res, 409, {
+    error: true,
+    code: "RESOURCE_CONFLICT",
+    message: ONBOARDING_CONFLICT_MESSAGES[conflict] ?? "Conflito no cadastro.",
+    conflict,
+    suggestions: [],
+  });
+}
+
+function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
+  const tokens = {
+    access_token: accessTokenFor("admin"),
+    refresh_token: refreshTokenFor("admin"),
+  };
+
+  switch (shape) {
+    case "envelope":
+      return ok(res, tokens);
+    case "root":
+      return raw(res, tokens);
+    case "data-null-root":
+      return raw(res, { data: null, ...tokens });
+    case "data-string":
+      return raw(res, { data: "sessão renovada" });
+    case "data-array":
+      return raw(res, { data: [] });
+    case "body-null":
+      return raw(res, null);
+    case "scalar":
+      return raw(res, 42);
+    case "only-access":
+      return ok(res, { access_token: tokens.access_token });
+    case "only-refresh":
+      return ok(res, { refresh_token: tokens.refresh_token });
+    case "unreadable-body":
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end("<html>Bad Gateway</html>");
+      return;
+    // Conexão derrubada sem resposta: é o backend fora do ar visto de dentro do
+    // fetch, o único jeito de exercitar a falha de rede sem parar o stub.
+    case "aborted-connection":
+      res.destroy();
+      return;
+    case "no-response":
+      return;
+  }
+}
+
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
 const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professional"];
+// O profissional consulta o próprio extrato; a gestão consulta o da clínica.
+const COMMISSION_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
+
+/** `financial.view-reports`: a visão consolidada da clínica é só da gestão. */
+const FINANCIAL_MANAGERS: readonly Role[] = ["admin", "owner"];
+
+/** `dashboard.view-clinic`: os indicadores operacionais da clínica. */
+const CLINIC_MANAGERS: readonly Role[] = ["admin", "owner", "receptionist"];
 
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
 
-  "POST /api/v1/auth/login": ({ body }, res) => {
+  "POST /api/v1/auth/login": ({ body, headers }, res) => {
     const { email, password } = (body ?? {}) as { email?: string; password?: string };
+
+    loginForwardedFor.push({
+      email: email ?? "",
+      forwardedFor: (headers["x-forwarded-for"] as string | undefined) ?? null,
+    });
+
+    const lockedThenThrottled = lockedThenThrottledWaitFrom(email);
+
+    if (lockedThenThrottled !== null) {
+      const previous = lockedLoginAttempts.get(email ?? "") ?? 0;
+      lockedLoginAttempts.set(email ?? "", previous + 1);
+
+      if (previous === 0) {
+        return fail(
+          res,
+          401,
+          "ACCOUNT_LOCKED",
+          "A conta foi travada por tentativas de acesso em série. Verifique seu e-mail para definir uma nova senha.",
+        );
+      }
+
+      res.setHeader("Retry-After", String(lockedThenThrottled));
+      return fail(
+        res,
+        429,
+        "TOO_MANY_REQUESTS",
+        "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+
+    const waitSeconds = loginRetryAfterFrom(email);
+
+    if (waitSeconds) {
+      res.setHeader("Retry-After", String(waitSeconds));
+      return fail(
+        res,
+        429,
+        "TOO_MANY_REQUESTS",
+        "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+
+    if (email === LOCKED_ACCOUNT_EMAIL) {
+      return fail(
+        res,
+        401,
+        "ACCOUNT_LOCKED",
+        "A conta foi travada por tentativas de acesso em série. Verifique seu e-mail para definir uma nova senha.",
+      );
+    }
+
     const role = email ? LOGIN_CREDENTIALS[email] : undefined;
     if (!role || password !== SEED_PASSWORD) {
-      return fail(res, 401, "UNAUTHENTICATED", "E-mail ou senha incorretos.");
+      return fail(res, 401, "INVALID_CREDENTIALS", "As credenciais fornecidas estão incorretas.");
     }
     return ok(res, {
       access_token: accessTokenFor(role),
@@ -141,29 +524,269 @@ const routes: Record<string, Handler> = {
     });
   },
 
-  "POST /api/v1/auth/register": (_ctx, res) => ok(res, { registered: true }, 201),
-
   "POST /api/v1/auth/refresh": ({ body }, res) => {
     const { refresh_token } = (body ?? {}) as { refresh_token?: string };
+    refreshCalls.push(refresh_token ?? "");
+    const status = refreshStatusFrom(refresh_token);
+    if (status) return fail(res, status, "SERVER_ERROR", "Falha ao renovar a sessão.");
+    const shape = refreshShapeFrom(refresh_token);
+    if (shape) return refreshWithShape(res, shape);
+    const resuming = onboardingRenewalFrom(refresh_token);
+    if (resuming) {
+      return ok(res, {
+        access_token: onboardingAccessToken(resuming.step, resuming.tag),
+        refresh_token: refresh_token ?? "",
+      });
+    }
+    if (renewsIntoStale(refresh_token)) {
+      return ok(res, {
+        access_token: UNRECOGNIZED_ACCESS_TOKEN,
+        refresh_token: refresh_token ?? "",
+      });
+    }
     const role = roleFromRefreshToken(refresh_token);
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
-    return ok(res, {
+    const renewed = {
       access_token: accessTokenFor(role),
-      refresh_token: refreshTokenFor(role),
-    });
+      // O token carimbado volta inalterado para que a rotação não apague de qual
+      // teste vem cada renovação registrada acima.
+      refresh_token: refreshTagFrom(refresh_token) ? refresh_token : refreshTokenFor(role),
+    };
+    const delay = refreshDelayFrom(refresh_token);
+    if (delay) {
+      setTimeout(() => ok(res, renewed), delay);
+      return;
+    }
+    return ok(res, renewed);
   },
 
-  "POST /api/v1/auth/logout": (_ctx, res) => send(res, 204),
+  "POST /api/v1/auth/logout": ({ role }, res) => {
+    logoutCalls.push(role ?? "anonymous");
+    return send(res, 204);
+  },
+
+  // Espelhos de inspeção do stub (não existem no backend real).
+  "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
+  "GET /__e2e/login-calls": (_ctx, res) => raw(res, { logins: loginForwardedFor }),
+  "GET /__e2e/refresh-calls": (_ctx, res) => raw(res, { tokens: refreshCalls }),
 
   "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
 
-  "GET /api/v1/me": ({ role }, res) => {
-    if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
-    return ok(res, USERS[role]);
+  // Resposta única, exista ou não conta para o e-mail: diferenciar transformaria
+  // a rota pública num verificador de cadastro.
+  "POST /api/v1/auth/forgot-password": (_ctx, res) =>
+    ok(res, {
+      message: "Se houver uma conta para este e-mail, enviamos o link de redefinição.",
+    }),
+
+  // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
+  // passo do cadastro por cima.
+  "POST /api/v1/onboarding/session": ({ body }, res) => {
+    const { token } = (body ?? {}) as { token?: string };
+    onboardingSessionCalls.push(token ?? "");
+
+    if (!token) {
+      return invalid(res, { token: ["O campo token é obrigatório."] });
+    }
+
+    const outcome = inviteOutcomeFrom(token);
+
+    if (outcome === "unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao abrir o convite.");
+    }
+    // Inválido, expirado e já usado chegam aqui iguais: o contrato não os separa.
+    if (outcome === "refused") {
+      return invalid(res, { token: ["O convite não é válido ou já foi utilizado."] });
+    }
+
+    return ok(res, {
+      access_token: accessTokenFor("owner", "onboarding-pending"),
+      refresh_token: refreshTokenFor("owner"),
+      token_type: "Bearer",
+      expires_in: 3600,
+      step: INVITE_NEXT_STEP,
+    });
   },
 
+  // Pedido de novo link: resposta única, exista ou não cadastro para o e-mail —
+  // diferenciar transformaria a rota pública num verificador de contas.
+  "POST /api/v1/onboarding/resend": ({ body }, res) => {
+    const { email } = (body ?? {}) as { email?: string };
+
+    if (email === RATE_LIMITED_EMAIL) {
+      return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas. Tente de novo em instantes.");
+    }
+
+    return ok(res, { message: "Se houver um cadastro pendente, enviamos um novo link." });
+  },
+
+  "GET /__e2e/onboarding-sessions": (_ctx, res) => raw(res, { tokens: onboardingSessionCalls }),
+
+  "POST /api/v1/onboarding/password": guard(["owner"], ({ body, onboarding }, res) => {
+    const { password, password_confirmation } = (body ?? {}) as {
+      password?: string;
+      password_confirmation?: string;
+    };
+
+    if (!password || password.length < 8) {
+      return invalid(res, { password: ["O campo senha deve ter pelo menos 8 caracteres."] });
+    }
+    if (password !== password_confirmation) {
+      return invalid(res, { password: ["A confirmação de senha não confere."] });
+    }
+
+    return advanceOnboarding(res, onboarding, "profile_setup");
+  }),
+
+  "POST /api/v1/onboarding/profile": guard(["owner"], ({ body, onboarding }, res) => {
+    const { name, cpf, phone } = (body ?? {}) as {
+      name?: string;
+      cpf?: string;
+      phone?: string;
+    };
+
+    if (!name) return invalid(res, { name: ["O campo nome é obrigatório."] });
+    // O backend recebe o CPF só com dígitos: a máscara é assunto da tela.
+    if (!cpf || !/^\d{11}$/.test(cpf)) {
+      return invalid(res, { cpf: ["O campo cpf deve ter 11 dígitos."] });
+    }
+    if (!phone) return invalid(res, { phone: ["O campo telefone é obrigatório."] });
+
+    return advanceOnboarding(res, onboarding, "clinic_setup");
+  }),
+
+  "POST /api/v1/onboarding/clinic": guard(["owner"], ({ body, onboarding }, res) => {
+    const fields = (body ?? {}) as Record<string, unknown>;
+    const missing = REQUIRED_CLINIC_FIELDS.find((field) => !fields[field]);
+
+    if (missing) {
+      return invalid(res, { [missing]: [`O campo ${missing} é obrigatório.`] });
+    }
+
+    return advanceOnboarding(res, onboarding, "preferences");
+  }),
+
+  // Último passo: gravar as preferências encerra o cadastro da clínica.
+  "POST /api/v1/onboarding/preferences": guard(["owner"], ({ body, onboarding }, res) => {
+    const { timezone, opening_time, closing_time, uses_commission } = (body ?? {}) as {
+      timezone?: string;
+      opening_time?: string;
+      closing_time?: string;
+      uses_commission?: unknown;
+    };
+
+    if (!timezone || !TIMEZONE_VALUES.includes(timezone)) {
+      return invalid(res, { timezone: ["O campo fuso horário é inválido."] });
+    }
+    if (!opening_time || !HALF_HOUR.test(opening_time)) {
+      return invalid(res, { opening_time: ["O campo horário de abertura é inválido."] });
+    }
+    if (!closing_time || !HALF_HOUR.test(closing_time)) {
+      return invalid(res, { closing_time: ["O campo horário de fechamento é inválido."] });
+    }
+    if (closing_time <= opening_time) {
+      return invalid(res, {
+        closing_time: ["O horário de fechamento deve ser posterior ao de abertura."],
+      });
+    }
+    if (typeof uses_commission !== "boolean") {
+      return invalid(res, { uses_commission: ["O campo comissão deve ser booleano."] });
+    }
+
+    return advanceOnboarding(res, onboarding, ONBOARDING_DONE_STEP);
+  }),
+
+  "GET /api/v1/me": ({ role, fault, onboarding }, res) => {
+    // Sessão viva que o backend recusa por permissão. O backend real não produz
+    // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
+    if (fault === "me-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado.");
+    }
+    if (fault === "me-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
+    }
+    if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    if (fault === "me-nameless") {
+      return ok(res, { ...USERS[role], name: "" });
+    }
+    if (fault === "me-professional-and-admin") {
+      return ok(res, {
+        ...USERS[role],
+        roles: ["professional", "admin"],
+        clinic: { timezone: CLINIC_TIMEZONE },
+      });
+    }
+    // Payload sem `clinic`: perfil que o backend devolve quando não há clínica
+    // resolvida para o usuário. Nada além do fuso pode se perder com isso.
+    if (fault === "me-without-clinic") {
+      return ok(res, USERS[role]);
+    }
+    // Clínica cujo fuso está gravado como nulo: o campo veio, vazio.
+    if (fault === "clinic-timezone-null") {
+      return ok(res, { ...USERS[role], clinic: { timezone: null } });
+    }
+    // Fuso que o navegador não conhece — dado inválido chegando do backend.
+    if (fault === "clinic-timezone-unknown") {
+      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_UNKNOWN } });
+    }
+    // Fuso válido, diferente do dispositivo no nome e igual no que ele exibe.
+    if (fault === "clinic-timezone-equivalent") {
+      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_EQUIVALENT } });
+    }
+    // Clínica que não trabalha com comissão: flag desligada e, como o backend
+    // só manda o que a tela pediu, sem o fuso no payload.
+    if (fault === "clinic-without-commission") {
+      return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
+    }
+    // Clínica cujo dono ainda não terminou o cadastro inicial. Sem sessão
+    // etiquetada, o dono está onde o convite o deixa: no primeiro passo.
+    if (fault === "onboarding-pending") {
+      const step = onboarding
+        ? (onboardingSteps.get(onboarding.tag) ?? onboarding.step)
+        : INVITE_NEXT_STEP;
+      // O CNPJ vem da compra, antes do cadastro; a clínica sem ele no payload
+      // é o caso em que o backend ainda não o tem.
+      const document = onboarding?.document ? { document: onboarding.document } : {};
+
+      return ok(res, {
+        ...USERS[role],
+        clinic: {
+          uses_commission: true,
+          onboarding_completed: step === ONBOARDING_DONE_STEP,
+          onboarding_step: step,
+          ...document,
+        },
+      });
+    }
+    return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
+  },
+
+  "GET /api/v1/dashboard/professional": guard(["professional"], (_ctx, res) =>
+    ok(res, PROFESSIONAL_DASHBOARD),
+  ),
+
+  "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, (_ctx, res) => ok(res, CLINIC_DASHBOARD)),
+
   // --- Agendamento (grade + drawer de criação) ---
-  "GET /api/v1/appointments": guard(SCHEDULING, (_ctx, res) => ok(res, APPOINTMENTS)),
+  "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
+    const from = search.get("date");
+    if (!from || !ISO_DATE.test(from)) {
+      return invalid(res, { date: ["O campo date deve corresponder ao formato Y-m-d."] });
+    }
+    const to = search.get("to");
+    if (to !== null && (!ISO_DATE.test(to) || to < from)) {
+      return invalid(res, { to: ["O campo to deve ser uma data posterior ou igual a date."] });
+    }
+
+    const collection = fault === "appointments-in-review" ? APPOINTMENTS_IN_REVIEW : APPOINTMENTS;
+    const professionalId = search.get("professional_id");
+    const items = collection.filter(
+      (appointment) =>
+        overlapsRange(appointment as StubRange, from, to ?? from) &&
+        (!professionalId || appointment.professional_id === professionalId),
+    );
+    return ok(res, items);
+  }),
   "GET /api/v1/appointments/availability": guard(SCHEDULING, (_ctx, res) => ok(res, AVAILABILITY)),
   "POST /api/v1/appointments": guard(SCHEDULING, ({ body }, res) => {
     const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
@@ -176,7 +799,15 @@ const routes: Record<string, Handler> = {
     );
   }),
 
-  "GET /api/v1/professionals": (_ctx, res) => raw(res, PROFESSIONALS),
+  // A agenda com revisões tem dois profissionais, para que o filtro recorte a conta.
+  "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) =>
+    ok(
+      res,
+      fault === "appointments-in-review"
+        ? [...PROFESSIONALS, PROFESSIONAL_IN_REVIEW]
+        : PROFESSIONALS,
+    ),
+  ),
 
   // --- Pacientes (lista paginada + filtros; o lookup do drawer lê só .data) ---
   "GET /api/v1/clients": ({ search }, res) => {
@@ -230,10 +861,294 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/equipment": ({ body }, res) =>
     ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
 
-  // --- Configurações da clínica ---
-  "GET /api/v1/clinic/settings": (_ctx, res) => ok(res, CLINIC_SETTINGS),
+  "GET /api/v1/clinic/settings": ({ fault }, res) =>
+    ok(res, {
+      ...CLINIC_SETTINGS,
+      uses_commission: fault !== "clinic-without-commission",
+    }),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
-    ok(res, { ...CLINIC_SETTINGS, ...(body as object) }),
+    ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
+
+  "GET /api/v1/clinical/applied-products": ({ fault }, res) => {
+    if (fault === "vocabulary-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar os produtos da clínica.");
+    }
+    return ok(res, fault === "vocabulary-seeded" ? CLINIC_PRODUCT_VOCABULARY : []);
+  },
+
+  "GET /api/v1/financial/summary": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
+    if (fault === "summary-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o resumo do período.");
+    }
+
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    return ok(
+      res,
+      financialSummaryFor(
+        search.get("period") ?? "",
+        fault === "clinic-without-commission",
+        professionalId,
+      ),
+    );
+  }),
+
+  "GET /api/v1/financial/revenue-daily": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
+    if (fault === "revenue-daily-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado ao relatório de faturamento.");
+    }
+    if (fault === "revenue-daily-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o faturamento por dia.");
+    }
+
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    const period = search.get("period") ?? "";
+    if (!PERIOD.test(period)) {
+      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+    }
+
+    // O faturamento não depende do modo de comissão: desligar a comissão não
+    // desliga o dinheiro que entrou.
+    return ok(res, revenueDailyFor(period, professionalId, fault === "revenue-daily-empty"));
+  }),
+
+  "GET /api/v1/financial/revenue-by-procedure": guard(
+    FINANCIAL_MANAGERS,
+    ({ fault, search }, res) => {
+      if (fault === "revenue-by-procedure-forbidden") {
+        return fail(res, 403, "FORBIDDEN", "Acesso negado ao relatório de faturamento.");
+      }
+      if (fault === "revenue-by-procedure-unavailable") {
+        return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o faturamento por procedimento.");
+      }
+
+      const professionalId = search.get("professional_id") ?? "";
+      if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+      const period = search.get("period") ?? "";
+      if (!PERIOD.test(period)) {
+        return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+      }
+
+      // Como no faturamento por dia: desligar a comissão não desliga a receita.
+      return ok(
+        res,
+        revenueByProcedureFor(period, professionalId, fault === "revenue-by-procedure-empty"),
+      );
+    },
+  ),
+
+  "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ search }, res) => {
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    const period = search.get("period") ?? "";
+    if (!PERIOD.test(period)) {
+      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
+    }
+
+    return csvFile(
+      res,
+      `relatorio-financeiro-${period}.csv`,
+      financialExportCsv(period, professionalId),
+    );
+  }),
+
+  "POST /api/v1/commissions/close": guard(FINANCIAL_MANAGERS, ({ fault, body }, res) => {
+    if (fault === "close-rejected") {
+      return fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        period: ["Não há comissão em aberto neste período."],
+      });
+    }
+    if (fault === "close-without-commission") {
+      return fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+        period: ["Esta clínica não trabalha com comissão."],
+      });
+    }
+    if (fault === "close-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao fechar o período.");
+    }
+
+    const { period } = (body ?? {}) as { period?: string };
+
+    return ok(res, commissionsClosedFor(period ?? ""));
+  }),
+
+  // --- Financeiro: extrato de comissões ---
+  "GET /api/v1/commissions": guard(COMMISSION_VIEWERS, ({ role, fault, search }, res) => {
+    if (fault === "commissions-forbidden") {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado ao módulo financeiro.");
+    }
+    if (fault === "commissions-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar as comissões.");
+    }
+
+    const professionalId = search.get("professional_id") ?? "";
+    if (!isProfessionalId(professionalId)) return invalidProfessional(res);
+
+    const period = search.get("period") ?? "";
+    const modeOff = fault === "clinic-without-commission";
+    const inPeriod = commissionsOf(
+      modeOff ? commissionsWithModeOff(period) : commissionsFor(period),
+      professionalId,
+    );
+    const own = role === "professional" ? ownCommissions(inPeriod) : inPeriod;
+    const items =
+      fault === "commissions-empty"
+        ? []
+        : fault === "commissions-unreadable"
+          ? UNREADABLE_COMMISSIONS
+          : own;
+
+    const requested = Number(search.get("page"));
+    const currentPage = Number.isFinite(requested) && requested >= 1 ? Math.trunc(requested) : 1;
+    const closed =
+      fault === "commissions-paid"
+        ? { period_status: "paid" as const, paid_at: COMMISSIONS_PAID_AT }
+        : modeOff && period === COMMISSION_OFF_PAID_PERIOD
+          ? { period_status: "paid" as const, paid_at: COMMISSION_OFF_PAID_AT }
+          : {};
+
+    return raw(res, commissionsBody(items, period, currentPage, closed));
+  }),
+
+  "GET /api/v1/portal/profile": guard(["client"], (_ctx, res) => ok(res, PORTAL_PROFILE)),
+
+  "PATCH /api/v1/portal/profile": guard(["client"], ({ body }, res) => {
+    const { phone } = (body ?? {}) as { phone?: unknown };
+
+    if (phone !== null && typeof phone !== "string") {
+      return invalid(res, { phone: ["O campo phone deve ser um texto."] });
+    }
+
+    if (typeof phone === "string" && phone.length > 20) {
+      return invalid(res, { phone: ["O campo phone não pode ter mais de 20 caracteres."] });
+    }
+
+    return ok(res, {
+      id: IDS.client,
+      name: USERS.client.name,
+      email: USERS.client.email,
+      phone: phone ?? null,
+    });
+  }),
+
+  // --- Portal do cliente: agendamento online ---
+  "GET /api/v1/portal/procedures": guard(["client"], (_ctx, res) =>
+    ok(res, PORTAL_PROCEDURES),
+  ),
+
+  "GET /api/v1/portal/availability": guard(["client"], ({ search }, res) => {
+    const procedureId = search.get("procedure_id") ?? "";
+    const date = search.get("date") ?? "";
+    const details: Record<string, string[]> = {};
+
+    if (!UUID.test(procedureId)) {
+      details.procedure_id = ["O campo procedure id deve ser um UUID válido."];
+    }
+
+    if (!ISO_DATE.test(date)) {
+      details.date = ["O campo date não corresponde ao formato Y-m-d."];
+    }
+
+    if (Object.keys(details).length > 0) return invalid(res, details);
+
+    if (!PORTAL_PROCEDURES.some((procedure) => procedure.id === procedureId)) {
+      return invalid(res, { procedure_id: ["Procedimento não encontrado ou inativo."] });
+    }
+
+    if (date !== PORTAL_AVAILABILITY_DATE) return ok(res, []);
+
+    return ok(res, PORTAL_AVAILABILITY);
+  }),
+
+  "POST /api/v1/portal/appointments": guard(["client"], ({ body }, res) => {
+    const { procedure_id: procedureId, professional_id: professionalId, starts_at: startsAt } =
+      (body ?? {}) as Record<string, string | undefined>;
+
+    const procedure = PORTAL_PROCEDURES.find((item) => item.id === procedureId);
+
+    if (!procedure) {
+      return invalid(res, {
+        procedure_id: ["Este procedimento não está disponível para agendamento online."],
+      });
+    }
+
+    if (!professionalId || !UUID.test(professionalId)) return invalidProfessional(res);
+
+    // Slot tomado entre a consulta de disponibilidade e a confirmação. O portal
+    // recusa como erro de validação, não como 409: é o que o backend faz, para
+    // não responder de dois jeitos ao mesmo conflito.
+    if (startsAt === PORTAL_TAKEN_SLOT) {
+      return invalid(res, {
+        starts_at: ["Este horário não está mais disponível para o profissional."],
+      });
+    }
+
+    if (!startsAt || Number.isNaN(new Date(startsAt).getTime())) {
+      return invalid(res, { starts_at: ["O campo starts at não é uma data válida."] });
+    }
+
+    return ok(
+      res,
+      {
+        id: IDS.portalCreated,
+        status: "pending",
+        starts_at: startsAt,
+        // O backend sempre grava o fim: início + duração do procedimento.
+        ends_at: portalEndsAt(startsAt, procedure.duration_minutes),
+        price: procedure.price,
+        procedure: {
+          id: procedure.id,
+          name: procedure.name,
+          duration_minutes: procedure.duration_minutes,
+        },
+        professional: portalProfessional(professionalId),
+      },
+      201,
+    );
+  }),
+
+  // --- Portal do cliente: agendamentos do próprio cliente ---
+  "GET /api/v1/portal/appointments": guard(["client"], ({ search }, res) => {
+    const scope = search.get("scope");
+
+    if (scope !== null && scope !== "upcoming" && scope !== "past") {
+      return invalid(res, { scope: ["O campo scope é inválido."] });
+    }
+
+    const status = search.get("status");
+
+    if (status !== null && !PORTAL_STATUSES.includes(status)) {
+      return invalid(res, { status: ["O campo status é inválido."] });
+    }
+
+    const procedureId = search.get("procedure_id");
+
+    if (procedureId !== null && !UUID.test(procedureId)) {
+      return invalid(res, { procedure_id: ["O campo procedure id deve ser um UUID válido."] });
+    }
+
+    // `BelongsToClinic`: procedimento de outra clínica é recusa de validação.
+    if (procedureId && !PORTAL_PROCEDURES.some((item) => item.id === procedureId)) {
+      return invalid(res, { procedure_id: ["O procedimento selecionado é inválido."] });
+    }
+
+    const perPage = search.get("per_page");
+
+    if (perPage !== null && !isPortalPerPage(perPage)) {
+      return invalid(res, { per_page: ["O campo per page é inválido."] });
+    }
+
+    return portalPaginated(
+      res,
+      portalFiltered(portalScoped(scope), status, procedureId),
+      search,
+    );
+  }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
@@ -250,6 +1165,40 @@ const routes: Record<string, Handler> = {
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
 // ignora o id capturado. Testadas por ordem, após as rotas exatas.
 const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
+  // Portal — cancelamento pelo próprio cliente, com a janela de 24h. A recusa é
+  // fiel ao backend, mas o cancelamento aceito não é gravado: a lista relida
+  // depois continua mostrando o agendamento de pé. Estado global aqui vazaria
+  // entre os testes, que rodam em paralelo com o mesmo token de cliente — quem
+  // precisa afirmar a lista após o cancelamento usa override de proxy-mock.
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/portal\/appointments\/[^/]+\/cancel$/,
+    handler: guard(["client"], ({ path }, res) => {
+      const appointment = PORTAL_APPOINTMENTS.find((item) => item.id === appointmentIdFrom(path));
+
+      if (!appointment) return notFound(res);
+
+      if (!PORTAL_CANCELLABLE_STATUSES.includes(appointment.status)) {
+        return invalidStatus(res, "Apenas agendamentos pendentes ou confirmados podem ser cancelados.");
+      }
+
+      if ((startsAt(appointment) - portalNow()) / 3_600_000 < PORTAL_CANCEL_WINDOW_HOURS) {
+        return invalid(res, {
+          starts_at: ["Cancelamentos com menos de 24h de antecedência devem ser feitos por telefone."],
+        });
+      }
+
+      // Sem `procedure`/`professional`: o cancelamento do backend recarrega o
+      // agendamento sem as relações, e o resource omite o que não veio.
+      return ok(res, {
+        id: appointment.id,
+        status: "cancelled",
+        starts_at: appointment.starts_at,
+        ends_at: appointment.ends_at,
+        price: appointment.price,
+      });
+    }),
+  },
   // Pacientes — perfil e histórico.
   {
     method: "GET",
@@ -446,6 +1395,42 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   },
   {
     method: "PATCH",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/confirm$/,
+    handler: guard(SCHEDULING, ({ path }, res) => {
+      const id = appointmentIdFrom(path);
+      const state = APPOINTMENT_STATES[id];
+      if (!state) return notFound(res);
+      // A confirmação não olha o horário: só o pendente pode ser confirmado.
+      if (state !== "pending" && state !== "upcoming") {
+        return invalidStatus(res, "Apenas agendamentos pendentes podem ser confirmados.");
+      }
+      return ok(res, appointmentWithStatus(id, "confirmed"));
+    }),
+  },
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/appointments\/[^/]+\/no-show$/,
+    handler: guard(SCHEDULING, ({ path }, res) => {
+      const id = appointmentIdFrom(path);
+      const state = APPOINTMENT_STATES[id];
+      if (!state) return notFound(res);
+      if (state === "cancelled") {
+        return invalidStatus(
+          res,
+          "Apenas agendamentos pendentes ou confirmados podem ser marcados como falta.",
+        );
+      }
+      if (state === "upcoming") {
+        return invalidStatus(
+          res,
+          "Só é possível marcar falta depois do horário de início do atendimento.",
+        );
+      }
+      return ok(res, appointmentWithStatus(id, "no_show"));
+    }),
+  },
+  {
+    method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/check-in$/,
     handler: guard(SCHEDULING_OR_PROFESSIONAL, (_ctx, res) =>
       ok(res, { id: IDS.appointment, status: "in_progress" }),
@@ -475,6 +1460,12 @@ const server = createServer(async (req, res) => {
   const pathname = url.pathname.replace(/\/$/, "") || "/";
   const key = `${method} ${pathname}`;
 
+  // Espelho dos headers recebidos: é o único jeito de um teste afirmar o que o
+  // backend enxerga depois que o proxy BFF filtra o que veio do cliente.
+  if (pathname === "/api/v1/echo-headers") {
+    return send(res, 200, { data: { headers: req.headers } });
+  }
+
   const handler =
     routes[key] ??
     dynamicRoutes.find((r) => r.method === method && r.pattern.test(pathname))?.handler;
@@ -484,9 +1475,12 @@ const server = createServer(async (req, res) => {
 
   const ctx: Ctx = {
     role: roleFromAuthHeader(req.headers["authorization"]),
+    fault: faultFromAuthHeader(req.headers["authorization"]),
+    onboarding: onboardingSessionFrom(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
     path: pathname,
+    headers: req.headers,
   };
   handler(ctx, res);
 });

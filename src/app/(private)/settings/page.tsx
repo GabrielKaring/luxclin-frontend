@@ -1,20 +1,21 @@
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
+import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
+import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { UsersTable } from "@/features/users/components/UsersTable";
-import { getCurrentUser } from "@/shared/lib/get-current-user";
+import { requireSession, type SessionResult } from "@/shared/lib/require-session";
 import { hasPrivilegedRole } from "@/shared/types/user";
+import { LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 
-export default async function ConfiguracoesPage() {
-  const user = await getCurrentUser();
-  const canManage = hasPrivilegedRole(user?.roles);
+function renderClinicSettings(result: SessionResult) {
+  if (result.status !== "ok" || !hasPrivilegedRole(result.user.roles)) {
+    return null;
+  }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Configurações</h1>
-        <p className="text-muted-foreground">Gerencie a equipe e os acessos da clínica.</p>
-      </div>
+    <>
+      <BusinessHoursSection />
 
-      <BusinessHoursSection canManage={canManage} />
+      <CommissionModeSection />
 
       <section className="space-y-4">
         <div>
@@ -25,6 +26,39 @@ export default async function ConfiguracoesPage() {
         </div>
         <UsersTable />
       </section>
+    </>
+  );
+}
+
+function renderContent(result: SessionResult) {
+  if (result.status === "unavailable") {
+    return <LuxProfileUnavailable />;
+  }
+
+  if (result.status === "forbidden") {
+    return <LuxAccessUnconfirmed />;
+  }
+
+  return (
+    <>
+      <ChangePasswordForm />
+
+      {renderClinicSettings(result)}
+    </>
+  );
+}
+
+export default async function ConfiguracoesPage() {
+  const result = await requireSession();
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Configurações</h1>
+        <p className="text-muted-foreground">Ajustes disponíveis para o seu perfil.</p>
+      </div>
+
+      {renderContent(result)}
     </div>
   );
 }

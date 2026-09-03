@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Clock, GitCompare, UserX } from "lucide-react";
-import { Button, LuxEmptyState } from "@/shared/ui";
+import { Clock, GitCompare, UserX } from "lucide-react";
+import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
 import { CompareModal } from "./CompareModal";
@@ -55,8 +55,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
 
   if (entries.length === 0 && isError) {
     return (
-      <LuxEmptyState
-        icon={<AlertTriangle className="size-6" />}
+      <LuxLoadFailed
         title="Não foi possível carregar o histórico"
         message="A linha do tempo não respondeu. Verifique a conexão e tente de novo."
         action={

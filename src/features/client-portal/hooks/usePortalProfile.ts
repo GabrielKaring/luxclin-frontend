@@ -1,0 +1,77 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { PORTAL_PROFILE_KEY } from "@/shared/lib/queryKeys";
+
+export interface PortalProfile {
+  name: string;
+  email: string;
+  phone: string | null;
+}
+
+const READ_FALLBACK = "Não foi possível carregar seus dados. Tente novamente.";
+const UPDATE_FALLBACK = "Não foi possível salvar seus dados. Tente novamente.";
+
+export class ProfileError extends Error {
+  readonly fields: Record<string, string>;
+
+  constructor(message: string, fields: Record<string, string>) {
+    super(message);
+    this.name = "ProfileError";
+    this.fields = fields;
+  }
+}
+
+export function usePortalProfile() {
+  return useQuery<PortalProfile>({
+    queryKey: [PORTAL_PROFILE_KEY],
+    queryFn: async () => {
+      const response = await api("/api/proxy/api/v1/portal/profile");
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+
+        throw new Error(parseApiError(body, READ_FALLBACK));
+      }
+
+      const body = (await response.json()) as { data: PortalProfile };
+
+      return body.data;
+    },
+  });
+}
+
+export function useUpdatePortalProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation<PortalProfile, Error, { phone: string | null }>({
+    mutationFn: async (input) => {
+      const response = await api("/api/proxy/api/v1/portal/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+
+        throw new ProfileError(
+          body.code === "VALIDATION_ERROR"
+            ? parseApiError(body, UPDATE_FALLBACK)
+            : UPDATE_FALLBACK,
+          parseFieldErrors(body)
+        );
+      }
+
+      const body = (await response.json()) as { data: PortalProfile };
+
+      return body.data;
+    },
+    onSuccess: (profile) => {
+      queryClient.setQueryData([PORTAL_PROFILE_KEY], profile);
+      toast.success(profile.phone ? "Telefone atualizado." : "Telefone removido.");
+    },
+  });
+}

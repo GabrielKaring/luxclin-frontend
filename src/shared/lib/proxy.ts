@@ -1,37 +1,19 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
-
-// ============================================================================
-// CONFIGURAÇÃO DE ROTAS
-// ============================================================================
-
-const AUTH_ROUTES = ["/login", "/register", "/set-password"];
-
-const PRIVATE_ROUTE_PREFIXES = [
-  "/dashboard",
-  "/appointments",
-  "/patients",
-  "/professionals",
-  "/rooms",
-  "/equipment",
-  "/procedures",
-  "/financial",
-  "/settings",
-  "/portal",
-];
+import { COOKIE_NAMES } from "@/shared/lib/session";
+import { clearAuthCookies, refreshAuthTokens, setAuthCookies } from "@/shared/lib/auth-tokens";
+import {
+  isAuthRoute,
+  isPrivateRoute,
+  PATHNAME_HEADER,
+  requestedPath,
+  SESSION_UNAVAILABLE_ROUTE,
+} from "@/shared/lib/routes";
 
 // ============================================================================
 // FUNÇÕES AUXILIARES
 // ============================================================================
-
-function isAuthRoute(pathname: string): boolean {
-  return AUTH_ROUTES.some((route) => pathname.startsWith(route));
-}
-
-function isPrivateRoute(pathname: string): boolean {
-  return PRIVATE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
 
 function shouldSkipMiddleware(pathname: string): boolean {
   return (
@@ -41,57 +23,34 @@ function shouldSkipMiddleware(pathname: string): boolean {
   );
 }
 
-async function tryRefreshToken(
-  refreshToken: string
-): Promise<{ access_token: string; refresh_token: string } | null> {
-  try {
-    const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-    const response = await fetch(
-      `${API_URL}/api/v1/auth/refresh`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      }
-    );
-
-    if (!response.ok) return null;
-
-    const json = await response.json();
-    const data = json?.data ?? json;
-
-    if (!data?.access_token || !data?.refresh_token) return null;
-
-    return { access_token: data.access_token, refresh_token: data.refresh_token };
-  } catch {
-    return null;
-  }
-}
-
 // ============================================================================
-// HELPERS DE COOKIES
+// HELPERS DE REDIRECT
 // ============================================================================
 
-function setAuthCookies(
-  response: NextResponse,
-  tokens: { access_token: string; refresh_token: string }
-): void {
-  response.cookies.set(COOKIE_NAMES.ACCESS_TOKEN, tokens.access_token, cookieOptions);
-  response.cookies.set(COOKIE_NAMES.REFRESH_TOKEN, tokens.refresh_token, cookieOptions);
+function forward(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set(
+    PATHNAME_HEADER,
+    requestedPath(request.nextUrl.pathname, request.nextUrl.search)
+  );
+
+  return NextResponse.next({ request: { headers } });
 }
 
-function clearAuthCookies(response: NextResponse): void {
-  response.cookies.delete(COOKIE_NAMES.ACCESS_TOKEN);
-  response.cookies.delete(COOKIE_NAMES.REFRESH_TOKEN);
-}
-
-function redirectToLogin(request: NextRequest): NextResponse {
+function redirectToLogin(
+  request: NextRequest,
+  refreshToken: string | undefined
+): NextResponse {
   const response = NextResponse.redirect(new URL("/login", request.url));
-  clearAuthCookies(response);
+  clearAuthCookies(response, refreshToken);
   return response;
+}
+
+function redirectToSessionUnavailable(request: NextRequest): NextResponse {
+  const next = requestedPath(request.nextUrl.pathname, request.nextUrl.search);
+  const destination = `${SESSION_UNAVAILABLE_ROUTE}?next=${encodeURIComponent(next)}`;
+
+  return NextResponse.redirect(new URL(destination, request.url));
 }
 
 // ============================================================================
@@ -128,20 +87,24 @@ async function handleUnauthenticated(
   const { refreshToken, isPrivate } = session;
 
   if (refreshToken && isPrivate) {
-    const newTokens = await tryRefreshToken(refreshToken);
+    const result = await refreshAuthTokens(refreshToken);
 
-    if (newTokens) {
+    if (result.status === "ok") {
       const response = NextResponse.redirect(request.url);
-      setAuthCookies(response, newTokens);
+      setAuthCookies(response, result.tokens);
       return response;
+    }
+
+    if (result.status === "unavailable" || result.status === "invalid") {
+      return redirectToSessionUnavailable(request);
     }
   }
 
   if (isPrivate) {
-    return redirectToLogin(request);
+    return redirectToLogin(request, refreshToken);
   }
 
-  return NextResponse.next();
+  return forward(request);
 }
 
 // ============================================================================
@@ -156,7 +119,7 @@ function handleAuthenticated(
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  return NextResponse.next();
+  return forward(request);
 }
 
 

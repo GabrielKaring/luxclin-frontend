@@ -10,22 +10,34 @@ import { appointmentFormSchema, type AppointmentForm } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
 import { ConflictSuggestions } from "./ConflictSuggestions";
 import { AppointmentFormFields } from "./AppointmentFormFields";
-import { AppointmentConflictError, conflictLabel } from "../lib/errors";
-import { slotDate, slotTime } from "../lib/datetime";
+import { AppointmentConflictError, conflictLabel } from "@/shared/lib/appointments/errors";
+import { calendarDate, formatTime, instantAt } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface ConflictState {
   message: string;
   suggestions: string[];
 }
 
+/** Pré-preenchimento ao clicar num slot livre da grade ou ao reagendar um faltoso. */
+export interface AppointmentPrefill {
+  date?: string;
+  time?: string;
+  professionalId?: string;
+  patientId?: string;
+  patientName?: string;
+  procedureId?: string;
+  procedureName?: string;
+}
+
 interface NewAppointmentDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Pré-preenchimento ao clicar num slot livre da grade. */
-  prefill?: { date?: string; time?: string; professionalId?: string };
+  prefill?: AppointmentPrefill;
 }
 
 export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppointmentDrawerProps) {
+  const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
   const { data: patients } = useClientOptions();
   const { data: procedures } = useProcedureOptions();
@@ -44,6 +56,8 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
     if (!open) return;
     reset();
     setConflict(null);
+    if (prefill?.patientId) setValue("patient_id", prefill.patientId);
+    if (prefill?.procedureId) setValue("procedure_id", prefill.procedureId);
     if (prefill?.date) setValue("date", prefill.date);
     if (prefill?.time) setValue("time", prefill.time);
     if (prefill?.professionalId) setValue("professional_id", prefill.professionalId);
@@ -57,7 +71,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
         professional_id: data.professional_id,
         procedure_id: data.procedure_id,
         room_id: data.room_id,
-        starts_at: new Date(`${data.date}T${data.time}:00`).toISOString(),
+        starts_at: instantAt(data.date, data.time, timeZone),
         notes: data.notes,
       });
       onOpenChange(false);
@@ -69,8 +83,8 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
   }
 
   function applySuggestion(iso: string) {
-    setValue("date", slotDate(iso));
-    setValue("time", slotTime(iso));
+    setValue("date", calendarDate(iso, timeZone));
+    setValue("time", formatTime(iso, timeZone));
     setConflict(null);
   }
 
@@ -106,6 +120,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
         setValue={setValue}
         patients={patients}
         procedures={procedures}
+        selectedNames={{ patient: prefill?.patientName, procedure: prefill?.procedureName }}
       />
     </LuxDrawer>
   );

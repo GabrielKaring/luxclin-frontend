@@ -49,6 +49,11 @@ export interface SessionComparison {
   session_b: ComparisonSession;
 }
 
+export interface AppliedProduct {
+  name: string;
+  uses: number;
+}
+
 export interface TimelineEntry {
   id: string;
   appointment_id: string;

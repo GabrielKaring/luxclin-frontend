@@ -42,21 +42,37 @@ export function ProcedureFormDrawer({ onClose }: Props) {
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-background shadow-xl flex flex-col">
           <div className="flex items-center justify-between border-b px-6 py-4">
-            <Dialog.Title className="text-lg font-semibold">Novo Procedimento</Dialog.Title>
+            <Dialog.Title className="text-lg font-semibold">
+              Novo Procedimento
+            </Dialog.Title>
             <Dialog.Close asChild>
-              <button className="text-muted-foreground hover:text-foreground text-xl leading-none" aria-label="Fechar">
+              <button
+                type="button"
+                className="text-muted-foreground hover:text-foreground text-xl leading-none"
+                aria-label="Fechar"
+              >
                 ×
               </button>
             </Dialog.Close>
           </div>
 
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-y-auto">
+          <form
+            noValidate
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex flex-col flex-1 overflow-y-auto"
+          >
             <div className="flex-1 space-y-5 px-6 py-6">
               <div className="space-y-1">
                 <Label htmlFor="proc-name">Nome *</Label>
-                <Input id="proc-name" placeholder="Ex: Limpeza de Pele" {...form.register("name")} />
+                <Input
+                  id="proc-name"
+                  placeholder="Ex: Limpeza de Pele"
+                  {...form.register("name")}
+                />
                 {form.formState.errors.name && (
-                  <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
+                  <p className="text-sm text-destructive">
+                    {form.formState.errors.name.message}
+                  </p>
                 )}
               </div>
 
@@ -69,6 +85,11 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
                   {...form.register("description")}
                 />
+                {form.formState.errors.description && (
+                  <p className="text-sm text-destructive">
+                    {form.formState.errors.description.message}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -97,7 +118,9 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                     {...form.register("price")}
                   />
                   {form.formState.errors.price && (
-                    <p className="text-sm text-destructive">{form.formState.errors.price.message}</p>
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.price.message}
+                    </p>
                   )}
                 </div>
               </div>
@@ -124,6 +147,11 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                     step="0.01"
                     {...form.register("commission_value")}
                   />
+                  {form.formState.errors.commission_value && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.commission_value.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -134,7 +162,9 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                   className="h-4 w-4 rounded border-input"
                   {...form.register("available_online")}
                 />
-                <Label htmlFor="proc-online">Disponível para agendamento online</Label>
+                <Label htmlFor="proc-online">
+                  Disponível para agendamento online
+                </Label>
               </div>
             </div>
 
@@ -148,7 +178,9 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                 Cancelar
               </Button>
               <Button type="submit" disabled={createProcedure.isPending}>
-                {createProcedure.isPending ? "Salvando..." : "Criar Procedimento"}
+                {createProcedure.isPending
+                  ? "Salvando..."
+                  : "Criar Procedimento"}
               </Button>
             </div>
           </form>

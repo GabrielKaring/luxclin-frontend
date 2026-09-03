@@ -20,7 +20,8 @@ npm run dev       # start dev server on :3000
 npm run build     # production build
 npm run lint      # eslint
 npm run typecheck # tsc --noEmit
-npm run test:e2e  # Playwright E2E (sobe o stub HTTP + o Next automaticamente)
+npm run test:e2e       # Playwright E2E contra o next dev — para iterar em poucos specs
+npm run test:e2e:prod  # E2E contra o build de produção — para veredito de suíte inteira
 ```
 
 O E2E não precisa de backend: o `webServer` do Playwright sobe o stub
@@ -28,6 +29,10 @@ O E2E não precisa de backend: o `webServer` do Playwright sobe o stub
 Se a :3000 já estiver ocupada por outro projeto, rode em outra porta —
 `E2E_PORT=3001 npm run test:e2e` — senão o `reuseExistingServer` reaproveita o
 servidor errado. `STUB_PORT` muda a porta do stub (padrão 8788).
+
+Para fechar o gate use o `test:e2e:prod`: a instabilidade em paralelo vem do `next dev`
+compilando sob demanda, então serializar com `--workers=1` trata o sintoma errado.
+Detalhes em `docs/arquitetura/07-testes-e2e.md`.
 
 ## Architecture — Feature-Sliced Design (FSD)
 
@@ -47,7 +52,9 @@ src/
 │       └── schemas/      # Zod schemas for this feature
 └── shared/            # Bottom layer — no imports from features or app
     ├── api/           # HTTP client (api() with auto token refresh)
-    ├── lib/           # Utilities (session, cn())
+    ├── hooks/         # Query hooks promoted from a slice on their second consumer
+    ├── lib/           # Utilities (session, cn()); one folder per domain when promoted
+    │                  # from a slice (financial/, appointments/)
     ├── providers/     # React context providers
     ├── stores/        # Zustand stores
     ├── types/         # Global TypeScript types
@@ -64,6 +71,8 @@ src/
 - `shared` must not import from `features` or `app`
 - Do not create cross-feature imports; extract shared logic to `shared/` instead
 - Feature components should have a maximum of 220 lines of code.
+- The `Readonly<>` rule for props (under **Other conventions**) is not exclusive to `shared/ui`: it applies to
+  every React component in the project, feature slices included.
 
 ## Naming Conventions (mandatory)
 
@@ -96,7 +105,18 @@ Never call the backend URL directly from the client.
 
 ## Data Fetching Patterns
 
-- All queries and mutations live in `features/<feature>/hooks/`
+- All queries and mutations live in `features/<feature>/hooks/`. When a second feature needs the same
+  endpoint, move the hook to `shared/hooks/` instead of importing across slices — cross-feature imports
+  are forbidden. Promote on the second consumer, never in anticipation: a hook in the slice has an owner,
+  and in `shared/` it becomes public contract for the whole project. `shared/hooks/` already holds the
+  first promotions: `useFinancialSummary`, `useRevenueDaily` and `useAgenda`, shared by the financial and
+  agenda screens and by the clinic dashboard. A promoted hook takes an optional `staleTime`, spread in
+  only when defined — a literal `staleTime: undefined` would overwrite the provider default instead of
+  falling back to it. What the hook needed (its error classes and normalizers) went to
+  `shared/lib/<domain>/`, since `shared` cannot import from `features`
+- Map API errors by `code`, never by the backend message. Exception: when the backend reuses one `code`
+  for distinct reasons, `details` is what disambiguates — use `parseApiError` from `shared/api`
+  (`useCloseCommissionsPeriod` is the precedent)
 - Use TanStack Query (`useQuery`, `useMutation`) — no raw fetches in components
 - Invalidate by query key on mutation success: `queryClient.invalidateQueries({ queryKey: ["resource"] })`
 - Query keys follow `["resource", ...filters]` convention
@@ -113,10 +133,32 @@ Never call the backend URL directly from the client.
 - Login is a server action (`src/features/auth/actions/index.ts`): calls `POST /api/v1/auth/login` on the backend and sets the cookies server-side
 - Middleware (`src/middleware.ts` → `proxy()` in `src/shared/lib/proxy.ts`) protects the private route prefixes, refreshes an expired access token via `POST /api/v1/auth/refresh` when possible, and redirects to `/login` otherwise
 - The `api()` client (`src/shared/api/client.ts`) handles 401s transparently: single-flight refresh via `POST /api/auth/refresh-token`, then retries the original request once
+- **Any module that reads the session or a server-only API must open with `import "server-only";`** — anything
+  touching `next/headers`, `next/server`, `node:*` or `serverApi`. Without it an accidental import from a client
+  component fails deep in the bundler; with it the error names the offending file. Current set: `client-ip.ts`,
+  `proxy.ts`, `auth-tokens.ts`, `get-session.ts`, `get-current-user.ts`, `require-session.ts` and
+  `shared/api/server.ts`. This is why `@/shared/api` does not re-export `serverApi` — Server Components import
+  it from `@/shared/api/server`
 
 ## UI Components
 
 Always import from the barrel `@/shared/ui` — never directly from `@/shared/ui/primitives/*`.
+The ESLint rule `no-restricted-imports` enforces this; only files inside `src/shared/ui/` are exempt,
+since the design system itself composes the primitives.
+
+**Exception — chart primitives live in `@/shared/ui/charts`**, a second entry point. They are not
+re-exported by `@/shared/ui` on purpose: `recharts` pulls in redux, immer and d3 as runtime
+dependencies, and a static import from the main barrel put ~158 KB of chart library in the First
+Load JS of every screen, including `/login`. Import charts from `@/shared/ui/charts`; the rule
+against reaching into `primitives/*` still holds.
+
+That entry point is also where a **chart shared by more than one screen** lives, even when it fetches
+its own data — `DailyRevenueChart` is the precedent, used by the financial screen and by the clinic
+dashboard. It is deliberately **not** re-exported by `charts/index.ts`: consumers load it with
+`dynamic(() => import("@/shared/ui/charts/DailyRevenueChart"))`, so `recharts` stays in that chunk.
+Everything that pulls `recharts` lives behind this one folder, which is what keeps the bundle policy
+enforceable — a file here is understood to be outside the barrel, while the same file in
+`ui/components/` would invite someone to "fix" it by exporting it.
 
 ### shadcn/ui base primitives
 
@@ -147,6 +189,15 @@ Use these instead of building ad-hoc components. They enforce the visual languag
 | `LuxEmptyState` | Centered empty state with icon, title, message and action slot |
 | `LuxAvatar` | Avatar with initials fallback — sizes: `sm`, `md`, `lg`, `xl`. Use `AVATAR_COLORS` for consistent list coloring |
 | `LuxDrawer` | Right-side drawer (30vw, min 340px, max 600px) wrapping shadcn Sheet — use for all form drawers |
+
+### Chart primitives (`@/shared/ui/charts`)
+
+| Import | Description |
+|---|---|
+| `LuxChartContainer` | Wraps recharts `ResponsiveContainer`; each key of `config` becomes the CSS var `--chart-<key>`, so series colors come from Design System tokens (`fill="var(--chart-revenue)"`). Declare `config` outside the render. The consumer sets the height via `className`. |
+| `LuxChartTooltip` / `LuxChartTooltipContent` | recharts `Tooltip` plus the DS-styled content. Pass `formatValue` for currency and `labelFormatter` for the axis label. |
+| `CHART_COLORS` | Categorical sequence for series. Its last tone is `CHART_NEUTRAL`. |
+| `CHART_NEUTRAL` | Tone with no semantic weight, for `"others"`-style groupings — so an aggregate doesn't compete with a real category. Reference it by name; don't reach for the last slot of `CHART_COLORS`. |
 
 ### Design tokens (Tailwind v4 `@theme`)
 
@@ -188,4 +239,9 @@ Navigation groups are defined in `shared/ui/layout/AppLayout/nav-config.ts` (`NA
 - Toasts via `sonner` — `toast.success()` / `toast.error()`
 - Theme (light/dark) via `next-themes`; toggle is in `shared/ui/components/ThemeToggle/`
 - If a component can be used like a primitive, consider build like a primitive
+- **Component props are always destructured as `Readonly<>`** — `}: Readonly<LuxStatCardProps>) {`, and
+  `}: Readonly<{ appointments: Appointment[] }>) {` when the type is inline. Props are the parent's data,
+  never the child's to write: the annotation makes an accidental `props.items.push(...)` a compile error
+  instead of a mutation the parent never sees. It is the project's dominant shape (110 of 116 components)
+  and Sonar flags every exception
 - Always remove console.log before commits

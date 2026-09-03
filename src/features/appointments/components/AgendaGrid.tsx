@@ -1,9 +1,12 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { slotTime } from "../lib/datetime";
+import { canConfirmPresence, needsReview } from "../lib/eligibility";
+import { formatTime, hourAt } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Professional {
   id: string;
@@ -16,13 +19,11 @@ interface AgendaGridProps {
   professionals: Professional[];
   onSelectSlot?: (prefill: { date: string; time: string; professionalId: string }) => void;
   onSelectAppointment: (appointment: Appointment) => void;
+  onConfirmPresence?: (appointment: Appointment) => void;
+  confirmingIds?: ReadonlySet<string>;
 }
 
 const HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08h–18h
-
-function hourOf(iso: string): number {
-  return new Date(iso).getHours();
-}
 
 export function AgendaGrid({
   date,
@@ -30,14 +31,37 @@ export function AgendaGrid({
   professionals,
   onSelectSlot,
   onSelectAppointment,
-}: AgendaGridProps) {
+  onConfirmPresence,
+  confirmingIds,
+}: Readonly<AgendaGridProps>) {
+  const timeZone = useClinicTimezone();
+
+  function confirmAction(appointment: Appointment) {
+    if (!onConfirmPresence || !canConfirmPresence(appointment)) return undefined;
+
+    return (
+      <button
+        type="button"
+        aria-label={`Confirmar presença de ${appointment.patient_name ?? "paciente"}`}
+        title="Confirmar presença"
+        disabled={confirmingIds?.has(appointment.id)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onConfirmPresence(appointment);
+        }}
+        className="cursor-pointer rounded p-1 text-accent-600 transition-colors hover:bg-accent-50 disabled:cursor-default disabled:opacity-50"
+      >
+        <Check className="size-4" />
+      </button>
+    );
+  }
+
   if (professionals.length === 0) {
     return <LuxEmptyState title="Sem profissionais" message="Cadastre profissionais para visualizar a agenda." />;
   }
 
   return (
     <>
-      {/* Grade desktop — colunas por profissional, linhas por hora */}
       <div className="hidden overflow-x-auto rounded-md border border-neutral-200 bg-white lg:block">
         <div
           className="grid min-w-[720px]"
@@ -57,7 +81,7 @@ export function AgendaGrid({
               </div>
               {professionals.map((p) => {
                 const cell = appointments.filter(
-                  (a) => a.professional_id === p.id && hourOf(a.scheduled_at) === hour,
+                  (a) => a.professional_id === p.id && hourAt(a.scheduled_at, timeZone) === hour,
                 );
                 const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
 
@@ -82,11 +106,13 @@ export function AgendaGrid({
                     {cell.map((a) => (
                       <LuxAppointmentBlock
                         key={a.id}
-                        time={slotTime(a.scheduled_at)}
+                        time={formatTime(a.scheduled_at, timeZone)}
                         patient={a.patient_name ?? "Paciente"}
                         service={a.procedure_name}
                         status={a.status}
+                        inReview={needsReview(a)}
                         onClick={() => onSelectAppointment(a)}
+                        action={confirmAction(a)}
                       />
                     ))}
                   </div>
@@ -96,8 +122,6 @@ export function AgendaGrid({
           ))}
         </div>
       </div>
-
-      {/* Lista mobile */}
       <div className="flex flex-col gap-2 lg:hidden">
         {appointments.length === 0 ? (
           <LuxEmptyState title="Sem agendamentos" message="Nenhum agendamento para este dia." />
@@ -107,14 +131,16 @@ export function AgendaGrid({
             .map((a) => (
               <LuxAppointmentCard
                 key={a.id}
-                time={slotTime(a.scheduled_at)}
+                time={formatTime(a.scheduled_at, timeZone)}
                 duration={`${a.duration_minutes}min`}
                 patient={a.patient_name ?? "Paciente"}
                 service={a.procedure_name ?? ""}
                 professional={a.professional_name}
                 room={a.room_name}
                 status={a.status}
+                inReview={needsReview(a)}
                 onClick={() => onSelectAppointment(a)}
+                action={confirmAction(a)}
               />
             ))
         )}
