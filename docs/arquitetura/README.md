@@ -7,6 +7,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 
 | # | Documento | Tema central |
 |---|-----------|--------------|
+| 0 | [Diagramas de arquitetura](00-diagramas.md) | Camada visual: camadas FSD, sessão, fluxo de dados, CI e cobertura E2E |
 | 1 | [Feature-Sliced Design](01-fsd.md) | Camadas `app`/`features`/`shared` e fronteiras de import |
 | 2 | [BFF proxy e cliente `api()`](02-bff-proxy-api.md) | Token server-side e refresh transparente |
 | 3 | [Dados e estado](03-dados-estado.md) | TanStack Query para dados do servidor; Zustand só para UI |
