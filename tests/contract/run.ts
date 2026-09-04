@@ -1,0 +1,204 @@
+import { CASES, type ContractCase } from "./cases";
+import { accessTokenFor } from "../e2e/stub/fixtures";
+import type { Role } from "../e2e/stub/fixtures";
+
+const STUB = process.env.STUB_URL ?? "http://localhost:8788";
+const API = process.env.API_URL ?? "http://localhost:8000";
+
+const CREDENTIALS: Partial<Record<Role, { email: string; password: string }>> = {
+  owner: { email: "owner@luxclin.dev", password: "password" },
+  admin: { email: "admin@luxclin.dev", password: "password" },
+  professional: { email: "profissional@luxclin.dev", password: "password" },
+};
+
+type Side = "stub" | "api";
+
+type Observed = {
+  readonly status: number;
+  readonly code: string | null;
+  readonly detailKeys: readonly string[];
+  readonly envelope: "data" | "error" | "outro";
+};
+
+type Divergence = {
+  readonly field: string;
+  readonly stub: unknown;
+  readonly api: unknown;
+};
+
+async function tokenForApi(role: Role): Promise<string> {
+  const credential = CREDENTIALS[role];
+  if (!credential) {
+    throw new Error(
+      `Não há conta semeada para o papel "${role}". O TestUsersSeeder cria apenas owner, admin e professional.`,
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API}/api/v1/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(credential),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    throw new Error(
+      `A API em ${API} não respondeu ao login: ${error instanceof Error ? error.message : error}`,
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(`Login de ${role} na API real falhou com ${response.status}.`);
+  }
+
+  const payload = (await response.json()) as { data?: { access_token?: string } };
+  const token = payload.data?.access_token;
+  if (!token) throw new Error(`Login de ${role} não devolveu access_token.`);
+  return token;
+}
+
+function authHeader(side: Side, role: Role, apiToken: string): string {
+  return side === "stub" ? `Bearer ${accessTokenFor(role)}` : `Bearer ${apiToken}`;
+}
+
+async function observe(
+  side: Side,
+  base: string,
+  testCase: ContractCase,
+  apiToken: string,
+): Promise<Observed> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+
+  if (testCase.rawBody) {
+    headers["Content-Type"] = testCase.rawBody.contentType;
+  } else if (testCase.body !== undefined && !testCase.omitContentType) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (testCase.role) {
+    headers.Authorization = authHeader(side, testCase.role, apiToken);
+  }
+
+  Object.assign(headers, testCase.headers);
+
+  let response: Response;
+  try {
+    response = await fetch(`${base}${testCase.path}`, {
+    method: testCase.method,
+    headers,
+    signal: AbortSignal.timeout(15_000),
+      body: testCase.rawBody
+        ? testCase.rawBody.payload
+        : testCase.body === undefined
+          ? undefined
+          : JSON.stringify(testCase.body),
+    });
+  } catch (error) {
+    const alvo = side === "stub" ? "o stub" : "a API";
+    throw new Error(
+      `${alvo} não respondeu ${testCase.method} ${testCase.path}: ${error instanceof Error ? error.message : error}`,
+    );
+  }
+
+  const raw = await response.text();
+  let parsed: unknown = null;
+  try {
+    parsed = raw.length > 0 ? JSON.parse(raw) : null;
+  } catch {
+    parsed = null;
+  }
+
+  const record = (parsed ?? {}) as Record<string, unknown>;
+  const details = (record.details ?? {}) as Record<string, unknown>;
+
+  return {
+    status: response.status,
+    code: typeof record.code === "string" ? record.code : null,
+    detailKeys: Object.keys(details).sort(),
+    envelope: "data" in record ? "data" : "error" in record ? "error" : "outro",
+  };
+}
+
+function compare(stub: Observed, api: Observed, testCase: ContractCase): Divergence[] {
+  const found: Divergence[] = [];
+
+  if (api.status !== testCase.expectedStatus) {
+    found.push({
+      field: `a API fugiu do status declarado (${testCase.expectedStatus})`,
+      stub: stub.status,
+      api: api.status,
+    });
+  }
+  if (testCase.expectedCode && api.code !== testCase.expectedCode) {
+    found.push({
+      field: `a API fugiu do code declarado (${testCase.expectedCode})`,
+      stub: stub.code,
+      api: api.code,
+    });
+  }
+
+  if (stub.status !== api.status) {
+    found.push({ field: "status HTTP", stub: stub.status, api: api.status });
+  }
+  if (stub.envelope !== api.envelope) {
+    found.push({ field: "envelope da resposta", stub: stub.envelope, api: api.envelope });
+  }
+  if (stub.code !== api.code) {
+    found.push({ field: "code do erro", stub: stub.code, api: api.code });
+  }
+  if (stub.detailKeys.join(",") !== api.detailKeys.join(",")) {
+    found.push({
+      field: "campos em details",
+      stub: stub.detailKeys.join(", ") || "(nenhum)",
+      api: api.detailKeys.join(", ") || "(nenhum)",
+    });
+  }
+  return found;
+}
+
+async function main(): Promise<void> {
+  const tokens = new Map<Role, string>();
+  for (const role of new Set(CASES.map((one) => one.role).filter((role): role is Role => !!role))) {
+    tokens.set(role, await tokenForApi(role));
+  }
+
+  const failures: { testCase: ContractCase; divergences: Divergence[] }[] = [];
+
+  for (const testCase of CASES) {
+    const apiToken = testCase.role ? (tokens.get(testCase.role) ?? "") : "";
+    const [stub, api] = await Promise.all([
+      observe("stub", STUB, testCase, apiToken),
+      observe("api", API, testCase, apiToken),
+    ]);
+
+    const divergences = compare(stub, api, testCase);
+    if (divergences.length > 0) {
+      failures.push({ testCase, divergences });
+      console.log(`DIVERGE  ${testCase.method} ${testCase.path}  ${testCase.name}`);
+    } else {
+      console.log(`ok       ${testCase.method} ${testCase.path}  ${testCase.name}`);
+    }
+  }
+
+  if (failures.length === 0) {
+    console.log(`\n${CASES.length} casos conferidos: o stub responde como a API.`);
+    return;
+  }
+
+  console.log(`\n${failures.length} de ${CASES.length} casos divergem:\n`);
+  for (const { testCase, divergences } of failures) {
+    console.log(`${testCase.method} ${testCase.path}  (${testCase.name})`);
+    for (const one of divergences) {
+      console.log(`    ${one.field}: stub devolveu ${one.stub}, a API devolveu ${one.api}`);
+    }
+    console.log("");
+  }
+  console.log("Divergência se corrige no stub, aproximando-o da API, nunca o contrário.");
+  process.exitCode = 1;
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});

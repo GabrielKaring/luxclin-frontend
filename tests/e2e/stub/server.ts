@@ -188,6 +188,30 @@ function fail(
 }
 
 
+/**
+ * Campos que a API cobra antes de olhar o resto do payload. Sem isto o stub aceita corpo vazio
+ * com 201 enquanto o Laravel recusa com 422, e o E2E passa verde sobre uma tela que não funciona.
+ */
+function requireFields(fields: readonly string[], handler: Handler): Handler {
+  return (ctx, res) => {
+    const body = (ctx.body ?? {}) as Record<string, unknown>;
+    const missing = fields.filter((field) => {
+      const value = body[field];
+      return value === undefined || value === null || value === "";
+    });
+
+    if (missing.length === 0) return handler(ctx, res);
+
+    return fail(
+      res,
+      422,
+      "VALIDATION_ERROR",
+      "Os dados fornecidos são inválidos.",
+      Object.fromEntries(missing.map((field) => [field, ["O campo é obrigatório."]])),
+    );
+  };
+}
+
 function guard(allowed: readonly Role[], handler: Handler): Handler {
   return (ctx, res) => {
     if (!ctx.role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
@@ -818,8 +842,12 @@ const routes: Record<string, Handler> = {
     if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
     return paginated(res, items);
   },
-  "POST /api/v1/clients": ({ body }, res) =>
-    ok(res, { ...CLIENTS[0], ...(body as object), id: IDS.client }, 201),
+  "POST /api/v1/clients": guard(
+    ["owner", "admin", "receptionist"],
+    requireFields(["full_name", "cpf", "birth_date", "gender", "phone"], ({ body }, res) =>
+      ok(res, { ...CLIENTS[0], ...(body as object), id: IDS.client }, 201),
+    ),
+  ),
 
   // --- Equipe / usuários ---
   "GET /api/v1/users": ({ search }, res) => {
@@ -829,8 +857,12 @@ const routes: Record<string, Handler> = {
       : STAFF;
     return paginated(res, items);
   },
-  "POST /api/v1/users": ({ body }, res) =>
-    ok(res, { ...STAFF[0], ...(body as object), id: IDS.userAdmin }, 201),
+  "POST /api/v1/users": guard(
+    ["owner", "admin"],
+    requireFields(["name", "email", "role"], ({ body }, res) =>
+      ok(res, { ...STAFF[0], ...(body as object), id: IDS.userAdmin }, 201),
+    ),
+  ),
 
   // --- Recursos físicos ---
   "GET /api/v1/procedures": ({ search }, res) => {
@@ -840,16 +872,24 @@ const routes: Record<string, Handler> = {
       : PROCEDURES;
     return paginated(res, items);
   },
-  "POST /api/v1/procedures": ({ body }, res) =>
-    ok(res, { ...PROCEDURES[0], ...(body as object), id: IDS.procedure }, 201),
+  "POST /api/v1/procedures": guard(
+    ["owner", "admin"],
+    requireFields(["name", "duration_minutes", "price", "commission_type", "commission_value"], ({ body }, res) =>
+      ok(res, { ...PROCEDURES[0], ...(body as object), id: IDS.procedure }, 201),
+    ),
+  ),
 
   "GET /api/v1/rooms": ({ search }, res) => {
     const term = search.get("search")?.toLowerCase();
     const items = term ? ROOMS.filter((r) => r.name.toLowerCase().includes(term)) : ROOMS;
     return paginated(res, items);
   },
-  "POST /api/v1/rooms": ({ body }, res) =>
-    ok(res, { ...ROOMS[0], ...(body as object), id: IDS.room }, 201),
+  "POST /api/v1/rooms": guard(
+    ["owner", "admin"],
+    requireFields(["name", "capacity"], ({ body }, res) =>
+      ok(res, { ...ROOMS[0], ...(body as object), id: IDS.room }, 201),
+    ),
+  ),
 
   "GET /api/v1/equipment": ({ search }, res) => {
     const term = search.get("search")?.toLowerCase();
@@ -858,8 +898,12 @@ const routes: Record<string, Handler> = {
       : EQUIPMENT;
     return paginated(res, items);
   },
-  "POST /api/v1/equipment": ({ body }, res) =>
-    ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
+  "POST /api/v1/equipment": guard(
+    ["owner", "admin"],
+    requireFields(["name"], ({ body }, res) =>
+      ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
+    ),
+  ),
 
   "GET /api/v1/clinic/settings": ({ fault }, res) =>
     ok(res, {
@@ -1438,6 +1482,25 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   },
 ];
 
+/** Campos simples de um corpo multipart. Arquivo não é lido: nenhum handler do stub usa o conteúdo. */
+function fieldsFromMultipart(rawText: string, contentType: string): Record<string, string> {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
+  if (!boundary) return {};
+
+  const separator = `--${boundary[1] ?? boundary[2]}`;
+  const fields: Record<string, string> = {};
+
+  for (const part of rawText.split(separator)) {
+    const name = /name="([^"]+)"/i.exec(part);
+    if (!name || /filename="/i.test(part)) continue;
+
+    const value = part.split(/\r?\n\r?\n/).slice(1).join("\n\n").replace(/\r?\n$/, "");
+    fields[name[1]] = value;
+  }
+
+  return fields;
+}
+
 function readBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -1445,11 +1508,27 @@ function readBody(req: IncomingMessage): Promise<unknown> {
     req.on("end", () => {
       if (chunks.length === 0) return resolve(undefined);
       const rawText = Buffer.concat(chunks).toString("utf8");
-      try {
-        resolve(JSON.parse(rawText));
-      } catch {
-        resolve(rawText);
+
+      const contentType = (req.headers["content-type"] ?? "").toString();
+      const kind = contentType.toLowerCase();
+
+      if (kind.includes("/json") || kind.includes("+json")) {
+        try {
+          return resolve(JSON.parse(rawText));
+        } catch {
+          return resolve(rawText);
+        }
       }
+
+      if (kind.includes("x-www-form-urlencoded")) {
+        return resolve(Object.fromEntries(new URLSearchParams(rawText)));
+      }
+
+      if (kind.includes("multipart/form-data")) {
+        return resolve(fieldsFromMultipart(rawText, contentType));
+      }
+
+      resolve(undefined);
     });
   });
 }
