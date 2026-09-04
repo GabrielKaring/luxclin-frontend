@@ -49,6 +49,7 @@ export default defineConfig({
       reuseExistingServer: !prodServer,
       timeout: 180_000,
       env: {
+        E2E: "1",
         NEXT_PUBLIC_API_URL: stubURL,
         NEXT_PUBLIC_APP_URL: baseURL,
         TZ: "America/Sao_Paulo",
