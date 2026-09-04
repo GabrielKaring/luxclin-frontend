@@ -188,10 +188,6 @@ function fail(
 }
 
 
-/**
- * Campos que a API cobra antes de olhar o resto do payload. Sem isto o stub aceita corpo vazio
- * com 201 enquanto o Laravel recusa com 422, e o E2E passa verde sobre uma tela que não funciona.
- */
 function requireFields(fields: readonly string[], handler: Handler): Handler {
   return (ctx, res) => {
     const body = (ctx.body ?? {}) as Record<string, unknown>;
@@ -812,16 +808,25 @@ const routes: Record<string, Handler> = {
     return ok(res, items);
   }),
   "GET /api/v1/appointments/availability": guard(SCHEDULING, (_ctx, res) => ok(res, AVAILABILITY)),
-  "POST /api/v1/appointments": guard(SCHEDULING, ({ body }, res) => {
-    const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
-    // ends_at nulo (duração 0 no normalize) evita ends_at < starts_at quando o
-    // teste cria em outro horário.
-    return ok(
-      res,
-      { ...APPOINTMENTS[0], starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at, ends_at: null, notes: b.notes ?? null },
-      201,
-    );
-  }),
+  "POST /api/v1/appointments": guard(
+    SCHEDULING,
+    requireFields(
+      ["client_id", "professional_id", "procedure_id", "room_id", "starts_at"],
+      ({ body }, res) => {
+        const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
+        return ok(
+          res,
+          {
+            ...APPOINTMENTS[0],
+            starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at,
+            ends_at: null,
+            notes: b.notes ?? null,
+          },
+          201,
+        );
+      },
+    ),
+  ),
 
   // A agenda com revisões tem dois profissionais, para que o filtro recorte a conta.
   "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) =>
@@ -1422,20 +1427,40 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/appointments\/[^/]+$/,
-    handler: guard(SCHEDULING, ({ body }, res) => {
-      const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
-      return ok(res, {
-        ...APPOINTMENTS[0],
-        starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at,
-        ends_at: null,
-        notes: b.notes ?? null,
-      });
-    }),
+    handler: guard(
+      SCHEDULING,
+      requireFields(
+        ["professional_id", "procedure_id", "room_id", "starts_at"],
+        ({ body }, res) => {
+          const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
+          return ok(res, {
+            ...APPOINTMENTS[0],
+            starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at,
+            ends_at: null,
+            notes: b.notes ?? null,
+          });
+        },
+      ),
+    ),
   },
   {
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/,
-    handler: guard(SCHEDULING, (_ctx, res) => ok(res, { id: IDS.appointment, status: "cancelled" })),
+    handler: guard(
+      SCHEDULING,
+      requireFields(["reason"], ({ path }, res) => {
+        const id = appointmentIdFrom(path);
+        const state = APPOINTMENT_STATES[id];
+        if (!state) return notFound(res);
+        if (state !== "pending" && state !== "upcoming" && state !== "confirmed") {
+          return invalidStatus(
+            res,
+            "Apenas agendamentos pendentes ou confirmados podem ser cancelados.",
+          );
+        }
+        return ok(res, { id, status: "cancelled" });
+      }),
+    ),
   },
   {
     method: "PATCH",
@@ -1476,13 +1501,21 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/check-in$/,
-    handler: guard(SCHEDULING_OR_PROFESSIONAL, (_ctx, res) =>
-      ok(res, { id: IDS.appointment, status: "in_progress" }),
-    ),
+    handler: guard(SCHEDULING_OR_PROFESSIONAL, ({ path }, res) => {
+      const id = appointmentIdFrom(path);
+      const state = APPOINTMENT_STATES[id];
+      if (!state) return notFound(res);
+      if (state !== "pending" && state !== "upcoming" && state !== "confirmed") {
+        return invalidStatus(
+          res,
+          "Apenas agendamentos pendentes ou confirmados podem iniciar atendimento.",
+        );
+      }
+      return ok(res, { id, status: "in_progress" });
+    }),
   },
 ];
 
-/** Campos simples de um corpo multipart. Arquivo não é lido: nenhum handler do stub usa o conteúdo. */
 function fieldsFromMultipart(rawText: string, contentType: string): Record<string, string> {
   const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
   if (!boundary) return {};
