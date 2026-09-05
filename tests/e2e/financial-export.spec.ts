@@ -321,7 +321,7 @@ test("erro de validação mostra a mensagem do campo recusado pelo backend", asy
       contentType: "application/json",
       body: JSON.stringify(
         apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
-          period: ["O campo period deve corresponder ao formato Y-m."],
+          period: ["O período deve estar no formato YYYY-MM (ex.: 2026-05)."],
         }),
       ),
     }),
@@ -330,7 +330,7 @@ test("erro de validação mostra a mensagem do campo recusado pelo backend", asy
 
   await exportButton(page).click();
 
-  await expect(toast(page)).toContainText("O campo period deve corresponder ao formato Y-m.");
+  await expect(toast(page)).toContainText("O período deve estar no formato YYYY-MM (ex.: 2026-05).");
   expect(files, "arquivos entregues ao navegador").toEqual([]);
   await expect(page.getByRole("main").getByRole("button", { name: "Exportar CSV" })).toBeEnabled();
 });

@@ -703,6 +703,14 @@ export const CLINIC_SETTINGS = {
   business_hours: CLINIC_BUSINESS_HOURS,
 };
 
+export function currentPeriod(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: CLINIC_SETTINGS.timezone,
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date());
+}
+
 // ---------------------------------------------------------------------------
 // Prontuário (medical-records) e LGPD (privacy).
 // ---------------------------------------------------------------------------

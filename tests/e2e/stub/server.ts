@@ -56,6 +56,7 @@ import {
   commissionsFor,
   commissionsOf,
   commissionsWithModeOff,
+  currentPeriod,
   financialExportCsv,
   financialSummaryFor,
   ownCommissions,
@@ -236,6 +237,10 @@ function isProfessionalId(value: string): boolean {
   return value === "" || UUID.test(value);
 }
 
+function isPeriod(value: string): boolean {
+  return value === "" || PERIOD.test(value);
+}
+
 const ONBOARDING_DONE_STEP = "completed";
 
 const REQUIRED_CLINIC_FIELDS = [
@@ -266,6 +271,10 @@ function invalid(res: ServerResponse, details: Record<string, string[]>): void {
 
 function invalidProfessional(res: ServerResponse): void {
   invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
+}
+
+function invalidPeriod(res: ServerResponse): void {
+  invalid(res, { period: ["O período deve estar no formato YYYY-MM (ex.: 2026-05)."] });
 }
 
 type StubRange = { starts_at: string; ends_at: string | null };
@@ -942,10 +951,14 @@ const routes: Record<string, Handler> = {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
+    const requestedPeriod = search.get("period") ?? "";
+    if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+    const period = requestedPeriod || currentPeriod();
+
     return ok(
       res,
       financialSummaryFor(
-        search.get("period") ?? "",
+        period,
         fault === "clinic-without-commission",
         professionalId,
       ),
@@ -963,10 +976,9 @@ const routes: Record<string, Handler> = {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
-    const period = search.get("period") ?? "";
-    if (!PERIOD.test(period)) {
-      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
-    }
+    const requestedPeriod = search.get("period") ?? "";
+    if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+    const period = requestedPeriod || currentPeriod();
 
     // O faturamento não depende do modo de comissão: desligar a comissão não
     // desliga o dinheiro que entrou.
@@ -986,10 +998,9 @@ const routes: Record<string, Handler> = {
       const professionalId = search.get("professional_id") ?? "";
       if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
-      const period = search.get("period") ?? "";
-      if (!PERIOD.test(period)) {
-        return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
-      }
+      const requestedPeriod = search.get("period") ?? "";
+      if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+      const period = requestedPeriod || currentPeriod();
 
       // Como no faturamento por dia: desligar a comissão não desliga a receita.
       return ok(
@@ -1003,10 +1014,9 @@ const routes: Record<string, Handler> = {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
-    const period = search.get("period") ?? "";
-    if (!PERIOD.test(period)) {
-      return invalid(res, { period: ["O campo period deve corresponder ao formato Y-m."] });
-    }
+    const requestedPeriod = search.get("period") ?? "";
+    if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+    const period = requestedPeriod || currentPeriod();
 
     return csvFile(
       res,
@@ -1031,8 +1041,10 @@ const routes: Record<string, Handler> = {
     }
 
     const { period } = (body ?? {}) as { period?: string };
+    if (!period) return invalid(res, { period: ["O campo period é obrigatório."] });
+    if (!isPeriod(period)) return invalidPeriod(res);
 
-    return ok(res, commissionsClosedFor(period ?? ""));
+    return ok(res, commissionsClosedFor(period));
   }),
 
   // --- Financeiro: extrato de comissões ---
@@ -1047,7 +1059,10 @@ const routes: Record<string, Handler> = {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
-    const period = search.get("period") ?? "";
+    const requestedPeriod = search.get("period") ?? "";
+    if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+    const period = requestedPeriod || currentPeriod();
+
     const modeOff = fault === "clinic-without-commission";
     const inPeriod = commissionsOf(
       modeOff ? commissionsWithModeOff(period) : commissionsFor(period),

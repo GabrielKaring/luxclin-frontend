@@ -19,6 +19,8 @@ type Observed = {
   readonly code: string | null;
   readonly detailKeys: readonly string[];
   readonly envelope: "data" | "error" | "outro";
+  readonly contentType: string;
+  readonly attachment: string;
 };
 
 type Divergence = {
@@ -132,7 +134,14 @@ async function observe(
     code: typeof record.code === "string" ? record.code : null,
     detailKeys: Object.keys(details).sort(),
     envelope: "data" in record ? "data" : "error" in record ? "error" : "outro",
+    contentType: (response.headers.get("content-type") ?? "").split(";")[0].trim(),
+    attachment: attachmentShape(response.headers.get("content-disposition")),
   };
+}
+
+function attachmentShape(header: string | null): string {
+  if (!header) return "(nenhum)";
+  return header.replace(/\d{4}-(0[1-9]|1[0-2])/g, "{periodo}");
 }
 
 function compare(stub: Observed, api: Observed, testCase: ContractCase): Divergence[] {
@@ -168,6 +177,12 @@ function compare(stub: Observed, api: Observed, testCase: ContractCase): Diverge
       stub: stub.detailKeys.join(", ") || "(nenhum)",
       api: api.detailKeys.join(", ") || "(nenhum)",
     });
+  }
+  if (stub.contentType !== api.contentType) {
+    found.push({ field: "tipo do conteúdo", stub: stub.contentType, api: api.contentType });
+  }
+  if (stub.attachment !== api.attachment) {
+    found.push({ field: "anexo da resposta", stub: stub.attachment, api: api.attachment });
   }
   return found;
 }
