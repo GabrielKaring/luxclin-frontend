@@ -21,7 +21,6 @@ import {
   COMMISSION_OFF_PAID_AT,
   COMMISSION_OFF_PAID_PERIOD,
   EQUIPMENT,
-  FINALIZED_RECORD_IDS,
   IDS,
   LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
@@ -42,6 +41,8 @@ import {
   PROFESSIONAL_DASHBOARD,
   PROFESSIONAL_IN_REVIEW,
   RECORD_ADDENDUM,
+  RECORD_BY_APPOINTMENT,
+  RECORD_STATES,
   ROOMS,
   SEED_PASSWORD,
   STAFF,
@@ -216,8 +217,8 @@ function guard(allowed: readonly Role[], handler: Handler): Handler {
   };
 }
 
-function appointmentIdFrom(path: string): string {
-  return path.split("/").at(-2) ?? "";
+function segment(path: string, at: number): string {
+  return path.split("/").at(at) ?? "";
 }
 
 function notFound(res: ServerResponse): void {
@@ -375,8 +376,16 @@ function portalPaginated(
   });
 }
 
+function invalidField(res: ServerResponse, field: string, reason: string): void {
+  fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { [field]: [reason] });
+}
+
 function invalidStatus(res: ServerResponse, reason: string): void {
-  fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", { status: [reason] });
+  invalidField(res, "status", reason);
+}
+
+function immutableRecord(res: ServerResponse): void {
+  fail(res, 409, "RESOURCE_CONFLICT", "Prontuário finalizado é imutável; adicione um adendo.");
 }
 
 const logoutCalls: string[] = [];
@@ -1223,7 +1232,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "PATCH",
     pattern: /^\/api\/v1\/portal\/appointments\/[^/]+\/cancel$/,
     handler: guard(["client"], ({ path }, res) => {
-      const appointment = PORTAL_APPOINTMENTS.find((item) => item.id === appointmentIdFrom(path));
+      const appointment = PORTAL_APPOINTMENTS.find((item) => item.id === segment(path, -2));
 
       if (!appointment) return notFound(res);
 
@@ -1347,66 +1356,114 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "POST",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/records\/[^/]+\/photos$/,
-    handler: (_ctx, res) => ok(res, MEDICAL_RECORD, 201),
+    handler: (ctx, res) => {
+      const appointmentId = segment(ctx.path, -4);
+      const recordId = segment(ctx.path, -2);
+      if (!APPOINTMENT_STATES[appointmentId] || !RECORD_STATES[recordId]) return notFound(res);
+
+      return requireFields(["type", "photos"], (_inner, response) => {
+        if (RECORD_BY_APPOINTMENT[appointmentId] !== recordId) return notFound(response);
+        if (RECORD_STATES[recordId] === "finalized") return immutableRecord(response);
+
+        return ok(response, MEDICAL_RECORD, 201);
+      })(ctx, res);
+    },
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/records$/,
-    handler: ({ body }, res) =>
-      ok(
-        res,
-        {
-          ...MEDICAL_RECORD,
-          ...(body as object),
-          id: IDS.recordCreated,
-          status: "draft",
-          finalized_at: null,
-          addenda: [],
-        },
-        201,
-      ),
+    handler: (ctx, res) => {
+      const appointmentId = segment(ctx.path, -2);
+      const state = APPOINTMENT_STATES[appointmentId];
+      if (!state) return notFound(res);
+
+      return requireFields(["notes"], ({ body }, response) => {
+        if (state !== "in_progress" && state !== "completed") {
+          return invalidField(
+            response,
+            "appointment",
+            "O prontuário só pode ser criado com o atendimento em andamento ou concluído.",
+          );
+        }
+        const existing = RECORD_BY_APPOINTMENT[appointmentId];
+        if (existing) {
+          return fail(
+            response,
+            409,
+            "RESOURCE_CONFLICT",
+            RECORD_STATES[existing] === "finalized"
+              ? "Este atendimento já possui prontuário finalizado; adicione um adendo."
+              : "Este atendimento já possui prontuário em rascunho; edite o registro existente.",
+          );
+        }
+        return ok(
+          response,
+          {
+            ...MEDICAL_RECORD,
+            ...(body as object),
+            id: IDS.recordCreated,
+            status: "draft",
+            finalized_at: null,
+            addenda: [],
+          },
+          201,
+        );
+      })(ctx, res);
+    },
   },
-  // Edição do prontuário: só o rascunho aceita PUT; finalizado responde 409.
   {
     method: "PUT",
     pattern: /^\/api\/v1\/records\/[^/]+$/,
-    handler: ({ body, path }, res) => {
-      const recordId = path.split("/").pop() ?? "";
-      if (FINALIZED_RECORD_IDS.includes(recordId)) {
-        return fail(
-          res,
-          409,
-          "RESOURCE_CONFLICT",
-          "O prontuário já foi finalizado e não pode ser alterado.",
-        );
-      }
-      const b = (body ?? {}) as { notes?: string };
-      if (!b.notes?.trim()) {
-        return fail(res, 422, "VALIDATION_ERROR", "Dados inválidos.", {
-          notes: ["O campo evolução clínica é obrigatório."],
+    handler: (ctx, res) => {
+      const recordId = segment(ctx.path, -1);
+      const state = RECORD_STATES[recordId];
+      if (!state) return notFound(res);
+
+      return requireFields(["notes"], ({ body }, response) => {
+        if (state === "finalized") return immutableRecord(response);
+
+        const entry = TIMELINE.find((item) => item.id === recordId);
+        return ok(response, {
+          ...MEDICAL_RECORD,
+          ...(body as object),
+          id: recordId,
+          appointment_id: entry?.appointment_id ?? MEDICAL_RECORD.appointment_id,
+          status: "draft",
+          finalized_at: null,
+          addenda: [],
         });
-      }
-      const entry = TIMELINE.find((item) => item.id === recordId);
-      return ok(res, {
-        ...MEDICAL_RECORD,
-        ...(body as object),
-        id: recordId,
-        appointment_id: entry?.appointment_id ?? MEDICAL_RECORD.appointment_id,
-        status: "draft",
-        finalized_at: null,
-        addenda: [],
-      });
+      })(ctx, res);
     },
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/records\/[^/]+\/finalize$/,
-    handler: (_ctx, res) => ok(res, { ...MEDICAL_RECORD, status: "finalized" }),
+    handler: ({ path }, res) => {
+      const state = RECORD_STATES[segment(path, -2)];
+      if (!state) return notFound(res);
+      if (state === "finalized") return immutableRecord(res);
+
+      return ok(res, { ...MEDICAL_RECORD, status: "finalized" });
+    },
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/records\/[^/]+\/addenda$/,
-    handler: ({ body }, res) => ok(res, { ...RECORD_ADDENDUM, ...(body as object) }, 201),
+    handler: (ctx, res) => {
+      const state = RECORD_STATES[segment(ctx.path, -2)];
+      if (!state) return notFound(res);
+
+      return requireFields(["notes"], ({ body }, response) => {
+        if (state === "draft") {
+          return invalidField(
+            response,
+            "record",
+            "Adendos só podem ser adicionados a prontuários finalizados.",
+          );
+        }
+        return ok(response, { ...RECORD_ADDENDUM, ...(body as object) }, 201);
+      })(ctx, res);
+    },
   },
   // LGPD — painel admin (lista por cliente) e execução das solicitações.
   {
@@ -1449,7 +1506,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     handler: guard(
       SCHEDULING,
       requireFields(["reason"], ({ path }, res) => {
-        const id = appointmentIdFrom(path);
+        const id = segment(path, -2);
         const state = APPOINTMENT_STATES[id];
         if (!state) return notFound(res);
         if (state !== "pending" && state !== "upcoming" && state !== "confirmed") {
@@ -1466,7 +1523,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/confirm$/,
     handler: guard(SCHEDULING, ({ path }, res) => {
-      const id = appointmentIdFrom(path);
+      const id = segment(path, -2);
       const state = APPOINTMENT_STATES[id];
       if (!state) return notFound(res);
       // A confirmação não olha o horário: só o pendente pode ser confirmado.
@@ -1480,10 +1537,10 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/no-show$/,
     handler: guard(SCHEDULING, ({ path }, res) => {
-      const id = appointmentIdFrom(path);
+      const id = segment(path, -2);
       const state = APPOINTMENT_STATES[id];
       if (!state) return notFound(res);
-      if (state === "cancelled") {
+      if (state !== "pending" && state !== "confirmed" && state !== "upcoming") {
         return invalidStatus(
           res,
           "Apenas agendamentos pendentes ou confirmados podem ser marcados como falta.",
@@ -1502,7 +1559,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "PATCH",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/check-in$/,
     handler: guard(SCHEDULING_OR_PROFESSIONAL, ({ path }, res) => {
-      const id = appointmentIdFrom(path);
+      const id = segment(path, -2);
       const state = APPOINTMENT_STATES[id];
       if (!state) return notFound(res);
       if (state !== "pending" && state !== "upcoming" && state !== "confirmed") {
@@ -1525,10 +1582,15 @@ function fieldsFromMultipart(rawText: string, contentType: string): Record<strin
 
   for (const part of rawText.split(separator)) {
     const name = /name="([^"]+)"/i.exec(part);
-    if (!name || /filename="/i.test(part)) continue;
+    if (!name) continue;
 
-    const value = part.split(/\r?\n\r?\n/).slice(1).join("\n\n").replace(/\r?\n$/, "");
-    fields[name[1]] = value;
+    const filename = /filename="([^"]*)"/i.exec(part);
+    if (filename && !filename[1]) continue;
+
+    const field = name[1].replace(/\[\]$/, "");
+    fields[field] = filename
+      ? filename[1]
+      : part.split(/\r?\n\r?\n/).slice(1).join("\n\n").replace(/\r?\n$/, "");
   }
 
   return fields;

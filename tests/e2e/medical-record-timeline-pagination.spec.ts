@@ -462,6 +462,8 @@ test.describe("prontuário do atendimento — busca pelo próprio atendimento", 
   // Atendimento nº 31: fica na segunda página do histórico, fora do que a tela
   // carrega ao abrir.
   const RETROACTIVE = entry(31, {
+    id: IDS.recordDraft,
+    appointment_id: IDS.appointmentDraft,
     status: "draft",
     notes: "Rascunho aberto num atendimento antigo.",
     notes_summary: "Rascunho aberto num atendimento antigo.",
@@ -537,7 +539,7 @@ test.describe("prontuário do atendimento — busca pelo próprio atendimento", 
 
   test("atendimento sem prontuário abre o formulário em branco", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
-    const fresh = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const fresh = IDS.appointmentInProgress;
     await openTimeline(page, history(45), fresh);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
 
@@ -553,7 +555,7 @@ test.describe("prontuário do atendimento — busca pelo próprio atendimento", 
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    const fresh = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const fresh = IDS.appointmentInProgress;
     const server = await serveTimeline(page, history(45));
     // Filtro honrado na aparência, mas o registro pertence a outro atendimento.
     server.recordForAppointment = [RETROACTIVE];
@@ -571,7 +573,7 @@ test.describe("prontuário do atendimento — busca pelo próprio atendimento", 
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    const fresh = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const fresh = IDS.appointmentInProgress;
     const calls: string[] = [];
     page.on("request", (request) => {
       const { pathname } = new URL(request.url());

@@ -11,9 +11,30 @@ export type ContractCase = {
   readonly body?: unknown;
   readonly omitContentType?: boolean;
   readonly rawBody?: { readonly contentType: string; readonly payload: string };
+  readonly form?: () => FormData;
   readonly expectedStatus: number;
   readonly expectedCode?: string;
 };
+
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+function photoUpload(): FormData {
+  const form = new FormData();
+  form.append("type", "before");
+  form.append("photos[]", new Blob([Buffer.from(PNG, "base64")], { type: "image/png" }), "foto.png");
+  return form;
+}
+
+const PHOTO_UPLOAD_WITHOUT_FIELDS = {
+  contentType: "multipart/form-data; boundary=----WebKitFormBoundaryFoto123",
+  payload:
+    "------WebKitFormBoundaryFoto123\r\n" +
+    'Content-Disposition: form-data; name="momento"\r\n\r\n' +
+    "before\r\n------WebKitFormBoundaryFoto123\r\n" +
+    'Content-Disposition: form-data; name="observacao"\r\n\r\n' +
+    "sem arquivo\r\n------WebKitFormBoundaryFoto123--\r\n",
+} as const;
 
 const NO_AUTH: ContractCase[] = [
   {
@@ -250,6 +271,189 @@ const AGENDA: ContractCase[] = [
     expectedStatus: 404,
     expectedCode: "NOT_FOUND",
   },
+  {
+    name: "falta em atendimento já em andamento",
+    method: "PATCH",
+    path: "/api/v1/appointments/{openAppointment}/no-show",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "falta antes do horário de início",
+    method: "PATCH",
+    path: "/api/v1/appointments/{upcomingAppointment}/no-show",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+];
+
+const PRONTUARIO: ContractCase[] = [
+  {
+    name: "prontuário em atendimento que não existe",
+    method: "POST",
+    path: `/api/v1/appointments/${UNKNOWN_ID}/records`,
+    role: "admin",
+    body: {},
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "prontuário sem evolução clínica",
+    method: "POST",
+    path: "/api/v1/appointments/{openAppointment}/records",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "prontuário em atendimento que ainda não começou",
+    method: "POST",
+    path: "/api/v1/appointments/{upcomingAppointment}/records",
+    role: "admin",
+    body: { notes: "Evolução do contrato." },
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "segundo prontuário quando o existente já foi finalizado",
+    method: "POST",
+    path: "/api/v1/appointments/{finalizedAppointment}/records",
+    role: "admin",
+    body: { notes: "Evolução do contrato." },
+    expectedStatus: 409,
+    expectedCode: "RESOURCE_CONFLICT",
+  },
+  {
+    name: "segundo prontuário no mesmo atendimento",
+    method: "POST",
+    path: "/api/v1/appointments/{recordedAppointment}/records",
+    role: "admin",
+    body: { notes: "Evolução do contrato." },
+    expectedStatus: 409,
+    expectedCode: "RESOURCE_CONFLICT",
+  },
+  {
+    name: "edição de prontuário que não existe",
+    method: "PUT",
+    path: `/api/v1/records/${UNKNOWN_ID}`,
+    role: "admin",
+    body: {},
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "edição de rascunho sem evolução clínica",
+    method: "PUT",
+    path: "/api/v1/records/{draftRecord}",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "edição de prontuário finalizado",
+    method: "PUT",
+    path: "/api/v1/records/{finalizedRecord}",
+    role: "admin",
+    body: { notes: "Evolução do contrato." },
+    expectedStatus: 409,
+    expectedCode: "RESOURCE_CONFLICT",
+  },
+  {
+    name: "finalização de prontuário que não existe",
+    method: "POST",
+    path: `/api/v1/records/${UNKNOWN_ID}/finalize`,
+    role: "admin",
+    body: {},
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "finalização de prontuário já finalizado",
+    method: "POST",
+    path: "/api/v1/records/{finalizedRecord}/finalize",
+    role: "admin",
+    body: {},
+    expectedStatus: 409,
+    expectedCode: "RESOURCE_CONFLICT",
+  },
+  {
+    name: "adendo em prontuário que não existe",
+    method: "POST",
+    path: `/api/v1/records/${UNKNOWN_ID}/addenda`,
+    role: "admin",
+    body: {},
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "adendo sem evolução clínica",
+    method: "POST",
+    path: "/api/v1/records/{finalizedRecord}/addenda",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "adendo em prontuário ainda em rascunho",
+    method: "POST",
+    path: "/api/v1/records/{draftRecord}/addenda",
+    role: "admin",
+    body: { notes: "Adendo do contrato." },
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "foto em atendimento que não existe",
+    method: "POST",
+    path: `/api/v1/appointments/${UNKNOWN_ID}/records/{draftRecord}/photos`,
+    role: "admin",
+    rawBody: PHOTO_UPLOAD_WITHOUT_FIELDS,
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "foto em prontuário que não existe",
+    method: "POST",
+    path: `/api/v1/appointments/{recordedAppointment}/records/${UNKNOWN_ID}/photos`,
+    role: "admin",
+    rawBody: PHOTO_UPLOAD_WITHOUT_FIELDS,
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "foto sem tipo e sem arquivo",
+    method: "POST",
+    path: "/api/v1/appointments/{recordedAppointment}/records/{draftRecord}/photos",
+    role: "admin",
+    rawBody: PHOTO_UPLOAD_WITHOUT_FIELDS,
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "foto com atendimento e prontuário de pares diferentes",
+    method: "POST",
+    path: "/api/v1/appointments/{recordedAppointment}/records/{finalizedRecord}/photos",
+    role: "admin",
+    form: photoUpload,
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "foto em prontuário já finalizado",
+    method: "POST",
+    path: "/api/v1/appointments/{finalizedAppointment}/records/{finalizedRecord}/photos",
+    role: "admin",
+    form: photoUpload,
+    expectedStatus: 409,
+    expectedCode: "RESOURCE_CONFLICT",
+  },
 ];
 
 export const CASES: readonly ContractCase[] = [
@@ -258,5 +462,6 @@ export const CASES: readonly ContractCase[] = [
   ...NON_JSON_CONTENT_TYPE,
   ...FORM_CONTENT_TYPES,
   ...AGENDA,
+  ...PRONTUARIO,
   ...FORBIDDEN,
 ];

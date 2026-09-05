@@ -4,7 +4,7 @@ import { exactText } from "./fixtures/text";
 import { CLINIC_PRODUCT_VOCABULARY, IDS } from "./stub/fixtures";
 
 
-const FRESH_APPOINTMENT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const FRESH_APPOINTMENT = IDS.appointmentInProgress;
 const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 const VOCABULARY_URL_PATH = "/api/proxy/api/v1/clinical/applied-products";
 

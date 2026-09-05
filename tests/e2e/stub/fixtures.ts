@@ -418,6 +418,7 @@ export const IDS = {
   appointmentPending: "55555555-5555-4555-8555-555555555558",
   appointmentUpcoming: "55555555-5555-4555-8555-555555555559",
   appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
+  appointmentInProgress: "55555555-5555-4555-8555-55555555555b",
   appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
@@ -754,11 +755,20 @@ export const MEDICAL_RECORD = {
   updated_at: "2026-07-01T10:00:00",
 };
 
-// Prontuários cujo PUT precisa responder 409: finalizado é imutável.
-export const FINALIZED_RECORD_IDS: readonly string[] = [
-  IDS.record,
-  IDS.recordNoAddenda,
-];
+export type StubRecordState = "draft" | "finalized";
+
+export const RECORD_STATES: Record<string, StubRecordState> = {
+  [IDS.record]: "finalized",
+  [IDS.recordNoAddenda]: "finalized",
+  [IDS.recordDraft]: "draft",
+  [IDS.recordCreated]: "draft",
+};
+
+export const RECORD_BY_APPOINTMENT: Record<string, string> = {
+  [IDS.appointment]: IDS.record,
+  [IDS.appointmentDraft]: IDS.recordDraft,
+  [IDS.appointmentNoAddenda]: IDS.recordNoAddenda,
+};
 
 export const DRAFT_NOTES_SUMMARY = "Primeira sessão de microagulhamento; rascunho em aberto.";
 export const DRAFT_NOTES =
@@ -1001,13 +1011,22 @@ export const APPOINTMENTS_IN_REVIEW: Record<string, unknown>[] = [
  * para que cada teste escolha o desfecho pelo id que usa. `upcoming` é um
  * pendente cujo horário de início ainda não chegou; id fora do mapa é 404.
  */
-export type StubAppointmentState = "pending" | "confirmed" | "upcoming" | "cancelled";
+export type StubAppointmentState =
+  | "pending"
+  | "confirmed"
+  | "upcoming"
+  | "cancelled"
+  | "in_progress"
+  | "completed";
 
 export const APPOINTMENT_STATES: Record<string, StubAppointmentState> = {
   [IDS.appointment]: "confirmed",
   [IDS.appointmentPending]: "pending",
   [IDS.appointmentUpcoming]: "upcoming",
   [IDS.appointmentCancelled]: "cancelled",
+  [IDS.appointmentInProgress]: "in_progress",
+  [IDS.appointmentDraft]: "in_progress",
+  [IDS.appointmentNoAddenda]: "completed",
 };
 
 export function appointmentWithStatus(

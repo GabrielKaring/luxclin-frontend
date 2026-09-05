@@ -1,4 +1,5 @@
 import { CASES, type ContractCase } from "./cases";
+import { provisionApiFixtures, STUB_FIXTURES, type FixtureName, type Fixtures } from "./fixtures";
 import { accessTokenFor } from "../e2e/stub/fixtures";
 import type { Role } from "../e2e/stub/fixtures";
 
@@ -62,17 +63,27 @@ function authHeader(side: Side, role: Role, apiToken: string): string {
   return side === "stub" ? `Bearer ${accessTokenFor(role)}` : `Bearer ${apiToken}`;
 }
 
+function resolvePath(path: string, fixtures: Fixtures): string {
+  return path.replace(/\{(\w+)\}/g, (_match, name: string) => {
+    const id = fixtures[name as FixtureName];
+    if (!id) throw new Error(`O caso cita a fixture "${name}", que não existe.`);
+    return id;
+  });
+}
+
 async function observe(
   side: Side,
   base: string,
   testCase: ContractCase,
   apiToken: string,
+  fixtures: Fixtures,
 ): Promise<Observed> {
   const headers: Record<string, string> = { Accept: "application/json" };
+  const form = testCase.form?.();
 
   if (testCase.rawBody) {
     headers["Content-Type"] = testCase.rawBody.contentType;
-  } else if (testCase.body !== undefined && !testCase.omitContentType) {
+  } else if (!form && testCase.body !== undefined && !testCase.omitContentType) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -82,22 +93,26 @@ async function observe(
 
   Object.assign(headers, testCase.headers);
 
+  const path = resolvePath(testCase.path, fixtures);
+
   let response: Response;
   try {
-    response = await fetch(`${base}${testCase.path}`, {
+    response = await fetch(`${base}${path}`, {
     method: testCase.method,
     headers,
     signal: AbortSignal.timeout(15_000),
-      body: testCase.rawBody
-        ? testCase.rawBody.payload
-        : testCase.body === undefined
-          ? undefined
-          : JSON.stringify(testCase.body),
+      body:
+        form ??
+        (testCase.rawBody
+          ? testCase.rawBody.payload
+          : testCase.body === undefined
+            ? undefined
+            : JSON.stringify(testCase.body)),
     });
   } catch (error) {
     const alvo = side === "stub" ? "o stub" : "a API";
     throw new Error(
-      `${alvo} não respondeu ${testCase.method} ${testCase.path}: ${error instanceof Error ? error.message : error}`,
+      `${alvo} não respondeu ${testCase.method} ${path}: ${error instanceof Error ? error.message : error}`,
     );
   }
 
@@ -163,13 +178,18 @@ async function main(): Promise<void> {
     tokens.set(role, await tokenForApi(role));
   }
 
+  const adminToken = tokens.get("admin");
+  if (!adminToken) throw new Error("Nenhum caso usa o papel admin: o setup do contrato precisa dele.");
+
+  const apiFixtures = await provisionApiFixtures(API, adminToken);
+
   const failures: { testCase: ContractCase; divergences: Divergence[] }[] = [];
 
   for (const testCase of CASES) {
     const apiToken = testCase.role ? (tokens.get(testCase.role) ?? "") : "";
     const [stub, api] = await Promise.all([
-      observe("stub", STUB, testCase, apiToken),
-      observe("api", API, testCase, apiToken),
+      observe("stub", STUB, testCase, apiToken, STUB_FIXTURES),
+      observe("api", API, testCase, apiToken, apiFixtures),
     ]);
 
     const divergences = compare(stub, api, testCase);
