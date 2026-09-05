@@ -22,6 +22,7 @@ import {
   COMMISSION_OFF_PAID_PERIOD,
   EQUIPMENT,
   IDS,
+  INVITE_TOKEN,
   LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
   lockedThenThrottledWaitFrom,
@@ -36,6 +37,7 @@ import {
   PORTAL_TAKEN_SLOT,
   PRIVACY_EXPORT,
   PRIVACY_REQUESTS,
+  PRIVACY_REQUEST_IDS,
   PROCEDURES,
   PROFESSIONALS,
   PROFESSIONAL_DASHBOARD,
@@ -208,6 +210,11 @@ function requireFields(fields: readonly string[], handler: Handler): Handler {
       Object.fromEntries(missing.map((field) => [field, ["O campo é obrigatório."]])),
     );
   };
+}
+
+function authenticated(handler: Handler): Handler {
+  return (ctx, res) =>
+    ctx.role ? handler(ctx, res) : fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
 }
 
 function guard(allowed: readonly Role[], handler: Handler): Handler {
@@ -496,6 +503,8 @@ const FINANCIAL_MANAGERS: readonly Role[] = ["admin", "owner"];
 /** `dashboard.view-clinic`: os indicadores operacionais da clínica. */
 const CLINIC_MANAGERS: readonly Role[] = ["admin", "owner", "receptionist"];
 
+const PRIVACY_MANAGERS: readonly Role[] = ["admin", "owner"];
+
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
 
@@ -608,7 +617,25 @@ const routes: Record<string, Handler> = {
   "GET /__e2e/login-calls": (_ctx, res) => raw(res, { logins: loginForwardedFor }),
   "GET /__e2e/refresh-calls": (_ctx, res) => raw(res, { tokens: refreshCalls }),
 
-  "POST /api/v1/auth/set-password": (_ctx, res) => ok(res, { activated: true }),
+  "POST /api/v1/auth/set-password": requireFields(
+    ["token", "email", "password"],
+    ({ body }, res) => {
+      const { token, password, password_confirmation: confirmation } = (body ?? {}) as {
+        token?: string;
+        password?: string;
+        password_confirmation?: string;
+      };
+
+      if (password !== confirmation) {
+        return invalid(res, { password: ["The password field confirmation does not match."] });
+      }
+      if (token !== INVITE_TOKEN) {
+        return invalid(res, { token: ["Link inválido ou expirado. Solicite um novo convite."] });
+      }
+
+      return raw(res, { message: "Senha definida com sucesso." });
+    },
+  ),
 
   // Resposta única, exista ou não conta para o e-mail: diferenciar transformaria
   // a rota pública num verificador de cadastro.
@@ -1224,15 +1251,15 @@ const routes: Record<string, Handler> = {
   }),
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
-  "GET /api/v1/privacy/requests": (_ctx, res) => ok(res, PRIVACY_REQUESTS),
-  "POST /api/v1/privacy/requests": ({ body }, res) => {
+  "GET /api/v1/privacy/requests": guard(["client"], (_ctx, res) => ok(res, PRIVACY_REQUESTS)),
+  "POST /api/v1/privacy/requests": guard(["client"], ({ body }, res) => {
     const { type } = (body ?? {}) as { type?: string };
     return ok(
       res,
       { ...PRIVACY_REQUESTS[0], id: IDS.privacyDeletion, type: type ?? "export" },
       201,
     );
-  },
+  }),
 };
 
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
@@ -1371,7 +1398,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "POST",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/records\/[^/]+\/photos$/,
-    handler: (ctx, res) => {
+    handler: authenticated((ctx, res) => {
       const appointmentId = segment(ctx.path, -4);
       const recordId = segment(ctx.path, -2);
       if (!APPOINTMENT_STATES[appointmentId] || !RECORD_STATES[recordId]) return notFound(res);
@@ -1382,12 +1409,12 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
 
         return ok(response, MEDICAL_RECORD, 201);
       })(ctx, res);
-    },
+    }),
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/records$/,
-    handler: (ctx, res) => {
+    handler: authenticated((ctx, res) => {
       const appointmentId = segment(ctx.path, -2);
       const state = APPOINTMENT_STATES[appointmentId];
       if (!state) return notFound(res);
@@ -1424,12 +1451,12 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
           201,
         );
       })(ctx, res);
-    },
+    }),
   },
   {
     method: "PUT",
     pattern: /^\/api\/v1\/records\/[^/]+$/,
-    handler: (ctx, res) => {
+    handler: authenticated((ctx, res) => {
       const recordId = segment(ctx.path, -1);
       const state = RECORD_STATES[recordId];
       if (!state) return notFound(res);
@@ -1448,23 +1475,23 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
           addenda: [],
         });
       })(ctx, res);
-    },
+    }),
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/records\/[^/]+\/finalize$/,
-    handler: ({ path }, res) => {
+    handler: authenticated(({ path }, res) => {
       const state = RECORD_STATES[segment(path, -2)];
       if (!state) return notFound(res);
       if (state === "finalized") return immutableRecord(res);
 
       return ok(res, { ...MEDICAL_RECORD, status: "finalized" });
-    },
+    }),
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/records\/[^/]+\/addenda$/,
-    handler: (ctx, res) => {
+    handler: authenticated((ctx, res) => {
       const state = RECORD_STATES[segment(ctx.path, -2)];
       if (!state) return notFound(res);
 
@@ -1478,23 +1505,44 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
         }
         return ok(response, { ...RECORD_ADDENDUM, ...(body as object) }, 201);
       })(ctx, res);
-    },
+    }),
   },
   // LGPD — painel admin (lista por cliente) e execução das solicitações.
   {
     method: "GET",
     pattern: /^\/api\/v1\/privacy\/requests\/clients\/[^/]+$/,
-    handler: (_ctx, res) => ok(res, PRIVACY_REQUESTS),
+    handler: authenticated((ctx, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(ctx.path, -1))) return notFound(res);
+
+      return guard(PRIVACY_MANAGERS, (_inner, response) => ok(response, PRIVACY_REQUESTS))(ctx, res);
+    }),
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/privacy\/requests\/[^/]+\/export$/,
-    handler: (_ctx, res) => raw(res, PRIVACY_EXPORT),
+    handler: authenticated((ctx, res) => {
+      if (!PRIVACY_REQUEST_IDS.includes(segment(ctx.path, -2))) return notFound(res);
+
+      return guard(PRIVACY_MANAGERS, (_inner, response) => ok(response, PRIVACY_EXPORT))(ctx, res);
+    }),
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/privacy\/requests\/[^/]+\/anonymize$/,
-    handler: (_ctx, res) => ok(res, { ...PRIVACY_REQUESTS[0], status: "completed" }),
+    handler: authenticated((ctx, res) => {
+      if (!PRIVACY_REQUEST_IDS.includes(segment(ctx.path, -2))) return notFound(res);
+
+      const requestId = segment(ctx.path, -2);
+      const request = PRIVACY_REQUESTS.find((one) => one.id === requestId) ?? {
+        ...PRIVACY_REQUESTS[0],
+        id: requestId,
+        type: "deletion",
+      };
+
+      return guard(PRIVACY_MANAGERS, (_inner, response) =>
+        ok(response, { ...request, status: "completed" }),
+      )(ctx, res);
+    }),
   },
   {
     method: "PUT",

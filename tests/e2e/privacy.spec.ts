@@ -82,6 +82,28 @@ test.describe("LGPD — painel admin", () => {
     expect.soft(parsed.records?.length).toBeGreaterThan(0);
   });
 
+  test("resposta de exportação sem `data` no corpo cai no erro genérico, sem baixar arquivo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      `**/api/proxy/api/v1/privacy/requests/${IDS.privacyExport}/export`,
+      async (route) => {
+        await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+      },
+    );
+    await page.goto(CLIENT_RECORDS_URL);
+
+    const downloads: string[] = [];
+    page.on("download", (download) => downloads.push(download.suggestedFilename()));
+
+    await page.getByRole("button", { name: "Executar exportação" }).click();
+
+    await expect(page.getByText("Erro ao executar a exportação.")).toBeVisible();
+    expect(downloads).toHaveLength(0);
+  });
+
   test("anonimização exige a palavra de confirmação e conclui com toast", async ({
     page,
     context,

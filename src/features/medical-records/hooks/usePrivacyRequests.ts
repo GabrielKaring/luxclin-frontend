@@ -37,7 +37,11 @@ export function useExecuteExport(clientId: string) {
       if (!response.ok) {
         throw new Error(await extractError(response, "Erro ao executar a exportação."));
       }
-      return response.json();
+      const body = (await response.json()) as { data?: unknown };
+      if (body.data === undefined) {
+        throw new Error("Erro ao executar a exportação.");
+      }
+      return body.data;
     },
     onSuccess: (data, requestId) => {
       downloadJson(data, `prontuarios-lgpd-${requestId}.json`);

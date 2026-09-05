@@ -130,6 +130,8 @@ export const LOGIN_CREDENTIALS: Record<string, Role> = {
 
 export const SEED_PASSWORD = "password";
 
+export const INVITE_TOKEN = "convite-e2e";
+
 export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.dev";
 
 const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.dev$/;
@@ -896,11 +898,15 @@ export const PRIVACY_REQUESTS = [
   },
 ];
 
+export const PRIVACY_REQUEST_IDS: readonly string[] = [
+  ...PRIVACY_REQUESTS.map((request) => request.id),
+  IDS.privacyDeletion,
+];
+
 // Payload devolvido por POST /privacy/requests/:id/export (baixado como JSON).
 export const PRIVACY_EXPORT = {
   client: { id: IDS.client, full_name: "Paciente E2E" },
   records: [MEDICAL_RECORD],
-  exported_at: "2026-07-11T12:00:00",
 };
 
 export const AVAILABILITY = [

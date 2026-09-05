@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
+import { INVITE_TOKEN } from "./stub/fixtures";
 
 
-const INVITE = "/set-password?token=convite-e2e&email=novo%40luxclin.dev";
+const INVITE = `/set-password?token=${INVITE_TOKEN}&email=novo%40luxclin.dev`;
 
 const SENHA_VALIDA = "batatinhA123#";
 
@@ -46,7 +47,7 @@ test.describe("link de convite inválido", () => {
     page,
   }) => {
     // A guarda exige AMBOS: `if (!token || !email)`.
-    await page.goto("/set-password?token=convite-e2e");
+    await page.goto(`/set-password?token=${INVITE_TOKEN}`);
 
     await expect(
       page.getByText("Link inválido. Solicite um novo convite."),
@@ -207,7 +208,7 @@ test.describe("ativação com sucesso", () => {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ data: { activated: true } }),
+          body: JSON.stringify({ message: "Senha definida com sucesso." }),
         });
       },
     });
@@ -219,7 +220,7 @@ test.describe("ativação com sucesso", () => {
 
     await expect(page).toHaveURL(/\/login$/);
     expect(payload).toEqual({
-      token: "convite-e2e",
+      token: INVITE_TOKEN,
       email: "novo@luxclin.dev",
       password: SENHA_VALIDA,
       password_confirmation: SENHA_VALIDA,
@@ -228,7 +229,7 @@ test.describe("ativação com sucesso", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Recusa do backend — override client-side (o stub aceita qualquer convite)
+// Recusa do backend — override client-side
 // ---------------------------------------------------------------------------
 
 test.describe("ativação recusada pelo backend", () => {

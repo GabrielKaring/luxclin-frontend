@@ -1,6 +1,7 @@
 import { IDS } from "../e2e/stub/fixtures";
 
 export type FixtureName =
+  | "client"
   | "upcomingAppointment"
   | "openAppointment"
   | "recordedAppointment"
@@ -11,6 +12,7 @@ export type FixtureName =
 export type Fixtures = Readonly<Record<FixtureName, string>>;
 
 export const STUB_FIXTURES: Fixtures = {
+  client: IDS.client,
   upcomingAppointment: IDS.appointmentUpcoming,
   openAppointment: IDS.appointmentInProgress,
   recordedAppointment: IDS.appointmentDraft,
@@ -104,6 +106,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   await call(api, token, "POST", `/api/v1/records/${finalizedRecord}/finalize`, {});
 
   return {
+    client: client.id,
     upcomingAppointment,
     openAppointment,
     recordedAppointment,
