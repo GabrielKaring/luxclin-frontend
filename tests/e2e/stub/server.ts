@@ -242,6 +242,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
@@ -1156,14 +1158,23 @@ const routes: Record<string, Handler> = {
       const {
         name,
         email,
+        cpf,
         password,
         password_confirmation: confirmation,
         clinic_id: clinicId,
       } = (body ?? {}) as Record<string, string | undefined>;
 
       const details: Record<string, string[]> = {};
-      if (email && Object.hasOwn(LOGIN_CREDENTIALS, email)) {
+      if (email && !EMAIL.test(email)) {
+        details.email = ["The email field must be a valid email address."];
+      } else if (email && Object.hasOwn(LOGIN_CREDENTIALS, email)) {
         details.email = ["Este e-mail já está em uso."];
+      }
+      if (name && name.length > 255) {
+        details.name = ["The name field must not be greater than 255 characters."];
+      }
+      if (cpf && cpf.length > 14) {
+        details.cpf = ["The cpf field must not be greater than 14 characters."];
       }
       if (clinicId !== CLINIC_ID) {
         details.clinic_id = ["A clínica informada não existe."];
