@@ -792,13 +792,17 @@ export const RECORD_PHOTOS = [
 ];
 
 // Adendo (contrato RecordAddendum), devolvido ao adicionar uma observação.
-export const RECORD_ADDENDUM = {
+export const ADDENDUM_ON_CREATE = {
   id: IDS.addendum,
   clinical_record_id: IDS.record,
   author_id: IDS.userProfessional,
-  author_name: "Profissional E2E",
   notes: "Paciente orientada a retornar em 30 dias.",
   created_at: "2026-07-02T09:00:00",
+};
+
+export const RECORD_ADDENDUM = {
+  ...ADDENDUM_ON_CREATE,
+  author_name: "Profissional E2E",
 };
 
 export const MEDICAL_RECORD = {

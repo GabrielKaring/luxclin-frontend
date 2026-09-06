@@ -215,6 +215,10 @@ jobs:
       # por `sha-<commit>`.
       # O nome do dono vai em minúscula: o Docker recusa referência com
       # maiúscula, e `github.repository_owner` preserva o case do GitHub.
+
+      # O disco `clinical` é driver s3, mas `league/flysystem-aws-s3-v3` não é
+      # dependência do backend: sem CLINICAL_DISK=local o upload de foto
+      # responde 500 em qualquer ambiente, não só aqui.
       - name: Subir a API real
         env:
           OWNER: ${{ github.repository_owner }}
@@ -222,6 +226,7 @@ jobs:
           docker run -d --name contract-api --network host \
             -e APP_ENV=ci \
             -e DB_HOST=127.0.0.1 \
+            -e CLINICAL_DISK=local \
             "ghcr.io/${OWNER,,}/luxclin-api-ci:develop"
 
       # O healthcheck da imagem cobre migrations, chaves do Passport e seeders,

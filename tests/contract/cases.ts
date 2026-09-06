@@ -428,6 +428,46 @@ const AGENDA: ContractCase[] = [
 
 const PRONTUARIO: ContractCase[] = [
   {
+    name: "prontuário aberto no atendimento em andamento",
+    method: "POST",
+    path: "/api/v1/appointments/{openAppointmentForRecord}/records",
+    role: "admin",
+    body: { notes: "Evolução do contrato." },
+    expectedStatus: 201,
+  },
+  {
+    name: "rascunho de prontuário atualizado",
+    method: "PUT",
+    path: "/api/v1/records/{recordToUpdate}",
+    role: "admin",
+    body: { notes: "Evolução revisada pelo harness de contrato." },
+    expectedStatus: 200,
+  },
+  {
+    name: "prontuário finalizado",
+    method: "POST",
+    path: "/api/v1/records/{recordToFinalize}/finalize",
+    role: "admin",
+    body: {},
+    expectedStatus: 200,
+  },
+  {
+    name: "adendo lançado em prontuário finalizado",
+    method: "POST",
+    path: "/api/v1/records/{finalizedRecord}/addenda",
+    role: "admin",
+    body: { notes: "Adendo do contrato." },
+    expectedStatus: 201,
+  },
+  {
+    name: "foto anexada ao rascunho de prontuário",
+    method: "POST",
+    path: "/api/v1/appointments/{recordedAppointment}/records/{draftRecord}/photos",
+    role: "admin",
+    form: photoUpload,
+    expectedStatus: 201,
+  },
+  {
     name: "prontuário em atendimento que não existe",
     method: "POST",
     path: `/api/v1/appointments/${UNKNOWN_ID}/records`,

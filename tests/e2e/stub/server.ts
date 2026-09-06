@@ -6,6 +6,7 @@ import {
 } from "node:http";
 import { PASSWORD_MESSAGES, passwordSchema } from "@/shared/lib/password";
 import {
+  ADDENDUM_ON_CREATE,
   APPOINTMENTS,
   APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
@@ -44,7 +45,6 @@ import {
   PROFESSIONALS,
   PROFESSIONAL_DASHBOARD,
   PROFESSIONAL_IN_REVIEW,
-  RECORD_ADDENDUM,
   RECORD_BY_APPOINTMENT,
   RECORD_STATES,
   ROLE_PERMISSIONS,
@@ -1549,8 +1549,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
         return ok(
           response,
           {
-            ...MEDICAL_RECORD,
-            ...(body as object),
+            ...created(MEDICAL_RECORD, body),
             id: IDS.recordCreated,
             status: "draft",
             finalized_at: null,
@@ -1574,8 +1573,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
 
         const entry = TIMELINE.find((item) => item.id === recordId);
         return ok(response, {
-          ...MEDICAL_RECORD,
-          ...(body as object),
+          ...created(MEDICAL_RECORD, body),
           id: recordId,
           appointment_id: entry?.appointment_id ?? MEDICAL_RECORD.appointment_id,
           status: "draft",
@@ -1611,7 +1609,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
             "Adendos só podem ser adicionados a prontuários finalizados.",
           );
         }
-        return ok(response, { ...RECORD_ADDENDUM, ...(body as object) }, 201);
+        return ok(response, created(ADDENDUM_ON_CREATE, body), 201);
       })(ctx, res);
     }),
   },
