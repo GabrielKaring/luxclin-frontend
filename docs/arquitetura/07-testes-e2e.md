@@ -285,6 +285,11 @@ Esta lista é a parte mais importante desta seção: é o que **não** está pro
   exige token real. Nenhuma regra que dependa desse papel é arbitrada.
 - **Sucesso que exige mutar a API.** Agendar de verdade, abrir convite de onboarding, executar uma
   solicitação LGPD: o setup não vai até lá, então esses 2xx não têm caso.
+- **Transição de estado do agendamento.** As regras de quem pode `cancel`, `check-in` e `confirm` no
+  stub vieram da **leitura** do `AppointmentStatus` no backend, não de comparação automatizada — o
+  harness só arbitra `no-show` em atendimento em andamento e antes do horário de início. Quem cobre
+  essas transições de verdade é o Pest do backend (`AppointmentSchedulingTest`). O relatório de
+  cobertura sinaliza essas rotas como "sem nenhum caso de sucesso".
 
 ### O relatório de cobertura
 
