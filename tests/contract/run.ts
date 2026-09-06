@@ -30,6 +30,7 @@ type Observed = {
   readonly dataKeys: readonly string[];
   readonly envelopeKeys: readonly string[];
   readonly metaKeys: readonly string[];
+  readonly bom: boolean;
 };
 
 type Divergence = {
@@ -130,7 +131,8 @@ async function observe(
     );
   }
 
-  const raw = await response.text();
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const raw = new TextDecoder().decode(bytes);
   let parsed: unknown = null;
   try {
     parsed = raw.length > 0 ? JSON.parse(raw) : null;
@@ -151,6 +153,7 @@ async function observe(
     dataKeys: topLevelKeys(record.data),
     envelopeKeys: Object.keys(record).sort(),
     metaKeys: topLevelKeys(record.meta),
+    bom: bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf,
   };
 }
 
@@ -284,6 +287,13 @@ function compare(stub: Observed, api: Observed, testCase: ContractCase): Diverge
       field: "campos no envelope",
       stub: stub.envelopeKeys.join(", ") || "(nenhum)",
       api: api.envelopeKeys.join(", ") || "(nenhum)",
+    });
+  }
+  if (stub.bom !== api.bom) {
+    found.push({
+      field: "BOM UTF-8 nos primeiros bytes",
+      stub: stub.bom ? "presente" : "ausente",
+      api: api.bom ? "presente" : "ausente",
     });
   }
   if (stub.metaKeys.join(",") !== api.metaKeys.join(",")) {

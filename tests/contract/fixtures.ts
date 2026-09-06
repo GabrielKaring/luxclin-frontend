@@ -6,6 +6,21 @@ export type FixtureName =
   | "clientEmail"
   | "newEmail"
   | "refreshToken"
+  | "professional"
+  | "procedure"
+  | "room"
+  | "newCpf"
+  | "newName"
+  | "newUserEmail"
+  | "freeSlot"
+  | "rescheduleSlot"
+  | "appointmentToReschedule"
+  | "appointmentToConfirm"
+  | "appointmentToCheckIn"
+  | "appointmentToCancel"
+  | "openAppointmentForRecord"
+  | "recordToUpdate"
+  | "recordToFinalize"
   | "upcomingAppointment"
   | "openAppointment"
   | "recordedAppointment"
@@ -28,6 +43,21 @@ export const STUB_FIXTURES: Fixtures = {
   clientEmail: USERS.client.email,
   newEmail: "titular-novo@luxclin.dev",
   refreshToken: refreshTokenFor("client"),
+  professional: IDS.professional,
+  procedure: IDS.procedure,
+  room: IDS.room,
+  newCpf: "529.982.247-25",
+  newName: "Cadastro do contrato",
+  newUserEmail: "cadastro-contrato@luxclin.dev",
+  freeSlot: "2026-09-10T14:00:00",
+  rescheduleSlot: "2026-09-10T15:00:00",
+  appointmentToReschedule: IDS.appointmentUpcoming,
+  appointmentToConfirm: IDS.appointmentPending,
+  appointmentToCheckIn: IDS.appointment,
+  appointmentToCancel: IDS.appointmentUpcoming,
+  openAppointmentForRecord: IDS.appointmentInProgress,
+  recordToUpdate: IDS.recordDraft,
+  recordToFinalize: IDS.recordCreated,
   upcomingAppointment: IDS.appointmentUpcoming,
   openAppointment: IDS.appointmentInProgress,
   recordedAppointment: IDS.appointmentDraft,
@@ -51,7 +81,7 @@ type ClinicSettings = {
   readonly business_hours: readonly BusinessHour[];
 };
 
-const SLOTS = 4;
+const SLOTS = 13;
 
 export async function provisionApiFixtures(api: string, token: string): Promise<Provisioned> {
   const stamp = Date.now().toString(36);
@@ -94,9 +124,14 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
     return appointment.id;
   };
 
-  const start = async (slot: number): Promise<string> => {
+  const confirmed = async (slot: number): Promise<string> => {
     const id = await schedule(slot);
     await call(api, token, "PATCH", `/api/v1/appointments/${id}/confirm`, {});
+    return id;
+  };
+
+  const start = async (slot: number): Promise<string> => {
+    const id = await confirmed(slot);
     await call(api, token, "PATCH", `/api/v1/appointments/${id}/check-in`, {});
     return id;
   };
@@ -120,6 +155,17 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const finalizedAppointment = await start(3);
   const finalizedRecord = await openRecord(finalizedAppointment);
   await call(api, token, "POST", `/api/v1/records/${finalizedRecord}/finalize`, {});
+
+  // Um agendamento por transição de sucesso: a API muda o estado de verdade, e
+  // reaproveitar um deles faria o caso seguinte encontrar o agendamento já
+  // consumido pelo anterior.
+  const appointmentToConfirm = await schedule(4);
+  const appointmentToCheckIn = await confirmed(5);
+  const appointmentToCancel = await schedule(6);
+  const appointmentToReschedule = await schedule(7);
+  const openAppointmentForRecord = await start(8);
+  const recordToUpdate = await openRecord(await start(9));
+  const recordToFinalize = await openRecord(await start(10));
 
   const titular: Credential = {
     email: `titular-contrato-${stamp}@luxclin.dev`,
@@ -147,6 +193,21 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       clientEmail: titular.email,
       newEmail: `titular-novo-${stamp}@luxclin.dev`,
       refreshToken: session.refresh_token,
+      professional: professional.id,
+      procedure: procedure.id,
+      room: room.id,
+      newCpf: randomCpf(),
+      newName: `Cadastro do contrato ${stamp}`,
+      newUserEmail: `cadastro-contrato-${stamp}@luxclin.dev`,
+      freeSlot: slotAt(11),
+      rescheduleSlot: slotAt(12),
+      appointmentToReschedule,
+      appointmentToConfirm,
+      appointmentToCheckIn,
+      appointmentToCancel,
+      openAppointmentForRecord,
+      recordToUpdate,
+      recordToFinalize,
       upcomingAppointment,
       openAppointment,
       recordedAppointment,
@@ -204,8 +265,16 @@ async function call<T>(
   return data as T;
 }
 
+/**
+ * Distribui os horários do setup pelos dias abertos da clínica, na ordem em que
+ * eles chegam. Exigir todos no mesmo dia amarraria o setup a uma clínica com
+ * jornada longa: a semeada abre das 08h às 18h, o que dá exatamente dez
+ * horários de uma hora e não sobra nenhum livre para os casos de criação.
+ */
 function slotFactory(settings: ClinicSettings): (slot: number) => string {
-  for (let ahead = 2; ahead <= 8; ahead += 1) {
+  const times: string[] = [];
+
+  for (let ahead = 2; ahead <= 8 && times.length < SLOTS; ahead += 1) {
     const date = dateInClinic(settings.timezone, ahead);
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
     const hours = settings.business_hours.find((entry) => entry.weekday === weekday);
@@ -213,14 +282,21 @@ function slotFactory(settings: ClinicSettings): (slot: number) => string {
 
     const opens = Number(hours.opening_time.slice(0, 2));
     const closes = Number(hours.closing_time.slice(0, 2));
-    if (closes - opens < SLOTS + 1) continue;
 
-    return (slot: number) => `${date}T${String(opens + 1 + slot).padStart(2, "0")}:00:00`;
+    // O procedimento do setup dura uma hora, e a API aceita o atendimento que
+    // termina no instante do fechamento — a janela é fechada nas duas pontas.
+    for (let hour = opens; hour + 1 <= closes && times.length < SLOTS; hour += 1) {
+      times.push(`${date}T${String(hour).padStart(2, "0")}:00:00`);
+    }
   }
 
-  throw new Error(
-    `O setup do contrato não achou dia com ${SLOTS} horas livres na grade da clínica nos próximos oito dias.`,
-  );
+  if (times.length < SLOTS) {
+    throw new Error(
+      `O setup do contrato achou ${times.length} horários na grade da clínica nos próximos oito dias, e precisa de ${SLOTS}.`,
+    );
+  }
+
+  return (slot: number) => times[slot];
 }
 
 function dateInClinic(timezone: string, daysAhead: number): string {
