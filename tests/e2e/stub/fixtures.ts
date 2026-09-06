@@ -754,6 +754,8 @@ export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
   timezone: "America/Sao_Paulo",
   uses_commission: true,
+  opening_time: "08:00",
+  closing_time: "18:00",
   business_hours: CLINIC_BUSINESS_HOURS,
 };
 

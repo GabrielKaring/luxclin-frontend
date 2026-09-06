@@ -1,4 +1,5 @@
 import type { Role } from "../e2e/stub/fixtures";
+import { SEEDED_BUSINESS_HOURS } from "./fixtures";
 
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 
@@ -226,6 +227,106 @@ const CADASTROS: ContractCase[] = [
     role: "admin",
     body: { name: "{newName}" },
     expectedStatus: 201,
+  },
+  {
+    name: "configuração da clínica lida",
+    method: "GET",
+    path: "/api/v1/clinic/settings",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "configuração da clínica salva",
+    method: "PUT",
+    path: "/api/v1/clinic/settings",
+    role: "admin",
+    body: {
+      timezone: "America/Sao_Paulo",
+      uses_commission: true,
+      business_hours: SEEDED_BUSINESS_HOURS,
+    },
+    expectedStatus: 200,
+  },
+  {
+    name: "cliente atualizado",
+    method: "PUT",
+    path: "/api/v1/clients/{clientToUpdate}",
+    role: "admin",
+    body: {
+      full_name: "{updateName}",
+      cpf: "{updateCpf}",
+      birth_date: "1990-01-01",
+      phone: "(11) 90000-0001",
+      gender: "female",
+    },
+    expectedStatus: 200,
+  },
+  {
+    name: "cliente removido",
+    method: "DELETE",
+    path: "/api/v1/clients/{clientToDelete}",
+    role: "admin",
+    expectedStatus: 204,
+  },
+  {
+    name: "usuário da equipe atualizado",
+    method: "PUT",
+    path: "/api/v1/users/{userToUpdate}",
+    role: "admin",
+    body: { name: "{updateName}", role: "receptionist", is_active: true },
+    expectedStatus: 200,
+  },
+  {
+    name: "sala atualizada",
+    method: "PUT",
+    path: "/api/v1/rooms/{roomToUpdate}",
+    role: "admin",
+    body: { name: "{updateName}", capacity: 3 },
+    expectedStatus: 200,
+  },
+  {
+    name: "sala removida",
+    method: "DELETE",
+    path: "/api/v1/rooms/{roomToDelete}",
+    role: "admin",
+    expectedStatus: 204,
+  },
+  {
+    name: "equipamento atualizado",
+    method: "PUT",
+    path: "/api/v1/equipment/{equipmentToUpdate}",
+    role: "admin",
+    body: { name: "{updateName}" },
+    expectedStatus: 200,
+  },
+  {
+    name: "equipamento removido",
+    method: "DELETE",
+    path: "/api/v1/equipment/{equipmentToDelete}",
+    role: "admin",
+    expectedStatus: 204,
+  },
+  {
+    name: "procedimento atualizado",
+    method: "PUT",
+    path: "/api/v1/procedures/{procedureToUpdate}",
+    role: "admin",
+    body: {
+      name: "{updateName}",
+      duration_minutes: 45,
+      price: 120,
+      commission_type: "percentage",
+      commission_value: 15,
+      professional_ids: ["{professional}"],
+    },
+    expectedStatus: 200,
+  },
+  {
+    name: "procedimento removido",
+    method: "DELETE",
+    path: "/api/v1/procedures/{procedureToDelete}",
+    role: "admin",
+    expectedStatus: 204,
   },
   {
     name: "procedimento cadastrado com profissional vinculado",

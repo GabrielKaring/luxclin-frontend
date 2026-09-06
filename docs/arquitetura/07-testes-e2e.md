@@ -239,8 +239,9 @@ tests/contract/
 As rotas com vínculo no caminho resolvem o binding **antes** de validar: com um id inexistente tudo
 responde 404 e a família inteira passaria sem ser exercitada. Por isso o harness tem uma fase de
 setup que cria na própria API, a cada execução: um profissional, uma sala, um cliente, um
-procedimento, onze agendamentos, quatro prontuários e um titular do portal registrado pela rota
-pública — que é o que dá ao harness uma sessão de papel `client`.
+procedimento, onze agendamentos, quatro prontuários, nove recursos descartáveis para os casos de
+atualização e remoção, e um titular do portal registrado pela rota pública — que é o que dá ao
+harness uma sessão de papel `client`.
 
 As fixtures não são intercambiáveis, e o critério é a **mutação que outro caso enxerga**, não a
 mutação em si. O caso de sucesso muta do lado da API e não muta no stub, então uma escrita que algum
@@ -268,6 +269,23 @@ caso conta adendos nem fotos**: o que cada um observa é o `status` do prontuár
 corpo, ou o par atendimento↔prontuário — e nenhuma das duas escritas mexe nisso.
 
 Quem for acrescentar caso precisa fazer essa conta, não olhar a contagem de ocorrências.
+
+Há **uma** escrita no harness sem recurso descartável possível: o `PUT /clinic/settings`, que é
+singleton. Ela só é segura porque o corpo repete a grade que o backend semeia no nascimento da
+clínica — **os sete dias abertos das 08:00 às 18:00**, vindos do `seedForClinic`. Não copie a grade
+do stub para esse corpo: o stub fecha o domingo e encerra o sábado ao meio-dia, e enviar isso
+**encolheria** a grade da API — fechando um dia inteiro e cortando a tarde de outro.
+
+O estrago é de transição e por isso engana. O `slotFactory` lê a grade no setup, antes dos casos, e a
+escrita persiste no banco: **a execução que encolhe a grade reprova, e as seguintes passam**, porque
+já leem a grade encolhida. Não é flake recorrente, é uma falha única — e num banco recriado a cada
+run, como o da CI, ela volta a acontecer sempre. Some-se que encurtar o sábado invalida horários
+dentro de um dia que continua aberto, e que a mudança marca agendamentos reais em
+`flagged_for_review`, sujando o banco além de reprovar.
+
+Contra isso o setup tem uma guarda: ele compara a grade lida com a `SEEDED_BUSINESS_HOURS` e aborta
+com mensagem explícita se diferirem, em vez de deixar o `PUT` reescrever em silêncio. As duas pontas
+saem da mesma constante.
 
 O caso cita a fixture pelo nome, no caminho e no corpo (`/api/v1/records/{draftRecord}`), e **cada
 lado resolve para o seu id**: o stub para os ids fixos de `tests/e2e/stub/fixtures.ts`, a API para o
@@ -302,6 +320,9 @@ Esta lista é a parte mais importante desta seção: é o que **não** está pro
   contrato ter mudado. Mas o front exibe a primeira mensagem de `details` no toast
   (`src/shared/api/parseApiError.ts`), então divergência de texto passa por aqui e aparece na tela.
 - **Valores, e portanto tipos.** `meta.total_amount` é string no stub e número na API, e nada acusa.
+  O caso concreto que mais engana é o `flagged_for_review` da configuração da clínica: só a chave é
+  comparada, então uma execução em que a API marque agendamentos para revisão e o stub reporte
+  zero passa verde.
 - **O conteúdo de uma chave aninhada.** A chave é comparada; o que está dentro dela não. Vale para
   `data.user` no registro do portal e para `meta.links` na paginação. Item de lista também não: uma coleção vira o marcador `(lista)`, porque a conta criada
   no setup costuma ter lista vazia na API enquanto o stub tem dados.
@@ -312,10 +333,12 @@ Esta lista é a parte mais importante desta seção: é o que **não** está pro
 - **Papéis que não têm conta.** O `TestUsersSeeder` semeia owner, admin e profissional; o titular
   nasce pelo registro do portal. **`receptionist` não é autenticável** — nasceria por convite, que
   exige token real. Nenhuma regra que dependa desse papel é arbitrada.
-- **Sucesso que exige mutar a API.** O setup provisiona por execução nome, CPF e e-mail inéditos,
-  onze agendamentos e quatro prontuários, então **têm** 2xx comparado os cinco cadastros (`POST
-  /clients`, `/users`, `/rooms`, `/equipment` e `/procedures`), a agenda (criar, remarcar, `confirm`,
-  `check-in` e `cancel`) e o prontuário inteiro (abrir, atualizar, finalizar, adendo e foto). O
+- **Sucesso que exige mutar a API.** O setup provisiona por execução nomes, CPFs e e-mails inéditos,
+  onze agendamentos, quatro prontuários e nove recursos descartáveis, então **têm** 2xx comparado os
+  cadastros nos três verbos (`POST`, `PUT` e `DELETE` de `clients`, `users`, `rooms`, `equipment` e
+  `procedures` — o backend não expõe `DELETE /users/:id`), o `PUT /clinic/settings`, a agenda (criar,
+  remarcar, `confirm`, `check-in` e `cancel`) e o prontuário inteiro (abrir, atualizar, finalizar,
+  adendo e foto). O
   relatório chama de **"rotas sem nenhum caso de sucesso"** as que têm caso mas nenhum 2xx, e são
   treze; fora delas há ainda as que não têm caso algum. Os dois números são impressos a cada execução — **leia o
   relatório de cobertura, não esta lista**, que envelhece. Dessas treze, **dez mutam**: `no-show`
@@ -335,9 +358,10 @@ Esta lista é a parte mais importante desta seção: é o que **não** está pro
   e **pedem** `guard()`. A varredura das 75 rotas do inventário, em 06/09/2026, achou **22** respondendo sem token onde a
   API responde 401 — 10 + 3 + 9. Não vale a pena listar as 22 aqui: a lista envelhece e já induziu
   erro; para o número de hoje, compare os dois lados sem `Authorization` sobre `GET /__e2e/routes`.
-  Nenhuma dessas rotas tem caso de contrato,
-  então o harness não acusa: um spec de E2E que dependesse dessa checagem passaria aqui e falharia
-  contra a API.
+  O harness não acusa nenhuma delas, e o motivo é outro: **todo caso manda token**. Onze das 22 até
+  têm caso — os `PUT` e `DELETE` de cadastro, o `PUT` e o `GET` de `/clinic/settings` —, mas nenhum
+  deles dispara sem `Authorization`, que é a única forma de a divergência aparecer. Um spec de E2E que dependesse
+  dessa checagem passaria aqui e falharia contra a API.
 - **Erro misto de presença e de formato.** O `requireFields` do stub reúne **todas** as ausências e
   curto-circuita ali, sem nunca chegar à validação de formato, então as chaves de `details` divergem quando o payload tem os
   dois problemas ao mesmo tempo: `{"password":"abc"}` no `set-password` devolve

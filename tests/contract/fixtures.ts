@@ -10,7 +10,9 @@ export type FixtureName =
   | "procedure"
   | "room"
   | "newCpf"
+  | "updateCpf"
   | "newName"
+  | "updateName"
   | "newUserEmail"
   | "freeSlot"
   | "rescheduleSlot"
@@ -21,6 +23,15 @@ export type FixtureName =
   | "openAppointmentForRecord"
   | "recordToUpdate"
   | "recordToFinalize"
+  | "clientToUpdate"
+  | "clientToDelete"
+  | "userToUpdate"
+  | "roomToUpdate"
+  | "roomToDelete"
+  | "equipmentToUpdate"
+  | "equipmentToDelete"
+  | "procedureToUpdate"
+  | "procedureToDelete"
   | "upcomingAppointment"
   | "openAppointment"
   | "recordedAppointment"
@@ -47,7 +58,9 @@ export const STUB_FIXTURES: Fixtures = {
   procedure: IDS.procedure,
   room: IDS.room,
   newCpf: "529.982.247-25",
+  updateCpf: "111.444.777-35",
   newName: "Cadastro do contrato",
+  updateName: "Cadastro revisado do contrato",
   newUserEmail: "cadastro-contrato@luxclin.dev",
   freeSlot: "2026-09-10T14:00:00",
   rescheduleSlot: "2026-09-10T15:00:00",
@@ -58,6 +71,15 @@ export const STUB_FIXTURES: Fixtures = {
   openAppointmentForRecord: IDS.appointmentInProgress,
   recordToUpdate: IDS.recordDraft,
   recordToFinalize: IDS.recordCreated,
+  clientToUpdate: IDS.client,
+  clientToDelete: IDS.client,
+  userToUpdate: IDS.userProfessional,
+  roomToUpdate: IDS.room,
+  roomToDelete: IDS.room,
+  equipmentToUpdate: IDS.equipment,
+  equipmentToDelete: IDS.equipment,
+  procedureToUpdate: IDS.procedure,
+  procedureToDelete: IDS.procedure,
   upcomingAppointment: IDS.appointmentUpcoming,
   openAppointment: IDS.appointmentInProgress,
   recordedAppointment: IDS.appointmentDraft,
@@ -83,9 +105,34 @@ type ClinicSettings = {
 
 const SLOTS = 13;
 
+export const SEEDED_BUSINESS_HOURS: readonly BusinessHour[] = [0, 1, 2, 3, 4, 5, 6].map(
+  (weekday) => ({ weekday, is_open: true, opening_time: "08:00", closing_time: "18:00" }),
+);
+
+function assertSeededSchedule(settings: ClinicSettings): void {
+  const shape = (hours: readonly BusinessHour[]): string =>
+    [...hours]
+      .sort((a, b) => a.weekday - b.weekday)
+      .map((h) => `${h.weekday}:${h.is_open ? `${h.opening_time}-${h.closing_time}` : "fechado"}`)
+      .join(" ");
+
+  const found = shape(settings.business_hours);
+  const expected = shape(SEEDED_BUSINESS_HOURS);
+  if (found === expected) return;
+
+  throw new Error(
+    "A grade de funcionamento da clínica não é a semeada, e o caso de sucesso de " +
+      "PUT /clinic/settings a reescreveria com a semeada — mudando a agenda no meio da execução.\n" +
+      `  esperado: ${expected}\n` +
+      `  na API:   ${found}\n` +
+      "Recrie o banco do contract-api, ou alinhe SEEDED_BUSINESS_HOURS ao que o backend semeia.",
+  );
+}
+
 export async function provisionApiFixtures(api: string, token: string): Promise<Provisioned> {
   const stamp = Date.now().toString(36);
   const settings = await call<ClinicSettings>(api, token, "GET", "/api/v1/clinic/settings");
+  assertSeededSchedule(settings);
   const slotAt = slotFactory(settings);
 
   const professional = await call<Resource>(api, token, "POST", "/api/v1/users", {
@@ -164,6 +211,45 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const recordToUpdate = await openRecord(await start(9));
   const recordToFinalize = await openRecord(await start(10));
 
+  const spare = async (kind: string, body: Record<string, unknown>): Promise<string> =>
+    (await call<Resource>(api, token, "POST", `/api/v1/${kind}`, body)).id;
+
+  const spareClient = (n: number): Promise<string> =>
+    spare("clients", {
+      full_name: `Cliente descartável ${n} do contrato ${stamp}`,
+      cpf: randomCpf(),
+      birth_date: "1990-01-01",
+      phone: "(11) 90000-0000",
+      gender: "female",
+    });
+  const spareRoom = (n: number): Promise<string> =>
+    spare("rooms", { name: `Sala descartável ${n} do contrato ${stamp}`, capacity: 1 });
+  const spareEquipment = (n: number): Promise<string> =>
+    spare("equipment", { name: `Equipamento descartável ${n} do contrato ${stamp}` });
+  const spareProcedure = (n: number): Promise<string> =>
+    spare("procedures", {
+      name: `Procedimento descartável ${n} do contrato ${stamp}`,
+      duration_minutes: 30,
+      price: 90,
+      commission_type: "percentage",
+      commission_value: 10,
+      professional_ids: [professional.id],
+    });
+
+  const clientToUpdate = await spareClient(1);
+  const clientToDelete = await spareClient(2);
+  const userToUpdate = await spare("users", {
+    name: `Recepção do contrato ${stamp}`,
+    email: `recepcao-contrato-${stamp}@luxclin.dev`,
+    role: "receptionist",
+  });
+  const roomToUpdate = await spareRoom(1);
+  const roomToDelete = await spareRoom(2);
+  const equipmentToUpdate = await spareEquipment(1);
+  const equipmentToDelete = await spareEquipment(2);
+  const procedureToUpdate = await spareProcedure(1);
+  const procedureToDelete = await spareProcedure(2);
+
   const titular: Credential = {
     email: `titular-contrato-${stamp}@luxclin.dev`,
     password: "SenhaDoContrato#2026",
@@ -194,7 +280,9 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       procedure: procedure.id,
       room: room.id,
       newCpf: randomCpf(),
+      updateCpf: randomCpf(),
       newName: `Cadastro do contrato ${stamp}`,
+      updateName: `Cadastro revisado do contrato ${stamp}`,
       newUserEmail: `cadastro-contrato-${stamp}@luxclin.dev`,
       freeSlot: slotAt(11),
       rescheduleSlot: slotAt(12),
@@ -205,6 +293,15 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       openAppointmentForRecord,
       recordToUpdate,
       recordToFinalize,
+      clientToUpdate,
+      clientToDelete,
+      userToUpdate,
+      roomToUpdate,
+      roomToDelete,
+      equipmentToUpdate,
+      equipmentToDelete,
+      procedureToUpdate,
+      procedureToDelete,
       upcomingAppointment,
       openAppointment,
       recordedAppointment,
