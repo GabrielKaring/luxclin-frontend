@@ -55,7 +55,7 @@ For the current checkpoint `n`:
    ```
 2. **Implement the production code** for **this checkpoint only** following the conventions. You write
    **code only**. **Do not write tests and do not run the suite** — that is QA's job. Do not pull work forward
-   from later checkpoints.
+   from later checkpoints. Antes de escrever, cumpra a **disciplina de evidência** da seção abaixo.
 3. **Mandatory checkpoint `/review`** (`checkpoint` mode — reviews the **uncommitted working tree**).
    - **PASS** → continue to step 4.
    - **FAIL** → run `/fix`, then re-run the checkpoint `/review`. Only continue on PASS.
@@ -80,6 +80,47 @@ For the current checkpoint `n`:
 
    If the developer asks for changes instead of approving, treat it as more work on **this** checkpoint:
    apply the fix via `/fix` (gates reset) → re-`/review` → re-`/qa` → suggest the commit again → stop again.
+
+## Disciplina de evidência (por checkpoint)
+
+Escrita a partir dos erros reais da LUX-205, em que **quatro de quatro** checkpoints reprovaram no primeiro
+review. Em todos, o defeito estava na dimensão que ninguém tinha olhado — nunca na que estava sendo testada.
+
+**1. Sonde antes de escrever, e guarde o que a sondagem disse.** Nunca derive comportamento de leitura de
+código, de memória ou de analogia com outra rota. Faça a requisição contra o sistema real, registre a
+resposta e escreva a partir dela. Quando o checkpoint terminar, o transcript da sondagem vai junto do
+resumo — é o que permite ao review conferir a sua leitura contra a evidência em vez de redescobrir tudo.
+
+**2. Percorra os eixos, não os que lembrar.** Para cada rota tocada, confira explicitamente os seis:
+
+   | eixo | pergunta |
+   |---|---|
+   | sem autenticação | responde 401 antes de qualquer outra coisa? |
+   | papel sem permissão | 403 — ou o vínculo resolve antes e vira 404? |
+   | id que não existe | 404, e em que ponto da cadeia? |
+   | corpo inválido | quais chaves de `details`, e todas de uma vez ou a primeira? |
+   | corpo de sucesso | quais chaves de topo, e tem envelope? |
+   | cabeçalhos | tipo do conteúdo, anexo, nome de arquivo |
+
+   Os eixos que escaparam na LUX-205 foram sempre os três últimos.
+
+**3. Nada entra num dublê sem um teste que o prove.** Se você não consegue escrever o caso que reprova
+quando aquele comportamento é removido, não escreva o comportamento: registre a lacuna. Vale para os dois
+lados — recusar uma regra por falta de prova e adicionar outra sem prova, no mesmo checkpoint, é o erro que
+o review pegou duas vezes.
+
+**4. Quebre para provar.** Toda regra nova entra com a demonstração de que o teste reprova quando ela é
+neutralizada. Um caso que continua verde com a regra quebrada não é um teste, é decoração — foi assim que
+uma regra de comprimento de senha passou despercebida atrás de um payload que falhava por outros motivos.
+
+**5. Varra você mesmo antes de despachar o review.** Monte a tabela de rotas × eixos do seu próprio diff e
+mande no despacho, com as linhas `SEM PROVA` marcadas. Cada passada de review custa dezenas de minutos de
+espera; o que a torna cara não é o reviewer estar errado, é ele descobrir uma classe de problema por vez.
+Varrendo antes, você transforma round-trip em iteração local.
+
+**6. Concordância entre dois artefatos seus não é evidência.** Dublê e teste podem estar errados juntos, e
+estiveram: o arquivo de exportação LGPD saía com o envelope de transporte dentro, e o spec afirmava
+exatamente a forma errada. Só o sistema real arbitra.
 
 ## 3. After all checkpoints
 

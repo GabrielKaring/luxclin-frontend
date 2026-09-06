@@ -1,12 +1,18 @@
 import { CASES, type ContractCase } from "./cases";
-import { provisionApiFixtures, STUB_FIXTURES, type FixtureName, type Fixtures } from "./fixtures";
+import {
+  provisionApiFixtures,
+  STUB_FIXTURES,
+  type Credential,
+  type FixtureName,
+  type Fixtures,
+} from "./fixtures";
 import { accessTokenFor } from "../e2e/stub/fixtures";
 import type { Role } from "../e2e/stub/fixtures";
 
 const STUB = process.env.STUB_URL ?? "http://localhost:8788";
 const API = process.env.API_URL ?? "http://localhost:8000";
 
-const CREDENTIALS: Partial<Record<Role, { email: string; password: string }>> = {
+const CREDENTIALS: Partial<Record<Role, Credential>> = {
   owner: { email: "owner@luxclin.dev", password: "password" },
   admin: { email: "admin@luxclin.dev", password: "password" },
   professional: { email: "profissional@luxclin.dev", password: "password" },
@@ -21,6 +27,9 @@ type Observed = {
   readonly envelope: "data" | "error" | "outro";
   readonly contentType: string;
   readonly attachment: string;
+  readonly dataKeys: readonly string[];
+  readonly envelopeKeys: readonly string[];
+  readonly metaKeys: readonly string[];
 };
 
 type Divergence = {
@@ -29,11 +38,14 @@ type Divergence = {
   readonly api: unknown;
 };
 
-async function tokenForApi(role: Role): Promise<string> {
-  const credential = CREDENTIALS[role];
+async function tokenForApi(
+  role: Role,
+  credentials: Partial<Record<Role, Credential>>,
+): Promise<string> {
+  const credential = credentials[role];
   if (!credential) {
     throw new Error(
-      `Não há conta semeada para o papel "${role}". O TestUsersSeeder cria apenas owner, admin e professional.`,
+      `Não há conta para o papel "${role}": o TestUsersSeeder semeia owner, admin e professional, e o setup registra o client pelo portal.`,
     );
   }
 
@@ -65,8 +77,8 @@ function authHeader(side: Side, role: Role, apiToken: string): string {
   return side === "stub" ? `Bearer ${accessTokenFor(role)}` : `Bearer ${apiToken}`;
 }
 
-function resolvePath(path: string, fixtures: Fixtures): string {
-  return path.replace(/\{(\w+)\}/g, (_match, name: string) => {
+function resolve(text: string, fixtures: Fixtures): string {
+  return text.replace(/\{(\w+)\}/g, (_match, name: string) => {
     const id = fixtures[name as FixtureName];
     if (!id) throw new Error(`O caso cita a fixture "${name}", que não existe.`);
     return id;
@@ -95,7 +107,7 @@ async function observe(
 
   Object.assign(headers, testCase.headers);
 
-  const path = resolvePath(testCase.path, fixtures);
+  const path = resolve(testCase.path, fixtures);
 
   let response: Response;
   try {
@@ -109,7 +121,7 @@ async function observe(
           ? testCase.rawBody.payload
           : testCase.body === undefined
             ? undefined
-            : JSON.stringify(testCase.body)),
+            : resolve(JSON.stringify(testCase.body), fixtures)),
     });
   } catch (error) {
     const alvo = side === "stub" ? "o stub" : "a API";
@@ -136,7 +148,83 @@ async function observe(
     envelope: "data" in record ? "data" : "error" in record ? "error" : "outro",
     contentType: (response.headers.get("content-type") ?? "").split(";")[0].trim(),
     attachment: attachmentShape(response.headers.get("content-disposition")),
+    dataKeys: topLevelKeys(record.data),
+    envelopeKeys: Object.keys(record).sort(),
+    metaKeys: topLevelKeys(record.meta),
   };
+}
+
+function topLevelKeys(data: unknown): readonly string[] {
+  if (Array.isArray(data)) return ["(lista)"];
+  if (data === null || typeof data !== "object") return [];
+  return Object.keys(data as Record<string, unknown>).sort();
+}
+
+function routeFamily(path: string): string {
+  return path
+    .split("?")[0]
+    .split("/")
+    .map((part) => (/^[0-9a-f-]{36}$/i.test(part) || part.startsWith("{") ? ":id" : part))
+    .join("/");
+}
+
+function comparableBody(observed: Observed): boolean {
+  return observed.dataKeys.length > 0 && observed.dataKeys[0] !== "(lista)";
+}
+
+async function stubInventory(): Promise<readonly string[]> {
+  try {
+    const response = await fetch(`${STUB}/__e2e/routes`, { signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) return [];
+    return ((await response.json()) as { routes?: string[] }).routes ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function reportCoverage(observed: Map<ContractCase, Observed>, inventory: readonly string[]): void {
+  const byRoute = new Map<string, { statuses: Set<number>; corpoComparado: boolean }>();
+  for (const testCase of CASES) {
+    const key = `${testCase.method} ${routeFamily(testCase.path)}`;
+    const entry = byRoute.get(key) ?? { statuses: new Set<number>(), corpoComparado: false };
+    entry.statuses.add(testCase.expectedStatus);
+
+    const api = observed.get(testCase);
+    if (testCase.expectedStatus < 300 && api && comparableBody(api)) entry.corpoComparado = true;
+    byRoute.set(key, entry);
+  }
+
+  const semSucesso: string[] = [];
+  const semCorpo: string[] = [];
+  for (const [route, entry] of byRoute) {
+    const temSucesso = [...entry.statuses].some((status) => status < 300);
+    if (!temSucesso) semSucesso.push(route);
+    else if (!entry.corpoComparado) semCorpo.push(route);
+  }
+
+  const semCaso = inventory.filter((route) => !byRoute.has(route));
+
+  console.log(
+    `\nCobertura: ${byRoute.size} de ${inventory.length || "?"} rotas do stub, ${CASES.length} casos.`,
+  );
+  for (const [route, entry] of [...byRoute.entries()].sort()) {
+    const marca = entry.corpoComparado ? "corpo comparado" : "corpo não comparado";
+    console.log(`  ${[...entry.statuses].sort().join(" ")}  ${route}  (${marca})`);
+  }
+  if (semSucesso.length > 0) {
+    console.log(`\n${semSucesso.length} rotas sem nenhum caso de sucesso:`);
+    for (const route of semSucesso.sort()) console.log(`  ${route}`);
+  }
+  if (semCaso.length > 0) {
+    console.log(`\n${semCaso.length} rotas que o stub serve e o contrato não exercita:`);
+    for (const route of [...semCaso].sort()) console.log(`  ${route}`);
+  }
+  if (semCorpo.length > 0) {
+    console.log(
+      `\n${semCorpo.length} rotas com caso de sucesso cujo corpo não é comparado (lista, corpo vazio ou não-JSON):`,
+    );
+    for (const route of semCorpo.sort()) console.log(`  ${route}`);
+  }
 }
 
 function attachmentShape(header: string | null): string {
@@ -184,21 +272,43 @@ function compare(stub: Observed, api: Observed, testCase: ContractCase): Diverge
   if (stub.attachment !== api.attachment) {
     found.push({ field: "anexo da resposta", stub: stub.attachment, api: api.attachment });
   }
+  if (stub.dataKeys.join(",") !== api.dataKeys.join(",")) {
+    found.push({
+      field: "campos em data",
+      stub: stub.dataKeys.join(", ") || "(nenhum)",
+      api: api.dataKeys.join(", ") || "(nenhum)",
+    });
+  }
+  if (stub.envelopeKeys.join(",") !== api.envelopeKeys.join(",")) {
+    found.push({
+      field: "campos no envelope",
+      stub: stub.envelopeKeys.join(", ") || "(nenhum)",
+      api: api.envelopeKeys.join(", ") || "(nenhum)",
+    });
+  }
+  if (stub.metaKeys.join(",") !== api.metaKeys.join(",")) {
+    found.push({
+      field: "campos em meta",
+      stub: stub.metaKeys.join(", ") || "(nenhum)",
+      api: api.metaKeys.join(", ") || "(nenhum)",
+    });
+  }
   return found;
 }
 
 async function main(): Promise<void> {
-  const tokens = new Map<Role, string>();
+  const adminToken = await tokenForApi("admin", CREDENTIALS);
+  const provisioned = await provisionApiFixtures(API, adminToken);
+  const credentials = { ...CREDENTIALS, client: provisioned.client };
+  const apiFixtures = provisioned.fixtures;
+
+  const tokens = new Map<Role, string>([["admin", adminToken]]);
   for (const role of new Set(CASES.map((one) => one.role).filter((role): role is Role => !!role))) {
-    tokens.set(role, await tokenForApi(role));
+    if (!tokens.has(role)) tokens.set(role, await tokenForApi(role, credentials));
   }
 
-  const adminToken = tokens.get("admin");
-  if (!adminToken) throw new Error("Nenhum caso usa o papel admin: o setup do contrato precisa dele.");
-
-  const apiFixtures = await provisionApiFixtures(API, adminToken);
-
   const failures: { testCase: ContractCase; divergences: Divergence[] }[] = [];
+  const observations = new Map<ContractCase, Observed>();
 
   for (const testCase of CASES) {
     const apiToken = testCase.role ? (tokens.get(testCase.role) ?? "") : "";
@@ -207,6 +317,7 @@ async function main(): Promise<void> {
       observe("api", API, testCase, apiToken, apiFixtures),
     ]);
 
+    observations.set(testCase, api);
     const divergences = compare(stub, api, testCase);
     if (divergences.length > 0) {
       failures.push({ testCase, divergences });
@@ -215,6 +326,8 @@ async function main(): Promise<void> {
       console.log(`ok       ${testCase.method} ${testCase.path}  ${testCase.name}`);
     }
   }
+
+  reportCoverage(observations, await stubInventory());
 
   if (failures.length === 0) {
     console.log(`\n${CASES.length} casos conferidos: o stub responde como a API.`);

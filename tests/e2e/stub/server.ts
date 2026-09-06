@@ -4,6 +4,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import { PASSWORD_MESSAGES, passwordSchema } from "@/shared/lib/password";
 import {
   APPOINTMENTS,
   APPOINTMENTS_IN_REVIEW,
@@ -12,6 +13,7 @@ import {
   CLIENTS,
   CLIENT_APPOINTMENTS,
   CLINIC_DASHBOARD,
+  CLINIC_ID,
   CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
   CLINIC_TIMEZONE,
@@ -188,7 +190,10 @@ function fail(
   message: string,
   details: Record<string, string[] | string> = {},
 ): void {
-  send(res, status, { error: true, code, message, details });
+  const body: Record<string, unknown> = { error: true, code, message };
+  if (Object.keys(details).length > 0) body.details = details;
+
+  send(res, status, body);
 }
 
 
@@ -278,6 +283,13 @@ function invalid(res: ServerResponse, details: Record<string, string[]>): void {
 
 function invalidProfessional(res: ServerResponse): void {
   invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
+}
+
+function weakPassword(password: string, confirmation: string | undefined): string | null {
+  if (password !== confirmation) return "The password field confirmation does not match.";
+
+  const parsed = passwordSchema.safeParse(password);
+  return parsed.success ? null : (parsed.error.issues[0]?.message ?? PASSWORD_MESSAGES.min);
 }
 
 function invalidPeriod(res: ServerResponse): void {
@@ -383,11 +395,29 @@ function portalPaginated(
   const page = Math.max(1, Math.trunc(Number(search.get("page")) || 1));
   const start = (page - 1) * perPage;
 
+  const lastPage = Math.max(1, Math.ceil(items.length / perPage));
+  const slice = items.slice(start, start + perPage);
+  const path = "http://localhost:8000/api/v1/portal/appointments";
+  const pageUrl = (n: number): string => `${path}?page=${n}`;
+
   return ok(res, {
     current_page: page,
-    data: items.slice(start, start + perPage),
-    last_page: Math.max(1, Math.ceil(items.length / perPage)),
+    data: slice,
+    first_page_url: pageUrl(1),
+    from: slice.length > 0 ? start + 1 : null,
+    last_page: lastPage,
+    last_page_url: pageUrl(lastPage),
+    links: Array.from({ length: lastPage }, (_, index) => ({
+      url: pageUrl(index + 1),
+      label: String(index + 1),
+      page: index + 1,
+      active: index + 1 === page,
+    })),
+    next_page_url: page < lastPage ? pageUrl(page + 1) : null,
+    path,
     per_page: perPage,
+    prev_page_url: page > 1 ? pageUrl(page - 1) : null,
+    to: slice.length > 0 ? start + slice.length : null,
     total: items.length,
   });
 }
@@ -400,8 +430,22 @@ function invalidStatus(res: ServerResponse, reason: string): void {
   invalidField(res, "status", reason);
 }
 
+function sessionPayload(accessToken: string, refreshToken: string): Record<string, unknown> {
+  return {
+    token_type: "Bearer",
+    expires_in: 3600,
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    refresh_token_expires_in: 604800,
+  };
+}
+
+function conflict(res: ServerResponse, message: string): void {
+  send(res, 409, { error: true, code: "RESOURCE_CONFLICT", message, suggestions: [] });
+}
+
 function immutableRecord(res: ServerResponse): void {
-  fail(res, 409, "RESOURCE_CONFLICT", "Prontuário finalizado é imutável; adicione um adendo.");
+  conflict(res, "Prontuário finalizado é imutável; adicione um adendo.");
 }
 
 const logoutCalls: string[] = [];
@@ -565,10 +609,7 @@ const routes: Record<string, Handler> = {
     if (!role || password !== SEED_PASSWORD) {
       return fail(res, 401, "INVALID_CREDENTIALS", "As credenciais fornecidas estão incorretas.");
     }
-    return ok(res, {
-      access_token: accessTokenFor(role),
-      refresh_token: refreshTokenFor(role),
-    });
+    return ok(res, sessionPayload(accessTokenFor(role), refreshTokenFor(role)));
   },
 
   "POST /api/v1/auth/refresh": ({ body }, res) => {
@@ -580,25 +621,22 @@ const routes: Record<string, Handler> = {
     if (shape) return refreshWithShape(res, shape);
     const resuming = onboardingRenewalFrom(refresh_token);
     if (resuming) {
-      return ok(res, {
-        access_token: onboardingAccessToken(resuming.step, resuming.tag),
-        refresh_token: refresh_token ?? "",
-      });
+      return ok(
+        res,
+        sessionPayload(onboardingAccessToken(resuming.step, resuming.tag), refresh_token ?? ""),
+      );
     }
     if (renewsIntoStale(refresh_token)) {
-      return ok(res, {
-        access_token: UNRECOGNIZED_ACCESS_TOKEN,
-        refresh_token: refresh_token ?? "",
-      });
+      return ok(res, sessionPayload(UNRECOGNIZED_ACCESS_TOKEN, refresh_token ?? ""));
     }
     const role = roleFromRefreshToken(refresh_token);
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
-    const renewed = {
-      access_token: accessTokenFor(role),
-      // O token carimbado volta inalterado para que a rotação não apague de qual
-      // teste vem cada renovação registrada acima.
-      refresh_token: refreshTagFrom(refresh_token) ? refresh_token : refreshTokenFor(role),
-    };
+    // O token carimbado volta inalterado para que a rotação não apague de qual
+    // teste vem cada renovação registrada acima.
+    const renewed = sessionPayload(
+      accessTokenFor(role),
+      refreshTagFrom(refresh_token) ? (refresh_token ?? "") : refreshTokenFor(role),
+    );
     const delay = refreshDelayFrom(refresh_token);
     if (delay) {
       setTimeout(() => ok(res, renewed), delay);
@@ -626,9 +664,8 @@ const routes: Record<string, Handler> = {
         password_confirmation?: string;
       };
 
-      if (password !== confirmation) {
-        return invalid(res, { password: ["The password field confirmation does not match."] });
-      }
+      const problem = weakPassword(password ?? "", confirmation);
+      if (problem) return invalid(res, { password: [problem] });
       if (token !== INVITE_TOKEN) {
         return invalid(res, { token: ["Link inválido ou expirado. Solicite um novo convite."] });
       }
@@ -665,17 +702,14 @@ const routes: Record<string, Handler> = {
     }
 
     return ok(res, {
-      access_token: accessTokenFor("owner", "onboarding-pending"),
-      refresh_token: refreshTokenFor("owner"),
-      token_type: "Bearer",
-      expires_in: 3600,
+      ...sessionPayload(accessTokenFor("owner", "onboarding-pending"), refreshTokenFor("owner")),
       step: INVITE_NEXT_STEP,
     });
   },
 
   // Pedido de novo link: resposta única, exista ou não cadastro para o e-mail —
   // diferenciar transformaria a rota pública num verificador de contas.
-  "POST /api/v1/onboarding/resend": ({ body }, res) => {
+  "POST /api/v1/onboarding/resend": requireFields(["email"], ({ body }, res) => {
     const { email } = (body ?? {}) as { email?: string };
 
     if (email === RATE_LIMITED_EMAIL) {
@@ -683,25 +717,26 @@ const routes: Record<string, Handler> = {
     }
 
     return ok(res, { message: "Se houver um cadastro pendente, enviamos um novo link." });
-  },
+  }),
 
   "GET /__e2e/onboarding-sessions": (_ctx, res) => raw(res, { tokens: onboardingSessionCalls }),
 
-  "POST /api/v1/onboarding/password": guard(["owner"], ({ body, onboarding }, res) => {
-    const { password, password_confirmation } = (body ?? {}) as {
-      password?: string;
-      password_confirmation?: string;
-    };
+  "GET /__e2e/routes": (_ctx, res) => raw(res, { routes: inventory }),
 
-    if (!password || password.length < 8) {
-      return invalid(res, { password: ["O campo senha deve ter pelo menos 8 caracteres."] });
-    }
-    if (password !== password_confirmation) {
-      return invalid(res, { password: ["A confirmação de senha não confere."] });
-    }
+  "POST /api/v1/onboarding/password": guard(
+    ["owner"],
+    requireFields(["password"], ({ body, onboarding }, res) => {
+      const { password, password_confirmation: confirmation } = (body ?? {}) as {
+        password?: string;
+        password_confirmation?: string;
+      };
 
-    return advanceOnboarding(res, onboarding, "profile_setup");
-  }),
+      const problem = weakPassword(password ?? "", confirmation);
+      if (problem) return invalid(res, { password: [problem] });
+
+      return advanceOnboarding(res, onboarding, "profile_setup");
+    }),
+  ),
 
   "POST /api/v1/onboarding/profile": guard(["owner"], ({ body, onboarding }, res) => {
     const { name, cpf, phone } = (body ?? {}) as {
@@ -1112,8 +1147,56 @@ const routes: Record<string, Handler> = {
           ? { period_status: "paid" as const, paid_at: COMMISSION_OFF_PAID_AT }
           : {};
 
-    return raw(res, commissionsBody(items, period, currentPage, closed));
+    return raw(res, commissionsBody(items, period, currentPage, { ...closed, uses_commission: !modeOff }));
   }),
+
+  "POST /api/v1/portal/register": requireFields(
+    ["name", "email", "password", "cpf", "clinic_id"],
+    ({ body }, res) => {
+      const {
+        name,
+        email,
+        password,
+        password_confirmation: confirmation,
+        clinic_id: clinicId,
+      } = (body ?? {}) as Record<string, string | undefined>;
+
+      const details: Record<string, string[]> = {};
+      if (email && Object.hasOwn(LOGIN_CREDENTIALS, email)) {
+        details.email = ["Este e-mail já está em uso."];
+      }
+      if (clinicId !== CLINIC_ID) {
+        details.clinic_id = ["A clínica informada não existe."];
+      }
+      const passwordProblem = weakPassword(password ?? "", confirmation);
+      if (passwordProblem) details.password = [passwordProblem];
+      if (Object.keys(details).length > 0) return invalid(res, details);
+
+      return ok(
+        res,
+        {
+          user: {
+            id: IDS.client,
+            name,
+            email,
+            clinic_id: CLINIC_ID,
+            roles: ["client"],
+            permissions: ["appointments.create", "patients.view-own-portal"],
+            is_active: null,
+            pending_activation: true,
+            email_verified_at: null,
+            created_at: PORTAL_NOW,
+          },
+          access_token: accessTokenFor("client"),
+          refresh_token: refreshTokenFor("client"),
+          token_type: "Bearer",
+          expires_in: 3600,
+          refresh_token_expires_in: 604800,
+        },
+        201,
+      );
+    },
+  ),
 
   "GET /api/v1/portal/profile": guard(["client"], (_ctx, res) => ok(res, PORTAL_PROFILE)),
 
@@ -1165,52 +1248,55 @@ const routes: Record<string, Handler> = {
     return ok(res, PORTAL_AVAILABILITY);
   }),
 
-  "POST /api/v1/portal/appointments": guard(["client"], ({ body }, res) => {
-    const { procedure_id: procedureId, professional_id: professionalId, starts_at: startsAt } =
-      (body ?? {}) as Record<string, string | undefined>;
+  "POST /api/v1/portal/appointments": guard(
+    ["client"],
+    requireFields(["procedure_id", "professional_id", "starts_at"], ({ body }, res) => {
+      const { procedure_id: procedureId, professional_id: professionalId, starts_at: startsAt } =
+        (body ?? {}) as Record<string, string | undefined>;
 
-    const procedure = PORTAL_PROCEDURES.find((item) => item.id === procedureId);
+      const procedure = PORTAL_PROCEDURES.find((item) => item.id === procedureId);
 
-    if (!procedure) {
-      return invalid(res, {
-        procedure_id: ["Este procedimento não está disponível para agendamento online."],
-      });
-    }
+      if (!procedure) {
+        return invalid(res, {
+          procedure_id: ["Este procedimento não está disponível para agendamento online."],
+        });
+      }
 
-    if (!professionalId || !UUID.test(professionalId)) return invalidProfessional(res);
+      if (!professionalId || !UUID.test(professionalId)) return invalidProfessional(res);
 
-    // Slot tomado entre a consulta de disponibilidade e a confirmação. O portal
-    // recusa como erro de validação, não como 409: é o que o backend faz, para
-    // não responder de dois jeitos ao mesmo conflito.
-    if (startsAt === PORTAL_TAKEN_SLOT) {
-      return invalid(res, {
-        starts_at: ["Este horário não está mais disponível para o profissional."],
-      });
-    }
+      // Slot tomado entre a consulta de disponibilidade e a confirmação. O portal
+      // recusa como erro de validação, não como 409: é o que o backend faz, para
+      // não responder de dois jeitos ao mesmo conflito.
+      if (startsAt === PORTAL_TAKEN_SLOT) {
+        return invalid(res, {
+          starts_at: ["Este horário não está mais disponível para o profissional."],
+        });
+      }
 
-    if (!startsAt || Number.isNaN(new Date(startsAt).getTime())) {
-      return invalid(res, { starts_at: ["O campo starts at não é uma data válida."] });
-    }
+      if (!startsAt || Number.isNaN(new Date(startsAt).getTime())) {
+        return invalid(res, { starts_at: ["O campo starts at não é uma data válida."] });
+      }
 
-    return ok(
-      res,
-      {
-        id: IDS.portalCreated,
-        status: "pending",
-        starts_at: startsAt,
-        // O backend sempre grava o fim: início + duração do procedimento.
-        ends_at: portalEndsAt(startsAt, procedure.duration_minutes),
-        price: procedure.price,
-        procedure: {
-          id: procedure.id,
-          name: procedure.name,
-          duration_minutes: procedure.duration_minutes,
+      return ok(
+        res,
+        {
+          id: IDS.portalCreated,
+          status: "pending",
+          starts_at: startsAt,
+          // O backend sempre grava o fim: início + duração do procedimento.
+          ends_at: portalEndsAt(startsAt, procedure.duration_minutes),
+          price: procedure.price,
+          procedure: {
+            id: procedure.id,
+            name: procedure.name,
+            duration_minutes: procedure.duration_minutes,
+          },
+          professional: portalProfessional(professionalId),
         },
-        professional: portalProfessional(professionalId),
-      },
-      201,
-    );
-  }),
+        201,
+      );
+    }),
+  ),
 
   // --- Portal do cliente: agendamentos do próprio cliente ---
   "GET /api/v1/portal/appointments": guard(["client"], ({ search }, res) => {
@@ -1252,14 +1338,17 @@ const routes: Record<string, Handler> = {
 
   // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": guard(["client"], (_ctx, res) => ok(res, PRIVACY_REQUESTS)),
-  "POST /api/v1/privacy/requests": guard(["client"], ({ body }, res) => {
-    const { type } = (body ?? {}) as { type?: string };
-    return ok(
-      res,
-      { ...PRIVACY_REQUESTS[0], id: IDS.privacyDeletion, type: type ?? "export" },
-      201,
-    );
-  }),
+  "POST /api/v1/privacy/requests": guard(
+    ["client"],
+    requireFields(["type"], ({ body }, res) => {
+      const { type } = (body ?? {}) as { type?: string };
+      if (type !== "export" && type !== "deletion") {
+        return invalid(res, { type: ["The selected type is invalid."] });
+      }
+
+      return ok(res, { ...PRIVACY_REQUESTS[0], id: IDS.privacyDeletion, type }, 201);
+    }),
+  ),
 };
 
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
@@ -1429,10 +1518,8 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
         }
         const existing = RECORD_BY_APPOINTMENT[appointmentId];
         if (existing) {
-          return fail(
+          return conflict(
             response,
-            409,
-            "RESOURCE_CONFLICT",
             RECORD_STATES[existing] === "finalized"
               ? "Este atendimento já possui prontuário finalizado; adicione um adendo."
               : "Este atendimento já possui prontuário em rascunho; edite o registro existente.",
@@ -1690,6 +1777,13 @@ function readBody(req: IncomingMessage): Promise<unknown> {
     });
   });
 }
+
+const inventory = [
+  ...Object.keys(routes),
+  ...dynamicRoutes.map(
+    (route) => `${route.method} ${route.pattern.source.replace(/\\\//g, "/").replace(/\[\^\/\]\+/g, ":id").replace(/[\^$]/g, "")}`,
+  ),
+].filter((key) => key.includes("/api/v1/"));
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);

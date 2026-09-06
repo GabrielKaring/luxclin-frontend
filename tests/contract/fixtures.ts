@@ -1,7 +1,11 @@
-import { IDS } from "../e2e/stub/fixtures";
+import { CLINIC_ID, IDS, refreshTokenFor, USERS } from "../e2e/stub/fixtures";
 
 export type FixtureName =
+  | "clinic"
   | "client"
+  | "clientEmail"
+  | "newEmail"
+  | "refreshToken"
   | "upcomingAppointment"
   | "openAppointment"
   | "recordedAppointment"
@@ -11,8 +15,19 @@ export type FixtureName =
 
 export type Fixtures = Readonly<Record<FixtureName, string>>;
 
+export type Credential = { readonly email: string; readonly password: string };
+
+export type Provisioned = {
+  readonly fixtures: Fixtures;
+  readonly client: Credential;
+};
+
 export const STUB_FIXTURES: Fixtures = {
+  clinic: CLINIC_ID,
   client: IDS.client,
+  clientEmail: USERS.client.email,
+  newEmail: "titular-novo@luxclin.dev",
+  refreshToken: refreshTokenFor("client"),
   upcomingAppointment: IDS.appointmentUpcoming,
   openAppointment: IDS.appointmentInProgress,
   recordedAppointment: IDS.appointmentDraft,
@@ -31,13 +46,14 @@ type BusinessHour = {
 };
 
 type ClinicSettings = {
+  readonly id: string;
   readonly timezone: string;
   readonly business_hours: readonly BusinessHour[];
 };
 
 const SLOTS = 4;
 
-export async function provisionApiFixtures(api: string, token: string): Promise<Fixtures> {
+export async function provisionApiFixtures(api: string, token: string): Promise<Provisioned> {
   const stamp = Date.now().toString(36);
   const settings = await call<ClinicSettings>(api, token, "GET", "/api/v1/clinic/settings");
   const slotAt = slotFactory(settings);
@@ -105,20 +121,46 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const finalizedRecord = await openRecord(finalizedAppointment);
   await call(api, token, "POST", `/api/v1/records/${finalizedRecord}/finalize`, {});
 
+  const titular: Credential = {
+    email: `titular-contrato-${stamp}@luxclin.dev`,
+    password: "SenhaDoContrato#2026",
+  };
+  const session = await call<{ refresh_token: string }>(
+    api,
+    null,
+    "POST",
+    "/api/v1/portal/register",
+    {
+      name: `Titular do contrato ${stamp}`,
+      email: titular.email,
+      password: titular.password,
+      password_confirmation: titular.password,
+      cpf: randomCpf(),
+      clinic_id: settings.id,
+    },
+  );
+
   return {
-    client: client.id,
-    upcomingAppointment,
-    openAppointment,
-    recordedAppointment,
-    finalizedAppointment,
-    draftRecord,
-    finalizedRecord,
+    fixtures: {
+      clinic: settings.id,
+      client: client.id,
+      clientEmail: titular.email,
+      newEmail: `titular-novo-${stamp}@luxclin.dev`,
+      refreshToken: session.refresh_token,
+      upcomingAppointment,
+      openAppointment,
+      recordedAppointment,
+      finalizedAppointment,
+      draftRecord,
+      finalizedRecord,
+    },
+    client: titular,
   };
 }
 
 async function call<T>(
   api: string,
-  token: string,
+  token: string | null,
   method: string,
   path: string,
   body?: unknown,
@@ -132,7 +174,7 @@ async function call<T>(
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),

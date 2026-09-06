@@ -404,7 +404,7 @@ export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.dev";
 // IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).
 // ---------------------------------------------------------------------------
 
-export const CLINIC_ID = "00000000-0000-4000-8000-000000000000";
+export const CLINIC_ID = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1";
 
 export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
@@ -1538,6 +1538,7 @@ export type StubCommissionMeta = {
   paid_at?: string | null;
   total_amount?: string;
   commissions_count?: number;
+  uses_commission?: boolean;
 };
 
 export function commissionsBody(
@@ -1550,17 +1551,38 @@ export function commissionsBody(
   const start = (currentPage - 1) * COMMISSION_PAGE_SIZE;
   const total = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
+  const page = items.slice(start, start + COMMISSION_PAGE_SIZE);
+  const path = "http://localhost:8000/api/v1/commissions";
+  const pageUrl = (n: number): string => `${path}?page=${n}`;
+
   return {
-    data: items.slice(start, start + COMMISSION_PAGE_SIZE),
+    data: page,
+    links: {
+      first: pageUrl(1),
+      last: pageUrl(lastPage),
+      prev: currentPage > 1 ? pageUrl(currentPage - 1) : null,
+      next: currentPage < lastPage ? pageUrl(currentPage + 1) : null,
+    },
     meta: {
       current_page: currentPage,
+      from: page.length > 0 ? start + 1 : null,
       last_page: lastPage,
+      links: Array.from({ length: lastPage }, (_, index) => ({
+        url: pageUrl(index + 1),
+        label: String(index + 1),
+        page: index + 1,
+        active: index + 1 === currentPage,
+      })),
+      path,
+      per_page: COMMISSION_PAGE_SIZE,
+      to: page.length > 0 ? start + page.length : null,
       total: items.length,
       period,
       total_amount: total.toFixed(2),
       commissions_count: items.length,
       period_status: "open",
       paid_at: null,
+      uses_commission: true,
       ...meta,
     },
   };
