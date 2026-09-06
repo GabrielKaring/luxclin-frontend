@@ -7,7 +7,7 @@ import { IDS } from "./stub/fixtures";
 // aplicados" oferece os produtos já usados em sessões anteriores do mesmo
 // paciente, sem restringir a entrada à lista.
 
-const FRESH_APPOINTMENT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const FRESH_APPOINTMENT = IDS.appointmentInProgress;
 const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 
 type TimelineFixture = {

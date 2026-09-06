@@ -13,7 +13,7 @@ import {
 } from "./stub/fixtures";
 
 
-const FRESH_APPOINTMENT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const FRESH_APPOINTMENT = IDS.appointmentInProgress;
 
 const TIMELINE_PATH = `GET api/v1/clients/${IDS.client}/timeline`;
 

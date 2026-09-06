@@ -36,6 +36,43 @@ Sua comunicação com o desenvolvedor é sempre em **pt-BR**. As tags de status 
    - **PASS** → proceed to `/qa`.
    - **FAIL** → run **`/fix`**; then re-run `/review` → `/qa`.
 
+## Varredura única, não descoberta em camadas (OBRIGATÓRIO)
+
+O modo de falha caro deste ritual **não** é o reviewer errar — é ele achar uma classe de problema por
+passada. Na LUX-205 um checkpoint levou **quatro** passadas, e cada uma achou uma classe diferente
+(ordem de middleware → forma do corpo de sucesso → comportamento sem prova → cobertura do que foi
+escrito na passada anterior). Somadas, custaram mais de meia hora de espera para achados que uma
+varredura completa teria devolvido de uma vez.
+
+Portanto, o despacho **obriga** o reviewer a varrer **todas** as rotas tocadas contra **todos** os eixos
+antes de escrever o veredito, e a reportar tudo junto. Reprovar por um achado sem ter varrido o resto é
+falha de execução dele.
+
+### 1. Você varre primeiro, e manda a varredura no despacho
+
+Antes de despachar, percorra o seu próprio diff e monte a tabela. Ela vai no prompt. Isso muda o papel do
+reviewer de **descobridor** para **auditor** — ele confirma ou contradiz, em vez de garimpar.
+
+```
+rota                          | sem auth | papel | id inexistente | corpo inválido | corpo de sucesso | cabeçalhos
+POST /api/v1/exemplo          | caso X   | caso Y| —              | caso Z         | SEM PROVA        | n/a
+```
+
+Marque `SEM PROVA` sem dó: é a informação mais útil da tabela. Toda linha `SEM PROVA` precisa de uma
+frase dizendo por que não dá para provar, ou vira caso antes de despachar.
+
+### 2. O que o despacho sempre exige do reviewer
+
+- **Confirmar ou contradizer a tabela**, linha a linha. Se ele achar um eixo que você marcou como coberto
+  e não está, isso é achado.
+- **Comportamento sem prova**: qualquer regra no dublê que continue verde se for apagada. Ele deve dizer
+  quais, não se algumas.
+- **Evidência vs. inferência**: cada afirmação do seu resumo foi verificada contra o sistema real ou
+  inferida de leitura? Ele confere contra a fonte, nunca contra a sua descrição.
+- **Completude antes do veredito**: ao reprovar, ele afirma explicitamente que varreu todas as rotas
+  tocadas em todos os eixos, e que o que está no relatório é tudo o que ele encontrou — não o primeiro
+  que encontrou.
+
 ## Notes
 
 - The completion gate considers the latest **review + QA**. Any change via `/fix` resets both gates.

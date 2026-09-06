@@ -130,6 +130,8 @@ export const LOGIN_CREDENTIALS: Record<string, Role> = {
 
 export const SEED_PASSWORD = "password";
 
+export const INVITE_TOKEN = "convite-e2e";
+
 export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.dev";
 
 const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.dev$/;
@@ -402,7 +404,7 @@ export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.dev";
 // IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).
 // ---------------------------------------------------------------------------
 
-export const CLINIC_ID = "00000000-0000-4000-8000-000000000000";
+export const CLINIC_ID = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1";
 
 export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
@@ -418,6 +420,7 @@ export const IDS = {
   appointmentPending: "55555555-5555-4555-8555-555555555558",
   appointmentUpcoming: "55555555-5555-4555-8555-555555555559",
   appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
+  appointmentInProgress: "55555555-5555-4555-8555-55555555555b",
   appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
@@ -601,6 +604,8 @@ export const PORTAL_AVAILABILITY = [
 /** Horário que o stub recusa na criação, como slot tomado entre a consulta e a confirmação. */
 export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
+export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
+
 export const PROCEDURES = [
   {
     id: IDS.procedure,
@@ -610,13 +615,15 @@ export const PROCEDURES = [
     price: "150.00",
     commission_type: "percentage",
     commission_value: "10.00",
+    room_required: false,
     available_online: true,
     is_active: true,
+    equipment: [],
+    professionals: PROFESSIONALS,
     created_at: "2026-08-01T12:00:00",
+    updated_at: "2026-08-01T12:00:00",
   },
 ];
-
-export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
 
 // Sala completa (contrato Room): o lookup do drawer usa só id/name; a tela de
 // salas usa capacity/is_active.
@@ -637,6 +644,50 @@ export const EQUIPMENT = [
   },
 ];
 
+const FULL_PERMISSIONS = [
+  "appointments.view-all",
+  "appointments.view-own",
+  "appointments.create",
+  "appointments.edit",
+  "appointments.delete",
+  "medical-records.view",
+  "medical-records.create",
+  "medical-records.update",
+  "financial.view-reports",
+  "financial.create-transaction",
+  "financial.view-own-commissions",
+  "patients.view",
+  "patients.create",
+  "patients.edit",
+  "patients.delete",
+  "patients.view-own-portal",
+  "settings.manage-services",
+  "settings.manage-team",
+];
+
+export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
+  owner: FULL_PERMISSIONS,
+  admin: FULL_PERMISSIONS,
+  professional: [
+    "appointments.view-own",
+    "medical-records.view",
+    "medical-records.create",
+    "medical-records.update",
+    "financial.view-own-commissions",
+  ],
+  receptionist: [
+    "appointments.view-all",
+    "appointments.view-own",
+    "appointments.create",
+    "appointments.edit",
+    "financial.create-transaction",
+    "patients.view",
+    "patients.create",
+    "patients.edit",
+  ],
+  client: ["appointments.create", "patients.view-own-portal"],
+};
+
 // Equipe da clínica (GET /users), contrato User completo.
 export const STAFF = [
   {
@@ -645,6 +696,7 @@ export const STAFF = [
     email: "owner@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["owner"],
+    permissions: ROLE_PERMISSIONS.owner,
     is_active: true,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
@@ -656,6 +708,7 @@ export const STAFF = [
     email: "admin@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["admin"],
+    permissions: ROLE_PERMISSIONS.admin,
     is_active: true,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
@@ -667,6 +720,7 @@ export const STAFF = [
     email: "profissional@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["professional"],
+    permissions: ROLE_PERMISSIONS.professional,
     is_active: true,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
@@ -678,6 +732,7 @@ export const STAFF = [
     email: "recepcao@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["receptionist"],
+    permissions: ROLE_PERMISSIONS.receptionist,
     is_active: true,
     pending_activation: true,
     email_verified_at: null,
@@ -699,8 +754,18 @@ export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
   timezone: "America/Sao_Paulo",
   uses_commission: true,
+  opening_time: "08:00",
+  closing_time: "18:00",
   business_hours: CLINIC_BUSINESS_HOURS,
 };
+
+export function currentPeriod(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: CLINIC_SETTINGS.timezone,
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date());
+}
 
 // ---------------------------------------------------------------------------
 // Prontuário (medical-records) e LGPD (privacy).
@@ -729,13 +794,17 @@ export const RECORD_PHOTOS = [
 ];
 
 // Adendo (contrato RecordAddendum), devolvido ao adicionar uma observação.
-export const RECORD_ADDENDUM = {
+export const ADDENDUM_ON_CREATE = {
   id: IDS.addendum,
   clinical_record_id: IDS.record,
   author_id: IDS.userProfessional,
-  author_name: "Profissional E2E",
   notes: "Paciente orientada a retornar em 30 dias.",
   created_at: "2026-07-02T09:00:00",
+};
+
+export const RECORD_ADDENDUM = {
+  ...ADDENDUM_ON_CREATE,
+  author_name: "Profissional E2E",
 };
 
 export const MEDICAL_RECORD = {
@@ -754,11 +823,20 @@ export const MEDICAL_RECORD = {
   updated_at: "2026-07-01T10:00:00",
 };
 
-// Prontuários cujo PUT precisa responder 409: finalizado é imutável.
-export const FINALIZED_RECORD_IDS: readonly string[] = [
-  IDS.record,
-  IDS.recordNoAddenda,
-];
+export type StubRecordState = "draft" | "finalized";
+
+export const RECORD_STATES: Record<string, StubRecordState> = {
+  [IDS.record]: "finalized",
+  [IDS.recordNoAddenda]: "finalized",
+  [IDS.recordDraft]: "draft",
+  [IDS.recordCreated]: "draft",
+};
+
+export const RECORD_BY_APPOINTMENT: Record<string, string> = {
+  [IDS.appointment]: IDS.record,
+  [IDS.appointmentDraft]: IDS.recordDraft,
+  [IDS.appointmentNoAddenda]: IDS.recordNoAddenda,
+};
 
 export const DRAFT_NOTES_SUMMARY = "Primeira sessão de microagulhamento; rascunho em aberto.";
 export const DRAFT_NOTES =
@@ -878,11 +956,15 @@ export const PRIVACY_REQUESTS = [
   },
 ];
 
+export const PRIVACY_REQUEST_IDS: readonly string[] = [
+  ...PRIVACY_REQUESTS.map((request) => request.id),
+  IDS.privacyDeletion,
+];
+
 // Payload devolvido por POST /privacy/requests/:id/export (baixado como JSON).
 export const PRIVACY_EXPORT = {
   client: { id: IDS.client, full_name: "Paciente E2E" },
   records: [MEDICAL_RECORD],
-  exported_at: "2026-07-11T12:00:00",
 };
 
 export const AVAILABILITY = [
@@ -898,8 +980,12 @@ export const APPOINTMENTS = [
     status: "confirmed",
     starts_at: atClinic("2026-08-03", "09:00"),
     ends_at: atClinic("2026-08-03", "10:00"),
+    price: "150.00",
     notes: null,
     review_reason: null,
+    cancelled_at: null,
+    cancellation_reason: null,
+    late_cancellation: false,
     client_id: IDS.client,
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
@@ -938,21 +1024,15 @@ function reviewAppointment(
   const hour = Number(startsAt.slice(11, 13));
 
   return {
+    ...APPOINTMENTS[0],
     id,
     status: overrides.status ?? "pending",
     starts_at: `${startsAt}${CLINIC_OFFSET}`,
     ends_at: atClinic(day, `${String(hour + 1).padStart(2, "0")}:00`),
-    notes: null,
     review_reason: overrides.review_reason ?? null,
-    client_id: IDS.client,
     professional_id: professional.id,
-    procedure_id: IDS.procedure,
-    room_id: IDS.room,
-    equipment_id: null,
     client: { id: IDS.client, name: patient },
     professional,
-    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
-    room: { id: IDS.room, name: "Sala 1" },
     created_at: `${day}T07:00:00`,
   };
 }
@@ -1001,13 +1081,22 @@ export const APPOINTMENTS_IN_REVIEW: Record<string, unknown>[] = [
  * para que cada teste escolha o desfecho pelo id que usa. `upcoming` é um
  * pendente cujo horário de início ainda não chegou; id fora do mapa é 404.
  */
-export type StubAppointmentState = "pending" | "confirmed" | "upcoming" | "cancelled";
+export type StubAppointmentState =
+  | "pending"
+  | "confirmed"
+  | "upcoming"
+  | "cancelled"
+  | "in_progress"
+  | "completed";
 
 export const APPOINTMENT_STATES: Record<string, StubAppointmentState> = {
   [IDS.appointment]: "confirmed",
   [IDS.appointmentPending]: "pending",
   [IDS.appointmentUpcoming]: "upcoming",
   [IDS.appointmentCancelled]: "cancelled",
+  [IDS.appointmentInProgress]: "in_progress",
+  [IDS.appointmentDraft]: "in_progress",
+  [IDS.appointmentNoAddenda]: "completed",
 };
 
 export function appointmentWithStatus(
@@ -1016,6 +1105,24 @@ export function appointmentWithStatus(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return { ...APPOINTMENTS[0], id, status, ...overrides };
+}
+
+const APPOINTMENT_RELATIONS = ["client", "professional", "procedure", "room"];
+
+export function cancelledAppointment(id: string, reason: string): Record<string, unknown> {
+  const withoutRelations = Object.fromEntries(
+    Object.entries(APPOINTMENTS[0]).filter(([field]) => !APPOINTMENT_RELATIONS.includes(field)),
+  );
+
+  return {
+    ...withoutRelations,
+    id,
+    status: "cancelled",
+    cancelled_at: atClinic("2026-08-02", "12:00"),
+    cancellation_reason: reason,
+    late_cancellation: true,
+    review_reason: null,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1505,6 +1612,7 @@ export type StubCommissionMeta = {
   paid_at?: string | null;
   total_amount?: string;
   commissions_count?: number;
+  uses_commission?: boolean;
 };
 
 export function commissionsBody(
@@ -1517,17 +1625,38 @@ export function commissionsBody(
   const start = (currentPage - 1) * COMMISSION_PAGE_SIZE;
   const total = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
+  const page = items.slice(start, start + COMMISSION_PAGE_SIZE);
+  const path = "http://localhost:8000/api/v1/commissions";
+  const pageUrl = (n: number): string => `${path}?page=${n}`;
+
   return {
-    data: items.slice(start, start + COMMISSION_PAGE_SIZE),
+    data: page,
+    links: {
+      first: pageUrl(1),
+      last: pageUrl(lastPage),
+      prev: currentPage > 1 ? pageUrl(currentPage - 1) : null,
+      next: currentPage < lastPage ? pageUrl(currentPage + 1) : null,
+    },
     meta: {
       current_page: currentPage,
+      from: page.length > 0 ? start + 1 : null,
       last_page: lastPage,
+      links: Array.from({ length: lastPage }, (_, index) => ({
+        url: pageUrl(index + 1),
+        label: String(index + 1),
+        page: index + 1,
+        active: index + 1 === currentPage,
+      })),
+      path,
+      per_page: COMMISSION_PAGE_SIZE,
+      to: page.length > 0 ? start + page.length : null,
       total: items.length,
       period,
       total_amount: total.toFixed(2),
       commissions_count: items.length,
       period_status: "open",
       paid_at: null,
+      uses_commission: true,
       ...meta,
     },
   };

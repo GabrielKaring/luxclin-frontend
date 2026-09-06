@@ -47,7 +47,7 @@ const dynamicRoutes = [
 ];
 ```
 
-Três helpers definem o formato da resposta, e a escolha entre eles importa — o front quebra se
+Os helpers abaixo definem o formato da resposta, e a escolha entre eles importa — o front quebra se
 errar:
 
 | Helper | Corpo | Quando |
@@ -55,7 +55,8 @@ errar:
 | `ok(res, data)` | `{ data }` | Maioria dos endpoints |
 | `paginated(res, items)` | `{ data, meta }` | Listagens com paginação |
 | `raw(res, body)` | corpo cru | Endpoints que devolvem array direto |
-| `fail(res, status, code, message, details)` | `{ error, code, message, details }` | Erros padronizados do backend |
+| `fail(res, status, code, message, details)` | `{ error, code, message }`, mais `details` **só quando não vazio** | Erros padronizados do backend |
+| `created(base, body)` | `base`, com **só** as chaves que já existem nela sobrescritas pelo corpo | Toda escrita (`POST`/`PUT`) — nunca ecoe chave que o cliente inventou |
 
 `fixtures.ts` guarda os dados canônicos (`CLIENTS`, `PROCEDURES`, `PROFESSIONALS`, `ROOMS`,
 `AVAILABILITY`, `APPOINTMENTS`, `MEDICAL_RECORD`…). **Eles precisam refletir o contrato real** dos
@@ -125,14 +126,16 @@ porta do stub (padrão 8788); o `test:e2e:prod` propaga as duas portas para o bu
 
 ## Na CI — `.github/workflows/ci.yml`
 
-Cinco jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
+Sete jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
 
 | Job | O que faz |
 |---|---|
 | `quality` | `npm run lint` + `npm run typecheck` |
 | `build` | `next build` com a configuração de produção |
-| `e2e` | matrix de 3 shards: build apontando para o stub + `npm run test:e2e -- --shard=N/3`, com o relatório de cada shard como artefato |
+| `build-e2e` | `next build` apontando para o stub, publicado como artefato para os shards |
+| `e2e` | matrix de 3 shards: `npm run test:e2e -- --shard=N/3`, com o relatório de cada shard como artefato |
 | `e2e-gate` | agrega os shards e é o check obrigatório |
+| `contract` | sobe a API real e o stub e roda `npm run test:contract` — ver [o contrato entre o stub e a API real](#o-contrato-entre-o-stub-e-a-api-real) |
 | `sonarcloud` | análise estática, `continue-on-error`, só em PR |
 
 Três armadilhas resolvidas ali, que reaparecem em qualquer mudança nesse arquivo:
@@ -175,9 +178,9 @@ mismatch de hidratação.
 
 **Exceção:** spec cujo propósito é provar que o fuso da *clínica* manda no que se exibe **deve**
 sobrescrever o fuso do dispositivo por `describe`. Sem o override, clínica e dispositivo caem no mesmo
-dia e a asserção volta a ser tautologia — o oposto do que a regra protege. É o caso de
-`portal-clinic-timezone-display.spec.ts` e `portal-booking-clinic-day.spec.ts`, em que o fuso divergente
-é a hipótese sob teste, e não um detalhe de ambiente. Spec de outra feature que só precise de data
+dia e a asserção volta a ser tautologia — o oposto do que a regra protege. São as specs em que o fuso divergente
+é a hipótese sob teste, e não um detalhe de ambiente — hoje quatro, todas achaveis por
+`grep -l timezoneId tests/e2e`. Spec de outra feature que só precise de data
 estável segue sem override, mesmo quando a data incomoda.
 
 ## Probe em Node, quando o browser não observa
@@ -214,3 +217,256 @@ O `tests/unit/tsconfig.json` é obrigatório e entra por `TSX_TSCONFIG_PATH`: o 
   com Pest.
 - **Upload de fotos (`PhotoUploader`).** A compressão client-side torna o teste dependente de timing,
   com ganho de confiança desproporcional à fragilidade.
+
+## O contrato entre o stub e a API real
+
+O stub é útil porque é rápido, e é perigoso pela mesma razão: nada garante que ele responda como o
+Laravel. Um stub que aceita o que a API recusa produz suíte verde e produção quebrada, e a
+divergência que originou este trabalho era exatamente essa — o stub parseava corpo de qualquer
+`Content-Type`, então uma requisição sem o header passava aqui e falharia lá.
+
+`npm run test:contract` dispara **a mesma requisição** contra os dois e compara as respostas.
+
+```
+tests/contract/
+├── cases.ts      → os casos declarados: método, caminho, papel, corpo, status esperado
+├── fixtures.ts   → o que o setup cria na API, e o id equivalente de cada lado
+└── run.ts        → dispara, compara e relata
+```
+
+### O que roda antes dos casos
+
+As rotas com vínculo no caminho resolvem o binding **antes** de validar: com um id inexistente tudo
+responde 404 e a família inteira passaria sem ser exercitada. Por isso o harness tem uma fase de
+setup que cria na própria API, a cada execução: um profissional, uma sala, um cliente, um
+procedimento, onze agendamentos, quatro prontuários, nove recursos descartáveis para os casos de
+atualização e remoção, e um titular do portal registrado pela rota pública — que é o que dá ao
+harness uma sessão de papel `client`.
+
+As fixtures não são intercambiáveis, e o critério é a **mutação que outro caso enxerga**, não a
+mutação em si. O caso de sucesso muta do lado da API e não muta no stub, então uma escrita que algum
+caso de erro observe deixaria o veredito dependendo da ordem de execução.
+
+Boa parte das fixtures de escrita é usada uma vez **porque precisa**: reapresentá-la mudaria a
+resposta da API e não a do stub. É o caso de quem troca estado de agendamento ou de prontuário, e
+igualmente de quem precisa ser inédita por execução — CPF, e-mail, horário livre —, pela mesma razão:
+a API lembra e o stub não, então um CPF repetido seria 422 lá e 201 aqui.
+
+**Não tente decidir isso pela contagem de ocorrências.** Ela engana nos dois sentidos, e há exemplo
+de cada um: `clientEmail` aparece uma vez e **não** é desse grupo, porque o caso dela é um 422 que
+depende do e-mail já existir; `recordToUpdate` também aparece uma vez, mas por escolha e não por
+necessidade — o `PUT` só troca `notes`, não o `status`, então um segundo uso voltaria 200 igual. A
+pergunta certa é sempre a mesma: **algum outro caso observa o que esta escrita muda?**
+
+A mais traiçoeira é o **`refreshToken`**, e por isso vai nomeada: reusá-la falha de forma
+intermitente. Dentro da janela de graça do backend (`auth.refresh_grace_seconds`, 10s) o segundo uso
+recebe o par já emitido e fica verde; fora dela a cadeia é invalidada e vem `REFRESH_TOKEN_REUSED`
+(401) contra 200 do stub. Não há aviso nenhum no `cases.ts`; esta linha é o único lugar que conta.
+
+O caso que exige pensar é o contrário. `finalizedRecord` e `draftRecord` **também** recebem escrita
+de sucesso (um adendo e uma foto) e mesmo assim reaparecem em vários casos de erro, porque **nenhum
+caso conta adendos nem fotos**: o que cada um observa é o `status` do prontuário, a validação do
+corpo, ou o par atendimento↔prontuário — e nenhuma das duas escritas mexe nisso.
+
+Quem for acrescentar caso precisa fazer essa conta, não olhar a contagem de ocorrências.
+
+Há **uma** escrita no harness sem recurso descartável possível: o `PUT /clinic/settings`, que é
+singleton. Ela só é segura porque o corpo repete a grade que o backend semeia no nascimento da
+clínica — **os sete dias abertos das 08:00 às 18:00**, vindos do `seedForClinic`. Não copie a grade
+do stub para esse corpo: o stub fecha o domingo e encerra o sábado ao meio-dia, e enviar isso
+**encolheria** a grade da API — fechando um dia inteiro e cortando a tarde de outro.
+
+O estrago é de transição e por isso engana. O `slotFactory` lê a grade no setup, antes dos casos, e a
+escrita persiste no banco: **a execução que encolhe a grade reprova, e as seguintes passam**, porque
+já leem a grade encolhida. Não é flake recorrente, é uma falha única — e num banco recriado a cada
+run, como o da CI, ela volta a acontecer sempre. Some-se que encurtar o sábado invalida horários
+dentro de um dia que continua aberto, e que a mudança marca agendamentos reais em
+`flagged_for_review`, sujando o banco além de reprovar.
+
+Contra isso o setup tem uma guarda: ele compara a grade lida com a `SEEDED_BUSINESS_HOURS` e aborta
+com mensagem explícita se diferirem, em vez de deixar o `PUT` reescrever em silêncio. As duas pontas
+saem da mesma constante.
+
+O caso cita a fixture pelo nome, no caminho e no corpo (`/api/v1/records/{draftRecord}`), e **cada
+lado resolve para o seu id**: o stub para os ids fixos de `tests/e2e/stub/fixtures.ts`, a API para o
+que o setup acabou de criar. É o mesmo arranjo que o token já usava.
+
+Cada execução isola a sua: nomes levam carimbo, o CPF é gerado, o profissional nasce na hora e o
+horário sai da grade de funcionamento da clínica, no fuso dela. Rodar duas vezes seguidas contra o
+mesmo banco é o teste dessa propriedade.
+
+### O que é comparado
+
+| dimensão | o que pega |
+|---|---|
+| status HTTP | o óbvio, e é o que sustenta todo o resto |
+| envelope da raiz | `data` contra `error`, e **quais chaves** existem na raiz |
+| `code` do erro | `VALIDATION_ERROR` contra `RESOURCE_CONFLICT`, etc. |
+| chaves de `details` | quais campos foram recusados — não as mensagens |
+| chaves de topo de `data` | o formato do recurso devolvido no sucesso |
+| chaves de `meta` | paginação e totais |
+| media type | `application/json` contra `text/csv` |
+| forma do `Content-Disposition` | o nome do arquivo, com o `YYYY-MM` normalizado |
+| BOM UTF-8 nos primeiros bytes | medido em qualquer resposta; na prática pega o CSV do relatório financeiro, que o Excel precisa para abrir acentuado |
+
+**Compara forma, nunca dado.** Comparar valores exigiria os mesmos uuid nos dois lados, o que
+acorrentaria a suíte E2E ao banco do backend.
+
+### O que NÃO é comparado, e por quê
+
+Esta lista é a parte mais importante desta seção: é o que **não** está protegido.
+
+- **Texto das mensagens.** Qualquer ajuste de tradução no backend reprovaria o harness sem o
+  contrato ter mudado. Mas o front exibe a primeira mensagem de `details` no toast
+  (`src/shared/api/parseApiError.ts`), então divergência de texto passa por aqui e aparece na tela.
+- **Valores, e portanto tipos.** `meta.total_amount` é string no stub e número na API, e nada acusa.
+  O caso concreto que mais engana é o `flagged_for_review` da configuração da clínica: só a chave é
+  comparada, então uma execução em que a API marque agendamentos para revisão e o stub reporte
+  zero passa verde.
+- **O conteúdo de uma chave aninhada.** A chave é comparada; o que está dentro dela não. Vale para
+  `data.user` no registro do portal e para `meta.links` na paginação. Item de lista também não: uma coleção vira o marcador `(lista)`, porque a conta criada
+  no setup costuma ter lista vazia na API enquanto o stub tem dados.
+- **Rota com throttle por chave fixa.** `POST /onboarding/resend` é `Limit::perHour(3)->by(email)`, e
+  um caso manda sempre o mesmo corpo: a terceira execução na mesma hora receberia 429 em vez de 422.
+  Houve um caso assim, ele foi pego pelo `expectedStatus` e removido de propósito. Quem readicionar
+  vai colher vermelho intermitente — vale a mesma cautela para `/auth/login` e `/auth/forgot-password`.
+- **Papéis que não têm conta.** O `TestUsersSeeder` semeia owner, admin e profissional; o titular
+  nasce pelo registro do portal. **`receptionist` não é autenticável** — nasceria por convite, que
+  exige token real. Nenhuma regra que dependa desse papel é arbitrada.
+- **Sucesso que exige mutar a API.** O setup provisiona por execução nomes, CPFs e e-mails inéditos,
+  onze agendamentos, quatro prontuários e nove recursos descartáveis, então **têm** 2xx comparado os
+  cadastros nos três verbos (`POST`, `PUT` e `DELETE` de `clients`, `users`, `rooms`, `equipment` e
+  `procedures` — o backend não expõe `DELETE /users/:id`), o `PUT /clinic/settings`, a agenda (criar,
+  remarcar, `confirm`, `check-in` e `cancel`) e o prontuário inteiro (abrir, atualizar, finalizar,
+  adendo e foto). O
+  relatório chama de **"rotas sem nenhum caso de sucesso"** as que têm caso mas nenhum 2xx, e são
+  treze; fora delas há ainda as que não têm caso algum. Os dois números são impressos a cada execução — **leia o
+  relatório de cobertura, não esta lista**, que envelhece. Dessas treze, **dez mutam**: `no-show`
+  (tratado abaixo), `PATCH /portal/appointments/:id/cancel`, `POST /portal/appointments`,
+  `POST /auth/set-password`, `POST /commissions/close`, os três passos de onboarding
+  (`session`, `clinic` e `password`) e as duas execuções LGPD (`anonymize` e `export`). O caso do
+  `POST /onboarding/password` é o mais instrutivo: um sucesso ali trocaria a senha do owner semeado e
+  derrubaria o login das execuções seguintes. As outras três são leituras
+  (`GET /portal/availability`, `GET /portal/procedures` e `GET /privacy/requests/clients/:id`): não
+  têm 2xx por falta de caso escrito, não por impedimento — cabem em quem for estender o harness.
+- **Autenticação, em boa parte do stub.** O dispatcher não tem porta de autenticação global: só
+  passa por `authenticated()` ou `guard()` a rota que pede explicitamente, e **nenhuma** rota
+  dinâmica de cadastro pede — `clients/:id`, `users/:id`, `rooms/:id`, `equipment/:id` e
+  `procedures/:id`, em todos os métodos que cada uma serve. Também não pedem três rotas de leitura de
+  cliente (`clients/:id/appointments`, `/timeline` e `/compare`) e nove rotas estáticas. Ser dinâmica
+  não é a propriedade: `GET /procedures/:id/professionals` e `GET /procedures/:id/rooms` são dinâmicas
+  e **pedem** `guard()`. A varredura das 75 rotas do inventário, em 06/09/2026, achou **22** respondendo sem token onde a
+  API responde 401 — 10 + 3 + 9. Não vale a pena listar as 22 aqui: a lista envelhece e já induziu
+  erro; para o número de hoje, compare os dois lados sem `Authorization` sobre `GET /__e2e/routes`.
+  O harness não acusa nenhuma delas, e o motivo é outro: **todo caso manda token**. Onze das 22 até
+  têm caso — os `PUT` e `DELETE` de cadastro, o `PUT` e o `GET` de `/clinic/settings` —, mas nenhum
+  deles dispara sem `Authorization`, que é a única forma de a divergência aparecer. Um spec de E2E que dependesse
+  dessa checagem passaria aqui e falharia contra a API.
+- **Erro misto de presença e de formato.** O `requireFields` do stub reúne **todas** as ausências e
+  curto-circuita ali, sem nunca chegar à validação de formato, então as chaves de `details` divergem quando o payload tem os
+  dois problemas ao mesmo tempo: `{"password":"abc"}` no `set-password` devolve
+  `["email","password","token"]` na API e `["email","token"]` no stub — o
+  comparador ordena as chaves antes de juntar, então o que diverge é o conjunto, não a ordem do fio. Nenhum dos casos de senha
+  combina campo ausente com campo inválido, e é só por isso que o harness fica verde.
+- **`starts_at` no corpo da criação e da remarcação.** `freeSlot` e `rescheduleSlot` são data fixa no
+  stub (constante literal em `STUB_FIXTURES`) e data relativa na API, calculada pelo `slotFactory` a
+  partir da grade de funcionamento. **Não é por falta de grade no stub** — ele tem `CLINIC_BUSINESS_HOURS`
+  e serve em `GET /clinic/settings`, na mesma forma que o `slotFactory` consome; é que ninguém a
+  consultou ao escrever as constantes. Como cada lado manda uma data diferente, o harness **nunca**
+  vai arbitrar a antecedência mínima nem a janela de funcionamento. Hoje não produz falso verde
+  porque o `POST` e o `PUT` do stub só fazem `requireFields` sobre esse campo; no dia em que o stub
+  ganhar essa validação, as duas constantes precisam virar relativas antes — a grade para isso já
+  está lá.
+- **Sucesso do `no-show`.** Das quatro transições de `/appointments`, é a única sem caso de sucesso,
+  e por impossibilidade, não por esquecimento: `markNoShow` exige `assertStarted`, ou seja um
+  agendamento cujo horário já passou, e o `slotFactory` do setup só agenda de 2 a 8 dias no futuro.
+  Produzir esse estado contra a API real exigiria congelar o relógio do container ou afrouxar a
+  regra — nenhum dos dois cabe num harness de contrato. Quem cobre o sucesso do `no-show` de verdade
+  é o Pest do backend (`AppointmentSchedulingTest`). As outras três **são** arbitradas aqui, no
+  sucesso e na recusa por estado inválido. Fora de `/appointments`, o cancelamento pelo portal
+  (`PATCH /portal/appointments/:id/cancel`) também é transição e também não tem sucesso comparado.
+
+### O relatório de cobertura
+
+Toda execução imprime a cobertura, e ela distingue três coisas que é fácil confundir:
+
+- **rotas sem nenhum caso de sucesso** — só caminhos de erro são arbitrados ali;
+- **rotas com caso de sucesso cujo corpo não é comparado** — lista, corpo vazio ou não-JSON;
+- **rotas que o stub serve e o contrato não exercita** — vindas do inventário que o próprio stub
+  expõe em `GET /__e2e/routes`.
+
+A terceira existe porque o relatório, na primeira versão, só enxergava rota que já tinha caso: rota
+com zero casos sumia, e o número parecia melhor do que era. Foi atrás desse ponto cego que se
+escondeu o `POST /auth/login` devolvendo duas chaves onde a API devolve cinco — na rota que todo
+spec de E2E exercita.
+
+### Como rodar local
+
+Precisa dos dois lados de pé:
+
+```bash
+# 0. A imagem é privada: sem login o pull sai com `denied`
+echo "$GITHUB_TOKEN" | docker login ghcr.io -u <seu-usuario> --password-stdin
+
+# 1. A API real, pela imagem que o luxclin-backend publica
+docker rm -f contract-api contract-pg 2>/dev/null
+docker run -d --name contract-pg -e POSTGRES_DB=luxclin -e POSTGRES_USER=sail \
+  -e POSTGRES_PASSWORD=secret -p 5432:5432 postgres:17
+docker run -d --name contract-api --network host -e APP_ENV=ci -e DB_HOST=127.0.0.1 \
+  -e CLINICAL_DISK=local \
+  ghcr.io/gabrielkaring/luxclin-api-ci:develop
+
+# 2. O stub
+npm run test:e2e:stub &
+
+# 3. A comparação
+npm run test:contract
+```
+
+Espere o container ficar `healthy` antes do passo 3: o healthcheck cobre migrations, chaves do
+Passport e seeders. Derrube o stub antes de rodar o Playwright em modo produção, senão ele falha com
+"port already used" — em modo dev o `reuseExistingServer` o reaproveita em silêncio, com as fixtures
+da execução anterior.
+
+O `CLINICAL_DISK=local` não é detalhe de conveniência. O disco `clinical` do backend é driver `s3`
+(Cloudflare R2), mas `league/flysystem-aws-s3-v3` não está declarado no `composer.json` de lá: sem a
+variável, o upload de foto responde **500** com `Class "…\PortableVisibilityConverter" not found`.
+Foi este harness que descobriu isso, ao ser a primeira coisa do projeto a exercitar o disco de
+verdade — a suíte do backend nunca pegou porque todo teste de foto faz `Storage::fake`. O defeito é
+do backend e vale para produção — a `docs/deploy.md` de lá inclusive prescreve `CLINICAL_DISK=clinical`
+para produção, que é exatamente a configuração que quebra. Enquanto não for corrigido no backend
+(declarar o pacote, e dar à imagem de CI um default próprio, como ela já faz com `QUEUE_CONNECTION`),
+a variável mantém a rota exercitável aqui, e o `ClinicalPhotoUrl` já prevê disco local devolvendo as
+mesmas chaves.
+
+### Na CI
+
+O job `Contrato stub x API` do `ci.yml` faz o mesmo: sobe Postgres como service, puxa a imagem da
+tag `develop`, espera o healthcheck (que cobre migrations, chaves do Passport e seeders), sobe o
+stub e roda a comparação. Quando falha, despeja as últimas cem linhas do log da API.
+
+A imagem é privada e vem do `luxclin-backend`: o package precisa estar liberado para este
+repositório em *Package settings → Manage Actions access*, com papel Read.
+
+**O check não bloqueia merge, e isso é decisão, não pendência.** Job novo não gateia por existir, e
+o `Contrato stub x API` **não** foi acrescentado aos required status checks da `develop` — decisão do
+Gabriel em 06/09/2026, o CA 11 da LUX-205, que fica registrado como não atendido por escolha. Os
+obrigatórios seguem sendo `Lint + Typecheck`, `Build` e `E2E (Playwright)`. A razão que ele deu foi
+não querer mais um check capaz de segurar merge num repositório onde a suíte E2E dá trabalho; vale
+notar que a flakiness mais citada, a do `financial-export`, é artefato do `next dev` e não aparece no
+build de produção, que é o modo da CI. O job roda, reporta e deixa passar; quem abre PR precisa
+**ler** o resultado, porque nada o obriga a olhar.
+
+### Quando o harness reprova
+
+**A divergência se corrige no stub, aproximando-o da API — nunca o contrário.** O harness não é um
+teste do backend; é o que impede o dublê de mentir.
+
+Duas regras que vieram de erro real:
+
+1. **`expectedStatus` é obrigatório em cada caso.** Sem ele, um caminho digitado errado devolve 404
+   nos dois lados, os dois concordam, e a família é declarada conferida sem ter sido exercitada.
+2. **Um caso que continua verde com a regra quebrada não é um teste.** Antes de dar uma regra por
+   coberta, neutralize-a e confirme que o harness reprova. Foi assim que se descobriu que a senha
+   `"abc"` não provava o limite de oito caracteres: ela falhava por outras três regras ao mesmo
+   tempo, e só um payload que cumpre todas as demais (`Ab1#x`) prova aquela.
