@@ -56,6 +56,7 @@ import {
   USERS,
   accessTokenFor,
   appointmentWithStatus,
+  cancelledAppointment,
   commissionsBody,
   commissionsClosedFor,
   commissionsFor,
@@ -1667,7 +1668,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/,
     handler: guard(
       SCHEDULING,
-      requireFields(["reason"], ({ path }, res) => {
+      requireFields(["reason"], ({ path, body }, res) => {
         const id = segment(path, -2);
         const state = APPOINTMENT_STATES[id];
         if (!state) return notFound(res);
@@ -1677,7 +1678,8 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
             "Apenas agendamentos pendentes ou confirmados podem ser cancelados.",
           );
         }
-        return ok(res, { id, status: "cancelled" });
+        const { reason } = (body ?? {}) as { reason?: string };
+        return ok(res, cancelledAppointment(id, reason ?? ""));
       }),
     ),
   },
@@ -1730,7 +1732,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
           "Apenas agendamentos pendentes ou confirmados podem iniciar atendimento.",
         );
       }
-      return ok(res, { id, status: "in_progress" });
+      return ok(res, appointmentWithStatus(id, "in_progress"));
     }),
   },
 ];

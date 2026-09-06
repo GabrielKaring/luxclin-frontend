@@ -1101,6 +1101,24 @@ export function appointmentWithStatus(
   return { ...APPOINTMENTS[0], id, status, ...overrides };
 }
 
+const APPOINTMENT_RELATIONS = ["client", "professional", "procedure", "room"];
+
+export function cancelledAppointment(id: string, reason: string): Record<string, unknown> {
+  const withoutRelations = Object.fromEntries(
+    Object.entries(APPOINTMENTS[0]).filter(([field]) => !APPOINTMENT_RELATIONS.includes(field)),
+  );
+
+  return {
+    ...withoutRelations,
+    id,
+    status: "cancelled",
+    cancelled_at: atClinic("2026-08-02", "12:00"),
+    cancellation_reason: reason,
+    late_cancellation: true,
+    review_reason: null,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Extrato de comissões (GET /api/v1/commissions).
 // Os monetários vêm em STRING, como o backend serializa decimais, e o mesmo
