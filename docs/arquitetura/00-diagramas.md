@@ -180,12 +180,15 @@ flowchart TD
     D1 --> E["Job: E2E — matrix shard 1..3<br/>fail-fast: false<br/>Playwright sobe o stub + next start"]
     E --> F["Job: e2e-gate<br/>nome público 'E2E (Playwright)'<br/>agrega os shards"]
 
+    A --> K["Job: Contrato stub x API<br/>Postgres service + imagem do GHCR<br/>npm run test:contract"]
+
     A --> G{"Evento é<br/>pull_request?"}
     G -->|Sim| H["Job: SonarCloud<br/>fetch-depth: 0"]
 
     F --> I(["CI concluída"])
     B --> I
     C --> I
+    K --> I
 
     J["O E2E não precisa de backend:<br/>o webServer do Playwright sobe<br/>o stub HTTP em tests/e2e/stub/"] -.- E
 
@@ -226,7 +229,7 @@ Reconferido em 2026-09-03: **90 specs**. As três lacunas do levantamento de 05/
 
 Financeiro ([LUX-92](https://gabhenkar.atlassian.net/browse/LUX-92), [LUX-93](https://gabhenkar.atlassian.net/browse/LUX-93), [LUX-192](https://gabhenkar.atlassian.net/browse/LUX-192)) e portal do cliente ([LUX-94](https://gabhenkar.atlassian.net/browse/LUX-94)) fecharam. Resta a **gestão de profissionais** ([LUX-152](https://gabhenkar.atlassian.net/browse/LUX-152)): a página `src/app/(private)/professionals/page.tsx` existe e há specs que tocam o profissional por outro ângulo (`agenda-professional-filter`, `dashboard-professional`, `financial-professional-filter`), mas nenhuma exercita o cadastro da equipe em si.
 
-**Uma suíte verde não é o mesmo que um contrato honrado.** O E2E roda contra o stub HTTP de `tests/e2e/stub/`, e nada garante hoje que ele responda como o Laravel responde — o `POST /commissions/close` sem `Content-Type` passou verde por isso. Fechar essa lacuna é a [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205). Ver [`07-testes-e2e.md`](07-testes-e2e.md).
+**Uma suíte verde não é o mesmo que um contrato honrado.** O E2E roda contra o stub HTTP de `tests/e2e/stub/`, e nada garantia que ele respondesse como o Laravel responde — o `POST /commissions/close` sem `Content-Type` passou verde por isso. A [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205) fechou essa lacuna com o harness de contrato (`npm run test:contract`), que dispara a mesma requisição contra o stub e contra a API real e compara a forma da resposta; o job `contract` o roda na CI. O que ele **não** compara — texto de mensagem, valores, conteúdo aninhado, rota com throttle — está listado em [`07-testes-e2e.md`](07-testes-e2e.md), e é o que continua sem rede.
 
 ---
 
@@ -240,5 +243,6 @@ O levantamento de 05/08 registrava que `PATCH /appointments/{id}/confirm` existi
 | Lacuna | Task |
 |---|---|
 | Gestão de profissionais sem spec E2E de CRUD | [LUX-152](https://gabhenkar.atlassian.net/browse/LUX-152) |
-| Stub E2E sem garantia de fidelidade ao Laravel; duas falhas conhecidas na suíte | [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205) |
+| `Contrato stub x API` roda mas não é required check: sem isso o harness reporta e deixa passar | [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205), CA 11 |
+| `financial-export.spec.ts` reprova de 3 a 7 dos seus 14 testes em toda execução isolada, nas duas árvores | sem card |
 | Sonar do frontend com `continue-on-error: true` — o quality gate não reprova PR | sem card |

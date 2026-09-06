@@ -125,14 +125,16 @@ porta do stub (padrão 8788); o `test:e2e:prod` propaga as duas portas para o bu
 
 ## Na CI — `.github/workflows/ci.yml`
 
-Cinco jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
+Sete jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
 
 | Job | O que faz |
 |---|---|
 | `quality` | `npm run lint` + `npm run typecheck` |
 | `build` | `next build` com a configuração de produção |
-| `e2e` | matrix de 3 shards: build apontando para o stub + `npm run test:e2e -- --shard=N/3`, com o relatório de cada shard como artefato |
+| `build-e2e` | `next build` apontando para o stub, publicado como artefato para os shards |
+| `e2e` | matrix de 3 shards: `npm run test:e2e -- --shard=N/3`, com o relatório de cada shard como artefato |
 | `e2e-gate` | agrega os shards e é o check obrigatório |
+| `contract` | sobe a API real e o stub e roda `npm run test:contract` — ver [o contrato entre o stub e a API real](#o-contrato-entre-o-stub-e-a-api-real) |
 | `sonarcloud` | análise estática, `continue-on-error`, só em PR |
 
 Três armadilhas resolvidas ali, que reaparecem em qualquer mudança nesse arquivo:
@@ -214,3 +216,141 @@ O `tests/unit/tsconfig.json` é obrigatório e entra por `TSX_TSCONFIG_PATH`: o 
   com Pest.
 - **Upload de fotos (`PhotoUploader`).** A compressão client-side torna o teste dependente de timing,
   com ganho de confiança desproporcional à fragilidade.
+
+## O contrato entre o stub e a API real
+
+O stub é útil porque é rápido, e é perigoso pela mesma razão: nada garante que ele responda como o
+Laravel. Um stub que aceita o que a API recusa produz suíte verde e produção quebrada, e a
+divergência que originou este trabalho era exatamente essa — o stub parseava corpo de qualquer
+`Content-Type`, então uma requisição sem o header passava aqui e falharia lá.
+
+`npm run test:contract` dispara **a mesma requisição** contra os dois e compara as respostas.
+
+```
+tests/contract/
+├── cases.ts      → os casos declarados: método, caminho, papel, corpo, status esperado
+├── fixtures.ts   → o que o setup cria na API, e o id equivalente de cada lado
+└── run.ts        → dispara, compara e relata
+```
+
+### O que roda antes dos casos
+
+As rotas com vínculo no caminho resolvem o binding **antes** de validar: com um id inexistente tudo
+responde 404 e a família inteira passaria sem ser exercitada. Por isso o harness tem uma fase de
+setup que cria na própria API, a cada execução: um profissional, uma sala, um cliente, um
+procedimento, quatro agendamentos, dois prontuários e um titular do portal registrado pela rota
+pública — que é o que dá ao harness uma sessão de papel `client`.
+
+O caso cita a fixture pelo nome, no caminho e no corpo (`/api/v1/records/{draftRecord}`), e **cada
+lado resolve para o seu id**: o stub para os ids fixos de `tests/e2e/stub/fixtures.ts`, a API para o
+que o setup acabou de criar. É o mesmo arranjo que o token já usava.
+
+Cada execução isola a sua: nomes levam carimbo, o CPF é gerado, o profissional nasce na hora e o
+horário sai da grade de funcionamento da clínica, no fuso dela. Rodar duas vezes seguidas contra o
+mesmo banco é o teste dessa propriedade.
+
+### O que é comparado
+
+| dimensão | o que pega |
+|---|---|
+| status HTTP | o óbvio, e é o que sustenta todo o resto |
+| envelope da raiz | `data` contra `error`, e **quais chaves** existem na raiz |
+| `code` do erro | `VALIDATION_ERROR` contra `RESOURCE_CONFLICT`, etc. |
+| chaves de `details` | quais campos foram recusados — não as mensagens |
+| chaves de topo de `data` | o formato do recurso devolvido no sucesso |
+| chaves de `meta` | paginação e totais |
+| media type | `application/json` contra `text/csv` |
+| forma do `Content-Disposition` | o nome do arquivo, com o `YYYY-MM` normalizado |
+
+**Compara forma, nunca dado.** Comparar valores exigiria os mesmos uuid nos dois lados, o que
+acorrentaria a suíte E2E ao banco do backend.
+
+### O que NÃO é comparado, e por quê
+
+Esta lista é a parte mais importante desta seção: é o que **não** está protegido.
+
+- **Texto das mensagens.** Qualquer ajuste de tradução no backend reprovaria o harness sem o
+  contrato ter mudado. Mas o front exibe a primeira mensagem de `details` no toast
+  (`src/shared/api/parseApiError.ts`), então divergência de texto passa por aqui e aparece na tela.
+- **Valores, e portanto tipos.** `meta.total_amount` é string no stub e número na API, e nada acusa.
+- **O conteúdo de uma chave aninhada.** A chave é comparada; o que está dentro dela não. Vale para
+  `data.user` no registro do portal e para `meta.links` na paginação. Item de lista também não: uma coleção vira o marcador `(lista)`, porque a conta criada
+  no setup costuma ter lista vazia na API enquanto o stub tem dados.
+- **Rota com throttle por chave fixa.** `POST /onboarding/resend` é `Limit::perHour(3)->by(email)`, e
+  um caso manda sempre o mesmo corpo: a terceira execução na mesma hora receberia 429 em vez de 422.
+  Houve um caso assim, ele foi pego pelo `expectedStatus` e removido de propósito. Quem readicionar
+  vai colher vermelho intermitente — vale a mesma cautela para `/auth/login` e `/auth/forgot-password`.
+- **Papéis que não têm conta.** O `TestUsersSeeder` semeia owner, admin e profissional; o titular
+  nasce pelo registro do portal. **`receptionist` não é autenticável** — nasceria por convite, que
+  exige token real. Nenhuma regra que dependa desse papel é arbitrada.
+- **Sucesso que exige mutar a API.** Agendar de verdade, abrir convite de onboarding, executar uma
+  solicitação LGPD: o setup não vai até lá, então esses 2xx não têm caso.
+
+### O relatório de cobertura
+
+Toda execução imprime a cobertura, e ela distingue três coisas que é fácil confundir:
+
+- **rotas sem nenhum caso de sucesso** — só caminhos de erro são arbitrados ali;
+- **rotas com caso de sucesso cujo corpo não é comparado** — lista, corpo vazio ou não-JSON;
+- **rotas que o stub serve e o contrato não exercita** — vindas do inventário que o próprio stub
+  expõe em `GET /__e2e/routes`.
+
+A terceira existe porque o relatório, na primeira versão, só enxergava rota que já tinha caso: rota
+com zero casos sumia, e o número parecia melhor do que era. Foi atrás desse ponto cego que se
+escondeu o `POST /auth/login` devolvendo duas chaves onde a API devolve cinco — na rota que todo
+spec de E2E exercita.
+
+### Como rodar local
+
+Precisa dos dois lados de pé:
+
+```bash
+# 0. A imagem é privada: sem login o pull sai com `denied`
+echo "$GITHUB_TOKEN" | docker login ghcr.io -u <seu-usuario> --password-stdin
+
+# 1. A API real, pela imagem que o luxclin-backend publica
+docker rm -f contract-api contract-pg 2>/dev/null
+docker run -d --name contract-pg -e POSTGRES_DB=luxclin -e POSTGRES_USER=sail \
+  -e POSTGRES_PASSWORD=secret -p 5432:5432 postgres:17
+docker run -d --name contract-api --network host -e APP_ENV=ci -e DB_HOST=127.0.0.1 \
+  ghcr.io/gabrielkaring/luxclin-api-ci:develop
+
+# 2. O stub
+npm run test:e2e:stub &
+
+# 3. A comparação
+npm run test:contract
+```
+
+Espere o container ficar `healthy` antes do passo 3: o healthcheck cobre migrations, chaves do
+Passport e seeders. Derrube o stub antes de rodar o Playwright em modo produção, senão ele falha com
+"port already used" — em modo dev o `reuseExistingServer` o reaproveita em silêncio, com as fixtures
+da execução anterior.
+
+### Na CI
+
+O job `Contrato stub x API` do `ci.yml` faz o mesmo: sobe Postgres como service, puxa a imagem da
+tag `develop`, espera o healthcheck (que cobre migrations, chaves do Passport e seeders), sobe o
+stub e roda a comparação. Quando falha, despeja as últimas cem linhas do log da API.
+
+A imagem é privada e vem do `luxclin-backend`: o package precisa estar liberado para este
+repositório em *Package settings → Manage Actions access*, com papel Read.
+
+**O check não bloqueia merge sozinho.** Como registrado em `00-diagramas.md`, job novo não gateia
+por existir: enquanto `Contrato stub x API` não for marcado como required status check na proteção
+da `develop`, ele roda, reporta e deixa passar. Verificação decorativa é pior que nenhuma, porque
+dá confiança sem sustentá-la.
+
+### Quando o harness reprova
+
+**A divergência se corrige no stub, aproximando-o da API — nunca o contrário.** O harness não é um
+teste do backend; é o que impede o dublê de mentir.
+
+Duas regras que vieram de erro real:
+
+1. **`expectedStatus` é obrigatório em cada caso.** Sem ele, um caminho digitado errado devolve 404
+   nos dois lados, os dois concordam, e a família é declarada conferida sem ter sido exercitada.
+2. **Um caso que continua verde com a regra quebrada não é um teste.** Antes de dar uma regra por
+   coberta, neutralize-a e confirme que o harness reprova. Foi assim que se descobriu que a senha
+   `"abc"` não provava o limite de oito caracteres: ela falhava por outras três regras ao mesmo
+   tempo, e só um payload que cumpre todas as demais (`Ab1#x`) prova aquela.

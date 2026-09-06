@@ -168,6 +168,100 @@ jobs:
             exit 1
           fi
 
+  contract:
+    name: Contrato stub x API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: luxclin
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sail -d luxclin"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A imagem é publicada pelo luxclin-backend a cada push na develop. A tag
+      # `develop` é o contrato vigente; para reproduzir uma falha antiga, troque
+      # por `sha-<commit>`.
+      # O nome do dono vai em minúscula: o Docker recusa referência com
+      # maiúscula, e `github.repository_owner` preserva o case do GitHub.
+      - name: Subir a API real
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          docker run -d --name contract-api --network host \
+            -e APP_ENV=ci \
+            -e DB_HOST=127.0.0.1 \
+            "ghcr.io/${OWNER,,}/luxclin-api-ci:develop"
+
+      # O healthcheck da imagem cobre migrations, chaves do Passport e seeders,
+      # que levam bem mais que o start de um container.
+      - name: Esperar a API ficar saudável
+        run: |
+          for _ in $(seq 1 60); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' contract-api 2>/dev/null || echo missing)
+            [ "$status" = healthy ] && exit 0
+            if [ "$(docker inspect -f '{{.State.Running}}' contract-api 2>/dev/null)" != "true" ]; then
+              docker logs contract-api 2>&1 | tail -n 50
+              echo "O container da API morreu antes de ficar saudável."
+              exit 1
+            fi
+            sleep 5
+          done
+          docker logs contract-api 2>&1 | tail -n 50
+          echo "A API não ficou saudável dentro do limite."
+          exit 1
+
+      # 401 é resposta válida: a rota é protegida e só precisamos saber que o
+      # stub atende. Por isso a sonda olha o status, e não o sucesso do curl.
+      - name: Subir o stub
+        run: |
+          npm run test:e2e:stub &
+          for _ in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8788/api/v1/appointments || echo 000)
+            case "$status" in 2*|4*) exit 0 ;; esac
+            sleep 1
+          done
+          echo "O stub não subiu na 8788."
+          exit 1
+
+      - name: Comparar o stub com a API
+        run: npm run test:contract
+
+      - name: Logs da API quando o contrato falha
+        if: failure()
+        run: docker logs contract-api 2>&1 | tail -n 100
+
   sonarcloud:
     name: SonarCloud Analysis
     runs-on: ubuntu-latest
