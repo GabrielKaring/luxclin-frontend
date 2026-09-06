@@ -106,16 +106,14 @@ async function observe(
     headers.Authorization = authHeader(side, testCase.role, apiToken);
   }
 
-  Object.assign(headers, testCase.headers);
-
   const path = resolve(testCase.path, fixtures);
 
   let response: Response;
   try {
     response = await fetch(`${base}${path}`, {
-    method: testCase.method,
-    headers,
-    signal: AbortSignal.timeout(15_000),
+      method: testCase.method,
+      headers,
+      signal: AbortSignal.timeout(15_000),
       body:
         form ??
         (testCase.rawBody

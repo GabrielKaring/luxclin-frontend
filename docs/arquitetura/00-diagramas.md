@@ -194,7 +194,7 @@ flowchart TD
 
     classDef gate fill:#ede9fe,stroke:#7c3aed,color:#2e1065
     classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class B,E,F gate
+    class B,C,F gate
     class I ok
 ```
 
@@ -202,7 +202,7 @@ A proteção da `develop` exige `Lint + Typecheck`, `Build` e o contexto **`E2E 
 
 Duas consequências que valem registrar, porque não são óbvias ao ler o YAML:
 
-- **Job novo não gateia sozinho.** Só os três contextos acima bloqueiam merge. Acrescentar um job ao `ci.yml` sem adicioná-lo à branch protection entrega verificação decorativa — é o CA 11 da [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205).
+- **Job novo não gateia sozinho.** Só os três contextos acima bloqueiam merge; um job fora da branch protection roda, reporta e deixa passar. Foi essa a escolha para o `Contrato stub x API` — ver a tabela de lacunas abaixo.
 - **O Sonar não reprova PR.** O job `sonarcloud` tem `continue-on-error: true`, então o quality gate é informativo. O backend tem exatamente o mesmo problema, coberto lá pelo CA 07 da [LUX-112](https://gabhenkar.atlassian.net/browse/LUX-112); no frontend não há card.
 
 ---
@@ -243,6 +243,6 @@ O levantamento de 05/08 registrava que `PATCH /appointments/{id}/confirm` existi
 | Lacuna | Task |
 |---|---|
 | Gestão de profissionais sem spec E2E de CRUD | [LUX-152](https://gabhenkar.atlassian.net/browse/LUX-152) |
-| `Contrato stub x API` roda mas não é required check: sem isso o harness reporta e deixa passar | [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205), CA 11 |
-| `financial-export.spec.ts` reprova de 3 a 7 dos seus 14 testes em toda execução isolada, nas duas árvores | sem card |
+| `Contrato stub x API` reporta e deixa passar — não acrescentar aos required checks foi decisão do Gabriel em 06/09/2026; o risco residual é PR mergeado sem ninguém ler o resultado | [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205), CA 11, não atendido por decisão |
+| `financial-export.spec.ts` reprova 6 dos seus 14 testes em execução isolada **no modo dev**; com o build de produção, que é o da CI, passa 14/14 — artefato da compilação sob demanda do `next dev`, não instabilidade real | sem card |
 | Sonar do frontend com `continue-on-error: true` — o quality gate não reprova PR | sem card |

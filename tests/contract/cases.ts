@@ -7,7 +7,6 @@ export type ContractCase = {
   readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly path: string;
   readonly role: Role | null;
-  readonly headers?: Readonly<Record<string, string>>;
   readonly body?: unknown;
   readonly omitContentType?: boolean;
   readonly rawBody?: { readonly contentType: string; readonly payload: string };

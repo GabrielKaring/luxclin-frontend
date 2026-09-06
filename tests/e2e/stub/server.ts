@@ -198,7 +198,6 @@ function fail(
   send(res, status, body);
 }
 
-
 function created<T extends object>(base: T, body: unknown): T {
   const sent = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const known = Object.keys(base).filter((field) => Object.hasOwn(sent, field));
@@ -1008,7 +1007,7 @@ const routes: Record<string, Handler> = {
       uses_commission: fault !== "clinic-without-commission",
     }),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
-    ok(res, { ...CLINIC_SETTINGS, ...(body as object), flagged_for_review: [] }),
+    ok(res, { ...created(CLINIC_SETTINGS, body), flagged_for_review: [] }),
 
   "GET /api/v1/clinical/applied-products": ({ fault }, res) => {
     if (fault === "vocabulary-unavailable") {
@@ -1447,7 +1446,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/clients\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, { ...CLIENTS[0], ...(body as object) }),
+    handler: ({ body }, res) => ok(res, created(CLIENTS[0], body)),
   },
   {
     method: "DELETE",
@@ -1458,13 +1457,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/users\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, { ...STAFF[0], ...(body as object) }),
+    handler: ({ body }, res) => ok(res, created(STAFF[0], body)),
   },
   // Salas.
   {
     method: "PUT",
     pattern: /^\/api\/v1\/rooms\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, { ...ROOMS[0], ...(body as object) }),
+    handler: ({ body }, res) => ok(res, created(ROOMS[0], body)),
   },
   {
     method: "DELETE",
@@ -1475,7 +1474,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/equipment\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, { ...EQUIPMENT[0], ...(body as object) }),
+    handler: ({ body }, res) => ok(res, created(EQUIPMENT[0], body)),
   },
   {
     method: "DELETE",
@@ -1487,7 +1486,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/procedures\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, { ...PROCEDURES[0], ...(body as object) }),
+    handler: ({ body }, res) => ok(res, created(PROCEDURES[0], body)),
   },
   {
     method: "DELETE",
