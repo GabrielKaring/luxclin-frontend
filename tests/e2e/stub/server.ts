@@ -41,13 +41,13 @@ import {
   PRIVACY_REQUESTS,
   PRIVACY_REQUEST_IDS,
   PROCEDURES,
-  ROLE_PERMISSIONS,
   PROFESSIONALS,
   PROFESSIONAL_DASHBOARD,
   PROFESSIONAL_IN_REVIEW,
   RECORD_ADDENDUM,
   RECORD_BY_APPOINTMENT,
   RECORD_STATES,
+  ROLE_PERMISSIONS,
   ROOMS,
   SEED_PASSWORD,
   STAFF,
@@ -200,7 +200,7 @@ function fail(
 
 function created<T extends object>(base: T, body: unknown): T {
   const sent = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const known = Object.keys(base).filter((field) => field in sent);
+  const known = Object.keys(base).filter((field) => Object.hasOwn(sent, field));
 
   return { ...base, ...Object.fromEntries(known.map((field) => [field, sent[field]])) };
 }
@@ -902,19 +902,7 @@ const routes: Record<string, Handler> = {
     SCHEDULING,
     requireFields(
       ["client_id", "professional_id", "procedure_id", "room_id", "starts_at"],
-      ({ body }, res) => {
-        const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
-        return ok(
-          res,
-          {
-            ...APPOINTMENTS[0],
-            starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at,
-            ends_at: null,
-            notes: b.notes ?? null,
-          },
-          201,
-        );
-      },
+      ({ body }, res) => ok(res, created(APPOINTMENTS[0], body), 201),
     ),
   ),
 
@@ -1213,7 +1201,7 @@ const routes: Record<string, Handler> = {
             email,
             clinic_id: CLINIC_ID,
             roles: ["client"],
-            permissions: ["appointments.create", "patients.view-own-portal"],
+            permissions: ROLE_PERMISSIONS.client,
             is_active: null,
             pending_activation: true,
             email_verified_at: null,
@@ -1670,15 +1658,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
       SCHEDULING,
       requireFields(
         ["professional_id", "procedure_id", "room_id", "starts_at"],
-        ({ body }, res) => {
-          const b = (body ?? {}) as { starts_at?: string; notes?: string | null };
-          return ok(res, {
-            ...APPOINTMENTS[0],
-            starts_at: b.starts_at ?? APPOINTMENTS[0].starts_at,
-            ends_at: null,
-            notes: b.notes ?? null,
-          });
-        },
+        ({ body }, res) => ok(res, created(APPOINTMENTS[0], body)),
       ),
     ),
   },

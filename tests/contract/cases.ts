@@ -247,6 +247,34 @@ const CADASTROS: ContractCase[] = [
 
 const AGENDA: ContractCase[] = [
   {
+    name: "agendamento criado em horário livre",
+    method: "POST",
+    path: "/api/v1/appointments",
+    role: "admin",
+    body: {
+      client_id: "{client}",
+      professional_id: "{professional}",
+      procedure_id: "{procedure}",
+      room_id: "{room}",
+      starts_at: "{freeSlot}",
+    },
+    expectedStatus: 201,
+  },
+  {
+    name: "agendamento remarcado para outro horário",
+    method: "PUT",
+    path: "/api/v1/appointments/{appointmentToReschedule}",
+    role: "admin",
+    body: {
+      professional_id: "{professional}",
+      procedure_id: "{procedure}",
+      room_id: "{room}",
+      starts_at: "{rescheduleSlot}",
+      notes: "Remarcado pelo harness de contrato.",
+    },
+    expectedStatus: 200,
+  },
+  {
     name: "agendamento sem nenhum campo",
     method: "POST",
     path: "/api/v1/appointments",

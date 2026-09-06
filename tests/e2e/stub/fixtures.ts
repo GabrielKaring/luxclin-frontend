@@ -974,8 +974,12 @@ export const APPOINTMENTS = [
     status: "confirmed",
     starts_at: atClinic("2026-08-03", "09:00"),
     ends_at: atClinic("2026-08-03", "10:00"),
+    price: "150.00",
     notes: null,
     review_reason: null,
+    cancelled_at: null,
+    cancellation_reason: null,
+    late_cancellation: false,
     client_id: IDS.client,
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
@@ -1014,21 +1018,15 @@ function reviewAppointment(
   const hour = Number(startsAt.slice(11, 13));
 
   return {
+    ...APPOINTMENTS[0],
     id,
     status: overrides.status ?? "pending",
     starts_at: `${startsAt}${CLINIC_OFFSET}`,
     ends_at: atClinic(day, `${String(hour + 1).padStart(2, "0")}:00`),
-    notes: null,
     review_reason: overrides.review_reason ?? null,
-    client_id: IDS.client,
     professional_id: professional.id,
-    procedure_id: IDS.procedure,
-    room_id: IDS.room,
-    equipment_id: null,
     client: { id: IDS.client, name: patient },
     professional,
-    procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },
-    room: { id: IDS.room, name: "Sala 1" },
     created_at: `${day}T07:00:00`,
   };
 }
