@@ -283,8 +283,10 @@ Esta lista é a parte mais importante desta seção: é o que **não** está pro
 - **Papéis que não têm conta.** O `TestUsersSeeder` semeia owner, admin e profissional; o titular
   nasce pelo registro do portal. **`receptionist` não é autenticável** — nasceria por convite, que
   exige token real. Nenhuma regra que dependa desse papel é arbitrada.
-- **Sucesso que exige mutar a API.** Agendar de verdade, abrir convite de onboarding, executar uma
-  solicitação LGPD: o setup não vai até lá, então esses 2xx não têm caso.
+- **Sucesso que exige mutar a API.** Abrir convite de onboarding e executar uma solicitação LGPD: o
+  setup não vai até lá, então esses 2xx não têm caso. Os cinco cadastros (`POST /clients`, `/users`,
+  `/rooms`, `/equipment` e `/procedures`) saíram desta lista: o setup provisiona nome, CPF e e-mail
+  inéditos por execução, e o sucesso deles é comparado.
 - **Transição de estado do agendamento.** As regras de quem pode `cancel`, `check-in` e `confirm` no
   stub vieram da **leitura** do `AppointmentStatus` no backend, não de comparação automatizada — o
   harness só arbitra `no-show` em atendimento em andamento e antes do horário de início. Quem cobre

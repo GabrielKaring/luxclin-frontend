@@ -41,6 +41,7 @@ import {
   PRIVACY_REQUESTS,
   PRIVACY_REQUEST_IDS,
   PROCEDURES,
+  ROLE_PERMISSIONS,
   PROFESSIONALS,
   PROFESSIONAL_DASHBOARD,
   PROFESSIONAL_IN_REVIEW,
@@ -196,6 +197,13 @@ function fail(
   send(res, status, body);
 }
 
+
+function created<T extends object>(base: T, body: unknown): T {
+  const sent = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const known = Object.keys(base).filter((field) => field in sent);
+
+  return { ...base, ...Object.fromEntries(known.map((field) => [field, sent[field]])) };
+}
 
 function requireFields(fields: readonly string[], handler: Handler): Handler {
   return (ctx, res) => {
@@ -932,7 +940,7 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/clients": guard(
     ["owner", "admin", "receptionist"],
     requireFields(["full_name", "cpf", "birth_date", "gender", "phone"], ({ body }, res) =>
-      ok(res, { ...CLIENTS[0], ...(body as object), id: IDS.client }, 201),
+      ok(res, { ...created(CLIENTS[0], body), id: IDS.client }, 201),
     ),
   ),
 
@@ -946,9 +954,22 @@ const routes: Record<string, Handler> = {
   },
   "POST /api/v1/users": guard(
     ["owner", "admin"],
-    requireFields(["name", "email", "role"], ({ body }, res) =>
-      ok(res, { ...STAFF[0], ...(body as object), id: IDS.userAdmin }, 201),
-    ),
+    requireFields(["name", "email", "role"], ({ body }, res) => {
+      const role = String((body as { role?: unknown }).role ?? "");
+
+      return ok(
+        res,
+        {
+          ...created(STAFF[0], body),
+          id: IDS.userAdmin,
+          roles: [role],
+          permissions: ROLE_PERMISSIONS[role] ?? [],
+          pending_activation: true,
+          email_verified_at: null,
+        },
+        201,
+      );
+    }),
   ),
 
   // --- Recursos físicos ---
@@ -962,7 +983,7 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/procedures": guard(
     ["owner", "admin"],
     requireFields(["name", "duration_minutes", "price", "commission_type", "commission_value"], ({ body }, res) =>
-      ok(res, { ...PROCEDURES[0], ...(body as object), id: IDS.procedure }, 201),
+      ok(res, { ...created(PROCEDURES[0], body), id: IDS.procedure }, 201),
     ),
   ),
 
@@ -974,7 +995,7 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/rooms": guard(
     ["owner", "admin"],
     requireFields(["name", "capacity"], ({ body }, res) =>
-      ok(res, { ...ROOMS[0], ...(body as object), id: IDS.room }, 201),
+      ok(res, { ...created(ROOMS[0], body), id: IDS.room }, 201),
     ),
   ),
 
@@ -988,7 +1009,7 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/equipment": guard(
     ["owner", "admin"],
     requireFields(["name"], ({ body }, res) =>
-      ok(res, { ...EQUIPMENT[0], ...(body as object), id: IDS.equipment }, 201),
+      ok(res, { ...created(EQUIPMENT[0], body), id: IDS.equipment }, 201),
     ),
   ),
 

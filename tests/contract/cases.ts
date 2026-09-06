@@ -189,6 +189,62 @@ const FORM_CONTENT_TYPES: ContractCase[] = [
   },
 ];
 
+const CADASTROS: ContractCase[] = [
+  {
+    name: "cliente cadastrado com os campos obrigatórios",
+    method: "POST",
+    path: "/api/v1/clients",
+    role: "admin",
+    body: {
+      full_name: "{newName}",
+      cpf: "{newCpf}",
+      birth_date: "1990-01-01",
+      phone: "(11) 90000-0000",
+      gender: "female",
+    },
+    expectedStatus: 201,
+  },
+  {
+    name: "usuário da equipe cadastrado",
+    method: "POST",
+    path: "/api/v1/users",
+    role: "admin",
+    body: { name: "{newName}", email: "{newUserEmail}", role: "receptionist" },
+    expectedStatus: 201,
+  },
+  {
+    name: "sala cadastrada",
+    method: "POST",
+    path: "/api/v1/rooms",
+    role: "admin",
+    body: { name: "{newName}", capacity: 2 },
+    expectedStatus: 201,
+  },
+  {
+    name: "equipamento cadastrado",
+    method: "POST",
+    path: "/api/v1/equipment",
+    role: "admin",
+    body: { name: "{newName}" },
+    expectedStatus: 201,
+  },
+  {
+    name: "procedimento cadastrado com profissional vinculado",
+    method: "POST",
+    path: "/api/v1/procedures",
+    role: "admin",
+    body: {
+      name: "{newName}",
+      duration_minutes: 60,
+      price: 150,
+      commission_type: "percentage",
+      commission_value: 20,
+      professional_ids: ["{professional}"],
+    },
+    expectedStatus: 201,
+  },
+];
+
 const AGENDA: ContractCase[] = [
   {
     name: "agendamento sem nenhum campo",
@@ -1249,6 +1305,7 @@ export const CASES: readonly ContractCase[] = [
   ...VALIDATION,
   ...NON_JSON_CONTENT_TYPE,
   ...FORM_CONTENT_TYPES,
+  ...CADASTROS,
   ...AGENDA,
   ...PRONTUARIO,
   ...FINANCEIRO,

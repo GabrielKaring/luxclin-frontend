@@ -604,6 +604,8 @@ export const PORTAL_AVAILABILITY = [
 /** Horário que o stub recusa na criação, como slot tomado entre a consulta e a confirmação. */
 export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
+export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
+
 export const PROCEDURES = [
   {
     id: IDS.procedure,
@@ -613,13 +615,15 @@ export const PROCEDURES = [
     price: "150.00",
     commission_type: "percentage",
     commission_value: "10.00",
+    room_required: false,
     available_online: true,
     is_active: true,
+    equipment: [],
+    professionals: PROFESSIONALS,
     created_at: "2026-08-01T12:00:00",
+    updated_at: "2026-08-01T12:00:00",
   },
 ];
-
-export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
 
 // Sala completa (contrato Room): o lookup do drawer usa só id/name; a tela de
 // salas usa capacity/is_active.
@@ -640,6 +644,50 @@ export const EQUIPMENT = [
   },
 ];
 
+const FULL_PERMISSIONS = [
+  "appointments.view-all",
+  "appointments.view-own",
+  "appointments.create",
+  "appointments.edit",
+  "appointments.delete",
+  "medical-records.view",
+  "medical-records.create",
+  "medical-records.update",
+  "financial.view-reports",
+  "financial.create-transaction",
+  "financial.view-own-commissions",
+  "patients.view",
+  "patients.create",
+  "patients.edit",
+  "patients.delete",
+  "patients.view-own-portal",
+  "settings.manage-services",
+  "settings.manage-team",
+];
+
+export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
+  owner: FULL_PERMISSIONS,
+  admin: FULL_PERMISSIONS,
+  professional: [
+    "appointments.view-own",
+    "medical-records.view",
+    "medical-records.create",
+    "medical-records.update",
+    "financial.view-own-commissions",
+  ],
+  receptionist: [
+    "appointments.view-all",
+    "appointments.view-own",
+    "appointments.create",
+    "appointments.edit",
+    "financial.create-transaction",
+    "patients.view",
+    "patients.create",
+    "patients.edit",
+  ],
+  client: ["appointments.create", "patients.view-own-portal"],
+};
+
 // Equipe da clínica (GET /users), contrato User completo.
 export const STAFF = [
   {
@@ -648,6 +696,7 @@ export const STAFF = [
     email: "owner@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["owner"],
+    permissions: ROLE_PERMISSIONS.owner,
     is_active: true,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
@@ -659,6 +708,7 @@ export const STAFF = [
     email: "admin@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["admin"],
+    permissions: ROLE_PERMISSIONS.admin,
     is_active: true,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
@@ -670,6 +720,7 @@ export const STAFF = [
     email: "profissional@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["professional"],
+    permissions: ROLE_PERMISSIONS.professional,
     is_active: true,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
@@ -681,6 +732,7 @@ export const STAFF = [
     email: "recepcao@luxclin.dev",
     clinic_id: CLINIC_ID,
     roles: ["receptionist"],
+    permissions: ROLE_PERMISSIONS.receptionist,
     is_active: true,
     pending_activation: true,
     email_verified_at: null,

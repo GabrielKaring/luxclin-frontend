@@ -156,9 +156,6 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const finalizedRecord = await openRecord(finalizedAppointment);
   await call(api, token, "POST", `/api/v1/records/${finalizedRecord}/finalize`, {});
 
-  // Um agendamento por transição de sucesso: a API muda o estado de verdade, e
-  // reaproveitar um deles faria o caso seguinte encontrar o agendamento já
-  // consumido pelo anterior.
   const appointmentToConfirm = await schedule(4);
   const appointmentToCheckIn = await confirmed(5);
   const appointmentToCancel = await schedule(6);
@@ -265,12 +262,6 @@ async function call<T>(
   return data as T;
 }
 
-/**
- * Distribui os horários do setup pelos dias abertos da clínica, na ordem em que
- * eles chegam. Exigir todos no mesmo dia amarraria o setup a uma clínica com
- * jornada longa: a semeada abre das 08h às 18h, o que dá exatamente dez
- * horários de uma hora e não sobra nenhum livre para os casos de criação.
- */
 function slotFactory(settings: ClinicSettings): (slot: number) => string {
   const times: string[] = [];
 
@@ -283,8 +274,6 @@ function slotFactory(settings: ClinicSettings): (slot: number) => string {
     const opens = Number(hours.opening_time.slice(0, 2));
     const closes = Number(hours.closing_time.slice(0, 2));
 
-    // O procedimento do setup dura uma hora, e a API aceita o atendimento que
-    // termina no instante do fechamento — a janela é fechada nas duas pontas.
     for (let hour = opens; hour + 1 <= closes && times.length < SLOTS; hour += 1) {
       times.push(`${date}T${String(hour).padStart(2, "0")}:00:00`);
     }
