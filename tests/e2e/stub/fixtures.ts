@@ -134,7 +134,7 @@ export const INVITE_TOKEN = "convite-e2e";
 
 export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.app.br";
 
-const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.dev$/;
+const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.app\.br$/;
 
 export function loginRetryAfterFrom(email: string | undefined): number | null {
   const seconds = Number(email?.match(THROTTLED_LOGIN)?.[1]);
@@ -142,7 +142,7 @@ export function loginRetryAfterFrom(email: string | undefined): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
-const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.dev$/;
+const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.app\.br$/;
 
 export function lockedThenThrottledWaitFrom(email: string | undefined): number | null {
   const seconds = Number(email?.match(LOCKED_THEN_THROTTLED_LOGIN)?.[1]);
