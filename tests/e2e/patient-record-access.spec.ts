@@ -227,7 +227,7 @@ test.describe("perfil do paciente — papel do usuário", () => {
     await openProfile(page, context, "receptionist");
 
     // Painel padrão do perfil: os dados cadastrais do paciente.
-    await expect(activePanel(page).getByText("paciente@luxclin.dev")).toBeVisible();
+    await expect(activePanel(page).getByText("paciente@luxclin.app.br")).toBeVisible();
     await expect(activePanel(page).getByText("000.000.000-00")).toBeVisible();
   });
 

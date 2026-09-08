@@ -21,7 +21,7 @@ test("espera curta do 429 trava o botão, persiste na tela e se solta sozinha no
   await page.clock.install();
   await page.goto("/login");
 
-  await submitLogin(page, `espera-${WAIT_SECONDS}@luxclin.dev`);
+  await submitLogin(page, `espera-${WAIT_SECONDS}@luxclin.app.br`);
 
   const waitAlert = page
     .getByRole("alert")
@@ -50,7 +50,7 @@ test("espera longa do 429 é anunciada em minutos", async ({ page }) => {
   await page.clock.install();
   await page.goto("/login");
 
-  await submitLogin(page, "espera-900@luxclin.dev");
+  await submitLogin(page, "espera-900@luxclin.app.br");
 
   const waitAlert = page
     .getByRole("alert")
@@ -68,7 +68,7 @@ test("recusa por credencial deixa tentar de novo; conta travada só informa", as
 }) => {
   await page.goto("/login");
 
-  await submitLogin(page, "admin@luxclin.dev", "senhaerrada");
+  await submitLogin(page, "admin@luxclin.app.br", "senhaerrada");
 
   const submitButton = page.getByRole("button", { name: "Entrar" });
   const credentialAlert = page
@@ -78,7 +78,7 @@ test("recusa por credencial deixa tentar de novo; conta travada só informa", as
   await expect(credentialAlert).toBeVisible();
   await expect.soft(submitButton).toBeEnabled();
 
-  await submitLogin(page, "conta-travada@luxclin.dev");
+  await submitLogin(page, "conta-travada@luxclin.app.br");
 
   const lockedAlert = page
     .getByRole("alert")
@@ -126,7 +126,7 @@ test("o backend recebe apenas o hop mais próximo da cadeia de proxies", async (
   for (const [index, hop] of CLIENT_IP_CHAINS.entries()) {
     chain = hop.chain;
 
-    const email = `ip-do-cliente-${index}-${run}@luxclin.dev`;
+    const email = `ip-do-cliente-${index}-${run}@luxclin.app.br`;
 
     await submitLogin(page, email);
 

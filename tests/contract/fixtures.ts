@@ -52,7 +52,7 @@ export const STUB_FIXTURES: Fixtures = {
   clinic: CLINIC_ID,
   client: IDS.client,
   clientEmail: USERS.client.email,
-  newEmail: "titular-novo@luxclin.dev",
+  newEmail: "titular-novo@luxclin.app.br",
   refreshToken: refreshTokenFor("client"),
   professional: IDS.professional,
   procedure: IDS.procedure,
@@ -61,7 +61,7 @@ export const STUB_FIXTURES: Fixtures = {
   updateCpf: "111.444.777-35",
   newName: "Cadastro do contrato",
   updateName: "Cadastro revisado do contrato",
-  newUserEmail: "cadastro-contrato@luxclin.dev",
+  newUserEmail: "cadastro-contrato@luxclin.app.br",
   freeSlot: "2026-09-10T14:00:00",
   rescheduleSlot: "2026-09-10T15:00:00",
   appointmentToReschedule: IDS.appointmentUpcoming,
@@ -137,7 +137,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
 
   const professional = await call<Resource>(api, token, "POST", "/api/v1/users", {
     name: `Profissional do contrato ${stamp}`,
-    email: `profissional-contrato-${stamp}@luxclin.dev`,
+    email: `profissional-contrato-${stamp}@luxclin.app.br`,
     role: "professional",
   });
   const room = await call<Resource>(api, token, "POST", "/api/v1/rooms", {
@@ -240,7 +240,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const clientToDelete = await spareClient(2);
   const userToUpdate = await spare("users", {
     name: `Recepção do contrato ${stamp}`,
-    email: `recepcao-contrato-${stamp}@luxclin.dev`,
+    email: `recepcao-contrato-${stamp}@luxclin.app.br`,
     role: "receptionist",
   });
   const roomToUpdate = await spareRoom(1);
@@ -251,7 +251,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const procedureToDelete = await spareProcedure(2);
 
   const titular: Credential = {
-    email: `titular-contrato-${stamp}@luxclin.dev`,
+    email: `titular-contrato-${stamp}@luxclin.app.br`,
     password: "SenhaDoContrato#2026",
   };
   const session = await call<{ refresh_token: string }>(
@@ -274,7 +274,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       clinic: settings.id,
       client: client.id,
       clientEmail: titular.email,
-      newEmail: `titular-novo-${stamp}@luxclin.dev`,
+      newEmail: `titular-novo-${stamp}@luxclin.app.br`,
       refreshToken: session.refresh_token,
       professional: professional.id,
       procedure: procedure.id,
@@ -283,7 +283,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       updateCpf: randomCpf(),
       newName: `Cadastro do contrato ${stamp}`,
       updateName: `Cadastro revisado do contrato ${stamp}`,
-      newUserEmail: `cadastro-contrato-${stamp}@luxclin.dev`,
+      newUserEmail: `cadastro-contrato-${stamp}@luxclin.app.br`,
       freeSlot: slotAt(11),
       rescheduleSlot: slotAt(12),
       appointmentToReschedule,

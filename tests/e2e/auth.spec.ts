@@ -20,7 +20,7 @@ test.describe("login com sucesso", () => {
   }) => {
     await page.goto("/login");
 
-    await page.getByLabel("E-mail").fill("admin@luxclin.dev");
+    await page.getByLabel("E-mail").fill("admin@luxclin.app.br");
     await page.getByLabel("Senha").fill("password");
     await page.getByRole("button", { name: "Entrar" }).click();
 
@@ -31,7 +31,7 @@ test.describe("login com sucesso", () => {
   test("cliente autentica e é redirecionado para /portal", async ({ page }) => {
     await page.goto("/login");
 
-    await page.getByLabel("E-mail").fill("cliente@luxclin.dev");
+    await page.getByLabel("E-mail").fill("cliente@luxclin.app.br");
     await page.getByLabel("Senha").fill("password");
     await page.getByRole("button", { name: "Entrar" }).click();
 
@@ -54,7 +54,7 @@ test.describe("login com sucesso", () => {
     ]);
 
     await page.goto("/login");
-    await page.getByLabel("E-mail").fill("admin@luxclin.dev");
+    await page.getByLabel("E-mail").fill("admin@luxclin.app.br");
     await page.getByLabel("Senha").fill("password");
     await page.getByRole("button", { name: "Entrar" }).click();
 
@@ -85,7 +85,7 @@ test.describe("login inválido", () => {
   }) => {
     await page.goto("/login");
 
-    await page.getByLabel("E-mail").fill("admin@luxclin.dev");
+    await page.getByLabel("E-mail").fill("admin@luxclin.app.br");
     await page.getByLabel("Senha").fill("senhaerrada");
     await page.getByRole("button", { name: "Entrar" }).click();
 
@@ -97,7 +97,7 @@ test.describe("login inválido", () => {
   }) => {
     await page.goto("/login");
 
-    await page.getByLabel("E-mail").fill("admin@luxclin.dev");
+    await page.getByLabel("E-mail").fill("admin@luxclin.app.br");
     await page.getByLabel("Senha").fill("senhaerrada");
     await page.getByRole("button", { name: "Entrar" }).click();
 
@@ -147,7 +147,7 @@ test.describe("form de login — validação client-side", () => {
   }) => {
     await page.goto("/login");
 
-    await page.getByLabel("E-mail").fill("usuario@luxclin.com");
+    await page.getByLabel("E-mail").fill("usuario@luxclin.app.br");
     await page.getByLabel("Senha").fill("123");
     await page.getByRole("button", { name: "Entrar" }).click();
 

@@ -13,9 +13,9 @@ const STUB = process.env.STUB_URL ?? "http://localhost:8788";
 const API = process.env.API_URL ?? "http://localhost:8000";
 
 const CREDENTIALS: Partial<Record<Role, Credential>> = {
-  owner: { email: "owner@luxclin.dev", password: "password" },
-  admin: { email: "admin@luxclin.dev", password: "password" },
-  professional: { email: "profissional@luxclin.dev", password: "password" },
+  owner: { email: "owner@luxclin.app.br", password: "password" },
+  admin: { email: "admin@luxclin.app.br", password: "password" },
+  professional: { email: "profissional@luxclin.app.br", password: "password" },
 };
 
 type Side = "stub" | "api";

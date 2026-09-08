@@ -91,7 +91,7 @@ test.describe("clientes — perfil", () => {
               full_name: "Paciente E2E",
               cpf: "000.000.000-00",
               phone: "(48) 90000-0000",
-              email: "paciente@luxclin.dev",
+              email: "paciente@luxclin.app.br",
               birth_date: "1990-03-05",
               age: 36,
               gender: null,

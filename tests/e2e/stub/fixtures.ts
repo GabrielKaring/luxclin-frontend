@@ -104,37 +104,37 @@ export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
 // Perfil retornado por GET /api/v1/me, por papel.
 export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
-  owner: { name: "Owner E2E", email: "owner@luxclin.dev", roles: ["owner"] },
-  admin: { name: "Admin E2E", email: "admin@luxclin.dev", roles: ["admin"] },
+  owner: { name: "Owner E2E", email: "owner@luxclin.app.br", roles: ["owner"] },
+  admin: { name: "Admin E2E", email: "admin@luxclin.app.br", roles: ["admin"] },
   professional: {
     name: "Profissional E2E",
-    email: "profissional@luxclin.dev",
+    email: "profissional@luxclin.app.br",
     roles: ["professional"],
   },
   receptionist: {
     name: "Recepção E2E",
-    email: "recepcao@luxclin.dev",
+    email: "recepcao@luxclin.app.br",
     roles: ["receptionist"],
   },
-  client: { name: "Cliente E2E", email: "cliente@luxclin.dev", roles: ["client"] },
+  client: { name: "Cliente E2E", email: "cliente@luxclin.app.br", roles: ["client"] },
 };
 
 // Credenciais aceitas no login (espelham o TestUsersSeeder do backend).
 export const LOGIN_CREDENTIALS: Record<string, Role> = {
-  "owner@luxclin.dev": "owner",
-  "admin@luxclin.dev": "admin",
-  "profissional@luxclin.dev": "professional",
-  "recepcao@luxclin.dev": "receptionist",
-  "cliente@luxclin.dev": "client",
+  "owner@luxclin.app.br": "owner",
+  "admin@luxclin.app.br": "admin",
+  "profissional@luxclin.app.br": "professional",
+  "recepcao@luxclin.app.br": "receptionist",
+  "cliente@luxclin.app.br": "client",
 };
 
 export const SEED_PASSWORD = "password";
 
 export const INVITE_TOKEN = "convite-e2e";
 
-export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.dev";
+export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.app.br";
 
-const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.dev$/;
+const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.app\.br$/;
 
 export function loginRetryAfterFrom(email: string | undefined): number | null {
   const seconds = Number(email?.match(THROTTLED_LOGIN)?.[1]);
@@ -142,7 +142,7 @@ export function loginRetryAfterFrom(email: string | undefined): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
-const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.dev$/;
+const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.app\.br$/;
 
 export function lockedThenThrottledWaitFrom(email: string | undefined): number | null {
   const seconds = Number(email?.match(LOCKED_THEN_THROTTLED_LOGIN)?.[1]);
@@ -397,7 +397,7 @@ export function inviteOutcomeFrom(token: string | undefined): InviteOutcome {
 
 export const INVITE_NEXT_STEP = "setting_password";
 
-export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.dev";
+export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.app.br";
 
 // ---------------------------------------------------------------------------
 // Domínio de agendamento (dados canônicos para o E2E da agenda).
@@ -451,7 +451,7 @@ export const CLIENTS = [
     full_name: "Paciente E2E",
     cpf: "000.000.000-00",
     phone: "(48) 90000-0000",
-    email: "paciente@luxclin.dev",
+    email: "paciente@luxclin.app.br",
     birth_date: null,
     age: null,
     gender: null,
@@ -467,7 +467,7 @@ export const CLIENTS = [
     full_name: "Paciente Inativo E2E",
     cpf: "111.111.111-11",
     phone: "(48) 91111-1111",
-    email: "inativo@luxclin.dev",
+    email: "inativo@luxclin.app.br",
     birth_date: null,
     age: null,
     gender: null,
@@ -693,7 +693,7 @@ export const STAFF = [
   {
     id: IDS.userOwner,
     name: "Owner E2E",
-    email: "owner@luxclin.dev",
+    email: "owner@luxclin.app.br",
     clinic_id: CLINIC_ID,
     roles: ["owner"],
     permissions: ROLE_PERMISSIONS.owner,
@@ -705,7 +705,7 @@ export const STAFF = [
   {
     id: IDS.userAdmin,
     name: "Admin E2E",
-    email: "admin@luxclin.dev",
+    email: "admin@luxclin.app.br",
     clinic_id: CLINIC_ID,
     roles: ["admin"],
     permissions: ROLE_PERMISSIONS.admin,
@@ -717,7 +717,7 @@ export const STAFF = [
   {
     id: IDS.userProfessional,
     name: "Profissional E2E",
-    email: "profissional@luxclin.dev",
+    email: "profissional@luxclin.app.br",
     clinic_id: CLINIC_ID,
     roles: ["professional"],
     permissions: ROLE_PERMISSIONS.professional,
@@ -729,7 +729,7 @@ export const STAFF = [
   {
     id: IDS.userReceptionist,
     name: "Recepção E2E",
-    email: "recepcao@luxclin.dev",
+    email: "recepcao@luxclin.app.br",
     clinic_id: CLINIC_ID,
     roles: ["receptionist"],
     permissions: ROLE_PERMISSIONS.receptionist,
