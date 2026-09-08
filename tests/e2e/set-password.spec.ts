@@ -3,7 +3,7 @@ import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { INVITE_TOKEN } from "./stub/fixtures";
 
 
-const INVITE = `/set-password?token=${INVITE_TOKEN}&email=novo%40luxclin.dev`;
+const INVITE = `/set-password?token=${INVITE_TOKEN}&email=novo%40luxclin.app.br`;
 
 const SENHA_VALIDA = "batatinhA123#";
 
@@ -221,7 +221,7 @@ test.describe("ativação com sucesso", () => {
     await expect(page).toHaveURL(/\/login$/);
     expect(payload).toEqual({
       token: INVITE_TOKEN,
-      email: "novo@luxclin.dev",
+      email: "novo@luxclin.app.br",
       password: SENHA_VALIDA,
       password_confirmation: SENHA_VALIDA,
     });

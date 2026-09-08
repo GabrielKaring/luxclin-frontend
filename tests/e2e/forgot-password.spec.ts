@@ -4,7 +4,7 @@ import { apiError, mockProxy } from "./fixtures/proxy-mock";
 const ROTA = "api/v1/auth/forgot-password";
 const CAMINHO_BFF = `/api/proxy/${ROTA}`;
 
-const EMAIL = "ana@luxclin.dev";
+const EMAIL = "ana@luxclin.app.br";
 
 const ERRO_OBRIGATORIO = "Informe o e-mail";
 const ERRO_FORMATO = "E-mail inválido";

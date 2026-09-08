@@ -1097,7 +1097,7 @@ const SENHA: ContractCase[] = [
     method: "POST",
     path: "/api/v1/auth/set-password",
     role: null,
-    body: { token: "qualquer", email: "owner@luxclin.dev", password: "SenhaForte#2026" },
+    body: { token: "qualquer", email: "owner@luxclin.app.br", password: "SenhaForte#2026" },
     expectedStatus: 422,
     expectedCode: "VALIDATION_ERROR",
   },
@@ -1108,7 +1108,7 @@ const SENHA: ContractCase[] = [
     role: null,
     body: {
       token: "qualquer",
-      email: "owner@luxclin.dev",
+      email: "owner@luxclin.app.br",
       password: "12345678",
       password_confirmation: "12345678",
     },
@@ -1122,7 +1122,7 @@ const SENHA: ContractCase[] = [
     role: null,
     body: {
       token: "convite-que-nao-existe",
-      email: "owner@luxclin.dev",
+      email: "owner@luxclin.app.br",
       password: "SenhaForte#2026",
       password_confirmation: "SenhaForte#2026",
     },
@@ -1137,7 +1137,7 @@ const SESSAO: ContractCase[] = [
     method: "POST",
     path: "/api/v1/auth/login",
     role: null,
-    body: { email: "admin@luxclin.dev", password: "password" },
+    body: { email: "admin@luxclin.app.br", password: "password" },
     expectedStatus: 200,
   },
 ];
@@ -1186,7 +1186,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular de senha fraca",
-      email: "senha-fraca@luxclin.dev",
+      email: "senha-fraca@luxclin.app.br",
       password: "abc",
       password_confirmation: "abc",
       cpf: "52998224725",
@@ -1202,7 +1202,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular de senha curta",
-      email: "senha-curta@luxclin.dev",
+      email: "senha-curta@luxclin.app.br",
       password: "Ab1#x",
       password_confirmation: "Ab1#x",
       cpf: "52998224725",
@@ -1218,7 +1218,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular sem confirmar",
-      email: "sem-confirmar@luxclin.dev",
+      email: "sem-confirmar@luxclin.app.br",
       password: "SenhaDoContrato#2026",
       password_confirmation: "OutraSenha#2026",
       cpf: "52998224725",
@@ -1234,7 +1234,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular sem clínica",
-      email: "sem-clinica@luxclin.dev",
+      email: "sem-clinica@luxclin.app.br",
       password: "SenhaDoContrato#2026",
       password_confirmation: "SenhaDoContrato#2026",
       cpf: "52998224725",
@@ -1266,7 +1266,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "A".repeat(256),
-      email: "nome-acima-do-limite@luxclin.dev",
+      email: "nome-acima-do-limite@luxclin.app.br",
       password: "SenhaDoContrato#2026",
       password_confirmation: "SenhaDoContrato#2026",
       cpf: "52998224725",
@@ -1282,7 +1282,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular do contrato",
-      email: "cpf-acima-do-limite@luxclin.dev",
+      email: "cpf-acima-do-limite@luxclin.app.br",
       password: "SenhaDoContrato#2026",
       password_confirmation: "SenhaDoContrato#2026",
       cpf: "529982247251234",
@@ -1298,7 +1298,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular do contrato",
-      email: "senha-sem-numero@luxclin.dev",
+      email: "senha-sem-numero@luxclin.app.br",
       password: "batatinhAAAA#",
       password_confirmation: "batatinhAAAA#",
       cpf: "52998224725",
@@ -1314,7 +1314,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular do contrato",
-      email: "senha-sem-simbolo@luxclin.dev",
+      email: "senha-sem-simbolo@luxclin.app.br",
       password: "batatinhA1234",
       password_confirmation: "batatinhA1234",
       cpf: "52998224725",
@@ -1330,7 +1330,7 @@ const PORTAL: ContractCase[] = [
     role: null,
     body: {
       name: "Titular do contrato",
-      email: "senha-longa@luxclin.dev",
+      email: "senha-longa@luxclin.app.br",
       password: "Ab1#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       password_confirmation: "Ab1#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       cpf: "52998224725",

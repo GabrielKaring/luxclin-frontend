@@ -16,7 +16,7 @@ test.describe("configurações — gestão de usuários", () => {
 
     // STAFF do stub: owner/admin/professional/receptionist.
     await expect(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "admin@luxclin.dev" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "admin@luxclin.app.br" })).toBeVisible();
 
     // getRoleLabel(roles[0]) -> ROLE_LABELS: professional => "Profissional".
     await expect(page.getByRole("cell", { name: "Profissional", exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test.describe("configurações — gestão de usuários", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Convidar Usuário")).toBeVisible();
     await dialog.getByLabel("Nome").fill("Novo Colaborador");
-    await dialog.getByLabel("E-mail").fill("novo@luxclin.dev");
+    await dialog.getByLabel("E-mail").fill("novo@luxclin.app.br");
     await page.getByRole("button", { name: "Enviar Convite" }).click();
 
     // POST /users -> 201 no stub -> CreateUserModal.onSubmit -> toast.
@@ -54,7 +54,7 @@ test.describe("configurações — gestão de usuários", () => {
     await page.getByRole("button", { name: "Convidar Usuário" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill("A");
-    await dialog.getByLabel("E-mail").fill("naoenviado@luxclin.dev");
+    await dialog.getByLabel("E-mail").fill("naoenviado@luxclin.app.br");
     await page.getByRole("button", { name: "Enviar Convite" }).click();
 
     // createUserSchema: name.min(2) -> "Nome deve ter ao menos 2 caracteres".
@@ -72,7 +72,7 @@ test.describe("configurações — gestão de usuários", () => {
     await page.getByRole("button", { name: "Convidar Usuário" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill("Duplicado E2E");
-    await dialog.getByLabel("E-mail").fill("duplicado@luxclin.dev");
+    await dialog.getByLabel("E-mail").fill("duplicado@luxclin.app.br");
 
     // Override só do POST: 422 com details -> parseApiError pega a 1ª mensagem.
     await mockProxy(page, {

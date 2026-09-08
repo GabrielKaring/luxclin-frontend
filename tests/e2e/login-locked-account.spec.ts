@@ -5,7 +5,7 @@ import { apiError, mockProxy } from "./fixtures/proxy-mock";
 const LINK_ROUTE = "api/v1/auth/forgot-password";
 const LINK_BFF_PATH = `/api/proxy/${LINK_ROUTE}`;
 
-const LOCKED_EMAIL = "conta-travada@luxclin.dev";
+const LOCKED_EMAIL = "conta-travada@luxclin.app.br";
 
 const LOCK_NOTICE = "A conta foi travada por tentativas de acesso em série.";
 
@@ -75,7 +75,7 @@ test("aviso de travamento acompanha o 429 da mesma conta e some quando outra con
   page,
 }) => {
   const WAIT_SECONDS = 45;
-  const lockedInWait = `travada-espera-${WAIT_SECONDS}+${randomUUID()}@luxclin.dev`;
+  const lockedInWait = `travada-espera-${WAIT_SECONDS}+${randomUUID()}@luxclin.app.br`;
 
   await page.clock.install();
   await page.goto("/login");
@@ -102,7 +102,7 @@ test("aviso de travamento acompanha o 429 da mesma conta e some quando outra con
   await page.clock.runFor(WAIT_SECONDS * 1000);
   await expect(submitButton).toBeEnabled();
 
-  await submitLogin(page, "admin@luxclin.dev", "senhaerrada");
+  await submitLogin(page, "admin@luxclin.app.br", "senhaerrada");
 
   await expect(
     page.getByRole("alert").filter({ hasText: "E-mail ou senha incorretos." }),
@@ -112,7 +112,7 @@ test("aviso de travamento acompanha o 429 da mesma conta e some quando outra con
   await submitLogin(page, LOCKED_EMAIL);
   await expect(notice).toBeVisible();
 
-  await submitLogin(page, `espera-${WAIT_SECONDS}@luxclin.dev`);
+  await submitLogin(page, `espera-${WAIT_SECONDS}@luxclin.app.br`);
 
   await expect(counter).toContainText(
     `Você poderá tentar novamente em ${WAIT_SECONDS} segundos.`,

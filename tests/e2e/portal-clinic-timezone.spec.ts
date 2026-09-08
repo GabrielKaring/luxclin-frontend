@@ -90,7 +90,7 @@ test.describe("fuso da clínica no perfil da sessão", () => {
   test("o perfil carrega o fuso da clínica como campo obrigatório", () => {
     const base: Omit<CurrentUser, "clinicTimezone"> = {
       name: CLIENT_NAME,
-      email: "cliente@luxclin.dev",
+      email: "cliente@luxclin.app.br",
       roles: ["client"],
       usesCommission: true,
       onboardingCompleted: true,
