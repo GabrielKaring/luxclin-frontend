@@ -1,10 +1,11 @@
 "use client";
 
+import { isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui";
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
-import { failureMessage, isForbidden, isRetryable } from "../lib/errors";
+import { failureMessage, isForbidden } from "../lib/errors";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
@@ -36,7 +37,7 @@ export function ClinicPanel({
         title="Não foi possível carregar os indicadores da clínica"
         message={failureMessage(error)}
         action={
-          isRetryable(error) ? (
+          isUserRetryable(error) ? (
             <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
               {isFetching ? "Carregando..." : "Tentar de novo"}
             </Button>

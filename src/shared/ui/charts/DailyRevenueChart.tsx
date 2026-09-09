@@ -4,7 +4,8 @@ import { useId } from "react";
 import { CalendarRange } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { FinancialPayloadError, isForbidden, isRetryable } from "@/shared/lib/financial/errors";
+import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/errors";
+import { isUserRetryable } from "@/shared/lib/http-error";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
@@ -114,7 +115,9 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
             ? error.message
             : "O restante do painel continua disponível."
         }
-        action={isRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined}
+        action={
+          isUserRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined
+        }
       />
     );
   }

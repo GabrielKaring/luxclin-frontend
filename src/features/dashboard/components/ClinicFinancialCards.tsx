@@ -2,7 +2,8 @@
 
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { isForbidden, isRetryable } from "@/shared/lib/financial/errors";
+import { isForbidden } from "@/shared/lib/financial/errors";
+import { isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
 import { Button, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
@@ -51,14 +52,14 @@ export function ClinicFinancialCards({
   const monthly: SourceState = {
     failed: Boolean(summary.error) && !summary.data,
     isFetching: summary.isFetching,
-    canRetry: isRetryable(summary.error),
+    canRetry: isUserRetryable(summary.error),
     retry: () => summary.refetch(),
   };
 
   const day: SourceState = {
     failed: Boolean(daily.error) && !daily.data,
     isFetching: daily.isFetching,
-    canRetry: isRetryable(daily.error),
+    canRetry: isUserRetryable(daily.error),
     retry: () => daily.refetch(),
   };
 

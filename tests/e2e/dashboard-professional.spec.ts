@@ -200,7 +200,7 @@ test.describe("painel do profissional no dashboard", () => {
     expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
   });
 
-  test("excesso de requisições oferece nova tentativa, repete a requisição e recupera os indicadores", async ({
+  test("excesso de requisições não repete sozinho, anuncia a espera e o botão refaz a busca", async ({
     page,
     context,
   }) => {
@@ -219,6 +219,7 @@ test.describe("painel do profissional no dashboard", () => {
           await route.fulfill({
             status: 429,
             contentType: "application/json",
+            headers: { "Retry-After": "45" },
             body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
           });
           return;
@@ -239,17 +240,65 @@ test.describe("painel do profissional no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
+    await expect
+      .soft(
+        page.getByText(
+          "Muitas requisições em pouco tempo. Aguarde 45 segundos antes de tentar de novo.",
+        ),
+      )
+      .toBeVisible();
     await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
 
-    expect(calls).toHaveLength(2);
+    expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
 
     throttled = false;
     await page.getByRole("button", { name: "Tentar de novo" }).click();
 
     await expect(statCard(page, "Atendimentos hoje")).toContainText("4");
     await expect(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
+  });
+
+  test("a espera anunciada usa minutos e cai em um minuto quando o servidor não diz quanto esperar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+
+    let retryAfter: string | undefined;
+    await mockProxy(page, {
+      [DASHBOARD_ROUTE]: async (route) => {
+        await route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          headers: retryAfter === undefined ? undefined : { "Retry-After": retryAfter },
+          body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+        });
+      },
+    });
+
+    const waits: ReadonlyArray<{ header: string | undefined; wait: string }> = [
+      { header: undefined, wait: "1 minuto" },
+      { header: "150", wait: "2 minutos e 30 segundos" },
+    ];
+
+    for (const { header, wait } of waits) {
+      retryAfter = header;
+      await page.goto("/dashboard");
+
+      const label = `Retry-After ${String(header)}`;
+      await expect
+        .soft(
+          page.getByText(
+            `Muitas requisições em pouco tempo. Aguarde ${wait} antes de tentar de novo.`,
+          ),
+          label,
+        )
+        .toBeVisible();
+      await expect.soft(page.getByText(TERMINAL_MESSAGE), label).toHaveCount(0);
+      await expect.soft(page.getByText("150 segundos"), label).toHaveCount(0);
+    }
   });
 
   test("falha do servidor mostra o erro de carga e tentar de novo traz os indicadores", async ({

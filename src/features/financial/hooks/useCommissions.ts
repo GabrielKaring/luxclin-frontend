@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { COMMISSIONS_KEY } from "@/shared/lib/queryKeys";
 import type { CommissionExtract } from "@/shared/types/financial";
-import { CommissionsLoadError, isRetryable } from "@/shared/lib/financial/errors";
+import { CommissionsLoadError } from "@/shared/lib/financial/errors";
 import {
   type ApiCommission,
   type ApiCommissionMeta,
@@ -12,6 +12,8 @@ import {
   normalizePage,
   normalizeTotals,
 } from "@/shared/lib/financial/normalize";
+import { isAutoRetryable } from "@/shared/lib/http-error";
+import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
 export function useCommissionsSummary(period: string, professionalId = "") {
   const { data } = useCommissions(period, 1, professionalId);
@@ -27,7 +29,11 @@ export function useCommissions(period: string, page = 1, professionalId = "") {
 
       const response = await api(`/api/proxy/api/v1/commissions?${params}`);
       if (!response.ok) {
-        throw new CommissionsLoadError(response.status, "Erro ao carregar as comissões.");
+        throw new CommissionsLoadError(
+          response.status,
+          "Erro ao carregar as comissões.",
+          parseRetryAfterSeconds(response),
+        );
       }
 
       const body = (await response.json()) as {
@@ -41,7 +47,7 @@ export function useCommissions(period: string, page = 1, professionalId = "") {
         page: normalizePage(body.meta),
       };
     },
-    retry: (count, error) => isRetryable(error) && count < 1,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === period && previousQuery?.queryKey[2] === professionalId
         ? previous

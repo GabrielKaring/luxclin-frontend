@@ -7,11 +7,12 @@ import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import {
   AgendaLoadError,
   AppointmentConflictError,
-  isRetryable,
   type ConflictResource,
 } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
 import { calendarDate, shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
+import { isAutoRetryable } from "@/shared/lib/http-error";
+import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { needsReview } from "../lib/eligibility";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
@@ -39,7 +40,11 @@ export function useAppointmentsInReview(
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
       if (!response.ok) {
-        throw new AgendaLoadError(response.status, "Erro ao carregar os agendamentos em revisão.");
+        throw new AgendaLoadError(
+          response.status,
+          "Erro ao carregar os agendamentos em revisão.",
+          parseRetryAfterSeconds(response),
+        );
       }
 
       const body = (await response.json()) as { data: ApiAppointment[] };
@@ -54,7 +59,7 @@ export function useAppointmentsInReview(
         firstDate: first && calendarDate(first.scheduled_at, timeZone),
       };
     },
-    retry: (count, error) => isRetryable(error) && count < 1,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
 

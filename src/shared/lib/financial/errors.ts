@@ -1,16 +1,13 @@
-import { isRetryableStatus } from "@/shared/lib/http-status";
+import { HttpLoadError, PayloadError } from "@/shared/lib/http-error";
 
-export class CommissionsLoadError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
+export class CommissionsLoadError extends HttpLoadError {
+  constructor(status: number, message: string, retryAfterSeconds?: number) {
+    super(status, message, retryAfterSeconds);
     this.name = "CommissionsLoadError";
   }
 }
 
-export class FinancialPayloadError extends Error {
+export class FinancialPayloadError extends PayloadError {
   constructor(field: string, where = "no extrato de comissões") {
     super(`Não foi possível ler o valor de ${field} ${where}.`);
     this.name = "FinancialPayloadError";
@@ -19,11 +16,4 @@ export class FinancialPayloadError extends Error {
 
 export function isForbidden(error: unknown): boolean {
   return error instanceof CommissionsLoadError && error.status === 403;
-}
-
-export function isRetryable(error: unknown): boolean {
-  if (error instanceof FinancialPayloadError) return false;
-  if (!(error instanceof CommissionsLoadError)) return true;
-
-  return isRetryableStatus(error.status);
 }

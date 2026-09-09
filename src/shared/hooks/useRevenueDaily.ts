@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { REVENUE_DAILY_KEY } from "@/shared/lib/queryKeys";
 import type { DailyRevenue } from "@/shared/types/financial";
-import { CommissionsLoadError, isRetryable } from "@/shared/lib/financial/errors";
+import { CommissionsLoadError } from "@/shared/lib/financial/errors";
 import {
   type ApiDailyRevenue,
   normalizeDailyRevenue,
 } from "@/shared/lib/financial/normalize";
+import { isAutoRetryable } from "@/shared/lib/http-error";
+import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
 export function useRevenueDaily(period: string, professionalId = "", staleTime?: number) {
   return useQuery<DailyRevenue[]>({
@@ -19,7 +21,11 @@ export function useRevenueDaily(period: string, professionalId = "", staleTime?:
 
       const response = await api(`/api/proxy/api/v1/financial/revenue-daily?${params}`);
       if (!response.ok) {
-        throw new CommissionsLoadError(response.status, "Erro ao carregar o faturamento diário.");
+        throw new CommissionsLoadError(
+          response.status,
+          "Erro ao carregar o faturamento diário.",
+          parseRetryAfterSeconds(response),
+        );
       }
 
       const body = (await response.json()) as { data: ApiDailyRevenue[] };
@@ -27,7 +33,7 @@ export function useRevenueDaily(period: string, professionalId = "", staleTime?:
       return normalizeDailyRevenue(body.data);
     },
     ...(staleTime !== undefined && { staleTime }),
-    retry: (count, error) => isRetryable(error) && count < 1,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
     retryOnMount: false,
   });
 }
