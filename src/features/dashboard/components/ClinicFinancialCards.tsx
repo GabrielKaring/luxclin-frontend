@@ -3,14 +3,19 @@
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
 import { isForbidden } from "@/shared/lib/financial/errors";
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
+import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
 import { Button, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 
 const EMPTY = "—";
 const FAILED_SUB = "Não foi possível carregar";
+
+function failedSub(waitSeconds: number | undefined): string {
+  return waitSeconds === undefined ? FAILED_SUB : `Falhou. Aguarde ${formatWait(waitSeconds)}`;
+}
 
 interface ClinicFinancialCardsProps {
   date: string;
@@ -23,6 +28,7 @@ interface SourceState {
   failed: boolean;
   isFetching: boolean;
   canRetry: boolean;
+  waitSeconds: number | undefined;
   retry: () => void;
 }
 
@@ -53,6 +59,7 @@ export function ClinicFinancialCards({
     failed: Boolean(summary.error) && !summary.data,
     isFetching: summary.isFetching,
     canRetry: isUserRetryable(summary.error),
+    waitSeconds: throttleSeconds(summary.error),
     retry: () => summary.refetch(),
   };
 
@@ -60,6 +67,7 @@ export function ClinicFinancialCards({
     failed: Boolean(daily.error) && !daily.data,
     isFetching: daily.isFetching,
     canRetry: isUserRetryable(daily.error),
+    waitSeconds: throttleSeconds(daily.error),
     retry: () => daily.refetch(),
   };
 
@@ -77,7 +85,7 @@ export function ClinicFinancialCards({
     withRetry = true,
   ) => ({
     value: source.failed || value === undefined ? EMPTY : formatCurrency(value),
-    sub: source.failed ? FAILED_SUB : sub,
+    sub: source.failed ? failedSub(source.waitSeconds) : sub,
     action: withRetry ? retryAction(source) : undefined,
   });
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import { Button, LuxAccessDenied, LuxConflictBanner, LuxPageHeader } from "@/shared/ui";
+import { Button, LuxAccessDenied, LuxConflictBanner, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
@@ -10,6 +10,7 @@ import { useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppo
 import { todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
+import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
 import { StatusLegend } from "./StatusLegend";
@@ -43,7 +44,8 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
-  const { data: appointments = [], isLoading, error } = useAgenda(date, professionalId);
+  const { data, isPending, isFetching, error, refetch } = useAgenda(date, professionalId);
+  const appointments = useMemo(() => data ?? [], [data]);
   const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
   const confirm = useConfirmAppointment();
   const review = inReview?.firstDate
@@ -142,9 +144,25 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
 
       <StatusLegend />
 
-      {isLoading ? (
+      {isPending && (
         <div className="py-16 text-center text-sm text-neutral-500">Carregando agenda...</div>
-      ) : (
+      )}
+
+      {!isPending && error && !data && (
+        <LuxLoadFailed
+          title="Não foi possível carregar a agenda"
+          message={failureMessage(error)}
+          action={
+            isUserRetryable(error) ? (
+              <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+                {isFetching ? "Carregando..." : "Tentar de novo"}
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+
+      {!isPending && data && (
         <AgendaGrid
           date={date}
           appointments={appointments}

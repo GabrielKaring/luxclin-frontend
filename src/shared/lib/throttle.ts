@@ -19,7 +19,5 @@ export function formatWait(totalSeconds: number): string {
 }
 
 export function waitMessage(totalSeconds: number): string {
-  if (totalSeconds <= 0) return "Muitas requisições em pouco tempo. Você já pode tentar novamente.";
-
   return `Muitas requisições em pouco tempo. Aguarde ${formatWait(totalSeconds)} antes de tentar de novo.`;
 }

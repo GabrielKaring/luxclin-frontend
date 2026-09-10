@@ -240,4 +240,45 @@ test.describe("próximas 4 horas no painel da clínica", () => {
       .toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
   });
+
+  test("excesso de requisições na agenda do painel anuncia quanto esperar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/appointments",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+
+        await route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          headers: { "Retry-After": "45" },
+          body: JSON.stringify({
+            error: true,
+            code: "TOO_MANY_REQUESTS",
+            message: "Muitas requisições.",
+          }),
+        });
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    const section = upcomingSection(page);
+    await expect(
+      section.getByText("Não foi possível carregar os atendimentos do dia"),
+    ).toBeVisible();
+    await expect
+      .soft(
+        section.getByText(
+          "Muitas requisições em pouco tempo. Aguarde 45 segundos antes de tentar de novo.",
+        ),
+      )
+      .toBeVisible();
+    await expect.soft(section.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(section).not.toContainText("Nenhum atendimento nas próximas horas");
+  });
 });

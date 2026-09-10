@@ -463,3 +463,33 @@ test("o faturamento por dia é da gestão, e sobrevive à clínica sem comissão
   await expect.soft(surface(page)).toHaveCount(0);
   expect.soft(calls.filter((params) => params.get("period") === "2026-08")).toHaveLength(1);
 });
+
+test("excesso de requisições no gráfico anuncia quanto esperar, no lugar do aviso genérico", async ({
+  page,
+  context,
+}) => {
+  await page.route(isRevenueDaily, (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "Retry-After": "45" },
+      body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+    }),
+  );
+
+  await openPanel(page, context);
+
+  await expect(chartFailed(page)).toBeVisible();
+  await expect
+    .soft(
+      chart(page).getByText(
+        "Muitas requisições em pouco tempo. Aguarde 45 segundos antes de tentar de novo.",
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .soft(chart(page).getByText("O restante do painel continua disponível."))
+    .toHaveCount(0);
+  await expect.soft(chart(page).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
+});

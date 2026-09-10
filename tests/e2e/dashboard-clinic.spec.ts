@@ -295,4 +295,36 @@ test.describe("painel da clínica no dashboard", () => {
     await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
   });
+
+  test("excesso de requisições no resumo do mês troca o aviso do card pela espera", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === SUMMARY_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+
+        await route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          headers: { "Retry-After": "60" },
+          body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+        });
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    const monthly = statCard(page, "Faturamento mensal");
+    await expect(monthly).toContainText("Falhou. Aguarde 1 minuto");
+    await expect.soft(monthly).not.toContainText("Não foi possível carregar");
+    await expect.soft(monthly).toContainText("—");
+    await expect
+      .soft(statCard(page, "Total de comissões"))
+      .toContainText("Falhou. Aguarde 1 minuto");
+    await expect.soft(monthly.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
+  });
 });

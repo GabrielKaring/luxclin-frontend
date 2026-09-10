@@ -633,6 +633,8 @@ test("sem permissão de relatório a seção não chega à tela, e não insiste"
   await expect.soft(emptyTitle(page)).toHaveCount(0);
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
 
+  await expect.poll(() => calls.length).toBe(1);
+
   await flushPendingRetries(page);
   expect.soft(calls).toHaveLength(1);
 });

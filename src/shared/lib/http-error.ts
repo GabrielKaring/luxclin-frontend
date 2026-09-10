@@ -33,7 +33,7 @@ export function isAutoRetryable(error: unknown): boolean {
   return isAutoRetryableStatus(error.status);
 }
 
-function throttleSeconds(error: unknown): number | undefined {
+export function throttleSeconds(error: unknown): number | undefined {
   if (!(error instanceof HttpLoadError) || error.status !== TOO_MANY_REQUESTS) return undefined;
 
   return error.retryAfterSeconds ?? DEFAULT_WAIT_SECONDS;
@@ -43,4 +43,14 @@ export function throttleMessage(error: unknown): string | undefined {
   const seconds = throttleSeconds(error);
 
   return seconds === undefined ? undefined : waitMessage(seconds);
+}
+
+export const TERMINAL_MESSAGE =
+  "Tentar de novo não resolve esse erro. Fale com um administrador se ele continuar.";
+
+export function failureMessage(error: unknown): string | undefined {
+  if (error instanceof PayloadError) return error.message;
+  if (!isUserRetryable(error)) return TERMINAL_MESSAGE;
+
+  return throttleMessage(error);
 }

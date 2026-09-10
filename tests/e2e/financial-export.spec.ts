@@ -74,6 +74,7 @@ async function openPanel(
   await seedAuth(context, { role: "admin", ...options });
   await page.clock.setFixedTime(NOW);
   await page.goto(FINANCIAL_URL);
+  await expect(page.getByRole("row").filter({ hasText: "R$" }).first()).toBeVisible();
 }
 
 async function bytesOf(download: Download): Promise<Buffer> {

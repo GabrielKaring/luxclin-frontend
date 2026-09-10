@@ -355,6 +355,16 @@ test("excesso de requisições no extrato não gasta uma segunda chamada", async
   await page.goto(EXTRACT_URL);
 
   await expect(loadFailedHeading(page)).toBeVisible();
+  await expect
+    .soft(
+      page.getByText(
+        "Muitas requisições em pouco tempo. Aguarde 45 segundos antes de tentar de novo.",
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .soft(page.getByText("Não foi possível carregar o extrato de comissões."))
+    .toHaveCount(0);
   await expect.soft(commissionRows(page)).toHaveCount(0);
 
   await flushPendingRetries(page);
