@@ -12,7 +12,6 @@ import {
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
 import { calendarDate, shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
 import { isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { needsReview } from "../lib/eligibility";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
@@ -43,7 +42,6 @@ export function useAppointmentsInReview(
         throw new AgendaLoadError(
           response.status,
           "Erro ao carregar os agendamentos em revisão.",
-          parseRetryAfterSeconds(response),
         );
       }
 

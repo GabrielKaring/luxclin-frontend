@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/shared/api";
+import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 
 const FALLBACK_MESSAGE = "Não foi possível enviar o link agora. Tente novamente em instantes.";
@@ -27,7 +28,7 @@ export function useForgotPassword() {
         throw new Error(CONNECTION_MESSAGE);
       }
 
-      if (response.status === 429) {
+      if (response.status === TOO_MANY_REQUESTS) {
         throw new Error(`Muitas tentativas. ${waitSuffix(retryAfterOrDefault(response))}`);
       }
 

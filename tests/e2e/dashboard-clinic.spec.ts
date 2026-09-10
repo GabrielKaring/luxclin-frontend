@@ -309,7 +309,7 @@ test.describe("painel da clínica no dashboard", () => {
         await route.fulfill({
           status: 429,
           contentType: "application/json",
-          headers: { "Retry-After": "60" },
+          headers: { "Retry-After": "90" },
           body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
         });
       },
@@ -318,13 +318,55 @@ test.describe("painel da clínica no dashboard", () => {
     await page.goto("/dashboard");
 
     const monthly = statCard(page, "Faturamento mensal");
-    await expect(monthly).toContainText("Falhou. Aguarde 1 minuto");
+    await expect(monthly).toContainText("Falhou. Aguarde 1 minuto e 30 segundos");
     await expect.soft(monthly).not.toContainText("Não foi possível carregar");
     await expect.soft(monthly).toContainText("—");
     await expect
       .soft(statCard(page, "Total de comissões"))
-      .toContainText("Falhou. Aguarde 1 minuto");
+      .toContainText("Falhou. Aguarde 1 minuto e 30 segundos");
     await expect.soft(monthly.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
+  });
+
+  test("excesso de requisições nos indicadores anuncia a espera e não insiste na chamada", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    const calls: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === CLINIC_PATH) calls.push(request.url());
+    });
+
+    await page.route(
+      (url) => url.pathname === CLINIC_PATH,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+
+        await route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          headers: { "Retry-After": "45" },
+          body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+        });
+      },
+    );
+
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
+    await expect
+      .soft(
+        page.getByText(
+          "Muitas requisições em pouco tempo. Aguarde 45 segundos antes de tentar de novo.",
+        ),
+      )
+      .toBeVisible();
+    await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
+
+    expect(calls).toHaveLength(1);
   });
 });

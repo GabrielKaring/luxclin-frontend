@@ -1,11 +1,18 @@
 "use client";
 
+import { throttleMessage } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { FinancialSummary } from "@/shared/types/financial";
 import { LuxLoadFailed, LuxStatCard } from "@/shared/ui";
 
 const EMPTY = "—";
+
+function fallbackMessage(usesCommission: boolean): string {
+  return usesCommission
+    ? "Os números do período não puderam ser lidos. O extrato abaixo continua disponível."
+    : "Os números do período não puderam ser lidos. Escolha outro mês ou recarregue a página.";
+}
 
 function heading(filtered: boolean, professionalName?: string): string {
   if (!filtered) return "Resumo da clínica";
@@ -31,6 +38,7 @@ interface ManagerSummaryProps {
   summary?: FinancialSummary;
   period: string;
   isError: boolean;
+  error?: unknown;
   usesCommission: boolean;
   filtered?: boolean;
   professionalName?: string;
@@ -40,6 +48,7 @@ export function ManagerSummary({
   summary,
   period,
   isError,
+  error,
   usesCommission,
   filtered = false,
   professionalName,
@@ -52,11 +61,7 @@ export function ManagerSummary({
             ? "Não foi possível carregar o resumo do profissional"
             : "Não foi possível carregar o resumo da clínica"
         }
-        message={
-          usesCommission
-            ? "Os números do período não puderam ser lidos. O extrato abaixo continua disponível."
-            : "Os números do período não puderam ser lidos. Escolha outro mês ou recarregue a página."
-        }
+        message={throttleMessage(error) ?? fallbackMessage(usesCommission)}
       />
     );
   }
