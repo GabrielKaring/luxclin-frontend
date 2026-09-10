@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/shared/api";
+import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 import type { ResendInviteSchema } from "../schemas";
 
 export function useResendInvite() {
@@ -20,7 +21,7 @@ export function useResendInvite() {
       });
 
       if (response.status === 429) {
-        throw new Error("Você pediu um link há pouco. Aguarde alguns minutos e tente de novo.");
+        throw new Error(`Você pediu um link há pouco. ${waitSuffix(retryAfterOrDefault(response))}`);
       }
 
       if (!response.ok) {

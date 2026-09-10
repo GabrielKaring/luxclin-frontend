@@ -18,6 +18,14 @@ export function formatWait(totalSeconds: number): string {
   return parts.join(" e ");
 }
 
+export function retryAfterOrDefault(response: Response): number {
+  return parseRetryAfterSeconds(response) ?? DEFAULT_WAIT_SECONDS;
+}
+
+export function waitSuffix(totalSeconds: number): string {
+  return `Aguarde ${formatWait(totalSeconds)} antes de tentar de novo.`;
+}
+
 export function waitMessage(totalSeconds: number): string {
-  return `Muitas requisições em pouco tempo. Aguarde ${formatWait(totalSeconds)} antes de tentar de novo.`;
+  return `Muitas requisições em pouco tempo. ${waitSuffix(totalSeconds)}`;
 }

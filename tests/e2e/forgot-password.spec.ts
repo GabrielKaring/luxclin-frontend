@@ -10,7 +10,7 @@ const ERRO_OBRIGATORIO = "Informe o e-mail";
 const ERRO_FORMATO = "E-mail inválido";
 const ERRO_TAMANHO = "E-mail deve ter no máximo 255 caracteres";
 
-const ERRO_THROTTLE = "Muitas tentativas. Aguarde alguns instantes e tente de novo.";
+const ERRO_THROTTLE = "Muitas tentativas. Aguarde 1 minuto antes de tentar de novo.";
 const ERRO_GENERICO = "Não foi possível enviar o link agora. Tente novamente em instantes.";
 const ERRO_CONEXAO = "Não foi possível falar com o servidor. Verifique a conexão e tente de novo.";
 
@@ -143,6 +143,17 @@ test("corrigir o e-mail para um inválido troca o erro do envio, não o acumula"
   await enviar.click();
 
   await expect(alertas).toHaveText(ERRO_FORMATO);
+});
+
+test("o tempo de espera do 429 vem do servidor, não de uma frase fixa", async ({ page }) => {
+  await page.goto("/forgot-password");
+
+  await page.getByLabel("E-mail").fill("espera-90@luxclin.app.br");
+  await page.getByRole("button", { name: "Enviar link" }).click();
+
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
+    "Muitas tentativas. Aguarde 1 minuto e 30 segundos antes de tentar de novo.",
+  );
 });
 
 test("o link da tela de login abre o pedido de redefinição", async ({ page }) => {

@@ -134,10 +134,10 @@ export const INVITE_TOKEN = "convite-e2e";
 
 export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.app.br";
 
-const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.app\.br$/;
+const THROTTLED_EMAIL = /^espera-(\d+)@luxclin\.app\.br$/;
 
-export function loginRetryAfterFrom(email: string | undefined): number | null {
-  const seconds = Number(email?.match(THROTTLED_LOGIN)?.[1]);
+export function throttledWaitFrom(email: string | undefined): number | null {
+  const seconds = Number(email?.match(THROTTLED_EMAIL)?.[1]);
 
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }

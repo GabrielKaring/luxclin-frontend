@@ -162,6 +162,19 @@ test("e-mail sem cadastro recebe exatamente a mesma confirmação do cadastrado"
   await expect.soft(page.getByText(RESEND_DONE_MESSAGE)).toBeVisible();
 });
 
+test("o tempo de espera do novo link vem do servidor, não de uma frase fixa", async ({ page }) => {
+  await page.goto(`/onboarding?token=${inviteToken("refused", "espera-do-servidor")}`);
+
+  await page.getByLabel("E-mail").fill("espera-90@luxclin.app.br");
+  await page.getByRole("button", { name: "Enviar novo link" }).click();
+
+  await expect(
+    page.getByText(
+      "Você pediu um link há pouco. Aguarde 1 minuto e 30 segundos antes de tentar de novo.",
+    ),
+  ).toBeVisible();
+});
+
 test("cada recusa do pedido de novo link tem seu próprio aviso, e nenhuma confirma o envio", async ({
   page,
 }) => {
@@ -171,7 +184,7 @@ test("cada recusa do pedido de novo link tem seu próprio aviso, e nenhuma confi
   await page.getByRole("button", { name: "Enviar novo link" }).click();
 
   await expect(
-    page.getByText("Você pediu um link há pouco. Aguarde alguns minutos e tente de novo."),
+    page.getByText("Você pediu um link há pouco. Aguarde 1 minuto antes de tentar de novo."),
   ).toBeVisible();
   await expect.soft(page.getByRole("heading", { name: RESEND_DONE_TITLE })).toHaveCount(0);
 
