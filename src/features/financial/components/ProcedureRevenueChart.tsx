@@ -15,7 +15,8 @@ import {
   type ChartConfig,
 } from "@/shared/ui/charts";
 import { useRevenueByProcedure } from "../hooks/useRevenueByProcedure";
-import { FinancialPayloadError, isForbidden, isRetryable } from "@/shared/lib/financial/errors";
+import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/errors";
+import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 const FRAME = "h-[280px]";
@@ -118,9 +119,11 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
         message={
           error instanceof FinancialPayloadError
             ? error.message
-            : "O restante do painel continua disponível."
+            : (throttleMessage(error) ?? "O restante do painel continua disponível.")
         }
-        action={isRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined}
+        action={
+          isUserRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined
+        }
       />
     );
   }

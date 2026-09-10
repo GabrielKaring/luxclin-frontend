@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Clock } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
+import { DEFAULT_WAIT_SECONDS, formatWait } from "@/shared/lib/throttle";
+import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
 import { loginSchema, type LoginSchema } from "../schemas";
 import { signInAction, type LoginFailureCode } from "../actions";
 import { LockedAccountNotice } from "./LockedAccountNotice";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
-
-const DEFAULT_WAIT_SECONDS = 60;
 
 type PlainFailureCode = Exclude<LoginFailureCode, "TOO_MANY_REQUESTS" | "ACCOUNT_LOCKED">;
 
@@ -25,26 +26,12 @@ function accountKey(email: string): string {
   return email.trim().toLowerCase();
 }
 
-function formatWait(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  const parts: string[] = [];
-
-  if (minutes > 0) parts.push(`${minutes} ${minutes === 1 ? "minuto" : "minutos"}`);
-  if (seconds > 0) parts.push(`${seconds} ${seconds === 1 ? "segundo" : "segundos"}`);
-
-  return parts.join(" e ");
-}
-
 export function LoginForm() {
   const [failure, setFailure] = useState<LoginFailureCode | null>(null);
   const [lockedEmail, setLockedEmail] = useState("");
   const [linkRequests, setLinkRequests] = useState<ReadonlySet<string>>(new Set());
-  const [waitUntil, setWaitUntil] = useState<number | null>(null);
-  const [waitSeconds, setWaitSeconds] = useState(0);
-
-  const isWaiting = waitSeconds > 0;
+  const { waitSeconds, isWaiting, start: startWait } = useRetryAfterCountdown();
+  const hydrated = useHydrated();
 
   const {
     register,
@@ -53,26 +40,6 @@ export function LoginForm() {
   } = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
   });
-
-  useEffect(() => {
-    if (waitUntil === null) return;
-
-    const deadline = waitUntil;
-
-    function tick() {
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-
-      setWaitSeconds(remaining);
-
-      if (remaining === 0) setWaitUntil(null);
-    }
-
-    tick();
-
-    const timer = window.setInterval(tick, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [waitUntil]);
 
   async function onSubmit(data: LoginSchema) {
     let result: Awaited<ReturnType<typeof signInAction>>;
@@ -98,10 +65,7 @@ export function LoginForm() {
 
     if (code !== "TOO_MANY_REQUESTS") return;
 
-    const seconds = result.retryAfter ?? DEFAULT_WAIT_SECONDS;
-
-    setWaitSeconds(seconds);
-    setWaitUntil(Date.now() + seconds * 1000);
+    startWait(result.retryAfter ?? DEFAULT_WAIT_SECONDS);
   }
 
   return (
@@ -110,7 +74,7 @@ export function LoginForm() {
         <CardTitle>Entrar</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <Input
@@ -193,7 +157,7 @@ export function LoginForm() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={isSubmitting || isWaiting}>
+          <Button type="submit" className="w-full" disabled={!hydrated || isSubmitting || isWaiting}>
             {isSubmitting ? "Entrando..." : "Entrar"}
           </Button>
         </form>

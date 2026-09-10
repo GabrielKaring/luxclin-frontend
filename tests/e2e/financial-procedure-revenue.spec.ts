@@ -558,6 +558,41 @@ test("falha na carga avisa só nesta seção, e tentar novamente refaz a busca d
   expect(calls.map((params) => params.get("period"))).toEqual(["2026-08", "2026-08", "2026-08"]);
 });
 
+test("excesso de requisições anuncia a espera em minutos e não gasta uma segunda chamada", async ({
+  page,
+  context,
+}) => {
+  const calls = trackRequests(page);
+  await page.clock.install({ time: NOW });
+  await page.route(isByProcedure, (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "Retry-After": "3600" },
+      body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+    }),
+  );
+
+  await seedAuth(context, { role: "admin" });
+  await page.goto(FINANCIAL_URL);
+
+  await expect(chartFailed(page)).toBeVisible();
+  await expect
+    .soft(
+      chart(page).getByText(
+        "Muitas requisições em pouco tempo. Aguarde 60 minutos antes de tentar de novo.",
+      ),
+    )
+    .toBeVisible();
+  await expect.soft(page.getByText("3600 segundos")).toHaveCount(0);
+  await expect.soft(chart(page).getByText("O restante do painel continua disponível.")).toHaveCount(0);
+  await expect.soft(chart(page).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  await expect.soft(bars(page)).toHaveCount(0);
+
+  await flushPendingRetries(page);
+  expect(calls).toHaveLength(1);
+});
+
 test("a queda do gráfico vizinho não leva a distribuição com ela", async ({ page, context }) => {
   await openPanel(page, context, { fault: "revenue-daily-unavailable" });
 
@@ -597,6 +632,8 @@ test("sem permissão de relatório a seção não chega à tela, e não insiste"
   await expect.soft(retryButton(page)).toHaveCount(0);
   await expect.soft(emptyTitle(page)).toHaveCount(0);
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
+
+  await expect.poll(() => calls.length).toBe(1);
 
   await flushPendingRetries(page);
   expect.soft(calls).toHaveLength(1);

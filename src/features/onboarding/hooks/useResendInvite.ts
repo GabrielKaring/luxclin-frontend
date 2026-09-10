@@ -2,6 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/shared/api";
+import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 import type { ResendInviteSchema } from "../schemas";
 
 export function useResendInvite() {
@@ -19,8 +21,8 @@ export function useResendInvite() {
         throw new Error("Não foi possível falar com o servidor. Verifique a conexão.");
       });
 
-      if (response.status === 429) {
-        throw new Error("Você pediu um link há pouco. Aguarde alguns minutos e tente de novo.");
+      if (response.status === TOO_MANY_REQUESTS) {
+        throw new Error(`Você pediu um link há pouco. ${waitSuffix(retryAfterOrDefault(response))}`);
       }
 
       if (!response.ok) {

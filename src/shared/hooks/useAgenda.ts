@@ -2,9 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { AgendaLoadError, isRetryable } from "@/shared/lib/appointments/errors";
+import { AgendaLoadError } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
+import { isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
+import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { Appointment } from "@/shared/types/appointment";
 
 export function useAgenda(date: string, professionalId?: string, staleTime?: number) {
@@ -15,12 +17,18 @@ export function useAgenda(date: string, professionalId?: string, staleTime?: num
       if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
-      if (!response.ok) throw new AgendaLoadError(response.status, "Erro ao carregar a agenda.");
+      if (!response.ok) {
+        throw new AgendaLoadError(
+          response.status,
+          "Erro ao carregar a agenda.",
+          parseRetryAfterSeconds(response),
+        );
+      }
 
       const body = (await response.json()) as { data: ApiAppointment[] };
       return body.data.map(normalizeAppointment);
     },
     ...(staleTime !== undefined && { staleTime }),
-    retry: (count, error) => isRetryable(error) && count < 1,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }

@@ -151,9 +151,7 @@ test("falha ao pedir o link mantém o botão para tentar de novo", async ({ page
 
   await requestLink.click();
 
-  await expect(notice).toContainText(
-    "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
-  );
+  await expect(notice).toContainText("Muitas tentativas. Aguarde 1 minuto antes de tentar de novo.");
   await expect(requestLink).toBeEnabled();
 
   await requestLink.click();

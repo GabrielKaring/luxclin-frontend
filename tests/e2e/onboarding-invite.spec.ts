@@ -117,6 +117,28 @@ test("backend fora do ar na troca oferece nova tentativa em vez de dizer que o l
     .toBe(2);
 });
 
+test("excesso de tentativas na troca oferece nova tentativa; só o link queimado pede outro convite", async ({
+  page,
+}) => {
+  const throttled = inviteToken("throttled", "muitas-tentativas");
+
+  await page.goto(`/onboarding?token=${throttled}`);
+
+  await expect(page.getByRole("heading", { name: EXCHANGE_FAILED_TITLE })).toBeVisible();
+  await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  await expect
+    .soft(page.getByRole("heading", { name: REFUSED_TITLE }), "convite vivo tratado como morto")
+    .toHaveCount(0);
+  await expect
+    .soft(page.getByLabel("E-mail"), "pedido de novo link gasta um limite pior")
+    .toHaveCount(0);
+
+  await page.goto(`/onboarding?token=${inviteToken("refused", "link-queimado")}`);
+
+  await expect(page.getByRole("heading", { name: REFUSED_TITLE })).toBeVisible();
+  await expect.soft(page.getByLabel("E-mail")).toBeVisible();
+});
+
 test("link recusado leva ao pedido de novo convite, com validação em pt-BR e confirmação genérica", async ({
   page,
 }) => {
@@ -162,6 +184,19 @@ test("e-mail sem cadastro recebe exatamente a mesma confirmação do cadastrado"
   await expect.soft(page.getByText(RESEND_DONE_MESSAGE)).toBeVisible();
 });
 
+test("o tempo de espera do novo link vem do servidor, não de uma frase fixa", async ({ page }) => {
+  await page.goto(`/onboarding?token=${inviteToken("refused", "espera-do-servidor")}`);
+
+  await page.getByLabel("E-mail").fill("espera-90@luxclin.app.br");
+  await page.getByRole("button", { name: "Enviar novo link" }).click();
+
+  await expect(
+    page.getByText(
+      "Você pediu um link há pouco. Aguarde 1 minuto e 30 segundos antes de tentar de novo.",
+    ),
+  ).toBeVisible();
+});
+
 test("cada recusa do pedido de novo link tem seu próprio aviso, e nenhuma confirma o envio", async ({
   page,
 }) => {
@@ -171,7 +206,7 @@ test("cada recusa do pedido de novo link tem seu próprio aviso, e nenhuma confi
   await page.getByRole("button", { name: "Enviar novo link" }).click();
 
   await expect(
-    page.getByText("Você pediu um link há pouco. Aguarde alguns minutos e tente de novo."),
+    page.getByText("Você pediu um link há pouco. Aguarde 1 minuto antes de tentar de novo."),
   ).toBeVisible();
   await expect.soft(page.getByRole("heading", { name: RESEND_DONE_TITLE })).toHaveCount(0);
 

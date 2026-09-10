@@ -16,6 +16,7 @@ import {
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { clinicSettingsSchema, type ClinicSettingsSchema } from "../schemas";
 import { CLINIC_TIMEZONES } from "@/shared/lib/clinic-schedule";
 import { WEEKDAYS } from "../lib/weekdays";
@@ -35,6 +36,7 @@ const RENDERED_FIELD = /^(timezone|business_hours(\.\d+\.(opening_time|closing_t
 export function BusinessHoursSection() {
   const { data: settings, isLoading, isError } = useClinicSettings();
   const updateMutation = useUpdateClinicSettings();
+  const hydrated = useHydrated();
 
   const form = useForm<ClinicSettingsSchema>({
     resolver: zodResolver(clinicSettingsSchema),
@@ -105,7 +107,7 @@ export function BusinessHoursSection() {
 
         {!isLoading && !isError && (
           <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-6">
               <div className="space-y-1">
                 <Label htmlFor="timezone">Fuso horário</Label>
                 <select id="timezone" className={SELECT_CLASS} {...register("timezone")}>
@@ -148,7 +150,7 @@ export function BusinessHoursSection() {
               )}
 
               <div className="flex justify-end pt-2">
-                <Button type="submit" disabled={updateMutation.isPending}>
+                <Button type="submit" disabled={!hydrated || updateMutation.isPending}>
                   {updateMutation.isPending ? "Salvando…" : "Salvar"}
                 </Button>
               </div>

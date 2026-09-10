@@ -244,3 +244,36 @@ test("número ilegível no consolidado é recusado em vez de virar zero", async 
     await expect.soft(extractFailedHeading(page), label).toHaveCount(0);
   }
 });
+
+test("excesso de requisições no consolidado troca o convite a recarregar pela espera", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  await page.route(isSummaryRequest, async (route) => {
+    await route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "Retry-After": "90" },
+      body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+    });
+  });
+
+  await page.goto(FINANCIAL_URL);
+
+  await expect(summaryFailedHeading(page)).toBeVisible();
+  await expect
+    .soft(
+      page.getByText(
+        "Muitas requisições em pouco tempo. Aguarde 1 minuto e 30 segundos antes de tentar de novo.",
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .soft(page.getByText("Os números do período não puderam ser lidos.", { exact: false }))
+    .toHaveCount(0);
+  await expect.soft(page.getByText(/recarregue a página/)).toHaveCount(0);
+  await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
+});

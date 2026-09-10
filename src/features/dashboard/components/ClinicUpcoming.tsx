@@ -2,13 +2,14 @@
 
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
-import { isForbidden, isRetryable } from "@/shared/lib/appointments/errors";
+import { isForbidden } from "@/shared/lib/appointments/errors";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
+import { isUserRetryable } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
 import { Button, LuxAppointmentCard, LuxEmptyState, LuxLoadFailed, LuxSkeleton } from "@/shared/ui";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
-import { TERMINAL_MESSAGE } from "../lib/errors";
+import { failureMessage } from "../lib/errors";
 
 const WINDOW_HOURS = 4;
 const ROWS = [0, 1, 2];
@@ -56,9 +57,9 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
       {!isPending && isError && !data && (
         <LuxLoadFailed
           title="Não foi possível carregar os atendimentos do dia"
-          message={isRetryable(error) ? undefined : TERMINAL_MESSAGE}
+          message={failureMessage(error)}
           action={
-            isRetryable(error) ? (
+            isUserRetryable(error) ? (
               <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
                 {isFetching ? "Carregando..." : "Tentar de novo"}
               </Button>

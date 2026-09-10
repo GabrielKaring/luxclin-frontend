@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FileText } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, LuxPageHeader } from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
@@ -25,6 +26,7 @@ export function MedicalRecordsView({
   canManageLgpd,
 }: Readonly<MedicalRecordsViewProps>) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const hydrated = useHydrated();
 
   // Prontuário já criado para o atendimento atual (rascunho ou finalizado),
   // para o drawer refletir o estado real mesmo após reload/reabertura.
@@ -52,7 +54,12 @@ export function MedicalRecordsView({
         subtitle="Evolução clínica, fotos e histórico de atendimentos"
         actions={
           appointmentId ? (
-            <Button variant="secondary" size="sm" onClick={() => setDrawerOpen(true)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!hydrated}
+              onClick={() => setDrawerOpen(true)}
+            >
               <FileText className="size-4" /> Prontuário
             </Button>
           ) : undefined

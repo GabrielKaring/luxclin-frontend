@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, Input } from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
 import { useProcedures, useDeactivateProcedure } from "../hooks/useProcedures";
@@ -8,6 +9,7 @@ import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
 import * as Dialog from "@radix-ui/react-dialog";
 
 export function ProceduresPage() {
+  const hydrated = useHydrated();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -36,7 +38,9 @@ export function ProceduresPage() {
           onChange={handleSearchChange}
           className="max-w-sm"
         />
-        <Button onClick={() => setShowCreateDrawer(true)}>Novo Procedimento</Button>
+        <Button disabled={!hydrated} onClick={() => setShowCreateDrawer(true)}>
+          Novo Procedimento
+        </Button>
       </div>
 
       {isLoading && (

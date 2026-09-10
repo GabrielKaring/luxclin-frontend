@@ -167,6 +167,7 @@ function ManagerPanel({
         summary={data}
         period={period}
         isError={isError}
+        error={error}
         usesCommission
         filtered={Boolean(professionalId)}
         professionalName={professionalName}
@@ -191,6 +192,7 @@ function ClinicRevenueCard({
       summary={data}
       period={period}
       isError={isError}
+      error={error}
       usesCommission={showCommissions}
       filtered={Boolean(professionalId)}
       professionalName={professionalName}

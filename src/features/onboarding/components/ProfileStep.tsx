@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input } from "@/shared/ui";
 import { maskCpf, onlyDigits } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { onboardingProfileSchema, type OnboardingProfileSchema } from "../schemas";
 import { useOnboardingStep } from "../hooks/useOnboardingStep";
 import { applyStepErrors } from "../lib/stepErrors";
@@ -15,6 +16,7 @@ const RENDERED_FIELDS = ["name", "cpf", "phone"] as const;
 
 export function ProfileStep() {
   const { save, isSaving } = useOnboardingStep<OnboardingProfileSchema>("profile");
+  const hydrated = useHydrated();
   const [generalError, setGeneralError] = useState<string | null>(null);
   const {
     control,
@@ -36,7 +38,7 @@ export function ProfileStep() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
       <div className="space-y-1">
         <h2 className="text-h3">Seus dados</h2>
         <p className="text-body-sm text-neutral-600">
@@ -84,7 +86,7 @@ export function ProfileStep() {
 
       {generalError && <p className="text-sm text-destructive">{generalError}</p>}
 
-      <Button type="submit" className="w-full" disabled={isSaving}>
+      <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}
       </Button>
     </form>

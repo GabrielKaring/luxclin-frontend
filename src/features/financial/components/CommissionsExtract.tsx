@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, LuxLoadFailed } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
+import { throttleMessage } from "@/shared/lib/http-error";
 import { CommissionsSummary } from "./CommissionsSummary";
 import { CommissionsTable } from "./CommissionsTable";
 
@@ -44,7 +45,7 @@ export function CommissionsExtract({
           message={
             error instanceof FinancialPayloadError
               ? error.message
-              : "Não foi possível carregar o extrato de comissões."
+              : (throttleMessage(error) ?? "Não foi possível carregar o extrato de comissões.")
           }
           action={<Button onClick={() => refetch()}>Tentar novamente</Button>}
         />

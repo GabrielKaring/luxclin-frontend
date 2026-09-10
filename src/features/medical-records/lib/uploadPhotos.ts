@@ -1,4 +1,6 @@
 import { refreshSession } from "@/shared/api";
+import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { retryAfterHeaderOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { PhotoType } from "@/shared/types/medicalRecord";
 import { compressImage } from "./compressImage";
 
@@ -61,6 +63,11 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
         refreshSession()
           .then(() => send(url, form, onProgress, false))
           .then(resolve, reject);
+        return;
+      }
+
+      if (xhr.status === TOO_MANY_REQUESTS) {
+        reject(new Error(waitMessage(retryAfterHeaderOrDefault(xhr.getResponseHeader("Retry-After")))));
         return;
       }
 

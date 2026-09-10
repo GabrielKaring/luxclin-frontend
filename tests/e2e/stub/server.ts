@@ -29,7 +29,8 @@ import {
   LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
   lockedThenThrottledWaitFrom,
-  loginRetryAfterFrom,
+  throttledWaitFrom,
+  rawLoginRetryAfterFrom,
   MEDICAL_RECORD,
   PORTAL_APPOINTMENTS,
   PORTAL_AVAILABILITY,
@@ -69,6 +70,7 @@ import {
   comparisonSessionFor,
   faultFromAuthHeader,
   INVITE_NEXT_STEP,
+  INVITE_THROTTLE_WAIT_SECONDS,
   ONBOARDING_CONFLICT_MESSAGES,
   onboardingAccessToken,
   onboardingRenewalFrom,
@@ -594,7 +596,22 @@ const routes: Record<string, Handler> = {
       );
     }
 
-    const waitSeconds = loginRetryAfterFrom(email);
+    const rawRetryAfter = rawLoginRetryAfterFrom(email);
+
+    if (rawRetryAfter) {
+      if (rawRetryAfter.header !== null) {
+        res.setHeader("Retry-After", rawRetryAfter.header);
+      }
+
+      return fail(
+        res,
+        429,
+        "TOO_MANY_REQUESTS",
+        "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+
+    const waitSeconds = throttledWaitFrom(email);
 
     if (waitSeconds) {
       res.setHeader("Retry-After", String(waitSeconds));
@@ -686,10 +703,19 @@ const routes: Record<string, Handler> = {
 
   // Resposta única, exista ou não conta para o e-mail: diferenciar transformaria
   // a rota pública num verificador de cadastro.
-  "POST /api/v1/auth/forgot-password": (_ctx, res) =>
-    ok(res, {
+  "POST /api/v1/auth/forgot-password": ({ body }, res) => {
+    const { email } = (body ?? {}) as { email?: string };
+    const waitSeconds = throttledWaitFrom(email);
+
+    if (waitSeconds) {
+      res.setHeader("Retry-After", String(waitSeconds));
+      return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas.");
+    }
+
+    return ok(res, {
       message: "Se houver uma conta para este e-mail, enviamos o link de redefinição.",
-    }),
+    });
+  },
 
   // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
   // passo do cadastro por cima.
@@ -705,6 +731,11 @@ const routes: Record<string, Handler> = {
 
     if (outcome === "unavailable") {
       return fail(res, 500, "SERVER_ERROR", "Falha ao abrir o convite.");
+    }
+
+    if (outcome === "throttled") {
+      res.setHeader("Retry-After", String(INVITE_THROTTLE_WAIT_SECONDS));
+      return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas.");
     }
     // Inválido, expirado e já usado chegam aqui iguais: o contrato não os separa.
     if (outcome === "refused") {
@@ -722,7 +753,10 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/onboarding/resend": requireFields(["email"], ({ body }, res) => {
     const { email } = (body ?? {}) as { email?: string };
 
-    if (email === RATE_LIMITED_EMAIL) {
+    const waitSeconds = throttledWaitFrom(email);
+
+    if (email === RATE_LIMITED_EMAIL || waitSeconds) {
+      res.setHeader("Retry-After", String(waitSeconds ?? 60));
       return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas. Tente de novo em instantes.");
     }
 

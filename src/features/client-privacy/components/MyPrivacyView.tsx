@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Download, ShieldCheck, Trash2 } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, LuxBadge, LuxEmptyState } from "@/shared/ui";
 import type {
   PrivacyRequestStatus,
@@ -37,6 +38,7 @@ function formatDate(value: string): string {
 export function MyPrivacyView() {
   const { data, isLoading, isError } = useMyPrivacyRequests();
   const createRequest = useCreatePrivacyRequest();
+  const hydrated = useHydrated();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const requests = data?.data ?? [];
@@ -59,7 +61,7 @@ export function MyPrivacyView() {
       <div className="flex flex-wrap gap-3">
         <Button
           onClick={() => createRequest.mutate("export")}
-          disabled={hasPendingExport || createRequest.isPending}
+          disabled={!hydrated || isLoading || hasPendingExport || createRequest.isPending}
         >
           <Download className="size-4" />
           Solicitar exportação
@@ -67,7 +69,7 @@ export function MyPrivacyView() {
         <Button
           variant="destructive"
           onClick={() => setConfirmDelete(true)}
-          disabled={hasPendingDeletion || createRequest.isPending}
+          disabled={!hydrated || isLoading || hasPendingDeletion || createRequest.isPending}
         >
           <Trash2 className="size-4" />
           Solicitar exclusão

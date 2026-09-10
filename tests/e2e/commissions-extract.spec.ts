@@ -335,6 +335,42 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   expect.soft(calls, "falha do servidor").toHaveLength(2);
 });
 
+test("excesso de requisições no extrato não gasta uma segunda chamada", async ({
+  page,
+  context,
+}) => {
+  const calls = trackRequests(page);
+  await page.clock.install({ time: NOW });
+  await seedAuth(context, { role: "admin" });
+
+  await page.route(isCommissionsRequest, async (route) => {
+    await route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "Retry-After": "45" },
+      body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas requisições.")),
+    });
+  });
+
+  await page.goto(EXTRACT_URL);
+
+  await expect(loadFailedHeading(page)).toBeVisible();
+  await expect
+    .soft(
+      page.getByText(
+        "Muitas requisições em pouco tempo. Aguarde 45 segundos antes de tentar de novo.",
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .soft(page.getByText("Não foi possível carregar o extrato de comissões."))
+    .toHaveCount(0);
+  await expect.soft(commissionRows(page)).toHaveCount(0);
+
+  await flushPendingRetries(page);
+  expect(calls).toHaveLength(1);
+});
+
 test("tentar novamente refaz a busca do mesmo período depois de falha do servidor", async ({
   page,
   context,

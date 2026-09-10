@@ -134,12 +134,24 @@ export const INVITE_TOKEN = "convite-e2e";
 
 export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.app.br";
 
-const THROTTLED_LOGIN = /^espera-(\d+)@luxclin\.app\.br$/;
+const THROTTLED_EMAIL = /^espera-(\d+)@luxclin\.app\.br$/;
 
-export function loginRetryAfterFrom(email: string | undefined): number | null {
-  const seconds = Number(email?.match(THROTTLED_LOGIN)?.[1]);
+export function throttledWaitFrom(email: string | undefined): number | null {
+  const seconds = Number(email?.match(THROTTLED_EMAIL)?.[1]);
 
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+const RAW_RETRY_AFTER_LOGIN = /^espera-bruta(?:-([^@]+))?@luxclin\.app\.br$/;
+
+export function rawLoginRetryAfterFrom(
+  email: string | undefined,
+): { header: string | null } | null {
+  const match = email?.match(RAW_RETRY_AFTER_LOGIN);
+
+  if (!match) return null;
+
+  return { header: match[1] ?? null };
 }
 
 const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.app\.br$/;
@@ -376,9 +388,16 @@ export function onboardingRenewalFrom(
   return step && tag ? { step, tag } : null;
 }
 
-export type InviteOutcome = "valid" | "refused" | "unavailable";
+export type InviteOutcome = "valid" | "refused" | "unavailable" | "throttled";
 
-const INVITE_OUTCOMES: readonly InviteOutcome[] = ["valid", "refused", "unavailable"];
+const INVITE_OUTCOMES: readonly InviteOutcome[] = [
+  "valid",
+  "refused",
+  "unavailable",
+  "throttled",
+];
+
+export const INVITE_THROTTLE_WAIT_SECONDS = 120;
 
 const INVITE_PREFIX = "e2e-invite.";
 const INVITE_TAG_SEPARATOR = "~";

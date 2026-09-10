@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Input } from "@/shared/ui";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import {
   onboardingPasswordSchema,
@@ -17,6 +18,7 @@ const RENDERED_FIELDS = ["password", "password_confirmation"] as const;
 
 export function PasswordStep() {
   const { save, isSaving } = useOnboardingStep<OnboardingPasswordSchema>("password");
+  const hydrated = useHydrated();
   const [generalError, setGeneralError] = useState<string | null>(null);
   const {
     register,
@@ -36,7 +38,7 @@ export function PasswordStep() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
       <div className="space-y-1">
         <h2 className="text-h3">Defina sua senha</h2>
         <p className="text-body-sm text-neutral-600">
@@ -74,7 +76,7 @@ export function PasswordStep() {
 
       {generalError && <p className="text-sm text-destructive">{generalError}</p>}
 
-      <Button type="submit" className="w-full" disabled={isSaving}>
+      <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}
       </Button>
     </form>

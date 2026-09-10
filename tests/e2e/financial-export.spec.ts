@@ -66,7 +66,7 @@ async function serveProfessionals(page: Page): Promise<void> {
   );
 }
 
-async function openPanel(
+async function loadPanel(
   page: Page,
   context: Parameters<typeof seedAuth>[0],
   options: Parameters<typeof seedAuth>[1] = {},
@@ -74,6 +74,18 @@ async function openPanel(
   await seedAuth(context, { role: "admin", ...options });
   await page.clock.setFixedTime(NOW);
   await page.goto(FINANCIAL_URL);
+}
+
+async function openPanel(
+  page: Page,
+  context: Parameters<typeof seedAuth>[0],
+  options: Parameters<typeof seedAuth>[1] = {},
+): Promise<void> {
+  await loadPanel(page, context, options);
+  await expect(
+    exportButton(page),
+    "tela hidratada: o botão sai do disabled do hydration gate",
+  ).toBeEnabled();
 }
 
 async function bytesOf(download: Download): Promise<Buffer> {
@@ -90,7 +102,7 @@ for (const role of ["admin", "owner"] as const) {
     context,
   }) => {
     await serveProfessionals(page);
-    await openPanel(page, context, { role });
+    await loadPanel(page, context, { role });
 
     await expect(
       page.getByRole("main").getByRole("button", { name: "Exportar CSV", exact: true }),
@@ -103,8 +115,12 @@ test("o profissional não tem a ação de exportar o relatório da clínica", as
   context,
 }) => {
   const calls = trackExports(page);
-  await openPanel(page, context, { role: "professional" });
+  await loadPanel(page, context, { role: "professional" });
 
+  await expect(
+    page.getByRole("row").filter({ hasText: "R$" }).first(),
+    "painel do profissional carregado",
+  ).toBeVisible();
   // Os filtros do painel renderizaram: o que falta ali é só a exportação.
   await expect(page.getByRole("combobox", { name: "Mês" })).toBeVisible();
   await expect(exportButton(page)).toHaveCount(0);
@@ -306,6 +322,34 @@ test("recusa por permissão avisa em tela e não entrega arquivo nenhum", async 
   // Um arquivo salvo aqui seria o corpo do erro com cara de relatório.
   expect(files, "arquivos entregues ao navegador").toEqual([]);
   // A recusa não pode deixar a ação travada: o gestor tenta de novo depois.
+  await expect(page.getByRole("main").getByRole("button", { name: "Exportar CSV" })).toBeEnabled();
+});
+
+test("exportação barrada por excesso de pedidos diz quanto esperar, com o tempo do servidor", async ({
+  page,
+  context,
+}) => {
+  const files = trackDownloads(page);
+  await serveProfessionals(page);
+  await serveExport(page, (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "Retry-After": "90" },
+      body: JSON.stringify(apiError("TOO_MANY_REQUESTS", "Muitas tentativas.")),
+    }),
+  );
+  await openPanel(page, context);
+
+  await exportButton(page).click();
+
+  await expect(toast(page)).toContainText(
+    "Muitas requisições em pouco tempo. Aguarde 1 minuto e 30 segundos antes de tentar de novo.",
+  );
+  await expect
+    .soft(toast(page), "espera do servidor virou aviso genérico")
+    .not.toContainText(GENERIC_MESSAGE);
+  expect(files, "arquivos entregues ao navegador").toEqual([]);
   await expect(page.getByRole("main").getByRole("button", { name: "Exportar CSV" })).toBeEnabled();
 });
 

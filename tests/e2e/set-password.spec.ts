@@ -275,6 +275,31 @@ test.describe("ativação recusada pelo backend", () => {
     ).toBeVisible();
   });
 
+  test("excesso de tentativas anuncia a espera em vez de condenar o convite", async ({
+    page,
+  }) => {
+    await mockProxy(page, {
+      "POST api/v1/auth/set-password": {
+        status: 429,
+        headers: { "Retry-After": "45" },
+        body: apiError("TOO_MANY_REQUESTS", "Muitas tentativas."),
+      },
+    });
+
+    await page.goto(INVITE);
+    await page.getByLabel("Nova senha").fill(SENHA_VALIDA);
+    await page.getByLabel("Confirmar senha").fill(SENHA_VALIDA);
+    await page.getByRole("button", { name: "Ativar conta" }).click();
+
+    await expect(
+      page.getByText("Muitas tentativas. Aguarde 45 segundos antes de tentar de novo."),
+    ).toBeVisible();
+    await expect
+      .soft(page.getByText("Link inválido ou expirado."), "convite vivo dado como morto")
+      .toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Ativar conta" })).toBeEnabled();
+  });
+
   test("resposta de erro sem corpo cai no fallback do formulário", async ({
     page,
   }) => {
