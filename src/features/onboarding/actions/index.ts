@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -27,7 +28,12 @@ export async function startOnboardingSessionAction(
     return { status: "unavailable" };
   }
 
-  if (response.status >= 500 || response.status === 404 || response.status === 405) {
+  if (
+    response.status >= 500 ||
+    response.status === 404 ||
+    response.status === 405 ||
+    response.status === TOO_MANY_REQUESTS
+  ) {
     return { status: "unavailable" };
   }
 

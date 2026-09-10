@@ -388,9 +388,16 @@ export function onboardingRenewalFrom(
   return step && tag ? { step, tag } : null;
 }
 
-export type InviteOutcome = "valid" | "refused" | "unavailable";
+export type InviteOutcome = "valid" | "refused" | "unavailable" | "throttled";
 
-const INVITE_OUTCOMES: readonly InviteOutcome[] = ["valid", "refused", "unavailable"];
+const INVITE_OUTCOMES: readonly InviteOutcome[] = [
+  "valid",
+  "refused",
+  "unavailable",
+  "throttled",
+];
+
+export const INVITE_THROTTLE_WAIT_SECONDS = 120;
 
 const INVITE_PREFIX = "e2e-invite.";
 const INVITE_TAG_SEPARATOR = "~";

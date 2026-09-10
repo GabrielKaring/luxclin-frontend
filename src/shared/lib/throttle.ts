@@ -1,9 +1,13 @@
 export const DEFAULT_WAIT_SECONDS = 60;
 
-export function parseRetryAfterSeconds(response: Response): number | undefined {
-  const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
+function parseRetryAfterHeader(value: string | null): number | undefined {
+  const seconds = Number.parseInt(value ?? "", 10);
 
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+export function parseRetryAfterSeconds(response: Response): number | undefined {
+  return parseRetryAfterHeader(response.headers.get("Retry-After"));
 }
 
 export function formatWait(totalSeconds: number): string {
@@ -18,8 +22,12 @@ export function formatWait(totalSeconds: number): string {
   return parts.join(" e ");
 }
 
+export function retryAfterHeaderOrDefault(value: string | null): number {
+  return parseRetryAfterHeader(value) ?? DEFAULT_WAIT_SECONDS;
+}
+
 export function retryAfterOrDefault(response: Response): number {
-  return parseRetryAfterSeconds(response) ?? DEFAULT_WAIT_SECONDS;
+  return retryAfterHeaderOrDefault(response.headers.get("Retry-After"));
 }
 
 export function waitSuffix(totalSeconds: number): string {

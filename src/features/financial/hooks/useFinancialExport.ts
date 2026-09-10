@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
 import { saveBlob } from "@/shared/lib/download";
+import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 
 const MESSAGES: Record<string, string> = {
   FORBIDDEN: "Você não tem permissão para exportar o relatório financeiro.",
@@ -45,6 +47,10 @@ export function useFinancialExport() {
       if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/financial/export?${params}`);
+
+      if (response.status === TOO_MANY_REQUESTS) {
+        throw new Error(waitMessage(retryAfterOrDefault(response)));
+      }
 
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as ApiErrorBody;

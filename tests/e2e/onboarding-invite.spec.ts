@@ -117,6 +117,28 @@ test("backend fora do ar na troca oferece nova tentativa em vez de dizer que o l
     .toBe(2);
 });
 
+test("excesso de tentativas na troca oferece nova tentativa; só o link queimado pede outro convite", async ({
+  page,
+}) => {
+  const throttled = inviteToken("throttled", "muitas-tentativas");
+
+  await page.goto(`/onboarding?token=${throttled}`);
+
+  await expect(page.getByRole("heading", { name: EXCHANGE_FAILED_TITLE })).toBeVisible();
+  await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  await expect
+    .soft(page.getByRole("heading", { name: REFUSED_TITLE }), "convite vivo tratado como morto")
+    .toHaveCount(0);
+  await expect
+    .soft(page.getByLabel("E-mail"), "pedido de novo link gasta um limite pior")
+    .toHaveCount(0);
+
+  await page.goto(`/onboarding?token=${inviteToken("refused", "link-queimado")}`);
+
+  await expect(page.getByRole("heading", { name: REFUSED_TITLE })).toBeVisible();
+  await expect.soft(page.getByLabel("E-mail")).toBeVisible();
+});
+
 test("link recusado leva ao pedido de novo convite, com validação em pt-BR e confirmação genérica", async ({
   page,
 }) => {

@@ -70,6 +70,7 @@ import {
   comparisonSessionFor,
   faultFromAuthHeader,
   INVITE_NEXT_STEP,
+  INVITE_THROTTLE_WAIT_SECONDS,
   ONBOARDING_CONFLICT_MESSAGES,
   onboardingAccessToken,
   onboardingRenewalFrom,
@@ -730,6 +731,11 @@ const routes: Record<string, Handler> = {
 
     if (outcome === "unavailable") {
       return fail(res, 500, "SERVER_ERROR", "Falha ao abrir o convite.");
+    }
+
+    if (outcome === "throttled") {
+      res.setHeader("Retry-After", String(INVITE_THROTTLE_WAIT_SECONDS));
+      return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas.");
     }
     // Inválido, expirado e já usado chegam aqui iguais: o contrato não os separa.
     if (outcome === "refused") {

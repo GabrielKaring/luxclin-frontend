@@ -233,6 +233,30 @@ Navigation groups are defined in `shared/ui/layout/AppLayout/nav-config.ts` (`NA
 | `NewAppointmentDrawer` | `features/appointments/components/` | Appointment creation form with RHF + Zod |
 | `NovoPacienteDrawer` | `features/patients/components/` | Patient creation form with CPF/phone validation |
 
+### Hydration gate
+
+Um `<form>` sem `action` submete **nativamente** enquanto o React não ligou o `onSubmit`: o navegador
+navega para a própria URL por GET e serializa os campos na query string. Numa tela de senha isso põe a
+credencial na barra de endereço, no histórico e no log de acesso. Todo formulário que **existe no HTML
+do servidor** leva duas barreiras: `method="post"` no `<form>`, e o submit `disabled` até hidratar via
+`useHydrated` de `@/shared/hooks/useHydrated` — o botão desabilitado também bloqueia o Enter, porque a
+submissão implícita não dispara em botão default desabilitado.
+
+O critério é **estar no HTML do servidor**, não ser um formulário. Tudo que depende de dado de query
+está ausente do SSR e **dispensa** o gate: é por isso que o "Novo Cliente" do cabeçalho de `ClientsPage`
+é gateado e o do `LuxEmptyState`, no mesmo arquivo, não. Formulário dentro de `Dialog.Portal` dispensa — o portal
+do Radix renderiza `null` no servidor. E formulário com `action={serverAction}` **não pode** ser gateado:
+ele funciona sem JavaScript de propósito, e travá-lo quebraria o logout na tela `session-unavailable`.
+
+Botão de ação imediata que existe no SSR (exportar, abrir drawer) leva só o `disabled={!hydrated}`: sem
+ele o clique é aceito e engolido em silêncio. O preço é um botão desabilitado e **sem explicação** até
+hidratar — em conexão lenta o usuário vê um controle morto e mudo, e trocar isso por um estado visual
+próprio é decisão de produto, não da regra.
+
+O critério acima depende de o projeto **não** usar `HydrationBoundary` nem `prefetchQuery`. Se um dia
+entrar prefetch de query, o dado passa a existir no HTML do servidor e a regra muda junto: aí o gate
+volta a ser necessário nos controles que hoje dispensam.
+
 ### Other conventions
 
 - For icons use `lucide-react`

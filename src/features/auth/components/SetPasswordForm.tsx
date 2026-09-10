@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, parseApiError } from "@/shared/api";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { PASSWORD_HINT } from "@/shared/lib/password";
+import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
 import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
 
@@ -38,6 +40,11 @@ export function SetPasswordForm() {
       },
       false,
     );
+
+    if (response.status === TOO_MANY_REQUESTS) {
+      toast.error(`Muitas tentativas. ${waitSuffix(retryAfterOrDefault(response))}`);
+      return;
+    }
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));

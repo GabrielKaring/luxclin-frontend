@@ -138,6 +138,34 @@ test("token recusado troca o formulário pelo aviso de link morto, sem reenvio",
   expect(pedidos, "sem formulário não há como reenviar").toHaveLength(1);
 });
 
+test("excesso de tentativas diz quanto esperar em vez do aviso genérico, e o formulário fica de pé", async ({
+  page,
+}) => {
+  await mockProxy(page, {
+    [`POST ${ROTA}`]: {
+      status: 429,
+      headers: { "Retry-After": "120" },
+      body: apiError("TOO_MANY_REQUESTS", "Muitas tentativas."),
+    },
+  });
+
+  await page.goto(LINK);
+  await preencher(page, SENHA_VALIDA);
+
+  const aviso = page.locator("form").getByRole("alert");
+
+  await expect(aviso).toHaveText(
+    "Muitas tentativas. Aguarde 2 minutos antes de tentar de novo.",
+  );
+  await expect.soft(aviso, "espera do servidor virou aviso genérico").not.toContainText(
+    "Tente novamente em instantes.",
+  );
+  await expect.soft(page.getByLabel("Nova senha")).toBeVisible();
+  await expect
+    .soft(page.getByRole("button", { name: "Salvar nova senha" }))
+    .toBeEnabled();
+});
+
 test("recusa por senha aparece no campo e o formulário continua utilizável", async ({
   page,
 }) => {
