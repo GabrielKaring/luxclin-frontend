@@ -216,9 +216,19 @@ jobs:
       # O nome do dono vai em minúscula: o Docker recusa referência com
       # maiúscula, e `github.repository_owner` preserva o case do GitHub.
 
-      # O disco `clinical` é driver s3, mas `league/flysystem-aws-s3-v3` não é
-      # dependência do backend: sem CLINICAL_DISK=local o upload de foto
-      # responde 500 em qualquer ambiente, não só aqui.
+      # O disco `clinical` é driver s3 apontando para o R2, e aqui não há bucket
+      # nem credencial: sem CLINICAL_DISK=local o upload de foto não tem para
+      # onde ir. (O `league/flysystem-aws-s3-v3` já é dependência declarada
+      # desde a LUX-227; a falta dele era o motivo antigo desta linha.)
+
+      # Os limitadores de rota autenticada do backend (LUX-129) valem por usuário:
+      # 60 escritas, 300 leituras, 20 uploads e 5 exportações por minuto, mais 30
+      # exportações por hora. O harness dispara a bateria inteira em segundos como
+      # um usuário só, então bate no teto e a API passa a responder 429 no lugar do
+      # status real — o que compara capacidade, não forma de resposta. Os cinco
+      # sobem juntos: as escritas são o que quebrou, e a exportação tem 4 casos
+      # contra teto 5, a um caso novo de repetir a história. O limitador em si tem
+      # cobertura no backend, e a suíte de contrato nunca teve caso de 429.
       - name: Subir a API real
         env:
           OWNER: ${{ github.repository_owner }}
@@ -227,6 +237,11 @@ jobs:
             -e APP_ENV=ci \
             -e DB_HOST=127.0.0.1 \
             -e CLINICAL_DISK=local \
+            -e AUTH_ROUTE_THROTTLE_WRITE_PER_MINUTE=10000 \
+            -e AUTH_ROUTE_THROTTLE_READ_PER_MINUTE=10000 \
+            -e AUTH_ROUTE_THROTTLE_UPLOAD_PER_MINUTE=10000 \
+            -e AUTH_ROUTE_THROTTLE_EXPORT_PER_MINUTE=10000 \
+            -e AUTH_ROUTE_THROTTLE_EXPORT_PER_HOUR=10000 \
             "ghcr.io/${OWNER,,}/luxclin-api-ci:develop"
 
       # O healthcheck da imagem cobre migrations, chaves do Passport e seeders,
