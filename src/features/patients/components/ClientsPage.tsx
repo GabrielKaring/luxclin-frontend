@@ -12,6 +12,7 @@ import {
   LuxPageHeader,
   AVATAR_COLORS,
 } from "@/shared/ui";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import type { Client } from "@/shared/types/client";
 import { useClients } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
@@ -30,6 +31,7 @@ export function ClientsPage() {
   const [filter, setFilter] = useState<ActiveFilter>("all");
   const [page, setPage] = useState(1);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const hydrated = useHydrated();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function ClientsPage() {
         title="Clientes"
         subtitle="Cadastre, busque e gerencie os pacientes da clínica"
         actions={
-          <Button onClick={() => setDrawerOpen(true)}>
+          <Button disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
             <UserPlus className="size-4" />
             Novo Cliente
           </Button>

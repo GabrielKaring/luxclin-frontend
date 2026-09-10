@@ -171,10 +171,45 @@ test.describe("LGPD — portal do cliente", () => {
     ).toBeVisible();
     await expect(page.getByText("Exportação dos meus dados")).toBeVisible();
     await expect(page.getByText("Pendente", { exact: true })).toBeVisible();
-    // Já há exportação pendente no stub -> o botão de exportar fica bloqueado.
+    await expect(
+      page.getByRole("button", { name: "Solicitar exclusão" }),
+    ).toBeEnabled();
     await expect(
       page.getByRole("button", { name: "Solicitar exportação" }),
     ).toBeDisabled();
+  });
+
+  test("os dois botões nascem bloqueados no HTML do servidor e liberam quando a lista chega sem pendência", async ({
+    browser,
+    page,
+    context,
+  }) => {
+    const semJs = await browser.newContext({ javaScriptEnabled: false });
+    await seedAuth(semJs, { role: "client" });
+    const paginaSemJs = await semJs.newPage();
+    await paginaSemJs.goto("/portal/privacy");
+
+    await expect
+      .soft(paginaSemJs.getByRole("button", { name: "Solicitar exportação" }))
+      .toBeDisabled();
+    await expect
+      .soft(paginaSemJs.getByRole("button", { name: "Solicitar exclusão" }))
+      .toBeDisabled();
+    await semJs.close();
+
+    await seedAuth(context, { role: "client" });
+    await mockProxy(page, {
+      "GET api/v1/privacy/requests": { body: { data: [] } },
+    });
+    await page.goto("/portal/privacy");
+
+    await expect(page.getByText("Nenhuma solicitação")).toBeVisible();
+    await expect
+      .soft(page.getByRole("button", { name: "Solicitar exportação" }))
+      .toBeEnabled();
+    await expect
+      .soft(page.getByRole("button", { name: "Solicitar exclusão" }))
+      .toBeEnabled();
   });
 
   test("papel não-cliente é redirecionado para /dashboard", async ({

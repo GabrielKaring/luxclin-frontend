@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { Button, Input, Label } from "@/shared/ui";
 import { changePasswordSchema, type ChangePasswordSchema } from "../schemas";
@@ -81,6 +82,7 @@ export function ChangePasswordForm() {
     });
   }
 
+  const hydrated = useHydrated();
   const busy = changePassword.isPending || completed;
 
   return (
@@ -90,7 +92,12 @@ export function ChangePasswordForm() {
         Ao salvar, você sai de todos os dispositivos e entra de novo com a senha nova.
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit, () => setGeneralError(null))} className="mt-4 space-y-4" noValidate>
+      <form
+        onSubmit={handleSubmit(onSubmit, () => setGeneralError(null))}
+        method="post"
+        className="mt-4 space-y-4"
+        noValidate
+      >
         <div className="space-y-2">
           <Label htmlFor="currentPassword">Senha atual</Label>
           <Input
@@ -160,7 +167,7 @@ export function ChangePasswordForm() {
           </p>
         )}
 
-        <Button type="submit" className="w-full sm:w-auto" disabled={busy}>
+        <Button type="submit" className="w-full sm:w-auto" disabled={!hydrated || busy}>
           {submitLabel(signOutFailed, busy)}
         </Button>
       </form>

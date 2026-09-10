@@ -15,6 +15,7 @@ import {
 import { formatCnpj } from "@/shared/lib/cnpj";
 import { maskPhone } from "@/shared/lib/phone";
 import { maskZipCode } from "@/shared/lib/zip-code";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { onboardingClinicSchema, type OnboardingClinicSchema } from "../schemas";
 import { useOnboardingStep } from "../hooks/useOnboardingStep";
 import { applyStepErrors } from "../lib/stepErrors";
@@ -35,6 +36,7 @@ const RENDERED_FIELDS = [
 
 export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
   const { save, isSaving } = useOnboardingStep<OnboardingClinicSchema>("clinic");
+  const hydrated = useHydrated();
   const [generalError, setGeneralError] = useState<string | null>(null);
   const {
     control,
@@ -65,7 +67,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
       <div className="space-y-1">
         <h2 className="text-h3">Sua clínica</h2>
         <p className="text-body-sm text-neutral-600">
@@ -184,7 +186,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
 
       {generalError && <p className="text-sm text-destructive">{generalError}</p>}
 
-      <Button type="submit" className="w-full" disabled={isSaving}>
+      <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}
       </Button>
     </form>

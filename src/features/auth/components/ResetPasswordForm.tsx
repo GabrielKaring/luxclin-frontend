@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { AlertTriangle, LinkIcon } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import {
   Button,
@@ -44,6 +45,7 @@ export function ResetPasswordForm() {
   const [completed, setCompleted] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const resetPassword = useResetPassword();
+  const hydrated = useHydrated();
 
   const {
     register,
@@ -129,6 +131,7 @@ export function ResetPasswordForm() {
       <CardContent>
         <form
           onSubmit={handleSubmit(onSubmit, () => setGeneralError(null))}
+          method="post"
           className="space-y-4"
           noValidate
         >
@@ -186,7 +189,7 @@ export function ResetPasswordForm() {
           <Button
             type="submit"
             className="w-full"
-            disabled={busy}
+            disabled={!hydrated || busy}
           >
             {submitLabel(signOutFailed, busy)}
           </Button>

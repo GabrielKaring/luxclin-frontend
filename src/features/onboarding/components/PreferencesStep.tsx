@@ -18,6 +18,7 @@ import {
   DEFAULT_CLINIC_TIMEZONE,
   TIME_OPTIONS,
 } from "@/shared/lib/clinic-schedule";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   onboardingPreferencesSchema,
   type OnboardingPreferencesSchema,
@@ -30,6 +31,7 @@ const RENDERED_FIELDS = ["timezone", "opening_time", "closing_time"] as const;
 
 export function PreferencesStep() {
   const { save, isSaving } = useOnboardingStep<OnboardingPreferencesSchema>("preferences");
+  const hydrated = useHydrated();
   const [generalError, setGeneralError] = useState<string | null>(null);
   const {
     control,
@@ -55,7 +57,7 @@ export function PreferencesStep() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
       <div className="space-y-1">
         <h2 className="text-h3">Preferências</h2>
         <p className="text-body-sm text-neutral-600">
@@ -151,7 +153,7 @@ export function PreferencesStep() {
 
       {generalError && <p className="text-sm text-destructive">{generalError}</p>}
 
-      <Button type="submit" className="w-full" disabled={isSaving}>
+      <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Concluir cadastro"}
       </Button>
     </form>

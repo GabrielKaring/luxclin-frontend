@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, Input } from "@/shared/ui";
 import type { Equipment } from "@/shared/types/equipment";
 import { useEquipment } from "../hooks/useEquipment";
@@ -8,6 +9,7 @@ import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
 import { ConfirmDeactivateEquipmentDialog } from "./ConfirmDeactivateEquipmentDialog";
 
 export function EquipmentPage() {
+  const hydrated = useHydrated();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -36,7 +38,9 @@ export function EquipmentPage() {
           onChange={handleSearchChange}
           className="max-w-sm"
         />
-        <Button onClick={() => setDrawerEquipment("create")}>Novo Equipamento</Button>
+        <Button disabled={!hydrated} onClick={() => setDrawerEquipment("create")}>
+          Novo Equipamento
+        </Button>
       </div>
 
       <div className="rounded-md border">

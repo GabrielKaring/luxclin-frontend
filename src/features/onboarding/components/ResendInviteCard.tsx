@@ -4,11 +4,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link2Off, MailCheck } from "lucide-react";
 import { Button, Input, Label, LuxEmptyState } from "@/shared/ui";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { resendInviteSchema, type ResendInviteSchema } from "../schemas";
 import { useResendInvite } from "../hooks/useResendInvite";
 
 export function ResendInviteCard() {
   const resend = useResendInvite();
+  const hydrated = useHydrated();
   const {
     register,
     handleSubmit,
@@ -35,6 +37,7 @@ export function ResendInviteCard() {
 
       <form
         onSubmit={handleSubmit((data) => resend.mutate(data))}
+        method="post"
         className="space-y-4"
         noValidate
       >
@@ -56,7 +59,7 @@ export function ResendInviteCard() {
           <p className="text-sm text-destructive">{resend.error.message}</p>
         )}
 
-        <Button type="submit" className="w-full" disabled={resend.isPending}>
+        <Button type="submit" className="w-full" disabled={!hydrated || resend.isPending}>
           {resend.isPending ? "Enviando..." : "Enviar novo link"}
         </Button>
       </form>

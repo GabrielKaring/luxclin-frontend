@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, Input } from "@/shared/ui";
 import type { Room } from "@/shared/types/room";
 import { useRooms } from "../hooks/useRooms";
@@ -8,6 +9,7 @@ import { RoomFormDrawer } from "./RoomFormDrawer";
 import { ConfirmDeactivateRoomDialog } from "./ConfirmDeactivateRoomDialog";
 
 export function RoomsPage() {
+  const hydrated = useHydrated();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -36,7 +38,9 @@ export function RoomsPage() {
           onChange={handleSearchChange}
           className="max-w-sm"
         />
-        <Button onClick={() => setDrawerRoom("create")}>Nova Sala</Button>
+        <Button disabled={!hydrated} onClick={() => setDrawerRoom("create")}>
+          Nova Sala
+        </Button>
       </div>
 
       {isLoading && (

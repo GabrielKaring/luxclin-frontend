@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Clock } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { DEFAULT_WAIT_SECONDS, formatWait } from "@/shared/lib/throttle";
 import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
 import { loginSchema, type LoginSchema } from "../schemas";
@@ -30,6 +31,7 @@ export function LoginForm() {
   const [lockedEmail, setLockedEmail] = useState("");
   const [linkRequests, setLinkRequests] = useState<ReadonlySet<string>>(new Set());
   const { waitSeconds, isWaiting, start: startWait } = useRetryAfterCountdown();
+  const hydrated = useHydrated();
 
   const {
     register,
@@ -72,7 +74,7 @@ export function LoginForm() {
         <CardTitle>Entrar</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <Input
@@ -155,7 +157,7 @@ export function LoginForm() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={isSubmitting || isWaiting}>
+          <Button type="submit" className="w-full" disabled={!hydrated || isSubmitting || isWaiting}>
             {isSubmitting ? "Entrando..." : "Entrar"}
           </Button>
         </form>

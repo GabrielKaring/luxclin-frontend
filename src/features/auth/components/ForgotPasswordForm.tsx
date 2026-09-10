@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, MailCheck } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   Button,
   Input,
@@ -30,6 +31,7 @@ export function ForgotPasswordForm() {
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: "" },
   });
+  const hydrated = useHydrated();
 
   function onSubmit(data: ForgotPasswordSchema) {
     forgotPassword.mutate(data, { onSuccess: () => setSentTo(data.email) });
@@ -81,6 +83,7 @@ export function ForgotPasswordForm() {
       <CardContent>
         <form
           onSubmit={handleSubmit(onSubmit, () => forgotPassword.reset())}
+          method="post"
           className="space-y-4"
           noValidate
         >
@@ -112,7 +115,7 @@ export function ForgotPasswordForm() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={forgotPassword.isPending}>
+          <Button type="submit" className="w-full" disabled={!hydrated || forgotPassword.isPending}>
             {forgotPassword.isPending ? "Enviando..." : "Enviar link"}
           </Button>
 

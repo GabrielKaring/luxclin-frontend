@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Info } from "lucide-react";
 import { Button, Input, Label, LuxPageHeader } from "@/shared/ui";
 import { maskPhone } from "@/shared/lib/phone";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { portalProfileSchema, type PortalProfileSchema } from "../schemas";
 import { ProfileError, usePortalProfile, useUpdatePortalProfile } from "../hooks/usePortalProfile";
 
@@ -19,6 +20,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
   const [generalError, setGeneralError] = useState<string | null>(null);
   const profile = usePortalProfile();
   const updateProfile = useUpdatePortalProfile();
+  const hydrated = useHydrated();
 
   const {
     control,
@@ -94,7 +96,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
       )}
 
       {profile.isSuccess && profile.data && (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
           <div>
             <Label htmlFor="phone">Telefone</Label>
             <p id="phone-hint" className="text-body-sm mt-1 text-neutral-600">
@@ -135,7 +137,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
             </p>
           )}
 
-          <Button type="submit" className="w-full sm:w-auto" disabled={updateProfile.isPending}>
+          <Button type="submit" className="w-full sm:w-auto" disabled={!hydrated || updateProfile.isPending}>
             {updateProfile.isPending ? "Salvando…" : "Salvar telefone"}
           </Button>
         </form>

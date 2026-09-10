@@ -4,7 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
-import { parseApiError } from "@/shared/api";
+import { api, parseApiError } from "@/shared/api";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
 import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
@@ -20,13 +21,23 @@ export function SetPasswordForm() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<NewPasswordSchema>({ resolver: zodResolver(newPasswordSchema) });
+  const hydrated = useHydrated();
 
   async function onSubmit(data: NewPasswordSchema) {
-    const response = await fetch("/api/proxy/api/v1/auth/set-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, email, password: data.password, password_confirmation: data.confirmPassword }),
-    });
+    const response = await api(
+      "/api/proxy/api/v1/auth/set-password",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token,
+          email,
+          password: data.password,
+          password_confirmation: data.confirmPassword,
+        }),
+      },
+      false,
+    );
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
@@ -56,7 +67,7 @@ export function SetPasswordForm() {
         <CardTitle>Definir senha</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">Nova senha</Label>
             <Input
@@ -83,7 +94,7 @@ export function SetPasswordForm() {
             )}
           </div>
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" disabled={!hydrated || isSubmitting}>
             {isSubmitting ? "Salvando..." : "Ativar conta"}
           </Button>
         </form>
