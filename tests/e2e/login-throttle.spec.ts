@@ -63,6 +63,55 @@ test("espera longa do 429 é anunciada em minutos", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Entrar" })).toBeDisabled();
 });
 
+test("429 sem Retry-After anuncia a espera padrão de 1 minuto e trava o botão", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/login");
+
+  await submitLogin(page, "espera-bruta@luxclin.app.br");
+
+  const waitAlert = page
+    .getByRole("alert")
+    .filter({ hasText: "Muitas tentativas seguidas." });
+
+  await expect(waitAlert).toContainText(
+    "Você poderá tentar novamente em 1 minuto.",
+  );
+  await expect.soft(waitAlert).not.toContainText("Você já pode tentar novamente.");
+  await expect.soft(page.getByRole("button", { name: "Entrar" })).toBeDisabled();
+
+  await page.clock.runFor(59_000);
+  await expect(waitAlert).toContainText("Você poderá tentar novamente em 1 segundo.");
+
+  await page.clock.runFor(1_000);
+  await expect(waitAlert).toContainText("Você já pode tentar novamente.");
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
+});
+
+test("Retry-After imprestável no 429 cai na espera padrão, sem espera zero nem NaN na tela", async ({
+  page,
+}) => {
+  await page.clock.install();
+
+  for (const header of ["0", "-5", "logo"]) {
+    await page.goto("/login");
+
+    await submitLogin(page, `espera-bruta-${header}@luxclin.app.br`);
+
+    const waitAlert = page
+      .getByRole("alert")
+      .filter({ hasText: "Muitas tentativas seguidas." });
+
+    await expect(waitAlert).toContainText(
+      "Você poderá tentar novamente em 1 minuto.",
+    );
+    await expect.soft(waitAlert).not.toContainText("NaN");
+    await expect.soft(waitAlert).not.toContainText("Você já pode tentar novamente.");
+    await expect.soft(page.getByRole("button", { name: "Entrar" })).toBeDisabled();
+  }
+});
+
 test("recusa por credencial deixa tentar de novo; conta travada só informa", async ({
   page,
 }) => {

@@ -6,6 +6,7 @@ import type { ApiErrorBody } from "@/shared/api";
 import { forgetIssuedTokens } from "@/shared/lib/auth-tokens";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
+import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { LoginSchema } from "../schemas";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -33,12 +34,6 @@ function failureCode(body: ApiErrorBody): LoginFailureCode {
   return code ?? "UNKNOWN";
 }
 
-function retryAfterSeconds(response: Response): number | undefined {
-  const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
-
-  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
-}
-
 export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   const clientIp = trustedClientIp(await requestHeaders());
 
@@ -64,7 +59,7 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
     return {
       success: false,
       code: failureCode(body),
-      retryAfter: retryAfterSeconds(response),
+      retryAfter: parseRetryAfterSeconds(response),
     };
   }
 

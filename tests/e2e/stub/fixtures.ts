@@ -142,6 +142,18 @@ export function loginRetryAfterFrom(email: string | undefined): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
+const RAW_RETRY_AFTER_LOGIN = /^espera-bruta(?:-([^@]+))?@luxclin\.app\.br$/;
+
+export function rawLoginRetryAfterFrom(
+  email: string | undefined,
+): { header: string | null } | null {
+  const match = email?.match(RAW_RETRY_AFTER_LOGIN);
+
+  if (!match) return null;
+
+  return { header: match[1] ?? null };
+}
+
 const LOCKED_THEN_THROTTLED_LOGIN = /^travada-espera-(\d+)(?:\+[^@]+)?@luxclin\.app\.br$/;
 
 export function lockedThenThrottledWaitFrom(email: string | undefined): number | null {

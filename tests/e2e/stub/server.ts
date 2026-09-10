@@ -30,6 +30,7 @@ import {
   LOGIN_CREDENTIALS,
   lockedThenThrottledWaitFrom,
   loginRetryAfterFrom,
+  rawLoginRetryAfterFrom,
   MEDICAL_RECORD,
   PORTAL_APPOINTMENTS,
   PORTAL_AVAILABILITY,
@@ -586,6 +587,21 @@ const routes: Record<string, Handler> = {
       }
 
       res.setHeader("Retry-After", String(lockedThenThrottled));
+      return fail(
+        res,
+        429,
+        "TOO_MANY_REQUESTS",
+        "Muitas tentativas. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+
+    const rawRetryAfter = rawLoginRetryAfterFrom(email);
+
+    if (rawRetryAfter) {
+      if (rawRetryAfter.header !== null) {
+        res.setHeader("Retry-After", rawRetryAfter.header);
+      }
+
       return fail(
         res,
         429,
