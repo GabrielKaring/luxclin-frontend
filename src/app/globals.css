@@ -113,7 +113,7 @@
   .text-h2      { font-size: 17px; line-height: 1.4;  font-weight: 600; }
   .text-h3      { font-size: 12px; line-height: 1.4;  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); }
   .text-body-sm { font-size: 13px; line-height: 1.5; }
-  .text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-400); }
+  .text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
 }
 
 /* ===== Drawer animation ===== */

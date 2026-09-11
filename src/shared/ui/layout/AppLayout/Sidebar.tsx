@@ -63,7 +63,7 @@ export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readon
           <LuxAvatar name={user.name} src={user.avatarSrc} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold text-neutral-800 truncate">{user.name}</div>
-            <div className="text-[10px] text-neutral-400 truncate">{user.role}</div>
+            <div className="text-caption truncate">{user.role}</div>
           </div>
           {onLogout && (
             <button

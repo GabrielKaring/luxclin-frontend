@@ -168,7 +168,7 @@ function PhotoGrid({
   if (photos.length === 0) {
     return (
       <div className="flex h-full items-center justify-center rounded-lg bg-neutral-100">
-        <span className="text-caption text-neutral-400">Sem foto registrada neste momento</span>
+        <span className="text-caption">Sem foto registrada neste momento</span>
       </div>
     );
   }

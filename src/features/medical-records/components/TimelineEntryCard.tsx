@@ -143,7 +143,7 @@ export function TimelineEntryCard({
           )}
         </div>
       ) : (
-        <p className="mt-3 flex items-center gap-1 text-caption text-neutral-400">
+        <p className="mt-3 flex items-center gap-1 text-caption">
           <ImageOff className="size-3.5" /> Sem fotos
         </p>
       )}
