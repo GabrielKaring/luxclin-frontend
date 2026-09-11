@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { Separator } from "@/shared/ui/primitives/separator";
+import { Button } from "@/shared/ui/primitives/button";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
 import { LuxclinMark, LuxclinWordmark } from "@/shared/ui/components/LuxclinLogo";
 import { visibleNav, type NavFeatures } from "./nav-config";
@@ -25,9 +25,8 @@ export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readon
   const groups = visibleNav(roles, features);
 
   return (
-    <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden bg-neutral-100">
-      {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 py-5">
+    <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-neutral-200 bg-neutral-100 px-4 py-5">
+      <div className="flex items-center gap-2.5 px-2 pb-6">
         <LuxclinMark size="md" />
         <div className="min-w-0">
           <LuxclinWordmark size="sm" />
@@ -35,13 +34,10 @@ export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readon
         </div>
       </div>
 
-      <Separator className="mx-4 w-auto" />
-
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+      <nav className="-mx-2.5 flex-1 space-y-3.5 overflow-y-auto px-2.5">
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="text-h3 px-3 mb-1">{group.label}</div>
+            <div className="text-h3 px-2.5 pb-2">{group.label}</div>
             <div className="space-y-0.5">
               {group.items.map((item) => (
                 <NavLink
@@ -55,27 +51,24 @@ export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readon
         ))}
       </nav>
 
-      <Separator className="mx-4 w-auto" />
-
-      {/* User footer */}
       {user && (
-        <div className="flex items-center gap-2.5 px-4 py-3">
+        <div className="mt-3 flex items-center gap-2.5 border-t border-neutral-200 px-2 pt-3">
           <LuxAvatar name={user.name} src={user.avatarSrc} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold text-neutral-800 truncate">{user.name}</div>
             <div className="text-caption truncate">{user.role}</div>
           </div>
           {onLogout && (
-            <button
+            <Button
               type="button"
-              // Chamada sem argumento de propósito: `onLogout` pode ser uma server action,
-              // e o evento de clique do React não é serializável para o servidor.
+              variant="ghost"
+              size="icon"
               onClick={() => void onLogout()}
-              className="shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-600 transition-colors"
+              className="size-7 shrink-0 text-neutral-600 hover:bg-neutral-200 [&_svg]:size-3.5"
               aria-label="Sair"
             >
-              <LogOut className="size-3.5" />
-            </button>
+              <LogOut />
+            </Button>
           )}
         </div>
       )}
