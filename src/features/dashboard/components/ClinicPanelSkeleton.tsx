@@ -20,17 +20,19 @@ export function ClinicPanelSkeleton({
   return (
     <output className="block">
       <span className="sr-only">Carregando indicadores</span>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: cards }, (_, card) => (
-          <LuxStatCardSkeleton key={card} />
-        ))}
-      </div>
-      <div className="mt-6">
-        <LuxSkeleton className="mb-3 h-6 w-52" />
-        <div className="flex flex-col gap-2">
-          {ROWS.map((row) => (
-            <LuxSkeleton key={row} className="h-[74px]" />
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: cards }, (_, card) => (
+            <LuxStatCardSkeleton key={card} />
           ))}
+        </div>
+        <div>
+          <LuxSkeleton className="mb-3 h-6 w-52" />
+          <div className="flex flex-col gap-2">
+            {ROWS.map((row) => (
+              <LuxSkeleton key={row} className="h-[74px]" />
+            ))}
+          </div>
         </div>
       </div>
     </output>

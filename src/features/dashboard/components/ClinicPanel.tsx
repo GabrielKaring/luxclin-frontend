@@ -50,7 +50,7 @@ export function ClinicPanel({
   const { today, month } = data;
 
   return (
-    <>
+    <div className="space-y-6">
       <ClinicInactiveResources resources={data.inactive_resources} />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <LuxStatCard label="Agendamentos hoje" value={today.total} sub={formatDate(today.date)} />
@@ -70,6 +70,6 @@ export function ClinicPanel({
       </div>
       <ClinicRevenueChart period={month.period} showsFinancial={showsFinancial} />
       <ClinicUpcoming date={today.date} timeZone={timeZone} />
-    </>
+    </div>
   );
 }

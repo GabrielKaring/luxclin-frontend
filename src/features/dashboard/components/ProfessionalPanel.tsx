@@ -59,13 +59,13 @@ export function ProfessionalPanel({ timeZone }: Readonly<ProfessionalPanelProps>
   }
 
   return (
-    <>
+    <div className="space-y-6">
       <DayIndicators data={data} />
       <UpcomingAppointments
         appointments={data.upcoming}
         today={data.today.date}
         timeZone={timeZone}
       />
-    </>
+    </div>
   );
 }

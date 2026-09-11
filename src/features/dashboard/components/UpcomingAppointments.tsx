@@ -52,7 +52,7 @@ export function UpcomingAppointments({
   timeZone,
 }: Readonly<UpcomingAppointmentsProps>) {
   return (
-    <section className="mt-6">
+    <section>
       <h2 className="text-h2 mb-3">Próximos atendimentos</h2>
 
       {appointments.length === 0 ? (

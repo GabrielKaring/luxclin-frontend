@@ -22,11 +22,9 @@ export function ClinicInactiveResources({ resources }: Readonly<ClinicInactiveRe
   );
 
   return (
-    <div className="mb-4">
-      <LuxConflictBanner
-        title="Recurso desativado com atendimento marcado"
-        message={`Ainda há atendimento marcado para: ${names}. Reative o que estiver desativado ou remaneje os atendimentos.`}
-      />
-    </div>
+    <LuxConflictBanner
+      title="Recurso desativado com atendimento marcado"
+      message={`Ainda há atendimento marcado para: ${names}. Reative o que estiver desativado ou remaneje os atendimentos.`}
+    />
   );
 }

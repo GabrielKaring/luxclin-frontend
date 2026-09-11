@@ -42,7 +42,7 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
   if (isForbidden(error)) return null;
 
   return (
-    <section className="mt-6">
+    <section>
       <h2 className="text-h2 mb-3">Próximas {WINDOW_HOURS} horas</h2>
 
       {isPending && (

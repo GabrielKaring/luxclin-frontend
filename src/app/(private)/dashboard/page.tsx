@@ -29,7 +29,7 @@ export default async function DashboardPage() {
         />
       )}
       {!showsProfessionalPanel && !showsClinicPanel && (
-        <p className="text-muted-foreground">Bem-vindo ao Luxclin.</p>
+        <p className="text-body-sm text-neutral-600">Bem-vindo ao Luxclin.</p>
       )}
     </div>
   );
