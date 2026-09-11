@@ -145,7 +145,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
       <StatusLegend />
 
       {isPending && (
-        <div className="py-16 text-center text-sm text-neutral-500">Carregando agenda...</div>
+        <div className="py-16 text-center text-sm text-neutral-600">Carregando agenda...</div>
       )}
 
       {!isPending && error && !data && (

@@ -56,7 +56,7 @@ export function AgendaToolbar({
         <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftCalendarDate(date, 1))}>
           <ChevronRight className="size-4" />
         </Button>
-        <span className="ml-1 text-sm font-medium capitalize text-neutral-700">{formatFull(date)}</span>
+        <span className="ml-1 text-sm font-medium capitalize text-neutral-800">{formatFull(date)}</span>
       </div>
 
       <Select

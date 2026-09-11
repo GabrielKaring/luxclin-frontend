@@ -44,7 +44,7 @@ export function LuxAppointmentBlock({
           {inReview && <LuxReviewMarker compact />}
         </div>
         <div className={cn("truncate text-xs text-neutral-800", dim)}>{patient}</div>
-        {service && <div className={cn("truncate text-[11px] text-neutral-500", dim)}>{service}</div>}
+        {service && <div className={cn("truncate text-caption", dim)}>{service}</div>}
       </button>
       {action && <div className="absolute right-1 top-1">{action}</div>}
     </div>

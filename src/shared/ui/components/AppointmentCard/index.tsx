@@ -69,7 +69,7 @@ export function LuxAppointmentCard({
             {inReview && <LuxReviewMarker />}
           </div>
           <div className={cn("text-sm text-neutral-600", dim)}>{service}</div>
-          <div className={cn("flex items-center gap-3 mt-1.5 text-xs text-neutral-400", dim)}>
+          <div className={cn("flex items-center gap-3 mt-1.5 text-xs text-neutral-600", dim)}>
             {professional && (
               <span className="flex items-center gap-1">
                 <UserCheck className="size-3" />{professional}

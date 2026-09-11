@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import { LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
+import { Button, LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { canConfirmPresence, needsReview } from "../lib/eligibility";
 import { formatTime, hourAt } from "@/shared/lib/datetime";
@@ -40,8 +40,10 @@ export function AgendaGrid({
     if (!onConfirmPresence || !canConfirmPresence(appointment)) return undefined;
 
     return (
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={`Confirmar presença de ${appointment.patient_name ?? "paciente"}`}
         title="Confirmar presença"
         disabled={confirmingIds?.has(appointment.id)}
@@ -49,10 +51,10 @@ export function AgendaGrid({
           event.stopPropagation();
           onConfirmPresence(appointment);
         }}
-        className="cursor-pointer rounded p-1 text-accent-600 transition-colors hover:bg-accent-50 disabled:cursor-default disabled:opacity-50"
+        className="size-6 cursor-pointer text-accent-600 hover:bg-accent-50 hover:text-accent-800 disabled:pointer-events-auto disabled:cursor-default"
       >
-        <Check className="size-4" />
-      </button>
+        <Check />
+      </Button>
     );
   }
 
@@ -69,7 +71,7 @@ export function AgendaGrid({
         >
           <div className="sticky left-0 z-10 border-b border-neutral-200 bg-neutral-50" />
           {professionals.map((p) => (
-            <div key={p.id} className="border-b border-l border-neutral-200 bg-neutral-50 px-3 py-2 text-center text-sm font-semibold text-neutral-700">
+            <div key={p.id} className="border-b border-l border-neutral-200 bg-neutral-50 px-3 py-2 text-center text-sm font-semibold text-neutral-800">
               {p.name}
             </div>
           ))}
@@ -96,7 +98,7 @@ export function AgendaGrid({
                       onClick={() =>
                         onSelectSlot({ date, time: `${String(hour).padStart(2, "0")}:00`, professionalId: p.id })
                       }
-                      className={cn(cellClass, "text-left hover:bg-neutral-50/60")}
+                      className={cn(cellClass, "text-left hover:bg-neutral-50")}
                     />
                   );
                 }
