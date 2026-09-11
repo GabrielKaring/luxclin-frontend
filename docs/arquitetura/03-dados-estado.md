@@ -45,6 +45,32 @@ As decisões embutidas nesse padrão:
   mantém a feature testável e o acesso a dados auditável em um único lugar.
 - O `QueryClientProvider` vive em `src/shared/providers/` e envolve a aplicação no layout raiz.
 
+## Promoção de hook para `shared/hooks/`
+
+Quando uma **segunda** feature precisa do mesmo endpoint, o hook sai da slice e vai para
+`src/shared/hooks/` — importar entre slices é proibido (documento 1). A promoção acontece **no
+segundo consumidor, nunca em antecipação**: na slice o hook tem dono; em `shared/` ele vira
+contrato público do projeto inteiro.
+
+`shared/hooks/` hoje guarda `useFinancialSummary`, `useRevenueDaily` e `useAgenda`, usados pelas
+telas financeira e de agenda e pelo dashboard da clínica.
+
+Hook promovido aceita um `staleTime` opcional, espalhado **só quando definido**: um
+`staleTime: undefined` literal sobrescreveria o padrão do provider em vez de cair nele.
+
+O que o hook precisava junto (classes de erro e normalizadores) vai para `src/shared/lib/<domínio>/`,
+já que `shared` não pode importar de `features`. É a origem de `shared/lib/financial/` e
+`shared/lib/appointments/`.
+
+## Erro de API se identifica pelo `code`
+
+O mapeamento de erro é sempre pelo `code` da resposta, nunca pela mensagem do backend — mensagem é
+texto de apresentação e muda sem aviso.
+
+A exceção: quando o backend reusa um mesmo `code` para razões distintas, quem desambigua é o
+`details`. Para esses casos existe o `parseApiError` de `shared/api`; `useCloseCommissionsPeriod` é
+o precedente.
+
 ## Zustand — só o que o servidor não conhece
 
 `src/shared/stores/ui-store.ts` guarda estado que pertence exclusivamente à interface (nenhum

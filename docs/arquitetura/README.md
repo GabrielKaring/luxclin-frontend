@@ -16,6 +16,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 | 6 | [Design System Luxclin](06-design-system.md) | Tokens Tailwind v4, primitivas Lux* e o barrel `@/shared/ui` |
 | 7 | [Testes E2E com Playwright](07-testes-e2e.md) | Stub HTTP no lugar do backend, execução local e na CI |
 | 8 | [Fuso horário da clínica](08-fuso-da-clinica.md) | Por que o produto exibe o relógio da clínica, no portal e na agenda, e quando o rótulo aparece |
+| 9 | [Gate de hidratação](09-gate-de-hidratacao.md) | Por que formulário no HTML do servidor trava o submit até o JavaScript ligar |
 
 Os documentos citam caminhos reais (ex.: `src/shared/api/client.ts`) — em caso de divergência
 entre a documentação e o código, o código na `develop` é a fonte da verdade e a documentação deve
