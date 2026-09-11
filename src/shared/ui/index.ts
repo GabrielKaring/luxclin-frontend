@@ -86,6 +86,7 @@ export { LuxDrawer } from "./components/Drawer";
 
 // Componentes do sistema
 export { ThemeToggle } from "./components/ThemeToggle";
+export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 
 // Layouts
 export { AppLayout } from "./layout/AppLayout";

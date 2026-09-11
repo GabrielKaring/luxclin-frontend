@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { Separator } from "@/shared/ui/primitives/separator";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
+import { LuxclinMark, LuxclinWordmark } from "@/shared/ui/components/LuxclinLogo";
 import { visibleNav, type NavFeatures } from "./nav-config";
 import { NavLink } from "./NavLink";
 
@@ -27,12 +28,10 @@ export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readon
     <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden bg-neutral-100">
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary-600 text-white font-bold text-base">
-          L
-        </div>
+        <LuxclinMark size="md" />
         <div className="min-w-0">
-          <div className="text-sm font-bold text-neutral-800 leading-none">Luxclin</div>
-          <div className="text-[10px] text-neutral-400 mt-0.5 truncate">Gestão de Clínicas</div>
+          <LuxclinWordmark size="sm" />
+          <div className="text-caption mt-0.5 truncate">Gestão de Clínicas</div>
         </div>
       </div>
 
