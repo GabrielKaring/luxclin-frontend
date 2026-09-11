@@ -18,6 +18,7 @@ export function NavLink({ item, count }: Readonly<NavLinkProps>) {
   return (
     <Link
       href={item.href}
+      aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
         "text-neutral-600 hover:bg-neutral-200 hover:text-neutral-800",

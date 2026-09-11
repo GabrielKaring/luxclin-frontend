@@ -213,6 +213,18 @@ Typography:            .text-display  .text-h1  .text-h2  .text-h3
                        .text-body-sm  .text-caption  .lux-num
 ```
 
+**`bg-accent` sem degrau não é a família Sage.** As escalas acima convivem com os aliases que os
+componentes shadcn consomem (`bg-background`, `bg-muted`, `bg-accent`, `border-input`…), e `accent`
+ali é o que o shadcn chama de superfície discreta de realce: o hover de `Button variant="ghost"` e
+`outline`, e o item focado do `Select`. Ele vale `neutral-100`, não o Sage. Para a cor de marca use
+sempre o degrau explícito (`bg-accent-600`, `text-accent-800`).
+
+As classes de `@layer components` perdem para qualquer utilitário no mesmo `className`, porque camada
+posterior vence independentemente de especificidade. Na escala tipográfica só `.text-h3` e
+`.text-caption` declaram `color`, e nas duas `className="text-caption text-neutral-400"` ignora a cor
+do token. Escrever a classe da escala e deixar o utilitário do lado é como o valor errado sobrevive a
+uma troca de token.
+
 ### AppShell layout components
 
 These live in `shared/ui/layout/AppLayout/` and are exported via `@/shared/ui`.
