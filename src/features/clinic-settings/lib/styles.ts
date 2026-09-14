@@ -5,4 +5,4 @@ export const HOURS_GRID_CLASS =
   "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]";
 
 export const MOBILE_COLUMN_LABEL_CLASS =
-  "block text-sm font-medium text-muted-foreground sm:hidden";
+  "block text-sm font-medium text-neutral-600 sm:hidden";

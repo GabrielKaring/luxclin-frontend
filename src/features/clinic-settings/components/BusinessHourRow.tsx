@@ -42,7 +42,7 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-3 border-b border-border pb-3 last:border-0 sm:items-start",
+        "grid grid-cols-1 gap-3 border-b border-neutral-200 pb-3 last:border-0 sm:items-start",
         HOURS_GRID_CLASS,
       )}
     >
@@ -78,7 +78,7 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
           ))}
         </select>
         {errors?.opening_time && (
-          <p className="text-sm text-destructive">{errors.opening_time.message}</p>
+          <p className="text-sm text-danger-fg">{errors.opening_time.message}</p>
         )}
       </div>
 
@@ -99,7 +99,7 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
           ))}
         </select>
         {errors?.closing_time && (
-          <p className="text-sm text-destructive">{errors.closing_time.message}</p>
+          <p className="text-sm text-danger-fg">{errors.closing_time.message}</p>
         )}
       </div>
 

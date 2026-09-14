@@ -33,7 +33,7 @@ interface EditModalProps {
   onClose: () => void;
 }
 
-export function CreateUserModal({ onClose }: CreateModalProps) {
+export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
   const createMutation = useCreateUser();
   const form = useForm<CreateUserSchema>({
     resolver: zodResolver(createUserSchema),
@@ -54,8 +54,8 @@ export function CreateUserModal({ onClose }: CreateModalProps) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-xl">
-          <Dialog.Title className="text-lg font-semibold mb-4">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
+          <Dialog.Title className="text-h2 mb-4">
             Convidar Usuário
           </Dialog.Title>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -63,7 +63,7 @@ export function CreateUserModal({ onClose }: CreateModalProps) {
               <Label htmlFor="name">Nome</Label>
               <Input id="name" placeholder="Nome completo" {...form.register("name")} />
               {form.formState.errors.name && (
-                <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
+                <p className="text-sm text-danger-fg">{form.formState.errors.name.message}</p>
               )}
             </div>
             <div className="space-y-1">
@@ -75,7 +75,7 @@ export function CreateUserModal({ onClose }: CreateModalProps) {
                 {...form.register("email")}
               />
               {form.formState.errors.email && (
-                <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
+                <p className="text-sm text-danger-fg">{form.formState.errors.email.message}</p>
               )}
             </div>
             <div className="space-y-1">
@@ -105,7 +105,7 @@ export function CreateUserModal({ onClose }: CreateModalProps) {
   );
 }
 
-export function EditUserModal({ user, onClose }: EditModalProps) {
+export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
   const updateMutation = useUpdateUser();
   const { data: me } = useMe();
   const actorIsOwner = isOwner(me?.data.roles);
@@ -141,8 +141,8 @@ export function EditUserModal({ user, onClose }: EditModalProps) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-xl">
-          <Dialog.Title className="text-lg font-semibold mb-4">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
+          <Dialog.Title className="text-h2 mb-4">
             Editar Usuário
           </Dialog.Title>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -150,7 +150,7 @@ export function EditUserModal({ user, onClose }: EditModalProps) {
               <Label htmlFor="edit-name">Nome</Label>
               <Input id="edit-name" placeholder="Nome completo" {...form.register("name")} />
               {form.formState.errors.name && (
-                <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
+                <p className="text-sm text-danger-fg">{form.formState.errors.name.message}</p>
               )}
             </div>
             <div className="space-y-1">

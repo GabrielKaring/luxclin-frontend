@@ -60,7 +60,7 @@ export function CommissionModeSection() {
       </CardHeader>
 
       <CardContent>
-        {isLoading && <p className="text-sm text-muted-foreground">Carregando...</p>}
+        {isLoading && <p className="text-sm text-neutral-600">Carregando...</p>}
 
         {!isLoading && isError && !settings && (
           <LuxLoadFailed
@@ -75,7 +75,7 @@ export function CommissionModeSection() {
               <LuxBadge variant={usesCommission ? "success" : "neutral"} dot>
                 {usesCommission ? "Trabalha com comissão" : "Não trabalha com comissão"}
               </LuxBadge>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-neutral-600">
                 A mudança vale para os próximos atendimentos concluídos. As comissões já
                 registradas continuam como estão.
               </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Input } from "@/shared/ui";
+import { Button, Input, LuxBadge } from "@/shared/ui";
 import { ROLE_LABELS, isOwner, type UserRole, type User } from "@/shared/types/user";
 import { useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
@@ -49,7 +49,6 @@ export function UsersTable() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <Input
           placeholder="Buscar por nome ou e-mail..."
@@ -60,11 +59,10 @@ export function UsersTable() {
         <Button onClick={openCreate}>Convidar Usuário</Button>
       </div>
 
-      {/* Table */}
-      <div className="rounded-md border">
+      <div className="rounded-md border border-neutral-200 bg-white">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b bg-muted/50">
+            <tr className="border-b border-neutral-200 bg-neutral-100/50">
               <th className="px-4 py-3 text-left font-medium">Nome</th>
               <th className="px-4 py-3 text-left font-medium">E-mail</th>
               <th className="px-4 py-3 text-left font-medium">Papel</th>
@@ -75,29 +73,29 @@ export function UsersTable() {
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={5} className="px-4 py-8 text-center text-neutral-600">
                   Carregando...
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-destructive">
+                <td colSpan={5} className="px-4 py-8 text-center text-danger-fg">
                   Erro ao carregar usuários.
                 </td>
               </tr>
             )}
             {!isLoading && !isError && data?.data.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={5} className="px-4 py-8 text-center text-neutral-600">
                   Nenhum usuário encontrado.
                 </td>
               </tr>
             )}
             {data?.data.map((user) => (
-              <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30">
+              <tr key={user.id} className="border-b border-neutral-200 last:border-0 hover:bg-neutral-100/30">
                 <td className="px-4 py-3 font-medium">{user.name}</td>
-                <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
+                <td className="px-4 py-3 text-neutral-600">{user.email}</td>
                 <td className="px-4 py-3">
                   {getRoleLabel(user.roles?.[0])}
                 </td>
@@ -132,9 +130,8 @@ export function UsersTable() {
         </table>
       </div>
 
-      {/* Pagination */}
       {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex items-center justify-between text-sm text-neutral-600">
           <span>
             Página {data.meta.current_page} de {data.meta.last_page} —{" "}
             {data.meta.total} usuários
@@ -160,7 +157,6 @@ export function UsersTable() {
         </div>
       )}
 
-      {/* Modals */}
       {modalMode === "create" && <CreateUserModal onClose={closeModal} />}
       {modalMode === "edit" && selectedUser && (
         <EditUserModal user={selectedUser} onClose={closeModal} />
@@ -175,26 +171,14 @@ export function UsersTable() {
   );
 }
 
-function StatusBadge({ user }: { user: User }) {
+function StatusBadge({ user }: Readonly<{ user: User }>) {
   if (user.pending_activation) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
-        Aguardando Ativação
-      </span>
-    );
+    return <LuxBadge variant="warning">Aguardando Ativação</LuxBadge>;
   }
   if (!user.is_active) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/30 dark:text-red-400">
-        Inativo
-      </span>
-    );
+    return <LuxBadge variant="danger">Inativo</LuxBadge>;
   }
-  return (
-    <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400">
-      Ativo
-    </span>
-  );
+  return <LuxBadge variant="success">Ativo</LuxBadge>;
 }
 
 function getRoleLabel(role?: string) {

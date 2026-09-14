@@ -97,10 +97,10 @@ export function BusinessHoursSection() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading && <p className="text-sm text-muted-foreground">Carregando configurações…</p>}
+        {isLoading && <p className="text-sm text-neutral-600">Carregando configurações…</p>}
 
         {!isLoading && isError && (
-          <p className="text-sm text-destructive">
+          <p className="text-sm text-danger-fg">
             Não foi possível carregar as configurações da clínica.
           </p>
         )}
@@ -118,16 +118,16 @@ export function BusinessHoursSection() {
                   ))}
                 </select>
                 {formState.errors.timezone && (
-                  <p className="text-sm text-destructive">{formState.errors.timezone.message}</p>
+                  <p className="text-sm text-danger-fg">{formState.errors.timezone.message}</p>
                 )}
               </div>
 
               <div className="space-y-3">
-                {gridMessage && <p className="text-sm text-destructive">{gridMessage}</p>}
+                {gridMessage && <p className="text-sm text-danger-fg">{gridMessage}</p>}
 
                 <div
                   className={cn(
-                    "hidden gap-3 text-sm font-medium text-muted-foreground sm:grid",
+                    "hidden gap-3 text-sm font-medium text-neutral-600 sm:grid",
                     HOURS_GRID_CLASS,
                   )}
                 >
