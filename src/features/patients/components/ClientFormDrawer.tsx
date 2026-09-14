@@ -42,7 +42,7 @@ function defaultsFrom(client?: Client): Partial<ClientSchema> {
   };
 }
 
-export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
+export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>) {
   const isEdit = Boolean(client);
   const createClient = useCreateClient();
   const updateClient = useUpdateClient(client?.id ?? "");
@@ -99,7 +99,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
         </>
       }
     >
-      <p className="text-caption font-semibold text-neutral-500 uppercase tracking-wide">
+      <p className="text-h3">
         Dados Pessoais
       </p>
 
@@ -208,7 +208,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
         </div>
       )}
 
-      <p className="text-caption font-semibold text-neutral-500 uppercase tracking-wide mt-1">
+      <p className="text-h3 mt-1">
         Observações
       </p>
       <Field label="Notas" htmlFor="notes" error={errors.notes?.message}>

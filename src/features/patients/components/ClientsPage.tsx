@@ -86,7 +86,7 @@ export function ClientsPage() {
         </div>
       </div>
 
-      {isLoading && <p className="text-center text-neutral-500 py-12">Carregando...</p>}
+      {isLoading && <p className="text-center text-neutral-600 py-12">Carregando...</p>}
       {isError && <p className="text-center text-danger-fg py-12">Erro ao carregar clientes.</p>}
 
       {!isLoading && !isError && data?.data.length === 0 && (
@@ -107,7 +107,7 @@ export function ClientsPage() {
       )}
 
       {data && data.data.length > 0 && (
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-100 bg-card">
+        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
           {data.data.map((client, index) => (
             <ClientRow key={client.id} client={client} colorIndex={index} />
           ))}
@@ -115,7 +115,7 @@ export function ClientsPage() {
       )}
 
       {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-neutral-500">
+        <div className="flex items-center justify-between text-sm text-neutral-600">
           <span>
             Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total} clientes
           </span>
@@ -140,7 +140,7 @@ export function ClientsPage() {
   );
 }
 
-function ClientRow({ client, colorIndex }: { client: Client; colorIndex: number }) {
+function ClientRow({ client, colorIndex }: Readonly<{ client: Client; colorIndex: number }>) {
   return (
     <li>
       <Link
@@ -153,10 +153,10 @@ function ClientRow({ client, colorIndex }: { client: Client; colorIndex: number 
             <p className="font-medium truncate">{client.full_name}</p>
             {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
           </div>
-          <p className="text-body-sm text-neutral-500 truncate">{client.cpf ?? "CPF não informado"}</p>
+          <p className="text-body-sm text-neutral-600 truncate">{client.cpf ?? "CPF não informado"}</p>
         </div>
         {client.phone && (
-          <span className="hidden sm:flex items-center gap-1.5 text-body-sm text-neutral-500">
+          <span className="hidden sm:flex items-center gap-1.5 text-body-sm text-neutral-600">
             <Phone className="size-3.5" />
             {client.phone}
           </span>

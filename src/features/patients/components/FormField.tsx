@@ -8,7 +8,7 @@ interface FormFieldProps {
   children: React.ReactNode;
 }
 
-export function FormField({ label, htmlFor, error, children }: FormFieldProps) {
+export function FormField({ label, htmlFor, error, children }: Readonly<FormFieldProps>) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>

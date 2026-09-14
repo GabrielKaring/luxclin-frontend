@@ -19,9 +19,9 @@ const GENDER_LABELS: Record<Gender, string> = {
 };
 
 const tabTrigger = cn(
-  "px-4 py-2 text-body-sm font-medium text-neutral-500",
+  "px-4 py-2 text-body-sm font-medium text-neutral-600",
   "border-b-2 border-transparent transition-colors",
-  "data-[state=active]:text-primary-700 data-[state=active]:border-primary-600",
+  "data-[state=active]:text-primary-800 data-[state=active]:border-primary-600",
 );
 
 export function ClientProfile({
@@ -38,7 +38,7 @@ export function ClientProfile({
   const { data, isLoading, isError } = useClient(clientId);
   const client = data?.data;
 
-  if (isLoading) return <p className="text-center text-neutral-500 py-12">Carregando...</p>;
+  if (isLoading) return <p className="text-center text-neutral-600 py-12">Carregando...</p>;
   if (isError || !client) {
     return <p className="text-center text-danger-fg py-12">Cliente não encontrado.</p>;
   }
@@ -47,7 +47,7 @@ export function ClientProfile({
     <div className="space-y-5">
       <Link
         href="/patients"
-        className="inline-flex items-center gap-1.5 text-body-sm text-neutral-500 hover:text-neutral-800"
+        className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
       >
         <ArrowLeft className="size-4" />
         Voltar para clientes
@@ -61,7 +61,7 @@ export function ClientProfile({
               <h1 className="text-h2">{client.full_name}</h1>
               {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
             </div>
-            <p className="text-body-sm text-neutral-500">{client.cpf ?? "CPF não informado"}</p>
+            <p className="text-body-sm text-neutral-600">{client.cpf ?? "CPF não informado"}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -114,7 +114,7 @@ export function ClientProfile({
   );
 }
 
-function ClientDataView({ client }: { client: Client }) {
+function ClientDataView({ client }: Readonly<{ client: Client }>) {
   const birth = client.birth_date
     ? `${formatDate(client.birth_date)}${client.age !== null ? ` · ${client.age} anos` : ""}`
     : client.age !== null
@@ -138,10 +138,10 @@ function ClientDataView({ client }: { client: Client }) {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-caption text-neutral-500 uppercase tracking-wide">{label}</span>
+      <span className="text-h3">{label}</span>
       <span className="text-body-sm text-neutral-800">{value}</span>
     </div>
   );
