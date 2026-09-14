@@ -12,7 +12,11 @@ test.describe("dashboard", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect
+      .soft(page.getByRole("link", { name: "Novo agendamento" }))
+      .toHaveAttribute("href", "/appointments");
     await expect(
       page.getByRole("heading", { name: "Não foi possível carregar os indicadores da clínica" }),
     ).toBeVisible();
@@ -21,9 +25,24 @@ test.describe("dashboard", () => {
     await page.getByRole("button", { name: "Tentar de novo" }).click();
 
     await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
+    await expect.soft(page.getByText(/· \d+ agendamentos? hoje$/)).toBeVisible();
+    await expect.soft(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
       page.getByRole("heading", { name: "Não foi possível carregar os indicadores da clínica" }),
     ).toHaveCount(0);
+  });
+
+  test("fuso da clínica que o servidor não conhece não derruba a tela: o cabeçalho ainda abre", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", fault: "clinic-timezone-unknown" });
+
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
+    await expect.soft(page.getByText(/\d{2} de [a-zç]+/)).toBeVisible();
+    await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
   });
 });
 
@@ -89,6 +108,8 @@ test.describe("gating por papel", () => {
     await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/portal$/);
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toHaveCount(0);
+    await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByRole("link", { name: "Novo agendamento" })).toHaveCount(0);
+    await expect(page.getByRole("complementary")).toHaveCount(0);
   });
 });

@@ -51,7 +51,8 @@ test.describe("painel do profissional no dashboard", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /, Profissional$/, level: 1 })).toBeVisible();
+    await expect.soft(page.getByText(/· 6 atendimentos hoje$/)).toBeVisible();
     await expect.soft(statCard(page, "Atendimentos hoje")).toContainText("6");
     await expect.soft(statCard(page, "Atendimentos hoje")).toContainText("31/08/2026");
     await expect.soft(statCard(page, "Agendados")).toContainText("1");
@@ -89,7 +90,9 @@ test.describe("painel do profissional no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
-    await expect.soft(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect
+      .soft(page.getByRole("heading", { name: /, Profissional$/, level: 1 }))
+      .toBeVisible();
     await expect.soft(page.getByText("Atendimentos hoje", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Procedimentos no mês", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Bem-vindo ao Luxclin.")).toHaveCount(0);

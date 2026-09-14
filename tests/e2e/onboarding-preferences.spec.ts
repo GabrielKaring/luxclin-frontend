@@ -75,7 +75,7 @@ test("concluir o cadastro entrega o dono no painel já autenticado, sem passar p
   await page.getByRole("button", { name: DONE }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /, Owner$/, level: 1 })).toBeVisible();
   // Autenticado como o dono da clínica, sem uma segunda identificação no meio.
   await expect.soft(page.getByRole("complementary").getByText("Owner E2E")).toBeVisible();
   expect.soft(visited()).not.toContain("/login");

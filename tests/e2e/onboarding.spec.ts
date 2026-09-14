@@ -92,14 +92,14 @@ test("com o cadastro concluído o app abre e o onboarding não se repete", async
 
   await page.goto("/dashboard");
 
-  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
   await expect.soft(page).toHaveURL(/\/dashboard$/);
   await expect.soft(page.getByRole("complementary")).toBeVisible();
 
   await page.goto("/onboarding");
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
   await expect.soft(page.getByRole("heading", { name: INVITE_TITLE })).toHaveCount(0);
 });
 

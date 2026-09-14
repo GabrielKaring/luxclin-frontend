@@ -29,7 +29,7 @@ const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
 
 async function openAgenda(page: Page, block: Locator) {
-  await page.getByRole("link", { name: "Agenda" }).click();
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
   await expect(block).toBeVisible();
 }

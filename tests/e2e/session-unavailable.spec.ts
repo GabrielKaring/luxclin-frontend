@@ -221,6 +221,6 @@ test.describe("destino da nova tentativa", () => {
     await retryLink(page).click();
 
     await expect(page).toHaveURL(`${baseURL}/dashboard`);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
   });
 });

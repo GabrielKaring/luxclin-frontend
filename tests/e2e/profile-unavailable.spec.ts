@@ -455,7 +455,7 @@ test.describe("portal do cliente", () => {
     await page.goto("/portal");
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect.soft(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
     // Chegou à área interna de verdade, com a navegação de staff.
