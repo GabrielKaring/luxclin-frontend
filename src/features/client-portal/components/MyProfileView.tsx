@@ -61,7 +61,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
     <div>
       <LuxPageHeader title="Meu perfil" subtitle="Como a clínica entra em contato com você." />
 
-      <dl className="mb-6 space-y-3 rounded-md border border-neutral-200 bg-white p-4">
+      <dl className="mb-6 space-y-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
         <div>
           <dt className="text-h3">Nome</dt>
           <dd className="text-body-sm mt-0.5 text-neutral-800">{name}</dd>

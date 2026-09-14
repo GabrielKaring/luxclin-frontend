@@ -59,7 +59,7 @@ export function UsersTable() {
         <Button onClick={openCreate}>Convidar Usuário</Button>
       </div>
 
-      <div className="rounded-md border border-neutral-200 bg-white">
+      <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-100/50">

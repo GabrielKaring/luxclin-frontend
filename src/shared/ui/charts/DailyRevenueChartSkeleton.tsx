@@ -3,7 +3,7 @@ import { CHART_FRAME } from "./chart-frame";
 
 export function DailyRevenueChartSkeleton() {
   return (
-    <output className="block space-y-3 rounded-md border border-neutral-200 bg-white p-5">
+    <output className="block space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
       <span className="sr-only">Carregando o faturamento por dia</span>
       <div>
         <div className="text-h2">

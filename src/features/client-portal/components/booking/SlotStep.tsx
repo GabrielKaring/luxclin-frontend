@@ -28,7 +28,7 @@ function SlotGrid({
   const timeZone = useClinicTimezone();
 
   if (isLoading) {
-    return <div className="h-24 animate-pulse rounded-md border border-neutral-200 bg-white" />;
+    return <div className="h-24 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />;
   }
 
   if (isError) {

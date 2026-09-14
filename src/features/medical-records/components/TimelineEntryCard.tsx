@@ -45,7 +45,7 @@ export function TimelineEntryCard({
   return (
     <article
       className={cn(
-        "rounded-lg border p-4",
+        "rounded-lg border p-4 shadow-sm",
         selected
           ? "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
           : "border-neutral-200 bg-white"

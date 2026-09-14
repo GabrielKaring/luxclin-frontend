@@ -50,7 +50,7 @@ export function ConfirmStep({
 
   return (
     <div className="space-y-4">
-      <article className="rounded-md border border-neutral-200 bg-white p-4">
+      <article className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
         <h2 className="text-h2">{procedure.name}</h2>
 
         <dl className="text-body-sm mt-3 space-y-2 text-neutral-600">

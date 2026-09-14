@@ -107,7 +107,7 @@ export function ClientsPage() {
       )}
 
       {data && data.data.length > 0 && (
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white shadow-sm">
           {data.data.map((client, index) => (
             <ClientRow key={client.id} client={client} colorIndex={index} />
           ))}

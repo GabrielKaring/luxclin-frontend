@@ -16,8 +16,8 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
-        <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
+        <div className="h-20 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
+        <div className="h-20 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
       </div>
     );
   }
@@ -55,7 +55,7 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
           <button
             type="button"
             onClick={() => onSelect(procedure)}
-            className="flex w-full items-center gap-3 rounded-md border border-neutral-200 bg-white p-4 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+            className="flex w-full items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-left transition-colors shadow-sm hover:border-primary-200 hover:bg-primary-50"
           >
             <span className="min-w-0 flex-1">
               <span className="text-h2 block truncate">{procedure.name}</span>

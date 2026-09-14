@@ -64,7 +64,7 @@ export function AgendaGrid({
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-md border border-neutral-200 bg-white lg:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm lg:block">
         <div
           className="grid min-w-[720px]"
           style={{ gridTemplateColumns: `72px repeat(${professionals.length}, minmax(0, 1fr))` }}

@@ -72,7 +72,7 @@ export function DailyRevenueChart({
   if (isError && isForbidden(error)) return null;
 
   return (
-    <section className="space-y-3 rounded-md border border-neutral-200 bg-white p-5">
+    <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
       <div>
         <h3 className="text-h2">Faturamento por dia</h3>
         <p className="text-body-sm text-neutral-600">

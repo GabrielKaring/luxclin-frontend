@@ -48,8 +48,8 @@ function AppointmentList({
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="h-32 animate-pulse rounded-md border border-neutral-200 bg-white" />
-        <div className="h-32 animate-pulse rounded-md border border-neutral-200 bg-white" />
+        <div className="h-32 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
+        <div className="h-32 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
       </div>
     );
   }

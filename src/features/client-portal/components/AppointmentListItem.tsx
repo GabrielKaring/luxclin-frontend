@@ -36,7 +36,7 @@ export function AppointmentListItem({
   return (
     <article
       className={cn(
-        "rounded-md border border-neutral-200 bg-white p-4",
+        "rounded-lg border border-neutral-200 bg-white p-4 shadow-sm",
         isVoided(appointment) && "opacity-70"
       )}
     >

@@ -53,8 +53,8 @@ export function MyHistoryTimeline() {
     if (isLoading) {
       return (
         <div className="space-y-3">
-          <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
-          <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
+          <div className="h-20 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
+          <div className="h-20 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
         </div>
       );
     }

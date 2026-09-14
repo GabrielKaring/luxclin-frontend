@@ -27,7 +27,7 @@ export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string 
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+      <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white shadow-sm">
         {data?.data.map((appointment) => {
           const status = STATUS_MAP[appointment.status];
           return (

@@ -21,7 +21,7 @@ export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticePr
       className={cn(
         "block",
         (alreadyBooked || lastCompleted) &&
-          "space-y-2 rounded-md border border-neutral-200 bg-white p-3"
+          "space-y-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm"
       )}
     >
       {alreadyBooked && (

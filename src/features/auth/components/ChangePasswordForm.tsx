@@ -86,7 +86,7 @@ export function ChangePasswordForm() {
   const busy = changePassword.isPending || completed;
 
   return (
-    <section className="rounded-md border border-neutral-200 bg-white p-4">
+    <section className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
       <h2 className="text-h3">Trocar minha senha</h2>
       <p className="text-body-sm mt-1 text-neutral-600">
         Ao salvar, você sai de todos os dispositivos e entra de novo com a senha nova.

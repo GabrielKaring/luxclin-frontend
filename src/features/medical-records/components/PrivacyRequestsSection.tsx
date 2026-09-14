@@ -46,7 +46,7 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
   const requests = data?.data ?? [];
 
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white">
+    <section className="rounded-lg border border-neutral-200 bg-white shadow-sm">
       <header className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4">
         <ShieldCheck className="size-5 text-primary-600" />
         <div>
