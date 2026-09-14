@@ -1,5 +1,4 @@
 import { ClientProfile } from "@/features/patients/components/ClientProfile";
-import { PatientTimeline } from "@/features/medical-records/components/PatientTimeline";
 import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
@@ -20,7 +19,7 @@ export default async function Page({ params }: Readonly<{ params: Promise<{ id: 
     <ClientProfile
       clientId={id}
       canDeactivate={hasPrivilegedRole(roles)}
-      recordSlot={hasMedicalRecordsRole(roles) ? <PatientTimeline patientId={id} /> : undefined}
+      canViewRecord={hasMedicalRecordsRole(roles)}
     />
   );
 }

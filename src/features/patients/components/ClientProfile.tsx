@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Ban, UserX } from "lucide-react";
+import { ArrowLeft, Pencil, Ban, UserX, IdCard, Cake, Phone, Mail, FileText } from "lucide-react";
 import {
   Button,
   LuxAvatar,
@@ -18,7 +18,7 @@ import {
 } from "@/shared/ui";
 import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
-import { useClient } from "../hooks/useClients";
+import { useClient, useClientAppointments } from "../hooks/useClients";
 import { ClientNotFoundError } from "../lib/errors";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
@@ -33,15 +33,16 @@ const GENDER_LABELS: Record<Gender, string> = {
 export function ClientProfile({
   clientId,
   canDeactivate,
-  recordSlot,
+  canViewRecord,
 }: Readonly<{
   clientId: string;
   canDeactivate: boolean;
-  recordSlot?: React.ReactNode;
+  canViewRecord: boolean;
 }>) {
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const { data, isLoading, isError, error, isFetching, refetch } = useClient(clientId);
+  const { data: appointments } = useClientAppointments(clientId);
   const client = data?.data;
 
   if (isLoading) return <LuxListSkeleton label="Carregando o paciente" rows={3} />;
@@ -73,36 +74,57 @@ export function ClientProfile({
         Voltar para pacientes
       </Link>
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <LuxAvatar name={client.full_name} size="lg" />
-          <div>
+      <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start gap-5">
+          <LuxAvatar name={client.full_name} size="xl" />
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h1 className="text-h2">{client.full_name}</h1>
+              <h1 className="text-h1">{client.full_name}</h1>
               {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
             </div>
-            <p className="text-body-sm text-neutral-600">{client.cpf ?? "CPF não informado"}</p>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-neutral-600">
+              <Meta icon={<IdCard className="size-4" />} value={client.cpf ?? "CPF não informado"} />
+              <Meta
+                icon={<Cake className="size-4" />}
+                value={client.age !== null ? `${client.age} anos` : "Idade não informada"}
+              />
+              <Meta
+                icon={<Phone className="size-4" />}
+                value={client.phone ?? "Telefone não informado"}
+              />
+              {client.email && <Meta icon={<Mail className="size-4" />} value={client.email} />}
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="size-4" />
-            Editar
-          </Button>
-          {canDeactivate && client.is_active && (
-            <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
-              <Ban className="size-4" />
-              Inativar
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {canViewRecord && (
+              <Button asChild size="sm">
+                <Link href={`/patients/${client.id}/records`}>
+                  <FileText className="size-4" />
+                  Abrir prontuário
+                </Link>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="size-4" />
+              Editar
             </Button>
-          )}
+            {canDeactivate && client.is_active && (
+              <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
+                <Ban className="size-4" />
+                Inativar
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
       <Tabs defaultValue="data" variant="underline">
         <TabsList>
           <TabsTrigger value="data">Dados Cadastrais</TabsTrigger>
-          <TabsTrigger value="appointments">Agendamentos</TabsTrigger>
-          {recordSlot && <TabsTrigger value="record">Histórico</TabsTrigger>}
+          <TabsTrigger value="appointments">
+            Agendamentos
+            {appointments && <span className="lux-num ml-1.5">{appointments.meta.total}</span>}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="data" className="pt-5">
@@ -111,11 +133,6 @@ export function ClientProfile({
         <TabsContent value="appointments" className="pt-5">
           <ClientAppointmentsTab clientId={client.id} />
         </TabsContent>
-        {recordSlot && (
-          <TabsContent value="record" className="pt-5">
-            {recordSlot}
-          </TabsContent>
-        )}
       </Tabs>
 
       <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />
@@ -123,6 +140,15 @@ export function ClientProfile({
         <ConfirmDeactivateClientDialog client={client} onClose={() => setDeactivateOpen(false)} />
       )}
     </div>
+  );
+}
+
+function Meta({ icon, value }: Readonly<{ icon: React.ReactNode; value: string }>) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {icon}
+      {value}
+    </span>
   );
 }
 

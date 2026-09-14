@@ -4,7 +4,6 @@ import { solidPng } from "./fixtures/png";
 import { IDS } from "./stub/fixtures";
 
 const RECORDS_URL = `/patients/${IDS.client}/records`;
-const PROFILE_URL = `/patients/${IDS.client}`;
 const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 const COMPARE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/compare`;
 
@@ -1894,44 +1893,5 @@ test.describe("comparação — carregamento das fotos sob demanda", () => {
     await momentTab(column(page, MIDDLE), "Depois").click();
 
     await expect.poll(() => requested).toContain(SERVED_AFTER.url);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// A mesma comparação a partir da ficha do paciente
-// ---------------------------------------------------------------------------
-
-test.describe("ficha do paciente — comparação de sessões", () => {
-  async function openRecordTab(page: Page): Promise<void> {
-    await serveTimeline(page, THREE_SESSIONS);
-    await page.goto(PROFILE_URL);
-    await page.getByRole("tab", { name: "Histórico" }).click();
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
-  }
-
-  test("a aba do prontuário permite marcar duas sessões e comparar", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "professional" });
-    await serveComparison(page, ({ params }) => comparisonForRequest(params));
-    await openRecordTab(page);
-
-    await compareSessions(page, [MIDDLE, NEWER]);
-
-    await expect(column(page, MIDDLE)).toBeVisible();
-    await expect(column(page, NEWER)).toBeVisible();
-  });
-
-  test("a aba do prontuário mantém a comparação indisponível com uma só sessão", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "professional" });
-    await openRecordTab(page);
-
-    await sessionCheckbox(page, MIDDLE).click();
-
-    await expect(compareButton(page)).toBeDisabled();
   });
 });

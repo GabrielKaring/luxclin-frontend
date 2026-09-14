@@ -228,12 +228,7 @@ test.describe("clientes — perfil", () => {
 
     // ClientProfile: GET /clients/:id (stub devolve CLIENTS[0]).
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Agendamentos" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Histórico" })).toBeVisible();
-    // A aba é o histórico somente leitura; registrar prontuário é outra tela, e
-    // repetir o nome dela aqui confundiria os dois caminhos.
-    await expect(page.getByRole("tab", { name: "Prontuário" })).toHaveCount(0);
+    await expect(page.getByRole("tab")).toHaveText([/^Dados Cadastrais$/, /^Agendamentos/]);
   });
 
   test("o nascimento é exibido no dia informado, acompanhado da idade", async ({
