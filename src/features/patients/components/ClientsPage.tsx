@@ -2,18 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, UserPlus, Phone } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import {
   Button,
   Input,
   LuxAvatar,
   LuxBadge,
   LuxEmptyState,
-  LuxListSkeleton,
   LuxLoadFailed,
   LuxPageHeader,
+  LuxPagination,
   LuxRetryButton,
   LuxSegmentedControl,
+  LuxTable,
+  LuxTableSkeleton,
+  LuxTd,
+  LuxTh,
+  LuxTr,
   AVATAR_COLORS,
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
@@ -30,6 +35,8 @@ const FILTERS: { key: ActiveFilter; label: string; value: boolean | null }[] = [
 ];
 
 const FILTER_OPTIONS = FILTERS.map((f) => ({ value: f.key, label: f.label }));
+
+const COLUMNS = ["Paciente", "Contato", "CPF"];
 
 export function ClientsPage() {
   const [search, setSearch] = useState("");
@@ -87,7 +94,6 @@ export function ClientsPage() {
           />
         </div>
 
-        {isLoading && <LuxListSkeleton label="Carregando pacientes" />}
         {isError && (
           <LuxLoadFailed
             title="Não foi possível carregar os pacientes"
@@ -95,50 +101,58 @@ export function ClientsPage() {
           />
         )}
 
-        {!isLoading && !isError && data?.data.length === 0 && (
-          <LuxEmptyState
-            title="Nenhum paciente encontrado"
-            message={
-              debounced
-                ? "Tente ajustar a busca ou cadastrar um novo paciente."
-                : "Cadastre o primeiro paciente da clínica."
-            }
-            action={
-              <Button onClick={() => setDrawerOpen(true)}>
-                <UserPlus className="size-4" />
-                Novo paciente
-              </Button>
-            }
+        {!isError && (
+          <LuxTable label="Pacientes">
+            <thead>
+              <tr>
+                {COLUMNS.map((column) => (
+                  <LuxTh key={column}>{column}</LuxTh>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading && (
+                <LuxTableSkeleton label="Carregando pacientes" columns={COLUMNS.length} />
+              )}
+
+              {!isLoading && data?.data.length === 0 && (
+                <LuxTr>
+                  <LuxTd colSpan={COLUMNS.length} className="p-0">
+                    <LuxEmptyState
+                      title="Nenhum paciente encontrado"
+                      message={
+                        debounced
+                          ? "Tente ajustar a busca ou cadastrar um novo paciente."
+                          : "Cadastre o primeiro paciente da clínica."
+                      }
+                      action={
+                        <Button onClick={() => setDrawerOpen(true)}>
+                          <UserPlus className="size-4" />
+                          Novo paciente
+                        </Button>
+                      }
+                    />
+                  </LuxTd>
+                </LuxTr>
+              )}
+
+              {!isLoading &&
+                data?.data.map((client, index) => (
+                  <ClientRow key={client.id} client={client} colorIndex={index} />
+                ))}
+            </tbody>
+          </LuxTable>
+        )}
+
+        {!isError && data && data.data.length > 0 && (
+          <LuxPagination
+            page={data.meta.current_page}
+            lastPage={data.meta.last_page}
+            perPage={data.meta.per_page}
+            total={data.meta.total}
+            itemLabel="pacientes"
+            onPageChange={setPage}
           />
-        )}
-
-        {data && data.data.length > 0 && (
-          <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white shadow-sm">
-            {data.data.map((client, index) => (
-              <ClientRow key={client.id} client={client} colorIndex={index} />
-            ))}
-          </ul>
-        )}
-
-        {data && data.meta.last_page > 1 && (
-          <div className="flex items-center justify-between text-sm text-neutral-600">
-            <span>
-              Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total} pacientes
-            </span>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                Anterior
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= data.meta.last_page}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Próxima
-              </Button>
-            </div>
-          </div>
         )}
       </div>
 
@@ -149,26 +163,39 @@ export function ClientsPage() {
 
 function ClientRow({ client, colorIndex }: Readonly<{ client: Client; colorIndex: number }>) {
   return (
-    <li>
-      <Link
-        href={`/patients/${client.id}`}
-        className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-50 transition-colors"
-      >
-        <LuxAvatar name={client.full_name} color={AVATAR_COLORS[colorIndex % AVATAR_COLORS.length]} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="font-medium truncate">{client.full_name}</p>
-            {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
+    <LuxTr className="relative hover:bg-neutral-50 focus-within:bg-neutral-50">
+      <LuxTd>
+        <div className="flex items-center gap-3">
+          <LuxAvatar name={client.full_name} color={AVATAR_COLORS[colorIndex % AVATAR_COLORS.length]} />
+          <div className="min-w-0 max-w-xs flex-1">
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/patients/${client.id}`}
+                className="min-w-0 truncate font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {client.full_name}
+              </Link>
+              {!client.is_active && (
+                <LuxBadge variant="danger" className="shrink-0">
+                  Inativo
+                </LuxBadge>
+              )}
+            </div>
+            <p className="text-caption">
+              {client.age !== null ? `${client.age} anos` : "Idade não informada"}
+            </p>
           </div>
-          <p className="text-body-sm text-neutral-600 truncate">{client.cpf ?? "CPF não informado"}</p>
         </div>
-        {client.phone && (
-          <span className="hidden sm:flex items-center gap-1.5 text-body-sm text-neutral-600">
-            <Phone className="size-3.5" />
-            {client.phone}
-          </span>
+      </LuxTd>
+      <LuxTd>
+        {client.phone ? (
+          <p className="lux-num">{client.phone}</p>
+        ) : (
+          <p className="text-neutral-600">Telefone não informado</p>
         )}
-      </Link>
-    </li>
+        {client.email && <p className="text-caption max-w-xs truncate">{client.email}</p>}
+      </LuxTd>
+      <LuxTd className="lux-num text-neutral-600">{client.cpf ?? "Não informado"}</LuxTd>
+    </LuxTr>
   );
 }

@@ -61,6 +61,8 @@ export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
+export { LuxTable, LuxTh, LuxTr, LuxTd } from "./primitives/lux-table";
+export { LuxPagination } from "./primitives/lux-pagination";
 export {
   LuxSkeleton,
   LuxStatCardSkeleton,
@@ -80,7 +82,7 @@ export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
-// Os primitives de gráfico ficam em ./charts, fora deste barel: pelo import
+// Os primitives de gráfico ficam em ./charts, fora deste barrel: pelo import
 // estático, o recharts entraria no bundle de toda tela do app.
 
 // Componentes do Design System Luxclin

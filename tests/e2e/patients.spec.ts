@@ -5,6 +5,62 @@ import { IDS } from "./stub/fixtures";
 
 const VALID_CPF = "529.982.247-25";
 
+const PAGE_SIZE = 8;
+const TOTAL_CLIENTS = 27;
+
+function clientPage(pageNumber: number) {
+  const items = Array.from({ length: TOTAL_CLIENTS }, (_, index) => ({
+    id: `client-${index + 1}`,
+    full_name: `Paciente ${index + 1}`,
+    cpf: `000.000.000-${String(index + 1).padStart(2, "0")}`,
+    phone: "(48) 90000-0000",
+    email: null,
+    birth_date: null,
+    age: null,
+    gender: null,
+    notes: null,
+    guardian_name: null,
+    guardian_cpf: null,
+    is_active: true,
+    created_at: "2026-08-01T12:00:00",
+    updated_at: "2026-08-01T12:00:00",
+  }));
+
+  const start = (pageNumber - 1) * PAGE_SIZE;
+
+  return {
+    data: items.slice(start, start + PAGE_SIZE),
+    meta: {
+      current_page: pageNumber,
+      last_page: Math.ceil(TOTAL_CLIENTS / PAGE_SIZE),
+      per_page: PAGE_SIZE,
+      total: TOTAL_CLIENTS,
+    },
+  };
+}
+
+async function settleSearchDebounce(page: import("@playwright/test").Page): Promise<void> {
+  await page.waitForTimeout(400);
+}
+
+async function routeClientList(
+  page: import("@playwright/test").Page,
+  respond: (pageNumber: number) => unknown,
+): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/clients",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const requested = Number(new URL(route.request().url()).searchParams.get("page") ?? 1);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(respond(requested)),
+      });
+    },
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Lista + filtros
 // ---------------------------------------------------------------------------
@@ -24,6 +80,44 @@ test.describe("clientes — lista", () => {
     await expect(page.getByText("Paciente Inativo E2E")).toBeVisible();
     // O inativo exibe o badge "Inativo".
     await expect(page.getByText("Inativo", { exact: true })).toBeVisible();
+
+    await expect(page.getByText("Mostrando 1 a 2 de 2 pacientes")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Paginação" })).toHaveCount(0);
+  });
+
+  test("clicar em qualquer célula da linha abre o perfil do paciente", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/patients");
+
+    const cpf = page.getByRole("cell", { name: "000.000.000-00" });
+    const box = (await cpf.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    await expect(page).toHaveURL(new RegExp(`/patients/${IDS.client}$`));
+    await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
+  });
+
+  test("sem resultados o cabeçalho de colunas continua na tela junto do vazio", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await routeClientList(page, (pageNumber) => ({
+      data: [],
+      meta: { current_page: pageNumber, last_page: 1, per_page: 8, total: 0 },
+    }));
+    await page.goto("/patients");
+
+    await expect(
+      page.getByRole("heading", { name: "Nenhum paciente encontrado" }),
+    ).toBeVisible();
+    await expect.soft(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
+    await expect.soft(page.getByRole("columnheader", { name: "Contato" })).toBeVisible();
+    await expect.soft(page.getByRole("columnheader", { name: "CPF" })).toBeVisible();
+    await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
   });
 
   test("filtro 'Ativos' esconde o cliente inativo", async ({ page, context }) => {
@@ -76,6 +170,49 @@ test.describe("clientes — lista", () => {
 
     await expect(ativos).toHaveAttribute("aria-pressed", "true");
     await expect.soft(inativos).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("a tira numerada anda entre as páginas e a frase acompanha o intervalo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await routeClientList(page, clientPage);
+    await page.goto("/patients");
+
+    const paginacao = page.getByRole("navigation", { name: "Paginação" });
+
+    await expect(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
+    await settleSearchDebounce(page);
+    await expect.soft(page.getByRole("link", { name: "Paciente 1", exact: true })).toBeVisible();
+    await expect
+      .soft(paginacao.getByRole("button", { name: "Página 1" }))
+      .toHaveAttribute("aria-current", "page");
+    await expect.soft(paginacao.getByRole("button", { name: "Página anterior" })).toBeDisabled();
+    await expect.soft(paginacao.getByRole("button", { name: "Página 3" })).toHaveCount(0);
+    await expect.soft(paginacao.getByRole("button", { name: "Página 4" })).toBeVisible();
+
+    await paginacao.getByRole("button", { name: "Página 2" }).click();
+
+    await expect(page.getByText("Mostrando 9 a 16 de 27 pacientes")).toBeVisible();
+    await expect.soft(page.getByRole("link", { name: "Paciente 9", exact: true })).toBeVisible();
+    await expect
+      .soft(paginacao.getByRole("button", { name: "Página 2" }))
+      .toHaveAttribute("aria-current", "page");
+    await expect
+      .soft(paginacao.getByRole("button", { name: "Página 1" }))
+      .not.toHaveAttribute("aria-current", "page");
+
+    await paginacao.getByRole("button", { name: "Página 4" }).click();
+
+    await expect(page.getByText("Mostrando 25 a 27 de 27 pacientes")).toBeVisible();
+    await expect.soft(page.getByRole("link", { name: "Paciente 25", exact: true })).toBeVisible();
+    await expect.soft(page.getByRole("link", { name: "Paciente 24", exact: true })).toHaveCount(0);
+    await expect.soft(paginacao.getByRole("button", { name: "Próxima página" })).toBeDisabled();
+
+    await paginacao.getByRole("button", { name: "Página anterior" }).click();
+
+    await expect(page.getByText("Mostrando 17 a 24 de 27 pacientes")).toBeVisible();
   });
 });
 
