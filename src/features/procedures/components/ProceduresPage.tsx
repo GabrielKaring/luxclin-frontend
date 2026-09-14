@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input } from "@/shared/ui";
+import { Button, Input, LuxBadge } from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
 import { useProcedures, useDeactivateProcedure } from "../hooks/useProcedures";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
@@ -44,13 +44,13 @@ export function ProceduresPage() {
       </div>
 
       {isLoading && (
-        <p className="text-center text-muted-foreground py-12">Carregando...</p>
+        <p className="text-center text-neutral-600 py-12">Carregando...</p>
       )}
       {isError && (
-        <p className="text-center text-destructive py-12">Erro ao carregar procedimentos.</p>
+        <p className="text-center text-danger-fg py-12">Erro ao carregar procedimentos.</p>
       )}
       {!isLoading && !isError && data?.data.length === 0 && (
-        <p className="text-center text-muted-foreground py-12">Nenhum procedimento encontrado.</p>
+        <p className="text-center text-neutral-600 py-12">Nenhum procedimento encontrado.</p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -64,7 +64,7 @@ export function ProceduresPage() {
       </div>
 
       {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex items-center justify-between text-sm text-neutral-600">
           <span>
             Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total}{" "}
             procedimentos
@@ -107,18 +107,14 @@ function formatCurrency(value: string) {
   );
 }
 
-function ProcedureCard({ procedure, onDeactivate }: ProcedureCardProps) {
+function ProcedureCard({ procedure, onDeactivate }: Readonly<ProcedureCardProps>) {
   return (
-    <div className="rounded-lg border bg-card p-5 flex flex-col gap-3">
+    <div className="rounded-lg border border-neutral-200 bg-white p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-base leading-tight">{procedure.name}</h3>
-        {!procedure.is_active && (
-          <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/30 dark:text-red-400 whitespace-nowrap">
-            Inativo
-          </span>
-        )}
+        <h3 className="text-h2">{procedure.name}</h3>
+        {!procedure.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
       </div>
-      <div className="text-sm text-muted-foreground space-y-1">
+      <div className="text-sm text-neutral-600 space-y-1">
         <p>{procedure.duration_minutes} min · {formatCurrency(procedure.price)}</p>
         {procedure.description && <p className="line-clamp-2">{procedure.description}</p>}
       </div>
@@ -141,7 +137,7 @@ interface ConfirmDeactivateProcedureDialogProps {
 function ConfirmDeactivateProcedureDialog({
   procedure,
   onClose,
-}: ConfirmDeactivateProcedureDialogProps) {
+}: Readonly<ConfirmDeactivateProcedureDialogProps>) {
   const deactivate = useDeactivateProcedure();
 
   async function handleConfirm() {
@@ -157,9 +153,9 @@ function ConfirmDeactivateProcedureDialog({
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-xl">
-          <Dialog.Title className="text-lg font-semibold mb-2">Inativar Procedimento</Dialog.Title>
-          <Dialog.Description className="text-sm text-muted-foreground mb-4">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
+          <Dialog.Title className="text-h2 mb-2">Inativar Procedimento</Dialog.Title>
+          <Dialog.Description className="text-sm text-neutral-600 mb-4">
             Tem certeza que deseja inativar o procedimento <strong>{procedure.name}</strong>? Esta
             ação é irreversível pela interface.
           </Dialog.Description>

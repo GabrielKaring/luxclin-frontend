@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function ProcedureFormDrawer({ onClose }: Props) {
+export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
   const createProcedure = useCreateProcedure();
 
   const form = useForm<CreateProcedureSchema>({
@@ -40,15 +40,15 @@ export function ProcedureFormDrawer({ onClose }: Props) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-background shadow-xl flex flex-col">
-          <div className="flex items-center justify-between border-b px-6 py-4">
-            <Dialog.Title className="text-lg font-semibold">
+        <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
+          <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+            <Dialog.Title className="text-h2">
               Novo Procedimento
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="text-muted-foreground hover:text-foreground text-xl leading-none"
+                className="text-neutral-600 hover:text-neutral-800 text-xl leading-none"
                 aria-label="Fechar"
               >
                 ×
@@ -70,7 +70,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                   {...form.register("name")}
                 />
                 {form.formState.errors.name && (
-                  <p className="text-sm text-destructive">
+                  <p className="text-sm text-danger-fg">
                     {form.formState.errors.name.message}
                   </p>
                 )}
@@ -86,7 +86,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                   {...form.register("description")}
                 />
                 {form.formState.errors.description && (
-                  <p className="text-sm text-destructive">
+                  <p className="text-sm text-danger-fg">
                     {form.formState.errors.description.message}
                   </p>
                 )}
@@ -102,7 +102,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                     {...form.register("duration_minutes")}
                   />
                   {form.formState.errors.duration_minutes && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-danger-fg">
                       {form.formState.errors.duration_minutes.message}
                     </p>
                   )}
@@ -118,7 +118,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                     {...form.register("price")}
                   />
                   {form.formState.errors.price && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-danger-fg">
                       {form.formState.errors.price.message}
                     </p>
                   )}
@@ -148,7 +148,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
                     {...form.register("commission_value")}
                   />
                   {form.formState.errors.commission_value && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-sm text-danger-fg">
                       {form.formState.errors.commission_value.message}
                     </p>
                   )}
@@ -168,7 +168,7 @@ export function ProcedureFormDrawer({ onClose }: Props) {
               </div>
             </div>
 
-            <div className="border-t px-6 py-4 flex justify-end gap-2">
+            <div className="border-t border-neutral-200 px-6 py-4 flex justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
