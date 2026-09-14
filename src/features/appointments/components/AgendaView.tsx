@@ -21,7 +21,6 @@ import { isForbidden } from "@/shared/lib/appointments/errors";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
-import { StatusLegend } from "./StatusLegend";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
@@ -33,6 +32,24 @@ interface AgendaViewProps {
 
 function shortDate(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+function fullDate(date: string): string {
+  const label = new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  });
+
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function describeDay(date: string, total: number): string {
+  const day = fullDate(date);
+
+  if (total === 0) return `${day} · nenhum agendamento`;
+
+  return total === 1 ? `${day} · 1 agendamento` : `${day} · ${total} agendamentos`;
 }
 
 function describeInReview(count: number, firstDate: string): string {
@@ -122,7 +139,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     <div>
       <LuxPageHeader
         title="Agenda"
-        subtitle="Visualize e gerencie os agendamentos da clínica"
+        subtitle={data ? describeDay(date, appointments.length) : fullDate(date)}
         actions={
           canManage && (
             <Button onClick={() => openCreate()}>
@@ -151,8 +168,6 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
             onProfessionalChange={setProfessionalId}
             professionals={professionals}
           />
-
-          <StatusLegend />
 
           {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}
 

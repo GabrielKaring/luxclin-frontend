@@ -99,8 +99,19 @@ test.describe("marcador de revisão na agenda", () => {
     await expect.soft(markerIn(awaiting)).toHaveCount(0);
 
     // A legenda da agenda explica a marca.
-    const legend = page.getByText("Legenda:").locator("..");
+    const legend = page.getByRole("group", { name: "Legenda dos status da agenda" });
     await expect.soft(legend.getByText("Em revisão")).toBeVisible();
+
+    for (const status of [
+      "Agendado",
+      "Confirmado",
+      "Em andamento",
+      "Concluído",
+      "Cancelado",
+      "Falta",
+    ]) {
+      await expect.soft(legend.getByText(status, { exact: true })).toBeVisible();
+    }
   });
 
   test("na lista mobile, o rótulo de revisão aparece ao lado do mesmo status dos dois", async ({

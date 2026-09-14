@@ -1,4 +1,10 @@
-import { LuxReviewMarker, LuxStatusBadge, type AppointmentStatus } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
+import {
+  LuxReviewMarker,
+  statusLabel,
+  statusSwatchColors,
+  type AppointmentStatus,
+} from "@/shared/ui";
 
 const STATUSES: AppointmentStatus[] = [
   "scheduled",
@@ -11,10 +17,19 @@ const STATUSES: AppointmentStatus[] = [
 
 export function StatusLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 shadow-sm">
-      <span className="text-caption mr-1">Legenda:</span>
+    <div
+      role="group"
+      aria-label="Legenda dos status da agenda"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption"
+    >
       {STATUSES.map((status) => (
-        <LuxStatusBadge key={status} status={status} />
+        <span key={status} className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className={cn("size-2 rounded-xs", statusSwatchColors[status])}
+          />
+          {statusLabel(status)}
+        </span>
       ))}
       <LuxReviewMarker />
     </div>

@@ -12,6 +12,10 @@ const statusMap: Record<AppointmentStatus, { variant: LuxBadgeVariant; label: st
   no_show:     { variant: "warning", label: "Falta" },
 };
 
+export function statusLabel(status: AppointmentStatus): string {
+  return (statusMap[status] ?? statusMap.scheduled).label;
+}
+
 interface LuxStatusBadgeProps {
   status: AppointmentStatus;
   dot?: boolean;

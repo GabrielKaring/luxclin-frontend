@@ -26,8 +26,8 @@ const NO_PERMISSION_TITLE = "Sem permissão de acesso";
 const ADMIN_ORIENTATION = /Fale com um administrador/;
 
 const AGENDA_NOW = "2026-08-03T12:00:00Z";
-/** Só o AgendaView traz o subtítulo — é o sinal de que a grade abriu. */
-const AGENDA_SUBTITLE = "Visualize e gerencie os agendamentos da clínica";
+/** Só o AgendaView traz a legenda de status — é o sinal de que a grade abriu. */
+const AGENDA_LEGEND = "Legenda dos status da agenda";
 
 /**
  * A transição do App Router só troca a URL quando o payload da rota chega, e no
@@ -145,7 +145,7 @@ test.describe("perfil recusado durante a navegação por link", () => {
     // O cabeçalho da tela fica, para a pessoa saber onde está.
     await expect.soft(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
     // A grade não pode abrir: papel ilegível não é papel de leitura.
-    await expect.soft(page.getByText(AGENDA_SUBTITLE)).toHaveCount(0);
+    await expect.soft(page.getByRole("group", { name: AGENDA_LEGEND })).toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: "Novo agendamento" })).toHaveCount(0);
     await expect.soft(page.getByText("Seu perfil não tem acesso à agenda")).toHaveCount(0);
   });

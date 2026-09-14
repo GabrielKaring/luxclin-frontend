@@ -80,13 +80,13 @@ export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
-// Os primitives de gráfico ficam em ./charts, fora deste barril: pelo import
+// Os primitives de gráfico ficam em ./charts, fora deste barel: pelo import
 // estático, o recharts entraria no bundle de toda tela do app.
 
 // Componentes do Design System Luxclin
-export { LuxStatusBadge } from "./components/StatusBadge";
+export { LuxStatusBadge, statusLabel } from "./components/StatusBadge";
 export type { AppointmentStatus } from "./components/StatusBadge";
-export { LuxAppointmentCard } from "./components/AppointmentCard";
+export { LuxAppointmentCard, statusSwatchColors } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
 export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";

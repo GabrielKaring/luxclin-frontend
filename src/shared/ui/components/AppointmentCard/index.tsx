@@ -16,6 +16,15 @@ interface LuxAppointmentCardProps {
   action?: React.ReactNode;
 }
 
+export const statusSwatchColors: Record<AppointmentStatus, string> = {
+  scheduled:   "bg-info-border",
+  confirmed:   "bg-accent-600",
+  in_progress: "bg-primary-600",
+  completed:   "bg-neutral-400",
+  cancelled:   "bg-danger-border",
+  no_show:     "bg-warning-border",
+};
+
 export const statusBorderColors: Record<AppointmentStatus, string> = {
   scheduled:   "border-l-info-border",
   confirmed:   "border-l-accent-600",

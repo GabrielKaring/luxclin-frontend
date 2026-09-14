@@ -25,6 +25,11 @@ const gridSlots = (page: Page): Locator =>
 const existingBlock = (page: Page): Locator =>
   page.getByRole("button", { name: /09:00.*Paciente E2E/ });
 
+const daySubtitle = (page: Page): Locator =>
+  page
+    .getByRole("heading", { name: "Agenda", exact: true, level: 1 })
+    .locator("xpath=following-sibling::p[1]");
+
 const nextDay = (page: Page): Locator => page.getByRole("button", { name: "Próximo dia" });
 
 const previousDay = (page: Page): Locator => page.getByRole("button", { name: "Dia anterior" });
@@ -90,12 +95,14 @@ test("excesso de requisições na agenda anuncia a espera e esconde a grade até
   await expect.soft(gridSlots(page)).toHaveCount(0);
   await expect.soft(existingBlock(page)).toHaveCount(0);
   await expect.soft(retryButton(page)).toBeVisible();
+  await expect.soft(daySubtitle(page)).toHaveText("Segunda-feira, 03 de agosto");
 
   throttled = false;
   await retryButton(page).click();
 
   await expect(existingBlock(page)).toBeVisible();
   await expect.soft(failedHeading(page)).toHaveCount(0);
+  await expect.soft(daySubtitle(page)).toHaveText("Segunda-feira, 03 de agosto · 1 agendamento");
 });
 
 test("erro ao revalidar a agenda já carregada mantém a grade na tela", async ({

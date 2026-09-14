@@ -446,7 +446,9 @@ test.describe("agenda negada pela API", () => {
     await loadAgendaFromApi(page, context, "professional");
     await expect(accessDeniedTitle(page)).toBeVisible();
 
-    await expect(page.getByText("Legenda:")).toHaveCount(0);
+    await expect(
+      page.getByRole("group", { name: "Legenda dos status da agenda" }),
+    ).toHaveCount(0);
   });
 
   test("não renderiza a barra de navegação por dia", async ({ page, context }) => {

@@ -8,9 +8,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Separator,
 } from "@/shared/ui";
 import { shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { StatusLegend } from "./StatusLegend";
 
 interface Professional {
   id: string;
@@ -27,14 +29,6 @@ interface AgendaToolbarProps {
 
 const ALL = "all";
 
-function formatFull(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-  });
-}
-
 export function AgendaToolbar({
   date,
   onDateChange,
@@ -45,30 +39,51 @@ export function AgendaToolbar({
   const timeZone = useClinicTimezone();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => onDateChange(shiftCalendarDate(date, -1))}>
-          <ChevronLeft className="size-4" />
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Dia anterior"
+          onClick={() => onDateChange(shiftCalendarDate(date, -1))}
+        >
+          <ChevronLeft />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Próximo dia"
+          onClick={() => onDateChange(shiftCalendarDate(date, 1))}
+        >
+          <ChevronRight />
         </Button>
         <Button variant="outline" size="sm" onClick={() => onDateChange(todayDate(timeZone))}>
           Hoje
         </Button>
-        <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftCalendarDate(date, 1))}>
-          <ChevronRight className="size-4" />
-        </Button>
-        <span className="ml-1 text-sm font-medium capitalize text-neutral-800">{formatFull(date)}</span>
       </div>
+
+      <Separator orientation="vertical" className="hidden h-5 sm:block" />
 
       <Select
         value={professionalId || ALL}
         onValueChange={(v) => onProfessionalChange(v === ALL ? "" : v)}
       >
-        <SelectTrigger className="w-56"><SelectValue placeholder="Todos os profissionais" /></SelectTrigger>
+        <SelectTrigger className="w-56">
+          <SelectValue placeholder="Todos os profissionais" />
+        </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Todos os profissionais</SelectItem>
-          {professionals.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+          {professionals.map((p) => (
+            <SelectItem key={p.id} value={p.id}>
+              {p.name}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
+
+      <div className="ml-auto">
+        <StatusLegend />
+      </div>
     </div>
   );
 }
