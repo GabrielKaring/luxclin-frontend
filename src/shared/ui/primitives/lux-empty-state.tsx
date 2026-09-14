@@ -14,7 +14,7 @@ export function LuxEmptyState({ icon, title, message, action }: Readonly<LuxEmpt
         {icon ?? <FileText className="size-6" />}
       </div>
       <h3 className="text-[15px] font-semibold">{title}</h3>
-      {message && <p className="text-sm text-neutral-600 max-w-[320px]">{message}</p>}
+      {message && <p className="text-body-sm text-neutral-600 max-w-[320px]">{message}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

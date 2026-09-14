@@ -8,7 +8,7 @@ export default async function AppointmentsPage() {
 
   if (result.status === "forbidden") {
     return (
-      <div className="flex flex-col gap-4">
+      <div>
         <LuxPageHeader title="Agenda" />
         <LuxAccessUnconfirmed />
       </div>
@@ -17,7 +17,7 @@ export default async function AppointmentsPage() {
 
   if (result.status === "unavailable") {
     return (
-      <div className="flex flex-col gap-4">
+      <div>
         <LuxPageHeader title="Agenda" />
         <LuxProfileUnavailable />
       </div>

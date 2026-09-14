@@ -28,7 +28,7 @@ function toPayload(data: ClientSchema) {
 async function extractError(response: Response, fallback: string): Promise<string> {
   const body = await response.json().catch(() => ({}));
   if (body?.code === "RESOURCE_CONFLICT") {
-    return body.message ?? "Já existe um cliente com este CPF.";
+    return body.message ?? "Já existe um paciente com este CPF.";
   }
   return parseApiError(body, fallback);
 }
@@ -42,7 +42,7 @@ export function useClients(search: string, active: boolean | null, page = 1) {
     queryKey: ["clients", search, active, page],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/clients?${params}`);
-      if (!response.ok) throw new Error("Erro ao carregar clientes.");
+      if (!response.ok) throw new Error("Erro ao carregar pacientes.");
       return response.json();
     },
   });
@@ -53,7 +53,7 @@ export function useClient(id: string) {
     queryKey: ["client", id],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/clients/${id}`);
-      if (!response.ok) throw new Error("Erro ao carregar cliente.");
+      if (!response.ok) throw new Error("Erro ao carregar paciente.");
       return response.json();
     },
     enabled: Boolean(id),
@@ -85,13 +85,13 @@ export function useCreateClient() {
         body: JSON.stringify(toPayload(data)),
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao cadastrar cliente."));
+        throw new Error(await extractError(response, "Erro ao cadastrar paciente."));
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
-      toast.success("Cliente cadastrado com sucesso.");
+      toast.success("Paciente cadastrado com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -130,13 +130,13 @@ export function useDeactivateClient() {
         method: "DELETE",
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao inativar cliente."));
+        throw new Error(await extractError(response, "Erro ao inativar paciente."));
       }
     },
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       queryClient.invalidateQueries({ queryKey: ["client", id] });
-      toast.success("Cliente inativado com sucesso.");
+      toast.success("Paciente inativado com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
   });

@@ -103,7 +103,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
 
   if (isForbidden(error)) {
     return (
-      <div className="flex flex-col gap-4">
+      <div>
         <LuxPageHeader title="Agenda" />
         <LuxAccessDenied message="Seu perfil não tem acesso à agenda da clínica. Fale com um administrador se precisar dele." />
       </div>
@@ -111,7 +111,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div>
       <LuxPageHeader
         title="Agenda"
         subtitle="Visualize e gerencie os agendamentos da clínica"
@@ -125,54 +125,58 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
         }
       />
 
-      {review && (
-        <LuxConflictBanner
-          title="Agendamentos precisam de revisão"
-          message={describeInReview(review.count, review.firstDate)}
-          resolveLabel="Ir para a data"
-          onResolve={() => setDate(review.firstDate)}
-        />
-      )}
+      <div className="space-y-6">
+        {review && (
+          <LuxConflictBanner
+            title="Agendamentos precisam de revisão"
+            message={describeInReview(review.count, review.firstDate)}
+            resolveLabel="Ir para a data"
+            onResolve={() => setDate(review.firstDate)}
+          />
+        )}
 
-      <AgendaToolbar
-        date={date}
-        onDateChange={setDate}
-        professionalId={professionalId}
-        onProfessionalChange={setProfessionalId}
-        professionals={professionals}
-      />
+        <div className="space-y-4">
+          <AgendaToolbar
+            date={date}
+            onDateChange={setDate}
+            professionalId={professionalId}
+            onProfessionalChange={setProfessionalId}
+            professionals={professionals}
+          />
 
-      <StatusLegend />
+          <StatusLegend />
 
-      {isPending && (
-        <div className="py-16 text-center text-sm text-neutral-600">Carregando agenda...</div>
-      )}
+          {isPending && (
+            <div className="py-16 text-center text-sm text-neutral-600">Carregando agenda...</div>
+          )}
 
-      {!isPending && error && !data && (
-        <LuxLoadFailed
-          title="Não foi possível carregar a agenda"
-          message={failureMessage(error)}
-          action={
-            isUserRetryable(error) ? (
-              <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-                {isFetching ? "Carregando..." : "Tentar de novo"}
-              </Button>
-            ) : undefined
-          }
-        />
-      )}
+          {!isPending && error && !data && (
+            <LuxLoadFailed
+              title="Não foi possível carregar a agenda"
+              message={failureMessage(error)}
+              action={
+                isUserRetryable(error) ? (
+                  <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+                    {isFetching ? "Carregando..." : "Tentar de novo"}
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
 
-      {!isPending && data && (
-        <AgendaGrid
-          date={date}
-          appointments={appointments}
-          professionals={columns}
-          onSelectSlot={canManage ? openCreate : undefined}
-          onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
-          onConfirmPresence={canManage ? confirmPresence : undefined}
-          confirmingIds={confirmingIds}
-        />
-      )}
+          {!isPending && data && (
+            <AgendaGrid
+              date={date}
+              appointments={appointments}
+              professionals={columns}
+              onSelectSlot={canManage ? openCreate : undefined}
+              onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
+              onConfirmPresence={canManage ? confirmPresence : undefined}
+              confirmingIds={confirmingIds}
+            />
+          )}
+        </div>
+      </div>
 
       <NewAppointmentDrawer open={createOpen} onOpenChange={setCreateOpen} prefill={prefill} />
       <AppointmentDetailsDrawer

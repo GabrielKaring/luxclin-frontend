@@ -69,10 +69,10 @@ export function CommissionsTable({
                 <td className="px-4 py-3 text-right lux-num">
                   {formatCurrency(commission.price)}
                 </td>
-                <td className="px-4 py-3 text-right lux-num">
+                <td className="px-4 py-3 text-right lux-num text-neutral-600">
                   {formatAgreedCommission(commission.commission_type, commission.commission_value)}
                 </td>
-                <td className="px-4 py-3 text-right lux-num font-medium">
+                <td className="px-4 py-3 text-right lux-num font-bold text-primary-600">
                   {formatCurrency(commission.amount)}
                 </td>
               </tr>

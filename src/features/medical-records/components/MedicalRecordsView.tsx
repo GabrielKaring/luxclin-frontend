@@ -48,7 +48,7 @@ export function MedicalRecordsView({
   );
 
   return (
-    <div className="flex flex-col gap-5 p-6">
+    <div>
       <LuxPageHeader
         title="Prontuário do paciente"
         subtitle="Evolução clínica, fotos e histórico de atendimentos"
@@ -66,9 +66,11 @@ export function MedicalRecordsView({
         }
       />
 
-      <PatientTimeline patientId={patientId} />
+      <div className="space-y-6">
+        <PatientTimeline patientId={patientId} />
 
-      {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}
+        {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}
+      </div>
 
       {appointmentId && (
         <RecordFormDrawer

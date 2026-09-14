@@ -40,17 +40,17 @@ export function ClientProfile({
 
   if (isLoading) return <p className="text-center text-neutral-600 py-12">Carregando...</p>;
   if (isError || !client) {
-    return <p className="text-center text-danger-fg py-12">Cliente não encontrado.</p>;
+    return <p className="text-center text-danger-fg py-12">Paciente não encontrado.</p>;
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Link
         href="/patients"
         className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
       >
         <ArrowLeft className="size-4" />
-        Voltar para clientes
+        Voltar para pacientes
       </Link>
 
       <div className="flex items-start justify-between gap-4">

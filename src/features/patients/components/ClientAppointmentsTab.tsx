@@ -22,7 +22,7 @@ export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string 
   if (isLoading) return <p className="text-center text-neutral-600 py-10">Carregando...</p>;
   if (isError) return <p className="text-center text-danger-fg py-10">Erro ao carregar agendamentos.</p>;
   if (data && data.data.length === 0) {
-    return <LuxEmptyState title="Sem agendamentos" message="Este cliente ainda não possui atendimentos." />;
+    return <LuxEmptyState title="Sem agendamentos" message="Este paciente ainda não possui atendimentos." />;
   }
 
   return (

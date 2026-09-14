@@ -116,7 +116,7 @@ function normalizeUpcoming(appointment: unknown): UpcomingAppointment {
     starts_at: text(data.starts_at, "o início de um atendimento"),
     ends_at: text(data.ends_at, "o fim de um atendimento"),
     status: toAppointmentStatus(text(data.status, "o status de um atendimento")),
-    client_name: namedEntity(data.client, "cliente"),
+    client_name: namedEntity(data.client, "paciente"),
     procedure_name: namedEntity(data.procedure, "procedimento"),
   };
 }

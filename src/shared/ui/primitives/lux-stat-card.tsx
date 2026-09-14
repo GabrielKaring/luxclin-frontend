@@ -2,7 +2,7 @@ import { ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 export const STAT_CARD_FRAME =
-  "relative grid grid-rows-[32px_auto_20px_auto] content-start gap-y-2 overflow-hidden rounded-lg border border-neutral-200 bg-white p-4 px-5 shadow-sm";
+  "relative grid grid-rows-[32px_auto_20px_auto] content-start gap-y-2 overflow-hidden rounded-lg border border-neutral-200 bg-white py-4 px-5 shadow-sm";
 
 export function StatCardRule() {
   return (

@@ -81,11 +81,11 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
     <LuxDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? "Editar Cliente" : "Novo Cliente"}
+      title={isEdit ? "Editar paciente" : "Novo paciente"}
       subtitle={
         isEdit
-          ? "Atualize os dados cadastrais do cliente"
-          : "Preencha os dados para cadastrar um novo cliente"
+          ? "Atualize os dados cadastrais do paciente"
+          : "Preencha os dados para cadastrar um novo paciente"
       }
       footer={
         <>
@@ -94,7 +94,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
           </Button>
           <Button onClick={handleSubmit(onSubmit)} disabled={mutation.isPending}>
             {isEdit ? <Save className="size-4" /> : <UserPlus className="size-4" />}
-            {mutation.isPending ? "Salvando..." : isEdit ? "Salvar alterações" : "Cadastrar cliente"}
+            {mutation.isPending ? "Salvando..." : isEdit ? "Salvar alterações" : "Cadastrar paciente"}
           </Button>
         </>
       }
@@ -168,7 +168,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
         <Input
           id="email"
           type="email"
-          placeholder="cliente@email.com"
+          placeholder="paciente@email.com"
           disabled={isEdit}
           readOnly={isEdit}
           {...register("email")}
@@ -178,7 +178,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
       {isMinor && (
         <div className="rounded-md border border-warning-border bg-warning-bg p-3 flex flex-col gap-3">
           <p className="text-caption font-semibold text-warning-fg">
-            Cliente menor de idade — informe o responsável
+            Paciente menor de idade — informe o responsável
           </p>
           <Field
             label="Nome do responsável *"

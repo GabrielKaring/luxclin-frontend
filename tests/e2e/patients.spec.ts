@@ -18,7 +18,7 @@ test.describe("clientes — lista", () => {
     await page.goto("/patients");
 
     await expect(
-      page.getByRole("heading", { name: "Clientes" }),
+      page.getByRole("heading", { name: "Pacientes" }),
     ).toBeVisible();
     await expect(page.getByText("Paciente E2E", { exact: true })).toBeVisible();
     await expect(page.getByText("Paciente Inativo E2E")).toBeVisible();
@@ -119,9 +119,9 @@ test.describe("clientes — perfil", () => {
 
 test.describe("clientes — cadastro", () => {
   async function fillClientForm(page: import("@playwright/test").Page): Promise<void> {
-    await page.getByRole("button", { name: "Novo Cliente" }).first().click();
+    await page.getByRole("button", { name: "Novo paciente" }).first().click();
 
-    await page.getByLabel("Nome completo *").fill("Cliente Novo E2E");
+    await page.getByLabel("Nome completo *").fill("Paciente Novo E2E");
     await page.getByLabel("CPF *").fill(VALID_CPF);
     await page.getByLabel("Data de nascimento *").fill("1990-01-01");
     await page.getByLabel("Telefone *").fill("(48) 99999-9999");
@@ -136,10 +136,10 @@ test.describe("clientes — cadastro", () => {
     await page.goto("/patients");
 
     await fillClientForm(page);
-    await page.getByRole("button", { name: "Cadastrar cliente" }).click();
+    await page.getByRole("button", { name: "Cadastrar paciente" }).click();
 
     // POST /clients -> 201 no stub -> useCreateClient.onSuccess -> toast.
-    await expect(page.getByText("Cliente cadastrado com sucesso.")).toBeVisible();
+    await expect(page.getByText("Paciente cadastrado com sucesso.")).toBeVisible();
   });
 
   test("CPF inválido reprova na validação Zod (pt-BR) e não envia", async ({
@@ -149,18 +149,18 @@ test.describe("clientes — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/patients");
 
-    await page.getByRole("button", { name: "Novo Cliente" }).first().click();
-    await page.getByLabel("Nome completo *").fill("Cliente Novo E2E");
+    await page.getByRole("button", { name: "Novo paciente" }).first().click();
+    await page.getByLabel("Nome completo *").fill("Paciente Novo E2E");
     await page.getByLabel("CPF *").fill("111.111.111-11");
     await page.getByLabel("Data de nascimento *").fill("1990-01-01");
     await page.getByLabel("Telefone *").fill("(48) 99999-9999");
     await page.getByLabel("Gênero *").click();
     await page.getByRole("option", { name: "Feminino" }).click();
-    await page.getByRole("button", { name: "Cadastrar cliente" }).click();
+    await page.getByRole("button", { name: "Cadastrar paciente" }).click();
 
     // clientSchema.cpf.refine(isValidCpf) -> mensagem de dígito verificador.
     await expect(page.getByText("CPF inválido (dígito verificador)")).toBeVisible();
-    await expect(page.getByText("Cliente cadastrado com sucesso.")).toHaveCount(0);
+    await expect(page.getByText("Paciente cadastrado com sucesso.")).toHaveCount(0);
   });
 
   test("CPF já cadastrado (409 RESOURCE_CONFLICT) exibe a mensagem do backend", async ({
@@ -183,7 +183,7 @@ test.describe("clientes — cadastro", () => {
         },
       },
     });
-    await page.getByRole("button", { name: "Cadastrar cliente" }).click();
+    await page.getByRole("button", { name: "Cadastrar paciente" }).click();
 
     await expect(page.getByText("Já existe um cliente com este CPF.")).toBeVisible();
   });
