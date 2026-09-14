@@ -1,6 +1,18 @@
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
+export const STAT_CARD_FRAME =
+  "relative grid grid-rows-[32px_auto_20px_auto] content-start gap-y-2 overflow-hidden rounded-lg border border-neutral-200 bg-white p-4 px-5 shadow-sm";
+
+export function StatCardRule() {
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-primary-600 to-primary-200"
+    />
+  );
+}
+
 interface LuxStatCardProps {
   label: string;
   value: React.ReactNode;
@@ -20,15 +32,16 @@ export function LuxStatCard({
 }: Readonly<LuxStatCardProps>) {
   const positive = deltaDir === "up";
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4 px-5 shadow-sm">
-      <div className="text-h3 mb-2">{label}</div>
-      <div className="flex items-baseline gap-2.5">
-        <span className="lux-num text-[26px] font-bold tracking-[-0.02em]">{value}</span>
+    <div className={STAT_CARD_FRAME}>
+      <StatCardRule />
+      <div className="text-h3 line-clamp-2">{label}</div>
+      <div className="lux-num text-stat">{value}</div>
+      <div className="flex items-center">
         {delta != null && (
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 text-xs font-semibold",
-              positive ? "text-accent-600" : "text-danger-fg",
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-caption font-bold",
+              positive ? "bg-success-bg text-success-fg" : "bg-danger-bg text-danger-fg",
             )}
           >
             {positive ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
@@ -36,8 +49,8 @@ export function LuxStatCard({
           </span>
         )}
       </div>
-      {sub && <div className="text-caption mt-1.5">{sub}</div>}
-      {action && <div className="mt-2">{action}</div>}
+      <div className="text-caption">{sub}</div>
+      {action && <div>{action}</div>}
     </div>
   );
 }

@@ -222,7 +222,7 @@ test.describe("painel da clínica no dashboard", () => {
 
     const loading = page.getByRole("status");
     await expect(loading).toContainText("Carregando indicadores");
-    await expect(loading.locator("div.grid > div")).toHaveCount(4);
+    await expect(loading.locator(":scope > div > div.grid > div")).toHaveCount(4);
     await expect.soft(page.getByText("Carregando o faturamento por dia")).toHaveCount(0);
 
     releasePanel();
