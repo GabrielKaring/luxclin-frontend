@@ -65,7 +65,7 @@ export function CommissionsExtract({
           />
 
           {lastPage > 1 && (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <div className="flex items-center justify-between text-sm text-neutral-600">
               <span>
                 Página {data?.page.current_page} de {lastPage} — {data?.page.total} comissões
               </span>

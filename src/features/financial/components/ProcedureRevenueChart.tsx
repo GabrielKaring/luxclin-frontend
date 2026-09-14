@@ -8,6 +8,7 @@ import type { ProcedureRevenue } from "@/shared/types/financial";
 import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
 import {
   CHART_COLORS,
+  CHART_FRAME,
   CHART_NEUTRAL,
   LuxChartContainer,
   LuxChartTooltip,
@@ -19,7 +20,6 @@ import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/error
 import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
-const FRAME = "h-[280px]";
 const TOP = 5;
 const OTHERS_ID = "__outros__";
 const OTHERS_NAME = "Outros";
@@ -78,7 +78,7 @@ export function ProcedureRevenueChart({
   if (isError && isForbidden(error)) return null;
 
   return (
-    <section className="space-y-3 rounded-md border p-5">
+    <section className="space-y-3 rounded-md border border-neutral-200 bg-white p-5">
       <div>
         <h3 className="text-h2">Faturamento por procedimento</h3>
         <p className="text-body-sm text-neutral-600">
@@ -86,7 +86,7 @@ export function ProcedureRevenueChart({
         </p>
       </div>
 
-      <div className={`flex flex-col justify-center ${FRAME}`}>
+      <div className={`flex flex-col justify-center ${CHART_FRAME}`}>
         <Body
           data={data}
           isPending={isPending}
@@ -129,7 +129,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
   }
 
   if (isPending || !data) {
-    return <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${FRAME}`} />;
+    return <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${CHART_FRAME}`} />;
   }
 
   if (data.length === 0) {
@@ -154,7 +154,7 @@ function Chart({ slices }: Readonly<{ slices: Slice[] }>) {
   const label = (id: string) => labelOf.get(id) ?? id;
 
   return (
-    <LuxChartContainer config={CONFIG} className={FRAME}>
+    <LuxChartContainer config={CONFIG} className={CHART_FRAME}>
       <BarChart
         accessibilityLayer
         layout="vertical"

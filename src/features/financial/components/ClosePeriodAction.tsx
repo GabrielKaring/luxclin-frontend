@@ -27,7 +27,7 @@ export function ClosePeriodAction({
 
   if (totals.period_status === "paid") {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-neutral-600">
         Período fechado — comissões pagas não podem ser alteradas.{scope}
       </p>
     );
@@ -35,7 +35,7 @@ export function ClosePeriodAction({
 
   if (totals.commissions_count === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-neutral-600">
         Não há comissão em aberto em {formatPeriod(period)} — nada a fechar.{scope}
       </p>
     );

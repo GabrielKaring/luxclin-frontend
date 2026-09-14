@@ -19,10 +19,10 @@ export function CommissionsTable({
   const columnCount = showProfessional ? 6 : 5;
 
   return (
-    <div className="rounded-md border">
+    <div className="rounded-md border border-neutral-200 bg-white">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b bg-muted/50">
+          <tr className="border-b border-neutral-200 bg-neutral-100/50">
             <th className="px-4 py-3 text-left font-medium">Data</th>
             <th className="px-4 py-3 text-left font-medium">Procedimento</th>
             {showProfessional && (
@@ -36,7 +36,7 @@ export function CommissionsTable({
         <tbody>
           {isLoading && (
             <tr>
-              <td colSpan={columnCount} className="px-4 py-8 text-center text-muted-foreground">
+              <td colSpan={columnCount} className="px-4 py-8 text-center text-neutral-600">
                 Carregando...
               </td>
             </tr>
@@ -56,13 +56,13 @@ export function CommissionsTable({
           )}
           {!isLoading &&
             commissions.map((commission) => (
-              <tr key={commission.id} className="border-b last:border-0 hover:bg-muted/30">
+              <tr key={commission.id} className="border-b border-neutral-200 last:border-0 hover:bg-neutral-100/30">
                 <td className="px-4 py-3 whitespace-nowrap">
                   {formatDate(commission.appointment_date)}
                 </td>
                 <td className="px-4 py-3 font-medium">{commission.procedure_name}</td>
                 {showProfessional && (
-                  <td className="px-4 py-3 text-muted-foreground">
+                  <td className="px-4 py-3 text-neutral-600">
                     {commission.professional_name}
                   </td>
                 )}
