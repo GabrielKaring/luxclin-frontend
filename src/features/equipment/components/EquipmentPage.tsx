@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input } from "@/shared/ui";
+import { Button, Input, LuxBadge } from "@/shared/ui";
 import type { Equipment } from "@/shared/types/equipment";
 import { useEquipment } from "../hooks/useEquipment";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
@@ -30,7 +30,7 @@ export function EquipmentPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <Input
           placeholder="Buscar por nome..."
@@ -43,10 +43,10 @@ export function EquipmentPage() {
         </Button>
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border border-neutral-200 bg-white">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b bg-muted/50">
+            <tr className="border-b border-neutral-200 bg-neutral-100/50">
               <th className="px-4 py-3 text-left font-medium">Nome</th>
               <th className="px-4 py-3 text-left font-medium">Modelo</th>
               <th className="px-4 py-3 text-left font-medium">Nº Série</th>
@@ -58,31 +58,31 @@ export function EquipmentPage() {
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={6} className="px-4 py-8 text-center text-neutral-600">
                   Carregando...
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-destructive">
+                <td colSpan={6} className="px-4 py-8 text-center text-danger-fg">
                   Erro ao carregar equipamentos.
                 </td>
               </tr>
             )}
             {!isLoading && !isError && data?.data.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={6} className="px-4 py-8 text-center text-neutral-600">
                   Nenhum equipamento encontrado.
                 </td>
               </tr>
             )}
             {data?.data.map((eq) => (
-              <tr key={eq.id} className="border-b last:border-0 hover:bg-muted/30">
+              <tr key={eq.id} className="border-b border-neutral-200 last:border-0 hover:bg-neutral-100/30">
                 <td className="px-4 py-3 font-medium">{eq.name}</td>
-                <td className="px-4 py-3 text-muted-foreground">{eq.model ?? "—"}</td>
-                <td className="px-4 py-3 text-muted-foreground">{eq.serial_number ?? "—"}</td>
-                <td className="px-4 py-3 text-muted-foreground">{eq.room?.name ?? "Portátil"}</td>
+                <td className="px-4 py-3 text-neutral-600">{eq.model ?? "—"}</td>
+                <td className="px-4 py-3 text-neutral-600">{eq.serial_number ?? "—"}</td>
+                <td className="px-4 py-3 text-neutral-600">{eq.room?.name ?? "Portátil"}</td>
                 <td className="px-4 py-3">
                   <StatusBadge isActive={eq.is_active} />
                 </td>
@@ -109,7 +109,7 @@ export function EquipmentPage() {
       </div>
 
       {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex items-center justify-between text-sm text-neutral-600">
           <span>
             Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total}{" "}
             equipamentos
@@ -146,17 +146,10 @@ export function EquipmentPage() {
   );
 }
 
-function StatusBadge({ isActive }: { isActive: boolean }) {
-  if (isActive) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400">
-        Ativo
-      </span>
-    );
-  }
+function StatusBadge({ isActive }: Readonly<{ isActive: boolean }>) {
   return (
-    <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/30 dark:text-red-400">
-      Inativo
-    </span>
+    <LuxBadge variant={isActive ? "success" : "danger"}>
+      {isActive ? "Ativo" : "Inativo"}
+    </LuxBadge>
   );
 }

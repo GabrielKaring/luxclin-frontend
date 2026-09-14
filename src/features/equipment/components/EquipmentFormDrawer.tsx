@@ -18,7 +18,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function EquipmentFormDrawer({ equipment, onClose }: Props) {
+export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
   const isEditing = !!equipment;
   const createEquipment = useCreateEquipment();
   const updateEquipment = useUpdateEquipment();
@@ -54,13 +54,13 @@ export function EquipmentFormDrawer({ equipment, onClose }: Props) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-background shadow-xl flex flex-col">
-          <div className="flex items-center justify-between border-b px-6 py-4">
-            <Dialog.Title className="text-lg font-semibold">
+        <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
+          <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+            <Dialog.Title className="text-h2">
               {isEditing ? "Editar Equipamento" : "Novo Equipamento"}
             </Dialog.Title>
             <Dialog.Close asChild>
-              <button className="text-muted-foreground hover:text-foreground text-xl leading-none" aria-label="Fechar">
+              <button className="text-neutral-600 hover:text-neutral-800 text-xl leading-none" aria-label="Fechar">
                 ×
               </button>
             </Dialog.Close>
@@ -72,7 +72,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Props) {
                 <Label htmlFor="eq-name">Nome *</Label>
                 <Input id="eq-name" placeholder="Ex: Laser CO2, Maca" {...form.register("name")} />
                 {form.formState.errors.name && (
-                  <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>
+                  <p className="text-sm text-danger-fg">{form.formState.errors.name.message}</p>
                 )}
               </div>
 
@@ -103,7 +103,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Props) {
               </div>
             </div>
 
-            <div className="border-t px-6 py-4 flex justify-end gap-2">
+            <div className="border-t border-neutral-200 px-6 py-4 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
                 Cancelar
               </Button>
