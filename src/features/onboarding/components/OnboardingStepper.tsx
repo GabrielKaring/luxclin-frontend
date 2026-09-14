@@ -7,7 +7,7 @@ export function OnboardingStepper({ current }: Readonly<{ current: number }>) {
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+        <span className="text-h3">
           Passo {active + 1} de {FLOW_STEPS.length}
         </span>
         <span className="text-body-sm text-neutral-600">{FLOW_STEPS[active].label}</span>

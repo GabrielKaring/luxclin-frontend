@@ -77,7 +77,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
 
       {cnpj && (
         <div className="rounded-md bg-neutral-50 px-3 py-2">
-          <span className="text-caption font-semibold uppercase tracking-wide text-neutral-500">
+          <span className="text-h3">
             CNPJ
           </span>
           <p className="lux-num text-body-sm text-neutral-800">{formatCnpj(cnpj)}</p>
@@ -184,7 +184,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
         </StepField>
       </div>
 
-      {generalError && <p className="text-sm text-destructive">{generalError}</p>}
+      {generalError && <p className="text-sm text-danger-fg">{generalError}</p>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}
