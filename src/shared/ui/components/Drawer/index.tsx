@@ -28,7 +28,7 @@ export function LuxDrawer({
   children,
   footer,
   className,
-}: LuxDrawerProps) {
+}: Readonly<LuxDrawerProps>) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent

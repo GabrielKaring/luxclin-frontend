@@ -41,7 +41,7 @@ export function AgendaToolbar({
   professionalId,
   onProfessionalChange,
   professionals,
-}: AgendaToolbarProps) {
+}: Readonly<AgendaToolbarProps>) {
   const timeZone = useClinicTimezone();
 
   return (

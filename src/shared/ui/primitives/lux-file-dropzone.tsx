@@ -28,7 +28,7 @@ export function LuxFileDropzone({
   icon,
   label = "Arraste arquivos ou clique para selecionar",
   className,
-}: LuxFileDropzoneProps) {
+}: Readonly<LuxFileDropzoneProps>) {
   const inputId = useId();
 
   return (

@@ -17,7 +17,7 @@ export function ConflictSuggestions({
   suggestions,
   onDismiss,
   onSelect,
-}: ConflictSuggestionsProps) {
+}: Readonly<ConflictSuggestionsProps>) {
   const timeZone = useClinicTimezone();
 
   return (

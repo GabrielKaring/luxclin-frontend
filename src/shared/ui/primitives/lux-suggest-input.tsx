@@ -130,7 +130,7 @@ export function LuxSuggestInput({
             role="option"
             aria-selected={index === activeIndex}
             className={cn(
-              "cursor-pointer px-3 py-1.5 text-caption text-neutral-700 hover:bg-primary-50 dark:text-neutral-200 dark:hover:bg-neutral-800",
+              "cursor-pointer px-3 py-1.5 text-caption hover:bg-primary-50 dark:text-neutral-200 dark:hover:bg-neutral-800",
               index === activeIndex && "bg-primary-50 dark:bg-neutral-800"
             )}
             onPointerDown={(event) => event.preventDefault()}

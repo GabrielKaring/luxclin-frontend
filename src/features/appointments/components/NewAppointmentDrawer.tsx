@@ -36,7 +36,7 @@ interface NewAppointmentDrawerProps {
   prefill?: AppointmentPrefill;
 }
 
-export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppointmentDrawerProps) {
+export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<NewAppointmentDrawerProps>) {
   const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
   const { data: patients } = useClientOptions();

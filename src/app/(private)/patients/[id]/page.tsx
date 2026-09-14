@@ -6,7 +6,7 @@ import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
 export const metadata = { title: "Cliente · LuxClin" };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
   const result = await requireSession();
 

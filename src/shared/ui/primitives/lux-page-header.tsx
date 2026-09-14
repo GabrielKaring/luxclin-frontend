@@ -4,7 +4,7 @@ interface LuxPageHeaderProps {
   actions?: React.ReactNode;
 }
 
-export function LuxPageHeader({ title, subtitle, actions }: LuxPageHeaderProps) {
+export function LuxPageHeader({ title, subtitle, actions }: Readonly<LuxPageHeaderProps>) {
   return (
     <div className="flex items-start justify-between gap-4 mb-5">
       <div className="min-w-0">

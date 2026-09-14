@@ -17,7 +17,7 @@ interface LuxStatusBadgeProps {
   dot?: boolean;
 }
 
-export function LuxStatusBadge({ status, dot = true }: LuxStatusBadgeProps) {
+export function LuxStatusBadge({ status, dot = true }: Readonly<LuxStatusBadgeProps>) {
   const s = statusMap[status] ?? statusMap.scheduled;
   return <LuxBadge variant={s.variant} dot={dot}>{s.label}</LuxBadge>;
 }

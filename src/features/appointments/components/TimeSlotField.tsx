@@ -31,7 +31,7 @@ export function TimeSlotField<T extends FieldValues>({
   isLoading,
   isError,
   enabled,
-}: TimeSlotFieldProps<T>) {
+}: Readonly<TimeSlotFieldProps<T>>) {
   const timeZone = useClinicTimezone();
   const useFreeInput = !enabled || isError;
   const hint = !enabled

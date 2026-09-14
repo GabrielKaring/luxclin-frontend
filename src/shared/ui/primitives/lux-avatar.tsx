@@ -28,7 +28,7 @@ const sizes: Record<AvatarSize, string> = {
   xl: "size-16 text-lg",
 };
 
-export function LuxAvatar({ name, src, color, size = "md" }: LuxAvatarProps) {
+export function LuxAvatar({ name, src, color, size = "md" }: Readonly<LuxAvatarProps>) {
   return (
     <Avatar className={sizes[size]}>
       {src && <AvatarImage src={src} alt={name} />}

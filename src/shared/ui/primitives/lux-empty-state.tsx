@@ -7,7 +7,7 @@ interface LuxEmptyStateProps {
   action?: React.ReactNode;
 }
 
-export function LuxEmptyState({ icon, title, message, action }: LuxEmptyStateProps) {
+export function LuxEmptyState({ icon, title, message, action }: Readonly<LuxEmptyStateProps>) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-12 px-6 gap-2">
       <div className="flex items-center justify-center size-14 rounded-full bg-neutral-100 text-neutral-400 mb-2">
