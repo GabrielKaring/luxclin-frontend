@@ -23,7 +23,7 @@ export function TimelineTagList({
 
   return (
     <div className="mt-3">
-      <p className="text-caption font-medium text-neutral-500">{label}</p>
+      <p className="text-h3">{label}</p>
       <ul aria-label={label} className="mt-1 flex flex-wrap gap-1.5">
         {visible.map((item, index) => (
           <li key={`${index}-${item}`}>

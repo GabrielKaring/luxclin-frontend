@@ -37,7 +37,7 @@ function formatDate(value: string): string {
   });
 }
 
-export function PrivacyRequestsSection({ patientId }: Props) {
+export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
   const { data, isLoading, isError } = usePrivacyRequests(patientId);
   const exportRequest = useExecuteExport(patientId);
   const anonymize = useExecuteAnonymize(patientId);
@@ -46,12 +46,12 @@ export function PrivacyRequestsSection({ patientId }: Props) {
   const requests = data?.data ?? [];
 
   return (
-    <section className="rounded-lg border border-neutral-200 bg-background">
+    <section className="rounded-lg border border-neutral-200 bg-white">
       <header className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4">
         <ShieldCheck className="size-5 text-primary-600" />
         <div>
           <h2 className="text-h3">Solicitações LGPD</h2>
-          <p className="text-caption text-neutral-600">
+          <p className="text-caption">
             Exportação (portabilidade) e exclusão (anonimização) solicitadas pelo titular.
           </p>
         </div>
@@ -89,7 +89,7 @@ export function PrivacyRequestsSection({ patientId }: Props) {
                       {status.label}
                     </LuxBadge>
                   </div>
-                  <span className="text-caption text-neutral-600">
+                  <span className="text-caption">
                     Solicitado pelo titular em {formatDate(request.created_at)}
                     {request.executed_at &&
                       ` · Executada em ${formatDate(request.executed_at)}${

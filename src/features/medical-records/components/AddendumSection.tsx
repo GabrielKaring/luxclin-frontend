@@ -28,7 +28,7 @@ export function AddendumSection({ recordId, addenda }: Readonly<AddendumSectionP
       {addenda.length > 0 ? (
         <AddendumList addenda={addenda} />
       ) : (
-        <p className="text-caption text-neutral-500">Nenhum adendo registrado.</p>
+        <p className="text-caption">Nenhum adendo registrado.</p>
       )}
       <Textarea
         id="addendum"

@@ -62,7 +62,7 @@ export function CompareModal({
           </DialogDescription>
         </DialogHeader>
 
-        {isLoading && <p className="text-body-sm text-neutral-500">Carregando comparação...</p>}
+        {isLoading && <p className="text-body-sm text-neutral-600">Carregando comparação...</p>}
 
         {isError && !data && (
           <LuxLoadFailed
@@ -118,17 +118,17 @@ function ComparePane({ session }: Readonly<{ session: ComparisonSession }>) {
   return (
     <section
       aria-label={`${procedure} em ${formattedDate}`}
-      className="flex min-h-0 flex-col gap-3 rounded-lg border border-neutral-100 p-4"
+      className="flex min-h-0 flex-col gap-3 rounded-lg border border-neutral-200 p-4"
     >
       <header className="flex flex-col gap-2">
         <div>
           <p className="text-body-sm font-medium text-neutral-800">{procedure}</p>
-          <p className="text-caption text-neutral-500">{formattedDate}</p>
+          <p className="text-caption">{formattedDate}</p>
         </div>
         {session.professional_name && (
           <div className="flex items-center gap-2">
             <LuxAvatar name={session.professional_name} size="sm" />
-            <span className="text-body-sm font-medium text-neutral-700">
+            <span className="text-body-sm font-medium text-neutral-800">
               {session.professional_name}
             </span>
           </div>

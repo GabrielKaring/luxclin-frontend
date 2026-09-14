@@ -48,7 +48,7 @@ export function TimelineEntryCard({
         "rounded-lg border p-4",
         selected
           ? "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
-          : "border-neutral-100"
+          : "border-neutral-200 bg-white"
       )}
     >
       <header className="flex items-start justify-between gap-3">
@@ -63,13 +63,13 @@ export function TimelineEntryCard({
             />
             <div>
               <p className="text-body-sm font-medium text-neutral-800">{procedure}</p>
-              <p className="text-caption text-neutral-500">{formattedDate}</p>
+              <p className="text-caption">{formattedDate}</p>
             </div>
           </div>
           {entry.professional_name && (
             <div className="flex items-center gap-2 pl-6">
               <LuxAvatar name={entry.professional_name} size="sm" />
-              <span className="text-body-sm font-medium text-neutral-700">
+              <span className="text-body-sm font-medium text-neutral-800">
                 {entry.professional_name}
               </span>
             </div>
@@ -98,7 +98,7 @@ export function TimelineEntryCard({
             <TimelineEntryDetails notes={entry.notes} addenda={addenda} />
           ) : (
             summary && (
-              <p className="text-caption leading-relaxed text-neutral-600">{summary}</p>
+              <p className="text-caption leading-relaxed">{summary}</p>
             )
           )}
           {canExpand && (
@@ -136,7 +136,7 @@ export function TimelineEntryCard({
             <button
               type="button"
               onClick={() => setGalleryOpen(true)}
-              className="size-14 rounded-md bg-neutral-100 text-caption font-medium text-neutral-600 hover:bg-neutral-200"
+              className="size-14 rounded-md bg-neutral-100 text-caption font-medium hover:bg-neutral-200"
             >
               + {hiddenCount} foto{hiddenCount > 1 ? "s" : ""}
             </button>

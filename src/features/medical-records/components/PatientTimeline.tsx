@@ -38,7 +38,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
   }
 
   if (isLoading) {
-    return <p className="text-body-sm text-neutral-500">Carregando histórico...</p>;
+    return <p className="text-body-sm text-neutral-600">Carregando histórico...</p>;
   }
 
   const { entries, total } = data ?? { entries: [], total: 0 };
@@ -93,7 +93,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-body-sm font-medium text-neutral-700">
+      <span className="text-body-sm font-medium text-neutral-800">
         {total} atendimento(s)
       </span>
 
@@ -126,7 +126,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
       )}
 
       {selected.length > 0 && (
-        <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-lg border border-neutral-100 bg-white p-3 shadow-sm dark:bg-neutral-900">
+        <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
           <span id="compare-selection-hint" className="text-body-sm text-neutral-600">
             {selectionComplete
               ? "2 sessões selecionadas — desmarque uma para trocar"
