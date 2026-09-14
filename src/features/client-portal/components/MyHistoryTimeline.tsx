@@ -23,7 +23,7 @@ function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointmen
       />
 
       <div className="min-w-0 flex-1">
-        <p className="text-caption text-neutral-600">
+        <p className="text-caption">
           {formatFullDate(appointment.starts_at, timeZone)} às{" "}
           <span className="lux-num">
             {formatAppointmentTime(appointment.starts_at, timeZone)}

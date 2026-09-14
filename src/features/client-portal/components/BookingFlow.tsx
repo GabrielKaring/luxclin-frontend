@@ -30,7 +30,7 @@ function StepIndicator({ current }: Readonly<{ current: number }>) {
               className={cn(
                 "text-caption block border-t-2 pt-2",
                 index === current && "border-primary-600 font-semibold text-primary-800",
-                index < current && "border-primary-200 text-neutral-600",
+                index < current && "border-primary-200",
                 index > current && "border-neutral-200"
               )}
             >
