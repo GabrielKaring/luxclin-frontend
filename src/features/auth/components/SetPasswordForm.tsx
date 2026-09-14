@@ -60,7 +60,7 @@ export function SetPasswordForm() {
     return (
       <Card className="w-full max-w-sm">
         <CardContent className="pt-6">
-          <p className="text-sm text-destructive text-center">
+          <p className="text-sm text-danger-fg text-center">
             Link inválido. Solicite um novo convite.
           </p>
         </CardContent>
@@ -89,7 +89,7 @@ export function SetPasswordForm() {
               {PASSWORD_HINT}
             </p>
             {errors.password && (
-              <p className="text-sm text-destructive">{errors.password.message}</p>
+              <p className="text-sm text-danger-fg">{errors.password.message}</p>
             )}
           </div>
 
@@ -97,7 +97,7 @@ export function SetPasswordForm() {
             <Label htmlFor="confirmPassword">Confirmar senha</Label>
             <Input id="confirmPassword" type="password" placeholder="••••••••" {...register("confirmPassword")} />
             {errors.confirmPassword && (
-              <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
+              <p className="text-sm text-danger-fg">{errors.confirmPassword.message}</p>
             )}
           </div>
 
