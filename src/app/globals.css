@@ -47,24 +47,24 @@
 
   /* ===== Aliases shadcn (necessários para os componentes shadcn) ===== */
   --color-background:            #ffffff;
-  --color-foreground:            #302D2A;
+  --color-foreground:            var(--color-neutral-800);
   --color-card:                  #ffffff;
-  --color-card-foreground:       #302D2A;
+  --color-card-foreground:       var(--color-neutral-800);
   --color-popover:               #ffffff;
-  --color-popover-foreground:    #302D2A;
-  --color-primary:               #A83A52;
+  --color-popover-foreground:    var(--color-neutral-800);
+  --color-primary:               var(--color-primary-600);
   --color-primary-foreground:    #ffffff;
-  --color-secondary:             #EFEDE9;
-  --color-secondary-foreground:  #302D2A;
-  --color-muted:                 #EFEDE9;
-  --color-muted-foreground:      #5E5A55;
-  --color-accent:                #EFEDE9;
-  --color-accent-foreground:     #302D2A;
-  --color-destructive:           #D4687E;
+  --color-secondary:             var(--color-neutral-100);
+  --color-secondary-foreground:  var(--color-neutral-800);
+  --color-muted:                 var(--color-neutral-100);
+  --color-muted-foreground:      var(--color-neutral-600);
+  --color-accent:                var(--color-neutral-100);
+  --color-accent-foreground:     var(--color-neutral-800);
+  --color-destructive:           var(--color-danger-border);
   --color-destructive-foreground:#ffffff;
-  --color-border:                #DDD9D3;
-  --color-input:                 #DDD9D3;
-  --color-ring:                  #D4687E;
+  --color-border:                var(--color-neutral-200);
+  --color-input:                 var(--color-neutral-200);
+  --color-ring:                  var(--color-primary-400);
 
   /* ===== Tipografia ===== */
   /* --font-sans e --font-mono são definidos pelo next/font via className no <html> do RootLayout */
