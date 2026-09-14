@@ -139,6 +139,7 @@ function ComparePane({ session }: Readonly<{ session: ComparisonSession }>) {
       <Tabs
         value={moment}
         onValueChange={(value) => setMoment(value as PhotoType)}
+        variant="pill"
         className="flex min-h-0 flex-1 flex-col gap-3"
       >
         <TabsList aria-label={`Momento da sessão de ${formattedDate}`} className="self-start">

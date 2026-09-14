@@ -121,7 +121,7 @@ export function MyAppointmentsView() {
         subtitle="Acompanhe o que está marcado e o que já passou."
       />
 
-      <Tabs defaultValue="upcoming">
+      <Tabs defaultValue="upcoming" variant="pill">
         <TabsList aria-label="Filtro dos agendamentos" className="mb-4 w-full sm:w-auto">
           <TabsTrigger value="upcoming" className="flex-1 sm:flex-none">
             Próximos

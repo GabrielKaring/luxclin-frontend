@@ -49,6 +49,34 @@ test.describe("clientes — lista", () => {
     await expect(page.getByText("Paciente Inativo E2E")).toBeVisible();
     await expect(page.getByText("Paciente E2E", { exact: true })).toHaveCount(0);
   });
+
+  test("a situação escolhida fica marcada como pressionada, e só ela", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/patients");
+
+    const grupo = page.getByRole("group", { name: "Filtrar pacientes por situação" });
+    const todos = grupo.getByRole("button", { name: "Todos", exact: true });
+    const ativos = grupo.getByRole("button", { name: "Ativos", exact: true });
+    const inativos = grupo.getByRole("button", { name: "Inativos", exact: true });
+
+    await expect.soft(todos).toHaveAttribute("aria-pressed", "true");
+    await expect.soft(ativos).toHaveAttribute("aria-pressed", "false");
+    await expect.soft(inativos).toHaveAttribute("aria-pressed", "false");
+
+    await inativos.click();
+
+    await expect(inativos).toHaveAttribute("aria-pressed", "true");
+    await expect.soft(todos).toHaveAttribute("aria-pressed", "false");
+    await expect.soft(ativos).toHaveAttribute("aria-pressed", "false");
+
+    await ativos.click();
+
+    await expect(ativos).toHaveAttribute("aria-pressed", "true");
+    await expect.soft(inativos).toHaveAttribute("aria-pressed", "false");
+  });
 });
 
 // ---------------------------------------------------------------------------

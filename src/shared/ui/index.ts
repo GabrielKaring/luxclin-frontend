@@ -51,6 +51,7 @@ export {
   SelectSeparator,
 } from "./primitives/select";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
+export { LuxSegmentedControl } from "./primitives/lux-segmented-control";
 export { Textarea } from "./primitives/textarea";
 
 // Primitivos Luxclin (Design System)

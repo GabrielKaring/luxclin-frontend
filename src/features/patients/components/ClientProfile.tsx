@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import * as Tabs from "@radix-ui/react-tabs";
 import { ArrowLeft, Pencil, Ban, UserX } from "lucide-react";
 import {
   Button,
@@ -12,8 +11,12 @@ import {
   LuxListSkeleton,
   LuxLoadFailed,
   LuxRetryButton,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@/shared/ui";
-import { cn, formatDate } from "@/shared/lib/utils";
+import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
 import { useClient } from "../hooks/useClients";
 import { ClientNotFoundError } from "../lib/errors";
@@ -26,12 +29,6 @@ const GENDER_LABELS: Record<Gender, string> = {
   female: "Feminino",
   other: "Outro",
 };
-
-const tabTrigger = cn(
-  "px-4 py-2 text-body-sm font-medium text-neutral-600",
-  "border-b-2 border-transparent transition-colors",
-  "data-[state=active]:text-primary-800 data-[state=active]:border-primary-600",
-);
 
 export function ClientProfile({
   clientId,
@@ -101,33 +98,25 @@ export function ClientProfile({
         </div>
       </div>
 
-      <Tabs.Root defaultValue="data">
-        <Tabs.List className="flex border-b border-neutral-200">
-          <Tabs.Trigger value="data" className={tabTrigger}>
-            Dados Cadastrais
-          </Tabs.Trigger>
-          <Tabs.Trigger value="appointments" className={tabTrigger}>
-            Agendamentos
-          </Tabs.Trigger>
-          {recordSlot && (
-            <Tabs.Trigger value="record" className={tabTrigger}>
-              Histórico
-            </Tabs.Trigger>
-          )}
-        </Tabs.List>
+      <Tabs defaultValue="data" variant="underline">
+        <TabsList>
+          <TabsTrigger value="data">Dados Cadastrais</TabsTrigger>
+          <TabsTrigger value="appointments">Agendamentos</TabsTrigger>
+          {recordSlot && <TabsTrigger value="record">Histórico</TabsTrigger>}
+        </TabsList>
 
-        <Tabs.Content value="data" className="pt-5">
+        <TabsContent value="data" className="pt-5">
           <ClientDataView client={client} />
-        </Tabs.Content>
-        <Tabs.Content value="appointments" className="pt-5">
+        </TabsContent>
+        <TabsContent value="appointments" className="pt-5">
           <ClientAppointmentsTab clientId={client.id} />
-        </Tabs.Content>
+        </TabsContent>
         {recordSlot && (
-          <Tabs.Content value="record" className="pt-5">
+          <TabsContent value="record" className="pt-5">
             {recordSlot}
-          </Tabs.Content>
+          </TabsContent>
         )}
-      </Tabs.Root>
+      </Tabs>
 
       <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />
       {deactivateOpen && (

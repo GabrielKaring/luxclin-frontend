@@ -11,8 +11,9 @@ import {
   LuxEmptyState,
   LuxListSkeleton,
   LuxLoadFailed,
-  LuxRetryButton,
   LuxPageHeader,
+  LuxRetryButton,
+  LuxSegmentedControl,
   AVATAR_COLORS,
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
@@ -27,6 +28,8 @@ const FILTERS: { key: ActiveFilter; label: string; value: boolean | null }[] = [
   { key: "active", label: "Ativos", value: true },
   { key: "inactive", label: "Inativos", value: false },
 ];
+
+const FILTER_OPTIONS = FILTERS.map((f) => ({ value: f.key, label: f.label }));
 
 export function ClientsPage() {
   const [search, setSearch] = useState("");
@@ -73,21 +76,15 @@ export function ClientsPage() {
               className="pl-9"
             />
           </div>
-          <div className="flex gap-1.5">
-            {FILTERS.map((f) => (
-              <Button
-                key={f.key}
-                size="sm"
-                variant={filter === f.key ? "default" : "outline"}
-                onClick={() => {
-                  setFilter(f.key);
-                  setPage(1);
-                }}
-              >
-                {f.label}
-              </Button>
-            ))}
-          </div>
+          <LuxSegmentedControl
+            label="Filtrar pacientes por situação"
+            value={filter}
+            options={FILTER_OPTIONS}
+            onValueChange={(value) => {
+              setFilter(value);
+              setPage(1);
+            }}
+          />
         </div>
 
         {isLoading && <LuxListSkeleton label="Carregando pacientes" />}
