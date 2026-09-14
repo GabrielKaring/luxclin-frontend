@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CalendarPlus, CalendarX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
 import { usePortalAppointments } from "../hooks/usePortalAppointments";
 import { nextAppointment } from "../lib/appointments";
 import { NextAppointmentCard } from "./NextAppointmentCard";
@@ -66,13 +66,11 @@ function NextAppointmentSection() {
 
 export function PortalHome() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-h1">Olá!</h1>
-        <p className="text-body-sm mt-1 text-neutral-600">
-          Acompanhe seus agendamentos e marque novos procedimentos.
-        </p>
-      </div>
+    <div>
+      <LuxPageHeader
+        title="Olá!"
+        subtitle="Acompanhe seus agendamentos e marque novos procedimentos."
+      />
 
       <NextAppointmentSection />
     </div>
