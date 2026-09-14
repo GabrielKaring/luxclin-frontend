@@ -172,11 +172,9 @@ graph LR
 
 ```mermaid
 flowchart TD
-    A(["push ou PR em main/develop<br/>concurrency: cancela runs anteriores<br/>da mesma ref"]) --> B["Job: Lint + Typecheck<br/>Node 22 · npm ci<br/>npm run lint<br/>npm run typecheck"]
-    A --> C["Job: Build<br/>configuração de produção"]
-    A --> D["Job: Build (E2E)<br/>NEXT_PUBLIC_API_URL → stub :8788"]
+    A(["push ou PR em main/develop<br/>concurrency: cancela runs anteriores<br/>da mesma ref"]) --> B["Job: Lint, Typecheck e Build<br/>Node 22 · npm ci uma vez só<br/>lint · typecheck<br/>build de produção<br/>build → stub :8788"]
 
-    D --> D1["Upload de .next<br/>include-hidden-files<br/>sem .next/cache"]
+    B --> D1["Upload de .next<br/>include-hidden-files<br/>sem .next/cache"]
     D1 --> E["Job: E2E — matrix shard 1..3<br/>fail-fast: false<br/>Playwright sobe o stub + next start"]
     E --> F["Job: e2e-gate<br/>nome público 'E2E (Playwright)'<br/>agrega os shards"]
 
@@ -186,23 +184,21 @@ flowchart TD
     G -->|Sim| H["Job: SonarCloud<br/>fetch-depth: 0"]
 
     F --> I(["CI concluída"])
-    B --> I
-    C --> I
     K --> I
 
     J["O E2E não precisa de backend:<br/>o webServer do Playwright sobe<br/>o stub HTTP em tests/e2e/stub/"] -.- E
 
     classDef gate fill:#ede9fe,stroke:#7c3aed,color:#2e1065
     classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class B,C,F gate
+    class B,F gate
     class I ok
 ```
 
-A proteção da `develop` exige `Lint + Typecheck`, `Build` e o contexto **`E2E (Playwright)`**. É por isso que existe o job agregador `e2e-gate` com esse nome exato: com a matrix, cada shard reporta um contexto próprio (`E2E shard 1/3`…), e sem o agregador a PR ficaria presa esperando um check que ninguém reporta — travada e sem gate ao mesmo tempo.
+A proteção da `develop` exige os contextos **`Lint, Typecheck e Build`** e **`E2E (Playwright)`**. É por isso que existe o job agregador `e2e-gate` com esse nome exato: com a matrix, cada shard reporta um contexto próprio (`E2E shard 1/3`…), e sem o agregador a PR ficaria presa esperando um check que ninguém reporta — travada e sem gate ao mesmo tempo.
 
 Duas consequências que valem registrar, porque não são óbvias ao ler o YAML:
 
-- **Job novo não gateia sozinho.** Só os três contextos acima bloqueiam merge; um job fora da branch protection roda, reporta e deixa passar. Foi essa a escolha para o `Contrato stub x API` — ver a tabela de lacunas abaixo.
+- **Job novo não gateia sozinho.** Só os dois contextos acima bloqueiam merge; um job fora da branch protection roda, reporta e deixa passar. Foi essa a escolha para o `Contrato stub x API` — ver a tabela de lacunas abaixo.
 - **O Sonar não reprova PR.** O job `sonarcloud` tem `continue-on-error: true`, então o quality gate é informativo. O backend tem exatamente o mesmo problema, coberto lá pelo CA 07 da [LUX-112](https://gabhenkar.atlassian.net/browse/LUX-112); no frontend não há card.
 
 ---

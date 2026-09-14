@@ -126,13 +126,11 @@ porta do stub (padrão 8788); o `test:e2e:prod` propaga as duas portas para o bu
 
 ## Na CI — `.github/workflows/ci.yml`
 
-Sete jobs; `quality`, `build` e `e2e-gate` bloqueiam o merge:
+Cinco jobs; `quality` e `e2e-gate` bloqueiam o merge:
 
 | Job | O que faz |
 |---|---|
-| `quality` | `npm run lint` + `npm run typecheck` |
-| `build` | `next build` com a configuração de produção |
-| `build-e2e` | `next build` apontando para o stub, publicado como artefato para os shards |
+| `quality` | `npm run lint` + `npm run typecheck`, depois **dois** `next build`: o de produção, que falha cedo, e o que aponta para o stub e vira artefato dos shards. Os três eram jobs separados até 14/09/2026 e repetiam `npm ci` três vezes |
 | `e2e` | matrix de 3 shards: `npm run test:e2e -- --shard=N/3`, com o relatório de cada shard como artefato |
 | `e2e-gate` | agrega os shards e é o check obrigatório |
 | `contract` | sobe a API real e o stub e roda `npm run test:contract` — ver [o contrato entre o stub e a API real](#o-contrato-entre-o-stub-e-a-api-real) |
@@ -451,7 +449,7 @@ repositório em *Package settings → Manage Actions access*, com papel Read.
 **O check não bloqueia merge, e isso é decisão, não pendência.** Job novo não gateia por existir, e
 o `Contrato stub x API` **não** foi acrescentado aos required status checks da `develop` — decisão do
 Gabriel em 06/09/2026, o CA 11 da LUX-205, que fica registrado como não atendido por escolha. Os
-obrigatórios seguem sendo `Lint + Typecheck`, `Build` e `E2E (Playwright)`. A razão que ele deu foi
+obrigatórios seguem sendo dois, hoje `Lint, Typecheck e Build` e `E2E (Playwright)`. A razão que ele deu foi
 não querer mais um check capaz de segurar merge num repositório onde a suíte E2E dá trabalho; vale
 notar que a flakiness mais citada, a do `financial-export`, é artefato do `next dev` e não aparece no
 build de produção, que é o modo da CI. O job roda, reporta e deixa passar; quem abre PR precisa
