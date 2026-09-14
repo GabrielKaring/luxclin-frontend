@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function ConfirmDeactivateRoomDialog({ room, onClose }: Props) {
+export function ConfirmDeactivateRoomDialog({ room, onClose }: Readonly<Props>) {
   const deactivate = useDeactivateRoom();
 
   async function handleConfirm() {
@@ -26,9 +26,9 @@ export function ConfirmDeactivateRoomDialog({ room, onClose }: Props) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg bg-background p-6 shadow-xl">
-          <Dialog.Title className="text-lg font-semibold mb-2">Inativar Sala</Dialog.Title>
-          <Dialog.Description className="text-sm text-muted-foreground mb-4">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
+          <Dialog.Title className="text-h2 mb-2">Inativar Sala</Dialog.Title>
+          <Dialog.Description className="text-sm text-neutral-600 mb-4">
             Tem certeza que deseja inativar a sala <strong>{room.name}</strong>? Esta ação é
             irreversível pela interface.
           </Dialog.Description>

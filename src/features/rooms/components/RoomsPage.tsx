@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input } from "@/shared/ui";
+import { Button, Input, LuxBadge } from "@/shared/ui";
 import type { Room } from "@/shared/types/room";
 import { useRooms } from "../hooks/useRooms";
 import { RoomFormDrawer } from "./RoomFormDrawer";
@@ -44,14 +44,14 @@ export function RoomsPage() {
       </div>
 
       {isLoading && (
-        <p className="text-center text-muted-foreground py-12">Carregando...</p>
+        <p className="text-center text-neutral-600 py-12">Carregando...</p>
       )}
       {isError && (
-        <p className="text-center text-destructive py-12">Erro ao carregar salas.</p>
+        <p className="text-center text-danger-fg py-12">Erro ao carregar salas.</p>
       )}
 
       {!isLoading && !isError && data?.data.length === 0 && (
-        <p className="text-center text-muted-foreground py-12">Nenhuma sala encontrada.</p>
+        <p className="text-center text-neutral-600 py-12">Nenhuma sala encontrada.</p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -66,7 +66,7 @@ export function RoomsPage() {
       </div>
 
       {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex items-center justify-between text-sm text-neutral-600">
           <span>
             Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total} salas
           </span>
@@ -108,14 +108,14 @@ interface RoomCardProps {
   onDeactivate: () => void;
 }
 
-function RoomCard({ room, onEdit, onDeactivate }: RoomCardProps) {
+function RoomCard({ room, onEdit, onDeactivate }: Readonly<RoomCardProps>) {
   return (
-    <div className="rounded-lg border bg-card p-5 flex flex-col gap-3">
+    <div className="rounded-lg border border-neutral-200 bg-white p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-base leading-tight">{room.name}</h3>
+        <h3 className="text-h2">{room.name}</h3>
         <StatusBadge isActive={room.is_active} />
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-neutral-600">
         Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
       </p>
       <div className="flex gap-2 mt-auto pt-2">
@@ -132,17 +132,10 @@ function RoomCard({ room, onEdit, onDeactivate }: RoomCardProps) {
   );
 }
 
-function StatusBadge({ isActive }: { isActive: boolean }) {
-  if (isActive) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400 whitespace-nowrap">
-        Ativa
-      </span>
-    );
-  }
+function StatusBadge({ isActive }: Readonly<{ isActive: boolean }>) {
   return (
-    <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/30 dark:text-red-400 whitespace-nowrap">
-      Inativa
-    </span>
+    <LuxBadge variant={isActive ? "success" : "danger"}>
+      {isActive ? "Ativa" : "Inativa"}
+    </LuxBadge>
   );
 }
