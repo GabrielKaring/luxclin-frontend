@@ -33,8 +33,9 @@ test.describe("procedimentos — lista", () => {
     await page.goto("/procedures");
 
     await expect(
-      page.getByText("Erro ao carregar procedimentos."),
+      page.getByRole("heading", { name: "Não foi possível carregar os procedimentos" }),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
   });
 });
 

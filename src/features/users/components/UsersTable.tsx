@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Input, LuxBadge } from "@/shared/ui";
+import { Button, Input, LuxBadge, LuxLoadFailed, LuxRetryButton, LuxTableSkeleton } from "@/shared/ui";
 import { ROLE_LABELS, isOwner, type UserRole, type User } from "@/shared/types/user";
 import { useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
@@ -19,7 +19,7 @@ export function UsersTable() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
 
-  const { data, isLoading, isError } = useUsers(debouncedSearch, page);
+  const { data, isLoading, isError, isFetching, refetch } = useUsers(debouncedSearch, page);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -71,17 +71,14 @@ export function UsersTable() {
             </tr>
           </thead>
           <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-neutral-600">
-                  Carregando...
-                </td>
-              </tr>
-            )}
+            {isLoading && <LuxTableSkeleton label="Carregando usuários" columns={5} />}
             {isError && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-danger-fg">
-                  Erro ao carregar usuários.
+                <td colSpan={5} className="p-0">
+                  <LuxLoadFailed
+                    title="Não foi possível carregar os usuários"
+                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+                  />
                 </td>
               </tr>
             )}

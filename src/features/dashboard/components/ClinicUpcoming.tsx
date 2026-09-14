@@ -6,7 +6,13 @@ import { isForbidden } from "@/shared/lib/appointments/errors";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
 import { isUserRetryable } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
-import { Button, LuxAppointmentCard, LuxEmptyState, LuxLoadFailed, LuxSkeleton } from "@/shared/ui";
+import {
+  LuxAppointmentCard,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+  LuxSkeleton,
+} from "@/shared/ui";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 import { failureMessage } from "../lib/errors";
@@ -60,9 +66,7 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
           message={failureMessage(error)}
           action={
             isUserRetryable(error) ? (
-              <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-                {isFetching ? "Carregando..." : "Tentar de novo"}
-              </Button>
+              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
             ) : undefined
           }
         />

@@ -10,6 +10,7 @@ import type {
   PaginatedClientAppointments,
 } from "@/shared/types/client";
 import type { ClientSchema } from "../schemas";
+import { ClientNotFoundError } from "../lib/errors";
 
 function toPayload(data: ClientSchema) {
   return {
@@ -48,15 +49,20 @@ export function useClients(search: string, active: boolean | null, page = 1) {
   });
 }
 
+const clientRetry = (failureCount: number, error: Error) =>
+  !(error instanceof ClientNotFoundError) && failureCount < 1;
+
 export function useClient(id: string) {
   return useQuery<{ data: Client }>({
     queryKey: ["client", id],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/clients/${id}`);
+      if (response.status === 404) throw new ClientNotFoundError();
       if (!response.ok) throw new Error("Erro ao carregar paciente.");
       return response.json();
     },
     enabled: Boolean(id),
+    retry: clientRetry,
   });
 }
 

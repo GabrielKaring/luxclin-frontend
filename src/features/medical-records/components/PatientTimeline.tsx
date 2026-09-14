@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Clock, GitCompare, UserX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { Button, LuxEmptyState, LuxListSkeleton, LuxLoadFailed } from "@/shared/ui";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
 import { CompareModal } from "./CompareModal";
@@ -38,7 +38,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
   }
 
   if (isLoading) {
-    return <p className="text-body-sm text-neutral-600">Carregando histórico...</p>;
+    return <LuxListSkeleton label="Carregando histórico" rows={3} />;
   }
 
   const { entries, total } = data ?? { entries: [], total: 0 };

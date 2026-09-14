@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, LuxBadge, LuxEmptyState } from "@/shared/ui";
+import { Button, LuxBadge, LuxEmptyState, LuxListSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { LuxBadgeVariant } from "@/shared/ui";
 import { formatDateTime, formatBRL } from "@/shared/lib/utils";
 import type { ClientAppointment } from "@/shared/types/client";
@@ -17,10 +17,17 @@ const STATUS_MAP: Record<ClientAppointment["status"], { label: string; variant: 
 
 export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string }>) {
   const [page, setPage] = useState(1);
-  const { data, isLoading, isError } = useClientAppointments(clientId, page);
+  const { data, isLoading, isError, isFetching, refetch } = useClientAppointments(clientId, page);
 
-  if (isLoading) return <p className="text-center text-neutral-600 py-10">Carregando...</p>;
-  if (isError) return <p className="text-center text-danger-fg py-10">Erro ao carregar agendamentos.</p>;
+  if (isLoading) return <LuxListSkeleton label="Carregando os atendimentos" rows={3} />;
+  if (isError) {
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar os atendimentos"
+        action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+      />
+    );
+  }
   if (data && data.data.length === 0) {
     return <LuxEmptyState title="Sem agendamentos" message="Este paciente ainda não possui atendimentos." />;
   }

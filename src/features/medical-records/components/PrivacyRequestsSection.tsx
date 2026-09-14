@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { Button, LuxBadge, LuxEmptyState } from "@/shared/ui";
+import {
+  Button,
+  LuxBadge,
+  LuxEmptyState,
+  LuxLinesSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type {
   PrivacyRequest,
   PrivacyRequestStatus,
@@ -38,7 +45,7 @@ function formatDate(value: string): string {
 }
 
 export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
-  const { data, isLoading, isError } = usePrivacyRequests(patientId);
+  const { data, isLoading, isError, isFetching, refetch } = usePrivacyRequests(patientId);
   const exportRequest = useExecuteExport(patientId);
   const anonymize = useExecuteAnonymize(patientId);
   const [anonymizeTarget, setAnonymizeTarget] = useState<PrivacyRequest | null>(null);
@@ -57,12 +64,15 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
         </div>
       </header>
 
-      {isLoading && <p className="px-5 py-6 text-sm text-neutral-600">Carregando solicitações...</p>}
+      {isLoading && (
+        <LuxLinesSkeleton label="Carregando as solicitações de privacidade" className="px-5 py-6" />
+      )}
 
       {isError && (
-        <p className="px-5 py-6 text-sm text-danger-fg">
-          Não foi possível carregar as solicitações de privacidade.
-        </p>
+        <LuxLoadFailed
+          title="Não foi possível carregar as solicitações de privacidade"
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+        />
       )}
 
       {!isLoading && !isError && requests.length === 0 && (

@@ -137,7 +137,7 @@ test("trocar o mês limpa a tabela e avisa que está carregando antes da respost
   // Enquanto o extrato de julho não chega, nada de agosto pode continuar em
   // tela: valores financeiros de um mês sob o rótulo de outro são indistinguíveis
   // dos valores certos.
-  await expect.soft(page.getByText("Carregando...")).toBeVisible();
+  await expect.soft(page.getByText("Carregando as comissões")).toBeVisible();
   await expect.soft(commissionRows(page)).toHaveCount(0);
   await expect
     .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
@@ -148,7 +148,7 @@ test("trocar o mês limpa a tabela e avisa que está carregando antes da respost
   release();
 
   await expect(commissionRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
-  await expect.soft(page.getByText("Carregando...")).toHaveCount(0);
+  await expect.soft(page.getByText("Carregando as comissões")).toHaveCount(0);
   await expect.soft(statCard(page, "Total de comissões")).toContainText("julho de 2026");
   await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 60,00");
 });
@@ -174,7 +174,7 @@ test("trocar de página mantém as linhas do mesmo mês em tela até a próxima 
   await expect
     .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
     .toBeVisible();
-  await expect.soft(page.getByText("Carregando...")).toHaveCount(0);
+  await expect.soft(page.getByText("Carregando as comissões")).toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: "Próxima", exact: true })).toBeDisabled();
 
   release();

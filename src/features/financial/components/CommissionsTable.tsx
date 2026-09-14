@@ -1,4 +1,4 @@
-import { LuxEmptyState } from "@/shared/ui";
+import { LuxEmptyState, LuxTableSkeleton } from "@/shared/ui";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
 import type { Commission } from "@/shared/types/financial";
 import { formatAgreedCommission } from "../lib/format";
@@ -34,13 +34,7 @@ export function CommissionsTable({
           </tr>
         </thead>
         <tbody>
-          {isLoading && (
-            <tr>
-              <td colSpan={columnCount} className="px-4 py-8 text-center text-neutral-600">
-                Carregando...
-              </td>
-            </tr>
-          )}
+          {isLoading && <LuxTableSkeleton label="Carregando as comissões" columns={columnCount} />}
           {!isLoading && commissions.length === 0 && (
             <tr>
               <td colSpan={columnCount} className="p-0">

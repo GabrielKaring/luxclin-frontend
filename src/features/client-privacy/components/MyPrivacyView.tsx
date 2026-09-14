@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Download, ShieldCheck, Trash2 } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, LuxBadge, LuxEmptyState, LuxPageHeader } from "@/shared/ui";
+import {
+  Button,
+  LuxBadge,
+  LuxEmptyState,
+  LuxLinesSkeleton,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type {
   PrivacyRequestStatus,
   PrivacyRequestType,
@@ -36,7 +44,7 @@ function formatDate(value: string): string {
 }
 
 export function MyPrivacyView() {
-  const { data, isLoading, isError } = useMyPrivacyRequests();
+  const { data, isLoading, isError, isFetching, refetch } = useMyPrivacyRequests();
   const createRequest = useCreatePrivacyRequest();
   const hydrated = useHydrated();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -87,12 +95,15 @@ export function MyPrivacyView() {
             <h2 className="text-h3">Minhas solicitações</h2>
           </header>
 
-          {isLoading && <p className="px-5 py-6 text-sm text-neutral-600">Carregando...</p>}
+          {isLoading && (
+            <LuxLinesSkeleton label="Carregando suas solicitações" className="px-5 py-6" />
+          )}
 
           {isError && (
-            <p className="px-5 py-6 text-sm text-danger-fg">
-              Não foi possível carregar suas solicitações.
-            </p>
+            <LuxLoadFailed
+              title="Não foi possível carregar suas solicitações"
+              action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+            />
           )}
 
           {!isLoading && !isError && requests.length === 0 && (

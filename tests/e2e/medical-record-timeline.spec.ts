@@ -731,7 +731,7 @@ test.describe("linha do tempo — falha ao carregar", () => {
     control.delayMs = 1500;
     await retryButton(page).click();
 
-    await expect(page.getByText("Carregando histórico...")).toBeVisible();
+    await expect(page.getByText("Carregando histórico")).toBeVisible();
     await expect(page.getByText("1 atendimento(s)")).toBeVisible();
   });
 

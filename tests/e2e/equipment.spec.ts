@@ -26,7 +26,10 @@ test.describe("equipamentos — lista", () => {
     });
     await page.goto("/equipment");
 
-    await expect(page.getByText("Erro ao carregar equipamentos.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar os equipamentos" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
   });
 });
 

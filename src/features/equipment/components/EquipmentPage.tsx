@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input, LuxBadge } from "@/shared/ui";
+import { Button, Input, LuxBadge, LuxLoadFailed, LuxRetryButton, LuxTableSkeleton } from "@/shared/ui";
 import type { Equipment } from "@/shared/types/equipment";
 import { useEquipment } from "../hooks/useEquipment";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
@@ -17,7 +17,7 @@ export function EquipmentPage() {
   const [deactivateTarget, setDeactivateTarget] = useState<Equipment | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const { data, isLoading, isError } = useEquipment(debouncedSearch, page);
+  const { data, isLoading, isError, isFetching, refetch } = useEquipment(debouncedSearch, page);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
@@ -56,17 +56,14 @@ export function EquipmentPage() {
             </tr>
           </thead>
           <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-neutral-600">
-                  Carregando...
-                </td>
-              </tr>
-            )}
+            {isLoading && <LuxTableSkeleton label="Carregando equipamentos" columns={6} />}
             {isError && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-danger-fg">
-                  Erro ao carregar equipamentos.
+                <td colSpan={6} className="p-0">
+                  <LuxLoadFailed
+                    title="Não foi possível carregar os equipamentos"
+                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+                  />
                 </td>
               </tr>
             )}

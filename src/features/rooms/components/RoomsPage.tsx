@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input, LuxBadge } from "@/shared/ui";
+import { Button, Input, LuxBadge, LuxCardGridSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { Room } from "@/shared/types/room";
 import { useRooms } from "../hooks/useRooms";
 import { RoomFormDrawer } from "./RoomFormDrawer";
@@ -17,7 +17,7 @@ export function RoomsPage() {
   const [deactivateTarget, setDeactivateTarget] = useState<Room | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const { data, isLoading, isError } = useRooms(debouncedSearch, page);
+  const { data, isLoading, isError, isFetching, refetch } = useRooms(debouncedSearch, page);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
@@ -43,11 +43,12 @@ export function RoomsPage() {
         </Button>
       </div>
 
-      {isLoading && (
-        <p className="text-center text-neutral-600 py-12">Carregando...</p>
-      )}
+      {isLoading && <LuxCardGridSkeleton label="Carregando salas" />}
       {isError && (
-        <p className="text-center text-danger-fg py-12">Erro ao carregar salas.</p>
+        <LuxLoadFailed
+          title="Não foi possível carregar as salas"
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+        />
       )}
 
       {!isLoading && !isError && data?.data.length === 0 && (

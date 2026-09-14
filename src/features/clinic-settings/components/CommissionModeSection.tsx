@@ -12,14 +12,16 @@ import {
   CardTitle,
   LuxBadge,
   LuxConfirmDialog,
+  LuxLinesSkeleton,
   LuxLoadFailed,
+  LuxRetryButton,
 } from "@/shared/ui";
 import { useClinicSettings } from "../hooks/useClinicSettings";
 import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
 export function CommissionModeSection() {
   const router = useRouter();
-  const { data: settings, isLoading, isError } = useClinicSettings();
+  const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
   const [pendingMode, setPendingMode] = useState<boolean | null>(null);
 
@@ -60,12 +62,12 @@ export function CommissionModeSection() {
       </CardHeader>
 
       <CardContent>
-        {isLoading && <p className="text-sm text-neutral-600">Carregando...</p>}
+        {isLoading && <LuxLinesSkeleton label="Carregando o modelo de remuneração" />}
 
         {!isLoading && isError && !settings && (
           <LuxLoadFailed
             title="Não foi possível carregar o modelo de remuneração"
-            message="A configuração da clínica não respondeu. Recarregue a página para tentar de novo."
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
           />
         )}
 

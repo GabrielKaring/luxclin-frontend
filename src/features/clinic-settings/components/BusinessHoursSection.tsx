@@ -13,6 +13,9 @@ import {
   CardTitle,
   Label,
   LuxConflictBanner,
+  LuxLinesSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
@@ -34,7 +37,7 @@ import { BusinessHourRow } from "./BusinessHourRow";
 const RENDERED_FIELD = /^(timezone|business_hours(\.\d+\.(opening_time|closing_time))?)$/;
 
 export function BusinessHoursSection() {
-  const { data: settings, isLoading, isError } = useClinicSettings();
+  const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const updateMutation = useUpdateClinicSettings();
   const hydrated = useHydrated();
 
@@ -97,12 +100,13 @@ export function BusinessHoursSection() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading && <p className="text-sm text-neutral-600">Carregando configurações…</p>}
+        {isLoading && <LuxLinesSkeleton label="Carregando os horários de funcionamento" rows={3} />}
 
         {!isLoading && isError && (
-          <p className="text-sm text-danger-fg">
-            Não foi possível carregar as configurações da clínica.
-          </p>
+          <LuxLoadFailed
+            title="Não foi possível carregar as configurações da clínica"
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+          />
         )}
 
         {!isLoading && !isError && (

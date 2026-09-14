@@ -9,6 +9,9 @@ import {
   LuxAvatar,
   LuxBadge,
   LuxEmptyState,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
   LuxPageHeader,
   AVATAR_COLORS,
 } from "@/shared/ui";
@@ -44,7 +47,7 @@ export function ClientsPage() {
   }, [search]);
 
   const activeValue = FILTERS.find((f) => f.key === filter)!.value;
-  const { data, isLoading, isError } = useClients(debounced, activeValue, page);
+  const { data, isLoading, isError, isFetching, refetch } = useClients(debounced, activeValue, page);
 
   return (
     <div>
@@ -87,8 +90,13 @@ export function ClientsPage() {
           </div>
         </div>
 
-        {isLoading && <p className="text-center text-neutral-600 py-12">Carregando...</p>}
-        {isError && <p className="text-center text-danger-fg py-12">Erro ao carregar pacientes.</p>}
+        {isLoading && <LuxListSkeleton label="Carregando pacientes" />}
+        {isError && (
+          <LuxLoadFailed
+            title="Não foi possível carregar os pacientes"
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+          />
+        )}
 
         {!isLoading && !isError && data?.data.length === 0 && (
           <LuxEmptyState

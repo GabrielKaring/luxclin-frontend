@@ -191,13 +191,13 @@ test("o extrato avisa que está carregando antes da resposta da busca", async ({
 
   await page.goto(EXTRACT_URL);
 
-  await expect(page.getByText("Carregando...")).toBeVisible();
+  await expect(page.getByText("Carregando as comissões")).toBeVisible();
   await expect(commissionRows(page)).toHaveCount(0);
 
   release();
 
   await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
-  await expect(page.getByText("Carregando...")).toHaveCount(0);
+  await expect(page.getByText("Carregando as comissões")).toHaveCount(0);
 });
 
 test("período sem comissões mostra o aviso de extrato vazio", async ({ page, context }) => {

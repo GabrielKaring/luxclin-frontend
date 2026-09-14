@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   LuxAvatar,
+  LuxLinesSkeleton,
   LuxLoadFailed,
   LuxPhotoLightbox,
   LuxSignedImage,
@@ -62,7 +63,7 @@ export function CompareModal({
           </DialogDescription>
         </DialogHeader>
 
-        {isLoading && <p className="text-body-sm text-neutral-600">Carregando comparação...</p>}
+        {isLoading && <LuxLinesSkeleton label="Carregando a comparação" rows={3} />}
 
         {isError && !data && (
           <LuxLoadFailed

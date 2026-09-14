@@ -342,7 +342,7 @@ test("trocar de profissional volta à primeira página sem exibir as linhas do a
 
   await filterBy(page, FIRST.name);
 
-  await expect(page.getByText("Carregando...")).toBeVisible();
+  await expect(page.getByText("Carregando as comissões")).toBeVisible();
   await expect(page.getByRole("cell", { name: /Sessão de manutenção/ })).toHaveCount(0);
   await expect.soft(commissionRows(page)).toHaveCount(0);
 

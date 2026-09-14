@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { mockProxy } from "./fixtures/proxy-mock";
+import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { IDS } from "./stub/fixtures";
 
 const VALID_CPF = "529.982.247-25";
@@ -110,6 +110,69 @@ test.describe("clientes — perfil", () => {
 
     await expect(page.getByText("05/03/1990 · 36 anos")).toBeVisible();
     await expect(page.getByText("04/03/1990")).toHaveCount(0);
+  });
+
+  test("id inexistente mostra o vazio de paciente não encontrado sem insistir no servidor", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let calls = 0;
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clients/nao-existe",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        calls += 1;
+        await route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("NOT_FOUND", "Cliente não encontrado.")),
+        });
+      },
+    );
+    await page.goto("/patients/nao-existe");
+
+    await expect(
+      page.getByRole("heading", { name: "Paciente não encontrado" }),
+    ).toBeVisible();
+    await expect
+      .soft(page.getByRole("heading", { name: "Não foi possível carregar o paciente" }))
+      .toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+
+    await page.waitForTimeout(1_500);
+    expect(calls, "requisições ao perfil do paciente").toBe(1);
+  });
+
+  test("falha de carga oferece nova tentativa, que traz o perfil", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let failing = true;
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/clients/${IDS.client}`,
+      async (route) => {
+        if (route.request().method() !== "GET" || !failing) return route.fallback();
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("SERVER_ERROR", "boom")),
+        });
+      },
+    );
+    await page.goto(`/patients/${IDS.client}`);
+
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar o paciente" }),
+    ).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Paciente não encontrado" })).toHaveCount(0);
+
+    failing = false;
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
   });
 });
 

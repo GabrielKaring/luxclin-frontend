@@ -334,7 +334,7 @@ test.describe("histórico do prontuário — carregar mais", () => {
 
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(card(page, "Sessão 01")).toBeVisible();
-    await expect(page.getByText("Carregando histórico...")).toHaveCount(0);
+    await expect(page.getByText("Carregando histórico")).toHaveCount(0);
   });
 });
 

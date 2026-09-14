@@ -2,7 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import { Button, LuxAccessDenied, LuxConflictBanner, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
+import {
+  Button,
+  LuxAccessDenied,
+  LuxConflictBanner,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
@@ -146,9 +154,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
 
           <StatusLegend />
 
-          {isPending && (
-            <div className="py-16 text-center text-sm text-neutral-600">Carregando agenda...</div>
-          )}
+          {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}
 
           {!isPending && error && !data && (
             <LuxLoadFailed
@@ -156,9 +162,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
               message={failureMessage(error)}
               action={
                 isUserRetryable(error) ? (
-                  <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-                    {isFetching ? "Carregando..." : "Tentar de novo"}
-                  </Button>
+                  <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
                 ) : undefined
               }
             />

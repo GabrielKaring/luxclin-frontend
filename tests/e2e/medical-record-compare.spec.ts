@@ -608,7 +608,7 @@ test.describe("comparação — requisição do par escolhido", () => {
 
     await compareSessions(page, [MIDDLE, NEWER]);
 
-    await expect(compareDialog(page).getByText("Carregando comparação...")).toBeVisible();
+    await expect(compareDialog(page).getByText("Carregando a comparação")).toBeVisible();
     await expect(compareDialog(page).getByRole("region")).toHaveCount(0);
 
     release();

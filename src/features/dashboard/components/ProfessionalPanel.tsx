@@ -4,7 +4,7 @@ import { isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
-import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui";
+import { LuxAccessDenied, LuxLoadFailed, LuxRetryButton, LuxStatCard } from "@/shared/ui";
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
 import { failureMessage, isForbidden } from "../lib/errors";
 import { ProfessionalPanelSkeleton } from "./ProfessionalPanelSkeleton";
@@ -49,9 +49,7 @@ export function ProfessionalPanel({ timeZone }: Readonly<ProfessionalPanelProps>
         message={failureMessage(error)}
         action={
           isUserRetryable(error) ? (
-            <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-              {isFetching ? "Carregando..." : "Tentar de novo"}
-            </Button>
+            <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
           ) : undefined
         }
       />

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input, LuxBadge } from "@/shared/ui";
+import { Button, Input, LuxBadge, LuxCardGridSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
 import { useProcedures, useDeactivateProcedure } from "../hooks/useProcedures";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
@@ -17,7 +17,7 @@ export function ProceduresPage() {
   const [deactivateTarget, setDeactivateTarget] = useState<Procedure | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const { data, isLoading, isError } = useProcedures(debouncedSearch, page);
+  const { data, isLoading, isError, isFetching, refetch } = useProcedures(debouncedSearch, page);
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value;
@@ -43,11 +43,12 @@ export function ProceduresPage() {
         </Button>
       </div>
 
-      {isLoading && (
-        <p className="text-center text-neutral-600 py-12">Carregando...</p>
-      )}
+      {isLoading && <LuxCardGridSkeleton label="Carregando procedimentos" />}
       {isError && (
-        <p className="text-center text-danger-fg py-12">Erro ao carregar procedimentos.</p>
+        <LuxLoadFailed
+          title="Não foi possível carregar os procedimentos"
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+        />
       )}
       {!isLoading && !isError && data?.data.length === 0 && (
         <p className="text-center text-neutral-600 py-12">Nenhum procedimento encontrado.</p>

@@ -3,11 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowLeft, Pencil, Ban } from "lucide-react";
-import { Button, LuxAvatar, LuxBadge } from "@/shared/ui";
+import { ArrowLeft, Pencil, Ban, UserX } from "lucide-react";
+import {
+  Button,
+  LuxAvatar,
+  LuxBadge,
+  LuxEmptyState,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { cn, formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
 import { useClient } from "../hooks/useClients";
+import { ClientNotFoundError } from "../lib/errors";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
@@ -35,12 +44,26 @@ export function ClientProfile({
 }>) {
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
-  const { data, isLoading, isError } = useClient(clientId);
+  const { data, isLoading, isError, error, isFetching, refetch } = useClient(clientId);
   const client = data?.data;
 
-  if (isLoading) return <p className="text-center text-neutral-600 py-12">Carregando...</p>;
-  if (isError || !client) {
-    return <p className="text-center text-danger-fg py-12">Paciente não encontrado.</p>;
+  if (isLoading) return <LuxListSkeleton label="Carregando o paciente" rows={3} />;
+  if (isError && !(error instanceof ClientNotFoundError)) {
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar o paciente"
+        action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+      />
+    );
+  }
+  if (!client) {
+    return (
+      <LuxEmptyState
+        icon={<UserX className="size-6" />}
+        title="Paciente não encontrado"
+        message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
+      />
+    );
   }
 
   return (

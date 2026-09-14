@@ -218,16 +218,11 @@ test("configuração ilegível avisa a falha em vez de oferecer uma troca às ce
 
   await page.goto(SETTINGS_URL);
 
-  await expect(
-    page.getByRole("heading", { name: "Não foi possível carregar o modelo de remuneração" }),
-  ).toBeVisible();
-  await expect
-    .soft(
-      page.getByText(
-        "A configuração da clínica não respondeu. Recarregue a página para tentar de novo.",
-      ),
-    )
-    .toBeVisible();
+  const failure = page
+    .getByRole("heading", { name: "Não foi possível carregar o modelo de remuneração" })
+    .locator("..");
+  await expect(failure).toBeVisible();
+  await expect.soft(failure.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
   // Sem saber o estado atual, o botão diria a ação errada.
   await expect.soft(modeButton(page, TURN_OFF)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
