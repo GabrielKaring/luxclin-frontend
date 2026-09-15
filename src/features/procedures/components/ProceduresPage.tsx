@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ClipboardList, SearchX } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
@@ -14,6 +14,7 @@ import {
   LuxPagination,
   LuxRetryButton,
 } from "@/shared/ui";
+import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Procedure } from "@/shared/types/procedure";
 import { useProcedures, useDeactivateProcedure } from "../hooks/useProcedures";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
@@ -21,31 +22,12 @@ import * as Dialog from "@radix-ui/react-dialog";
 
 export function ProceduresPage() {
   const hydrated = useHydrated();
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
+    useSearchFilter();
   const [showCreateDrawer, setShowCreateDrawer] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<Procedure | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const { data, isLoading, isError, isFetching, refetch } = useProcedures(debouncedSearch, page);
-
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const value = e.target.value;
-    setSearch(value);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setDebouncedSearch(value);
-      setPage(1);
-    }, 400);
-  }
-
-  function clearSearch() {
-    clearTimeout(debounceRef.current);
-    setSearch("");
-    setDebouncedSearch("");
-    setPage(1);
-  }
 
   return (
     <div>
@@ -63,7 +45,7 @@ export function ProceduresPage() {
         <Input
           placeholder="Buscar procedimento..."
           value={search}
-          onChange={handleSearchChange}
+          onChange={(e) => setSearch(e.target.value)}
           className="max-w-sm"
         />
 

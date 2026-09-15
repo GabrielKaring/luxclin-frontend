@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { DoorOpen, SearchX } from "lucide-react";
 import {
   Button,
@@ -12,44 +12,26 @@ import {
   LuxPagination,
   LuxRetryButton,
 } from "@/shared/ui";
+import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Room } from "@/shared/types/room";
 import { useRooms } from "../hooks/useRooms";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 import { ConfirmDeactivateRoomDialog } from "./ConfirmDeactivateRoomDialog";
 
 export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
+    useSearchFilter();
   const [drawerRoom, setDrawerRoom] = useState<Room | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<Room | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const { data, isLoading, isError, isFetching, refetch } = useRooms(debouncedSearch, page);
-
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const value = e.target.value;
-    setSearch(value);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setDebouncedSearch(value);
-      setPage(1);
-    }, 400);
-  }
-
-  function clearSearch() {
-    clearTimeout(debounceRef.current);
-    setSearch("");
-    setDebouncedSearch("");
-    setPage(1);
-  }
 
   return (
     <div className="space-y-6">
       <Input
         placeholder="Buscar por nome..."
         value={search}
-        onChange={handleSearchChange}
+        onChange={(e) => setSearch(e.target.value)}
         className="max-w-sm"
       />
 

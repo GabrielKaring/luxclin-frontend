@@ -302,3 +302,40 @@ test("trocar de página nos equipamentos mantém as linhas anteriores e a falha 
   await expect.soft(pagination(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Nome" })).toBeVisible();
 });
+
+test("digitar e apagar a busca dentro da janela do debounce mantém a página em que as salas estavam", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.install();
+  const paged = { page: 0, lastPage: 3, perPage: 3, total: 7 };
+
+  await page.route(isRoomsList, async (route) => {
+    if (pageNumber(route) === 2) {
+      await fulfillJson(route, roomsBody(["Sala D", "Sala E", "Sala F"], { ...paged, page: 2 }));
+      return;
+    }
+    await fulfillJson(route, roomsBody(["Sala A", "Sala B", "Sala C"], { ...paged, page: 1 }));
+  });
+
+  await page.goto("/rooms");
+
+  await expect(page.getByText("Mostrando 1 a 3 de 7 salas")).toBeVisible();
+
+  await pageButton(page, 2).click();
+
+  await expect(page.getByRole("heading", { name: "Sala D" })).toBeVisible();
+  await expect.soft(pageButton(page, 2)).toHaveAttribute("aria-current", "page");
+
+  const busca = page.getByPlaceholder("Buscar por nome...");
+  await busca.fill("a");
+  await page.clock.runFor(200);
+  await busca.fill("");
+  await page.clock.runFor(2_000);
+
+  await expect(page.getByText("Mostrando 4 a 6 de 7 salas")).toBeVisible();
+  await expect.soft(pageButton(page, 2)).toHaveAttribute("aria-current", "page");
+  await expect.soft(page.getByRole("heading", { name: "Sala D" })).toBeVisible();
+  await expect.soft(page.getByRole("heading", { name: "Sala A" })).toHaveCount(0);
+});

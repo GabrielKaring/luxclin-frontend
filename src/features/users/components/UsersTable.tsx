@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { SearchX, Users } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
@@ -15,6 +15,7 @@ import {
   LuxTh,
   LuxTr,
 } from "@/shared/ui";
+import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { isOwner, type User } from "@/shared/types/user";
 import { useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
@@ -29,32 +30,13 @@ export function UsersTable() {
   const { data: meData } = useMe();
   const currentUserId = meData?.data.id ?? "";
   const actorIsOwner = isOwner(meData?.data.roles);
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
+    useSearchFilter();
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useUsers(debouncedSearch, page);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const value = e.target.value;
-    setSearch(value);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setDebouncedSearch(value);
-      setPage(1);
-    }, 400);
-  }
-
-  function clearSearch() {
-    clearTimeout(debounceRef.current);
-    setSearch("");
-    setDebouncedSearch("");
-    setPage(1);
-  }
 
   function openCreate() {
     setSelectedUser(null);
@@ -77,7 +59,7 @@ export function UsersTable() {
         <Input
           placeholder="Buscar por nome ou e-mail..."
           value={search}
-          onChange={handleSearchChange}
+          onChange={(e) => setSearch(e.target.value)}
           className="max-w-sm"
         />
         <Button disabled={!hydrated} onClick={openCreate}>

@@ -100,9 +100,8 @@ test.describe("clientes — lista", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/patients");
 
-    const cpf = page.getByRole("cell", { name: "000.000.000-00" });
-    const box = (await cpf.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByText("Mostrando 1 a 2 de 2 pacientes")).toBeVisible();
+    await page.getByRole("cell", { name: "000.000.000-00" }).click({ force: true });
 
     await expect(page).toHaveURL(new RegExp(`/patients/${IDS.client}$`));
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();

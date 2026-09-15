@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Search, SearchX, UserPlus, Users } from "lucide-react";
 import {
@@ -22,6 +22,7 @@ import {
   avatarColor,
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Client } from "@/shared/types/client";
 import { useClients } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
@@ -39,32 +40,17 @@ const FILTER_OPTIONS = FILTERS.map((f) => ({ value: f.key, label: f.label }));
 const COLUMNS = ["Paciente", "Contato", "CPF"];
 
 export function ClientsPage() {
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
+  const { search, setSearch, debouncedSearch, page, setPage, clearSearch } = useSearchFilter();
   const [filter, setFilter] = useState<ActiveFilter>("all");
-  const [page, setPage] = useState(1);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => {
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setDebounced(search);
-      setPage(1);
-    }, 400);
-    return () => clearTimeout(debounceRef.current);
-  }, [search]);
-
-  function clearSearch() {
-    clearTimeout(debounceRef.current);
-    setSearch("");
-    setDebounced("");
-    setPage(1);
-  }
 
   const activeValue = FILTERS.find((f) => f.key === filter)!.value;
-  const { data, isLoading, isError, isFetching, refetch } = useClients(debounced, activeValue, page);
+  const { data, isLoading, isError, isFetching, refetch } = useClients(
+    debouncedSearch,
+    activeValue,
+    page
+  );
 
   return (
     <div>
@@ -125,11 +111,11 @@ export function ClientsPage() {
               {!isLoading && data?.data.length === 0 && (
                 <LuxTr>
                   <LuxTd colSpan={COLUMNS.length} className="p-0">
-                    {debounced ? (
+                    {debouncedSearch ? (
                       <LuxEmptyState
                         icon={<SearchX className="size-6" />}
                         title="Nenhum paciente encontrado"
-                        message={`Nenhum paciente corresponde a “${debounced}”.`}
+                        message={`Nenhum paciente corresponde a “${debouncedSearch}”.`}
                         action={
                           <Button variant="outline" onClick={clearSearch}>
                             Limpar busca
