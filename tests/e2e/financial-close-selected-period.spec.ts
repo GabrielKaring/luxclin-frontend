@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { COMMISSION_PAGE_SIZE, PRIOR_PERIOD_COMMISSIONS } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // O fechamento é do mês que está em tela, não do mês em que se está. Como a
 // tela abre no mês corrente, um fechamento que ignorasse o seletor pareceria
@@ -33,8 +34,6 @@ const confirmButton = (page: Page): Locator =>
   dialog(page).getByRole("button", { name: "Fechar período", exact: true });
 
 const toasts = (page: Page): Locator => page.locator("[data-sonner-toast]");
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
@@ -83,12 +82,12 @@ test("fechar um mês anterior fecha o mês escolhido no seletor, e não o mês c
   const calls = trackRequests(page);
 
   await page.goto(FINANCIAL_URL);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
   await previousMonth(page).click();
 
   await expect(monthSelect(page)).toHaveText("julho");
-  await expect(commissionRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
   await expect(statCard(page, "Total de comissões")).toContainText(JULY_TOTAL);
   await markPage(page);
 
@@ -135,7 +134,7 @@ test("fechar um mês anterior não fecha o mês corrente junto", async ({ page, 
   const calls = trackRequests(page);
 
   await page.goto(FINANCIAL_URL);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
   await previousMonth(page).click();
   await expect(statCard(page, "Total de comissões")).toContainText(JULY_TOTAL);

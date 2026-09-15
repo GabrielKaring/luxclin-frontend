@@ -26,6 +26,7 @@ export interface CommissionTotals {
 export interface CommissionPage {
   current_page: number;
   last_page: number;
+  per_page: number;
   total: number;
 }
 

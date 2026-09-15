@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { IDS } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // Sessão viva cujo perfil o backend recusa (403 em GET /me) é permissão
 // ilegível, não permissão negada: a tela não sabe o que a pessoa pode. A
@@ -170,7 +171,7 @@ test.describe("perfil recusado durante a navegação por link", () => {
     await expect.soft(page.getByRole("heading", { name: "Financeiro" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Comissões" })).toHaveCount(0);
     await expect.soft(page.getByRole("combobox", { name: "Mês" })).toHaveCount(0);
-    await expect.soft(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(0);
+    await expect.soft(moneyRows(page)).toHaveCount(0);
   });
 
   test("a ficha do cliente aberta por clique avisa do acesso não confirmado sem expor o paciente", async ({

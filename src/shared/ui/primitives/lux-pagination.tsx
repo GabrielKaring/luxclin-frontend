@@ -9,6 +9,8 @@ interface LuxPaginationProps {
   perPage: number;
   total: number;
   itemLabel: string;
+  /** Trava os controles enquanto a página pedida ainda está carregando. */
+  busy?: boolean;
   onPageChange: (page: number) => void;
 }
 
@@ -27,6 +29,7 @@ export function LuxPagination({
   perPage,
   total,
   itemLabel,
+  busy = false,
   onPageChange,
 }: Readonly<LuxPaginationProps>) {
   const from = total === 0 ? 0 : (page - 1) * perPage + 1;
@@ -45,7 +48,7 @@ export function LuxPagination({
             size="sm"
             className="px-2"
             aria-label="Página anterior"
-            disabled={page <= 1}
+            disabled={busy || page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
             <ChevronLeft />
@@ -64,6 +67,7 @@ export function LuxPagination({
                 className="min-w-9"
                 aria-label={`Página ${item}`}
                 aria-current={item === page ? "page" : undefined}
+                disabled={busy}
                 onClick={() => onPageChange(item)}
               >
                 {item}
@@ -76,7 +80,7 @@ export function LuxPagination({
             size="sm"
             className="px-2"
             aria-label="Próxima página"
-            disabled={page >= lastPage}
+            disabled={busy || page >= lastPage}
             onClick={() => onPageChange(page + 1)}
           >
             <ChevronRight />

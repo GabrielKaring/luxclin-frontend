@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { COMMISSIONS, commissionsBody } from "./stub/fixtures";
+import { COMMISSIONS, COMMISSION_PAGE_SIZE, commissionsBody } from "./stub/fixtures";
 
 // O resumo do extrato é do PERÍODO, não da página visível: ele vem do `meta` da
 // resposta e descreve o mês inteiro. Um resumo que acompanhasse a página seria
@@ -21,7 +21,7 @@ const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
 
 const nextButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Próxima", exact: true });
+  page.getByRole("button", { name: "Próxima página", exact: true });
 
 const isCommissionsRequest = (url: URL): boolean => url.pathname === COMMISSIONS_PATH;
 
@@ -56,7 +56,11 @@ test("o resumo do período não acompanha a página aberta na tabela", async ({ 
 
   await nextButton(page).click();
 
-  await expect(page.getByText("Página 2 de 2 —", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText(
+      `Mostrando ${COMMISSION_PAGE_SIZE + 1} a ${COMMISSIONS.length} de ${COMMISSIONS.length} comissões`,
+    ),
+  ).toBeVisible();
   await expect.soft(statCard(page, "Total de comissões")).toContainText(PERIOD_TOTAL);
   await expect.soft(statCard(page, "Atendimentos com comissão")).toContainText(PERIOD_COUNT);
   await expect.soft(page.getByText("R$ 9.999,99")).toHaveCount(0);

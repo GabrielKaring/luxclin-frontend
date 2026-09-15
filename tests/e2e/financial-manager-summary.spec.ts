@@ -7,6 +7,7 @@ import {
   PRIOR_PERIOD_COMMISSIONS,
   financialSummaryFor,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // O consolidado da clínica é uma leitura à parte do extrato: vem de outra rota,
 // só a gestão tem permissão para ele e ele responde ao mesmo período escolhido
@@ -38,8 +39,6 @@ const summaryFailedHeading = (page: Page): Locator =>
 
 const extractFailedHeading = (page: Page): Locator =>
   page.getByRole("heading", { name: "Não foi possível carregar", exact: true });
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const monthSelect = (page: Page): Locator => page.getByRole("combobox", { name: "Mês" });
 
@@ -87,7 +86,7 @@ test("o gestor vê faturamento, comissões e resultado do período consultado", 
   // Um seletor por tela: dois relógios discordantes seriam indistinguíveis de um
   // consolidado que não acompanha o extrato.
   await expect.soft(monthSelect(page)).toHaveCount(1);
-  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
 test("trocar o mês recalcula o consolidado junto com o extrato", async ({ page, context }) => {
@@ -110,7 +109,7 @@ test("trocar o mês recalcula o consolidado junto com o extrato", async ({ page,
   await expect.soft(statCard(page, "Comissões do período")).not.toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).not.toContainText(AUGUST_NET);
   // O extrato acompanha a mesma escolha de período.
-  await expect.soft(commissionRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
+  await expect.soft(moneyRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
   await expect
     .soft(page.getByRole("cell", { name: "Drenagem linfática", exact: true }))
     .toBeVisible();
@@ -132,7 +131,7 @@ test("o consolidado é da gestão: o proprietário vê e o profissional não", a
   await switchAuth(context, { role: "professional" });
   await page.goto(FINANCIAL_URL);
 
-  await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(OWN_COMMISSIONS.length);
   await expect(summarySection(page)).toHaveCount(0);
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText("Resultado líquido", { exact: true })).toHaveCount(0);
@@ -160,7 +159,7 @@ test("consolidado indisponível avisa em separado e deixa o extrato de pé", asy
     .soft(page.getByText("Não foi possível carregar o extrato de comissões."))
     .toHaveCount(0);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(statCard(page, "Total de comissões")).toContainText(AUGUST_COMMISSIONS);
   await expect
     .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
@@ -187,7 +186,7 @@ test("consolidado negado por permissão desaparece sem afetar o extrato", async 
 
   await page.goto(FINANCIAL_URL);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect(summarySection(page)).toHaveCount(0);
   await expect.soft(summaryFailedHeading(page)).toHaveCount(0);
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
@@ -240,7 +239,7 @@ test("número ilegível no consolidado é recusado em vez de virar zero", async 
     await expect.soft(page.getByText("Faturamento bruto", { exact: true }), label).toHaveCount(0);
     await expect.soft(page.getByText(/NaN|Invalid Date/), label).toHaveCount(0);
     // A falha do consolidado não contamina o extrato.
-    await expect.soft(commissionRows(page), label).toHaveCount(COMMISSION_PAGE_SIZE);
+    await expect.soft(moneyRows(page), label).toHaveCount(COMMISSION_PAGE_SIZE);
     await expect.soft(extractFailedHeading(page), label).toHaveCount(0);
   }
 });

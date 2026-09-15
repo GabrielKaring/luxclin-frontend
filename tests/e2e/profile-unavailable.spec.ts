@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth, switchAuth } from "./fixtures/auth";
 import { COMMISSION_PAGE_SIZE, IDS } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // Falhar a leitura do perfil (`GET /me` fora do ar) não é o mesmo que não ter
 // permissão: sem o perfil, a tela não sabe o que a pessoa pode. Acusar falta de
@@ -183,7 +184,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
     await expect.soft(page.getByRole("combobox", { name: "Mês" })).toHaveCount(0);
     await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
-    await expect.soft(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(0);
+    await expect.soft(moneyRows(page)).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect.soft(calls(), "buscas de comissões").toEqual([]);
 
@@ -192,9 +193,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await switchAuth(context, { role: "admin" });
     await page.reload();
 
-    await expect(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(
-      COMMISSION_PAGE_SIZE,
-    );
+    await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
     await expect.soft(readFailure(page)).toHaveCount(0);
   });
 });

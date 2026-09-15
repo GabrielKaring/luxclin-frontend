@@ -9,6 +9,7 @@ import {
   OTHER_PROFESSIONAL,
   PRIOR_PERIOD,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 const FINANCIAL_URL = "/financial";
 const EXPORT_PATH = "/api/proxy/api/v1/financial/export";
@@ -117,10 +118,7 @@ test("o profissional não tem a ação de exportar o relatório da clínica", as
   const calls = trackExports(page);
   await loadPanel(page, context, { role: "professional" });
 
-  await expect(
-    page.getByRole("row").filter({ hasText: "R$" }).first(),
-    "painel do profissional carregado",
-  ).toBeVisible();
+  await expect(moneyRows(page).first(), "painel do profissional carregado").toBeVisible();
   // Os filtros do painel renderizaram: o que falta ali é só a exportação.
   await expect(page.getByRole("combobox", { name: "Mês" })).toBeVisible();
   await expect(exportButton(page)).toHaveCount(0);

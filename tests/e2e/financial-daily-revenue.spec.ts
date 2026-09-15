@@ -8,6 +8,7 @@ import {
   daysInPeriod,
   revenueDailyFor,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // O faturamento por dia é uma leitura à parte do consolidado e do extrato: o
 // backend devolve o mês inteiro, com o dia parado presente valendo zero — nunca
@@ -58,8 +59,6 @@ const retryButton = (page: Page): Locator =>
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const monthSelect = (page: Page): Locator => page.getByRole("combobox", { name: "Mês" });
 
@@ -230,7 +229,7 @@ test("mês inteiro sem faturamento explica a ausência em vez de desenhar linha 
   await expect.soft(page.getByText(CHART_SUBTITLE, { exact: true })).toBeVisible();
   // O resto do painel não depende do gráfico.
   await expect(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
 test("o gráfico acompanha o filtro por profissional, e o vazio filtrado fala dele", async ({
@@ -321,7 +320,7 @@ test("falha na carga do gráfico avisa só ali, e tentar novamente refaz a busca
   await expect
     .soft(page.getByRole("main").getByRole("button", { name: "Fechar período", exact: true }))
     .toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
   await retryButton(page).click();
 
@@ -342,7 +341,7 @@ test("sem permissão de relatório o gráfico não chega à tela, e não insiste
 
   await page.goto(FINANCIAL_URL);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.poll(() => calls.length).toBe(1);
   // Permissão negada o painel já anuncia uma vez: repetir aqui daria dois
   // diagnósticos para a mesma causa, e um retry que nunca vai passar.

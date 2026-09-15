@@ -6,6 +6,7 @@ import {
   PROFESSIONALS,
   financialSummaryFor,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 const FINANCIAL_URL = "/financial";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
@@ -30,8 +31,6 @@ const statCard = (page: Page, label: string): Locator =>
 
 const summaryFailedHeading = (page: Page): Locator =>
   page.getByRole("heading", { name: "Não foi possível carregar o resumo da clínica", exact: true });
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const professionalFilter = (page: Page): Locator =>
   page.getByRole("combobox", { name: "Filtrar por profissional" });
@@ -192,7 +191,7 @@ test("clínica sem comissão vê só o faturamento, sem as fatias nem o resultad
 
   // Julho gerou comissão antes de a chave ser desligada: o período tem números,
   // e as fatias acompanham o total em vez de sumir sozinhas.
-  await expect(commissionRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
   await expect(statCard(page, TOTAL_LABEL)).toContainText("R$ 60,00");
   await expect.soft(statCard(page, PAID_LABEL)).toContainText(ZERO);
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText("R$ 60,00");
@@ -246,7 +245,7 @@ test("fatia ilegível ou ausente recusa o consolidado inteiro em vez de exibir z
     await expect.soft(page.getByText(GROSS_LABEL, { exact: true }), label).toHaveCount(0);
     await expect.soft(page.getByText(/NaN|Invalid Date/), label).toHaveCount(0);
     // A falha do consolidado não leva o extrato junto.
-    await expect.soft(commissionRows(page), label).toHaveCount(COMMISSION_PAGE_SIZE);
+    await expect.soft(moneyRows(page), label).toHaveCount(COMMISSION_PAGE_SIZE);
   }
 });
 

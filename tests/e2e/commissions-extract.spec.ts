@@ -8,6 +8,7 @@ import {
   type StubCommission,
   commissionsBody,
 } from "./stub/fixtures";
+import { moneyRows, totalRow } from "./fixtures/table";
 
 // O extrato lista as comissões do mês corrente em páginas fixas do servidor.
 // Os valores chegam do backend como string decimal: a tela precisa exibi-los em
@@ -17,9 +18,6 @@ import {
 const EXTRACT_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 
-const commissionRows = (page: Page): Locator =>
-  page.getByRole("row").filter({ hasText: "R$" });
-
 const rowOf = (page: Page, procedure: string): Locator =>
   page.getByRole("row").filter({ hasText: procedure });
 
@@ -27,10 +25,13 @@ const professionalColumn = (page: Page): Locator =>
   page.getByRole("columnheader", { name: "Profissional", exact: true });
 
 const previousButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Anterior", exact: true });
+  page.getByRole("button", { name: "Página anterior", exact: true });
 
 const nextButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Próxima", exact: true });
+  page.getByRole("button", { name: "Próxima página", exact: true });
+
+const pagination = (page: Page): Locator =>
+  page.getByRole("navigation", { name: "Paginação", exact: true });
 
 const retryButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Tentar novamente", exact: true });
@@ -52,6 +53,13 @@ const isCommissionsRequest = (url: URL): boolean => url.pathname === COMMISSIONS
 
 const NOW = new Date("2026-08-11T10:00:00.000-03:00");
 
+const FIRST_PAGE_CHARGED = "R$ 5.050,50";
+const FIRST_PAGE_CREDITED = "R$ 545,00";
+const SECOND_PAGE_CHARGED = "R$ 300,00";
+const SECOND_PAGE_CREDITED = "R$ 30,00";
+const OWN_PAGE_CHARGED = "R$ 2.150,00";
+const OWN_PAGE_CREDITED = "R$ 295,00";
+
 /**
  * Avança os temporizadores da página o bastante para qualquer nova tentativa
  * agendada disparar — em vez de esperar tempo real — e fecha um round trip com a
@@ -72,7 +80,7 @@ test("cada comissão traz data, procedimento, valor cobrado, comissão pactuada 
   await page.goto(EXTRACT_URL);
 
   await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
   // Percentual pactuado, monetários vindos como string ("150.00" → R$ 150,00).
   await expect
@@ -117,7 +125,7 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
   await page.clock.setFixedTime(NOW);
   await page.goto(EXTRACT_URL);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(professionalColumn(page)).toBeVisible();
   await expect
     .soft(rowOf(page, "Aplicação de toxina botulínica").getByRole("cell").nth(2))
@@ -126,7 +134,7 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
   await switchAuth(context, { role: "professional" });
   await page.goto(EXTRACT_URL);
 
-  await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(OWN_COMMISSIONS.length);
   await expect.soft(professionalColumn(page)).toHaveCount(0);
   await expect.soft(rowOf(page, "Limpeza de pele profunda").getByRole("cell")).toHaveText([
     "03/08/2026",
@@ -135,10 +143,15 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
     "30%",
     "R$ 45,00",
   ]);
-  // Extrato de página única: nada de navegação nem contador de páginas.
-  await expect.soft(nextButton(page)).toHaveCount(0);
-  await expect.soft(previousButton(page)).toHaveCount(0);
-  await expect.soft(page.getByText(/Página \d+ de/)).toHaveCount(0);
+  await expect.soft(totalRow(page).getByRole("rowheader")).toHaveText("Total");
+  await expect
+    .soft(totalRow(page).getByRole("cell"))
+    .toHaveText([OWN_PAGE_CHARGED, "", OWN_PAGE_CREDITED]);
+  // Extrato de página única: nada de navegação, só a contagem do que está à vista.
+  await expect.soft(pagination(page)).toHaveCount(0);
+  await expect
+    .soft(page.getByText(`Mostrando 1 a ${OWN_COMMISSIONS.length} de ${OWN_COMMISSIONS.length} comissões`))
+    .toBeVisible();
 });
 
 test("a navegação de páginas anuncia a posição e pede a página sem tamanho próprio", async ({
@@ -150,14 +163,20 @@ test("a navegação de páginas anuncia a posição e pede a página sem tamanho
   const calls = trackRequests(page);
   await page.goto(EXTRACT_URL);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
-  await expect(page.getByText(`Página 1 de 2 — ${COMMISSIONS.length} comissões`)).toBeVisible();
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(
+    page.getByText(`Mostrando 1 a ${COMMISSION_PAGE_SIZE} de ${COMMISSIONS.length} comissões`),
+  ).toBeVisible();
   await expect(previousButton(page)).toBeDisabled();
 
   await nextButton(page).click();
 
-  await expect(page.getByText(`Página 2 de 2 — ${COMMISSIONS.length} comissões`)).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(COMMISSIONS.length - COMMISSION_PAGE_SIZE);
+  await expect(
+    page.getByText(
+      `Mostrando ${COMMISSION_PAGE_SIZE + 1} a ${COMMISSIONS.length} de ${COMMISSIONS.length} comissões`,
+    ),
+  ).toBeVisible();
+  await expect(moneyRows(page)).toHaveCount(COMMISSIONS.length - COMMISSION_PAGE_SIZE);
   await expect(
     page.getByRole("cell", { name: "Sessão de manutenção 21", exact: true }),
   ).toBeVisible();
@@ -165,8 +184,10 @@ test("a navegação de páginas anuncia a posição e pede a página sem tamanho
 
   await previousButton(page).click();
 
-  await expect(page.getByText("Página 1 de 2 —", { exact: false })).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(
+    page.getByText(`Mostrando 1 a ${COMMISSION_PAGE_SIZE} de ${COMMISSIONS.length} comissões`),
+  ).toBeVisible();
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
   // O tamanho da página é do servidor: a tela pede só qual página quer.
   expect(calls.filter((params) => params.get("per_page") !== null)).toEqual([]);
@@ -192,11 +213,12 @@ test("o extrato avisa que está carregando antes da resposta da busca", async ({
   await page.goto(EXTRACT_URL);
 
   await expect(page.getByText("Carregando as comissões")).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(0);
+  await expect(moneyRows(page)).toHaveCount(0);
+  await expect(totalRow(page)).toHaveCount(0);
 
   release();
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect(page.getByText("Carregando as comissões")).toHaveCount(0);
 });
 
@@ -207,8 +229,10 @@ test("período sem comissões mostra o aviso de extrato vazio", async ({ page, c
   await expect(
     page.getByRole("heading", { name: "Nenhuma comissão registrada neste período" }),
   ).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(0);
+  await expect(moneyRows(page)).toHaveCount(0);
+  await expect(totalRow(page)).toHaveCount(0);
   await expect(nextButton(page)).toHaveCount(0);
+  await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
   await expect(loadFailedHeading(page)).toHaveCount(0);
 });
 
@@ -243,7 +267,7 @@ test("valor creditado ilegível leva o extrato ao erro em vez de exibir zero", a
     await expect
       .soft(page.getByRole("columnheader", { name: "Valor creditado", exact: true }))
       .toHaveCount(0);
-    await expect.soft(commissionRows(page)).toHaveCount(0);
+    await expect.soft(moneyRows(page)).toHaveCount(0);
   }
 });
 
@@ -281,7 +305,7 @@ test("período ilegível no resumo leva o extrato ao erro em vez de rotular o m�
     await expect.soft(loadFailedHeading(page), label).toBeVisible();
     await expect.soft(page.getByText("Invalid Date"), label).toHaveCount(0);
     await expect.soft(page.getByText("NaN"), label).toHaveCount(0);
-    await expect.soft(commissionRows(page), label).toHaveCount(0);
+    await expect.soft(moneyRows(page), label).toHaveCount(0);
     // A tela continua de pé: o seletor de período segue no mês consultado.
     await expect.soft(page.getByRole("combobox", { name: "Mês" }), label).toHaveText("agosto");
   }
@@ -365,7 +389,7 @@ test("excesso de requisições no extrato não gasta uma segunda chamada", async
   await expect
     .soft(page.getByText("Não foi possível carregar o extrato de comissões."))
     .toHaveCount(0);
-  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect.soft(moneyRows(page)).toHaveCount(0);
 
   await flushPendingRetries(page);
   expect(calls).toHaveLength(1);
@@ -397,8 +421,35 @@ test("tentar novamente refaz a busca do mesmo período depois de falha do servid
 
   await retryButton(page).click();
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   // O período consultado é o mês corrente e sobrevive à nova tentativa.
   expect(calls.map((params) => params.get("period"))).toEqual(["2026-04", "2026-04", "2026-04"]);
   expect(calls.at(-1)?.get("page")).toBe("1");
+});
+
+test("o rodapé soma as linhas visíveis e acompanha a troca de página", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+  await page.goto(EXTRACT_URL);
+
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(totalRow(page).getByRole("rowheader")).toHaveText("Total desta página");
+  await expect(totalRow(page).getByRole("cell")).toHaveText([
+    FIRST_PAGE_CHARGED,
+    "",
+    FIRST_PAGE_CREDITED,
+  ]);
+
+  await nextButton(page).click();
+
+  await expect(moneyRows(page)).toHaveCount(COMMISSIONS.length - COMMISSION_PAGE_SIZE);
+  await expect.soft(totalRow(page).getByRole("rowheader")).toHaveText("Total desta página");
+  await expect.soft(totalRow(page).getByRole("cell")).toHaveText([
+    SECOND_PAGE_CHARGED,
+    "",
+    SECOND_PAGE_CREDITED,
+  ]);
 });

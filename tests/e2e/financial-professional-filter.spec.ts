@@ -8,6 +8,7 @@ import {
   OWN_COMMISSIONS,
   PROFESSIONAL_WITHOUT_COMMISSIONS,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 const FINANCIAL_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
@@ -43,8 +44,6 @@ const clinicHeading = (page: Page): Locator =>
 const professionalHeading = (page: Page, name: string): Locator =>
   page.getByRole("heading", { name: `Resumo de ${name}`, exact: true });
 
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
-
 const cell = (page: Page, name: string): Locator =>
   page.getByRole("cell", { name, exact: true });
 
@@ -54,7 +53,7 @@ const closeButton = (page: Page): Locator =>
 const dialog = (page: Page): Locator => page.getByRole("dialog");
 
 const nextButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Próxima", exact: true });
+  page.getByRole("button", { name: "Próxima página", exact: true });
 
 const monthSelect = (page: Page): Locator => page.getByRole("combobox", { name: "Mês" });
 
@@ -135,7 +134,7 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(CLINIC_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).toContainText(CLINIC_NET);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(professionalFilter(page)).toHaveText("Todos os profissionais");
 
   await filterBy(page, FIRST.name);
@@ -156,7 +155,7 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
   await expect.soft(statCard(page, "Faturamento bruto")).not.toContainText(CLINIC_GROSS);
 
   // O extrato acompanha o mesmo recorte, na mesma tela.
-  await expect(commissionRows(page)).toHaveCount(2);
+  await expect(moneyRows(page)).toHaveCount(2);
   await expect.soft(cell(page, "Limpeza de pele profunda")).toBeVisible();
   await expect.soft(cell(page, "Peeling de diamante")).toBeVisible();
   await expect.soft(cell(page, "Aplicação de toxina botulínica")).toHaveCount(0);
@@ -175,7 +174,7 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
   await expect(clinicHeading(page)).toBeVisible();
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(CLINIC_COMMISSIONS);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(cell(page, "Aplicação de toxina botulínica")).toBeVisible();
   // Sem recorte, nenhuma consulta continua pedindo o profissional de antes.
   expect.soft(
@@ -207,7 +206,7 @@ test("o filtro recorta o consolidado do outro profissional sem misturar com o pr
   await expect(professionalHeading(page, FIRST.name)).toBeVisible();
   await expect.soft(statCard(page, "Comissões do período")).toContainText(FIRST_COMMISSIONS);
   await expect.soft(statCard(page, "Comissões do período")).not.toContainText(SECOND_COMMISSIONS);
-  await expect(commissionRows(page)).toHaveCount(2);
+  await expect(moneyRows(page)).toHaveCount(2);
 });
 
 test("o fechamento do período continua sendo da clínica com o filtro aplicado", async ({
@@ -218,7 +217,7 @@ test("o fechamento do período continua sendo da clínica com o filtro aplicado"
   await serveProfessionals(page, () => EVERYONE);
   await openPanel(page, context);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await filterBy(page, FIRST.name);
   await expect(professionalHeading(page, FIRST.name)).toBeVisible();
 
@@ -269,7 +268,7 @@ test("período fechado segue pago no extrato de um profissional sem comissão ne
   await expect
     .soft(page.getByRole("heading", { name: "Nenhuma comissão deste profissional no período" }))
     .toBeVisible();
-  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect.soft(moneyRows(page)).toHaveCount(0);
   await expect.soft(page.getByText(/NaN|Invalid Date/)).toHaveCount(0);
   // O período pago não passa a oferecer fechamento por causa do recorte.
   await expect.soft(closeButton(page)).toHaveCount(0);
@@ -314,17 +313,23 @@ test("trocar de profissional volta à primeira página sem exibir as linhas do a
   await serveProfessionals(page, () => EVERYONE);
   await openPanel(page, context);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await filterBy(page, SECOND.name);
 
   await expect(
-    page.getByText(`Página 1 de 2 — ${SECOND_COMMISSION_COUNT} comissões`),
+    page.getByText(
+      `Mostrando 1 a ${COMMISSION_PAGE_SIZE} de ${SECOND_COMMISSION_COUNT} comissões`,
+    ),
   ).toBeVisible();
 
   await nextButton(page).click();
 
-  await expect(page.getByText(`Página 2 de 2 — ${SECOND_COMMISSION_COUNT} comissões`)).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(SECOND_COMMISSION_COUNT - COMMISSION_PAGE_SIZE);
+  await expect(
+    page.getByText(
+      `Mostrando ${COMMISSION_PAGE_SIZE + 1} a ${SECOND_COMMISSION_COUNT} de ${SECOND_COMMISSION_COUNT} comissões`,
+    ),
+  ).toBeVisible();
+  await expect(moneyRows(page)).toHaveCount(SECOND_COMMISSION_COUNT - COMMISSION_PAGE_SIZE);
 
   // A resposta do novo profissional fica presa: é quando a tela poderia exibir as
   // linhas do anterior como se fossem dele.
@@ -344,15 +349,16 @@ test("trocar de profissional volta à primeira página sem exibir as linhas do a
 
   await expect(page.getByText("Carregando as comissões")).toBeVisible();
   await expect(page.getByRole("cell", { name: /Sessão de manutenção/ })).toHaveCount(0);
-  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect.soft(moneyRows(page)).toHaveCount(0);
 
   release();
 
-  await expect(commissionRows(page)).toHaveCount(2);
+  await expect(moneyRows(page)).toHaveCount(2);
   await expect.soft(cell(page, "Limpeza de pele profunda")).toBeVisible();
   // O extrato do novo profissional cabe numa página: a página 2 de antes não
   // sobrevive à troca, senão o extrato abriria vazio sem dizer por quê.
-  await expect.soft(page.getByText(/Página \d+ de/)).toHaveCount(0);
+  await expect.soft(page.getByRole("navigation", { name: "Paginação" })).toHaveCount(0);
+  await expect.soft(page.getByText("Mostrando 1 a 2 de 2 comissões")).toBeVisible();
   expect.soft(lastOf(calls, COMMISSIONS_PATH)?.params.get("page")).toBe("1");
   expect.soft(lastOf(calls, COMMISSIONS_PATH)?.params.get("professional_id")).toBe(FIRST.id);
 });
@@ -364,7 +370,7 @@ test("o profissional não vê o filtro e a tela dele não consulta a lista de pr
   const calls = trackRequests(page);
   await openPanel(page, context, { role: "professional" });
 
-  await expect(commissionRows(page)).toHaveCount(OWN_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(OWN_COMMISSIONS.length);
   await expect(professionalFilter(page)).toHaveCount(0);
   await expect.soft(page.getByText("Todos os profissionais")).toHaveCount(0);
   // O período continua escolhível: some o filtro, não a tela.
@@ -403,7 +409,7 @@ test("profissional que sai da lista limpa o recorte em vez de deixar o painel fi
   await expect.soft(professionalFilter(page)).toHaveText("Todos os profissionais");
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(CLINIC_COMMISSIONS);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
 test("lista de profissionais indisponível esconde o filtro e mantém o painel da clínica", async ({
@@ -419,7 +425,7 @@ test("lista de profissionais indisponível esconde o filtro e mantém o painel d
   // O resto do painel não vai junto: os números da clínica continuam legíveis.
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(CLINIC_COMMISSIONS);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(monthSelect(page)).toHaveText("agosto");
   await expect.soft(page.getByText(/Erro ao carregar profissionais/i)).toHaveCount(0);
 });
@@ -462,7 +468,7 @@ test("resumo indisponível sob filtro avisa que é o do profissional e não derr
   // Nada de números zerados no lugar do consolidado que não foi lido.
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
   // O extrato é outra leitura: continua de pé, e recortado.
-  await expect(commissionRows(page)).toHaveCount(2);
+  await expect(moneyRows(page)).toHaveCount(2);
   await expect.soft(statCard(page, "Total de comissões")).toContainText(FIRST_COMMISSIONS);
   await expect.soft(cell(page, "Aplicação de toxina botulínica")).toHaveCount(0);
 });

@@ -26,6 +26,7 @@ export interface ApiCommission {
 export interface ApiCommissionMeta {
   current_page: number;
   last_page: number;
+  per_page: number;
   total: number;
   period: string;
   total_amount: number;
@@ -173,6 +174,7 @@ export function normalizePage(meta: ApiCommissionMeta): CommissionPage {
   return {
     current_page: meta.current_page,
     last_page: meta.last_page,
+    per_page: meta.per_page,
     total: meta.total,
   };
 }

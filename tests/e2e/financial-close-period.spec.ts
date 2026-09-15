@@ -7,6 +7,7 @@ import {
   COMMISSION_PAGE_SIZE,
   commissionsBody,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // Fechar o período é a única ação destrutiva da tela financeira: as comissões
 // passam a pagas e o valor deixa de mudar. Por isso ela é sempre precedida de
@@ -37,8 +38,6 @@ const pendingButton = (page: Page): Locator =>
   dialog(page).getByRole("button", { name: "Fechando...", exact: true });
 
 const toasts = (page: Page): Locator => page.locator("[data-sonner-toast]");
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
@@ -114,7 +113,7 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
   const calls = trackRequests(page);
   await openFinancialAs(page, context);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await markPage(page);
 
   const extractBefore = countOf(calls, COMMISSIONS_PATH);
@@ -142,7 +141,7 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
     .poll(() => countOf(calls, SUMMARY_PATH), { message: "novas buscas do consolidado" })
     .toBeGreaterThan(summaryBefore);
   expect.soft(await stillSamePage(page), "a tela foi recarregada").toBe(true);
-  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
 test("depois do fechamento o período aparece pago com a data e a ação some da tela", async ({
@@ -203,7 +202,7 @@ test("depois do fechamento o período aparece pago com a data e a ação some da
   expect.soft(await stillSamePage(page), "a tela foi recarregada").toBe(true);
   // O extrato continua legível depois do fechamento — as comissões viraram pagas,
   // não sumiram.
-  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(statCard(page, "Total de comissões")).toContainText(PERIOD_TOTAL);
 });
 
@@ -229,7 +228,7 @@ test("período sem comissão em aberto explica o motivo em vez de oferecer a aç
 
   await expect(page.getByText(new RegExp(`Não há comissão em aberto em ${PERIOD_LABEL}`))).toBeVisible();
   await expect(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
-  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect.soft(moneyRows(page)).toHaveCount(0);
   // Nada é enviado: um botão que só existiria para falhar não é oferecido.
   expect.soft(countOf(calls, CLOSE_PATH), "fechamentos enviados").toBe(0);
 });
@@ -370,7 +369,7 @@ test("a ação de fechar é da gestão: profissional e recepção não a alcanç
   await openFinancialAs(page, context, { role: "professional" });
 
   // O profissional lê o próprio extrato, mas o fechamento não é dele.
-  await expect(commissionRows(page)).not.toHaveCount(0);
+  await expect(moneyRows(page)).not.toHaveCount(0);
   await expect(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
   await expect.soft(page.getByText(/comissões pagas não podem ser alteradas/i)).toHaveCount(0);
   await expect.soft(page.getByText(/nada a fechar/i)).toHaveCount(0);
@@ -417,7 +416,7 @@ test("período parcialmente fechado fecha só o que resta em aberto e informa o 
 
   await openFinancialAs(page, context);
 
-  await expect(commissionRows(page)).toHaveCount(mixed.length);
+  await expect(moneyRows(page)).toHaveCount(mixed.length);
   await closeButton(page).click();
   await expect.soft(dialog(page)).toContainText(wholePeriod);
   await confirmButton(page).click();

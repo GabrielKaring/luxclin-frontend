@@ -11,6 +11,7 @@ import {
   PROFESSIONAL_WITHOUT_COMMISSIONS,
   revenueByProcedureFor,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // O faturamento por procedimento é a distribuição da receita do período: o
 // backend manda a lista inteira, já ordenada da maior para a menor, e sem linha
@@ -72,8 +73,6 @@ const retryButton = (page: Page): Locator =>
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const monthSelect = (page: Page): Locator => page.getByRole("combobox", { name: "Mês" });
 
@@ -445,7 +444,7 @@ test("período sem atendimento concluído explica a ausência em vez de desenhar
   // O resto do painel não depende deste gráfico — nem o gráfico vizinho.
   await expect.soft(dailyChart(page).locator(".recharts-surface")).toBeVisible();
   await expect(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
 test("o gráfico acompanha o filtro por profissional, e o vazio filtrado fala dele", async ({
@@ -547,7 +546,7 @@ test("falha na carga avisa só nesta seção, e tentar novamente refaz a busca d
   await expect
     .soft(page.getByRole("main").getByRole("button", { name: "Fechar período", exact: true }))
     .toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
   await chart(page).getByRole("button", { name: "Tentar novamente" }).click();
 
@@ -624,7 +623,7 @@ test("sem permissão de relatório a seção não chega à tela, e não insiste"
 
   await page.goto(FINANCIAL_URL);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   // Permissão negada não vira aviso próprio nem botão que nunca vai passar.
   await expect(chartTitle(page)).toHaveCount(0);
   await expect.soft(page.getByText(CHART_SUBTITLE)).toHaveCount(0);

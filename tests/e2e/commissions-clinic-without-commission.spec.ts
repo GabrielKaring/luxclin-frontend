@@ -6,6 +6,7 @@ import {
   COMMISSION_OFF_PAID_COMMISSIONS,
   PRIOR_PERIOD_COMMISSIONS,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 // Desligar a comissão não desliga o dinheiro: a clínica continua faturando, e a
 // gestão continua com o que consultar por período. O que a chave interrompe é a
@@ -33,8 +34,6 @@ const sidebar = (page: Page): Locator => page.getByRole("complementary");
 
 const navItem = (page: Page, label: string): Locator =>
   sidebar(page).getByRole("link", { name: label, exact: true });
-
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
@@ -71,7 +70,7 @@ async function expectNoCommissionPieces(page: Page): Promise<void> {
   await expect.soft(page.getByText("Total de comissões", { exact: true })).toHaveCount(0);
   await expect.soft(closePeriod(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
-  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect.soft(moneyRows(page)).toHaveCount(0);
   await expect.soft(page.getByText(EXTRACT_SUBTITLE)).toHaveCount(0);
   await expect.soft(page.getByText(PERIOD_WITHOUT_COMMISSION)).toHaveCount(0);
 }
@@ -160,7 +159,7 @@ test("sem comissão, o gestor alcança o extrato e os números dos meses que ger
 
   // Julho ficou com comissão em aberto: os números são do período, não do modo.
   await expect(monthSelect(page)).toHaveText("julho");
-  await expect(commissionRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
   await expect
     .soft(page.getByRole("cell", { name: "Drenagem linfática", exact: true }))
     .toBeVisible();
@@ -179,7 +178,7 @@ test("sem comissão, o gestor alcança o extrato e os números dos meses que ger
 
   // Junho já tinha sido fechado antes: nada a consultar sobre fechamento.
   await expect(monthSelect(page)).toHaveText("junho");
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_OFF_PAID_COMMISSIONS.length);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_OFF_PAID_COMMISSIONS.length);
   await expect
     .soft(page.getByRole("cell", { name: "Massagem modeladora", exact: true }))
     .toBeVisible();
@@ -230,7 +229,7 @@ test("sem comissão, o profissional recebe a ausência do mês que consultou e o
   await previousMonth(page).click();
 
   await expect(monthSelect(page)).toHaveText("julho");
-  await expect(commissionRows(page)).toHaveCount(1);
+  await expect(moneyRows(page)).toHaveCount(1);
   await expect
     .soft(page.getByRole("cell", { name: "Drenagem linfática", exact: true }))
     .toBeVisible();
@@ -389,7 +388,7 @@ test("com a comissão ligada, o módulo volta a se chamar Comissões e entrega o
 
   await expect(page).toHaveURL(/\/financial$/);
   await expect(page.getByText(EXTRACT_SUBTITLE)).toBeVisible();
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(page).toHaveTitle("Comissões · LuxClin");
   await expect.soft(page.getByText("Comissões do período", { exact: true })).toBeVisible();
   await expect.soft(page.getByText("Resultado líquido", { exact: true })).toBeVisible();
@@ -460,7 +459,7 @@ test("recepcionista não alcança a visão de gestão em nenhum dos dois modos",
     .toBeVisible();
   expect.soft(calls.commissions, "consultas de comissões").toEqual(["2026-08"]);
 
-  await expect.soft(commissionRows(page)).toHaveCount(0);
+  await expect.soft(moneyRows(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
