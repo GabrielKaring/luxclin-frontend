@@ -3,9 +3,9 @@
 import { Stethoscope } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { formatPeriod } from "@/shared/lib/period";
-import { formatCurrency } from "@/shared/lib/utils";
+import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { ProcedureRevenue } from "@/shared/types/financial";
-import { LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import { CARD_FRAME, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import {
   CHART_COLORS,
   CHART_FRAME,
@@ -78,7 +78,7 @@ export function ProcedureRevenueChart({
   if (isError && isForbidden(error)) return null;
 
   return (
-    <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <section className={cn(CARD_FRAME, "space-y-3 p-5")}>
       <div>
         <h3 className="text-h2">Faturamento por procedimento</h3>
         <p className="text-body-sm text-neutral-600">

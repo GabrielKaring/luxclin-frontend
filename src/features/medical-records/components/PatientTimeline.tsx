@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { Clock, GitCompare, UserX } from "lucide-react";
-import { Button, LuxEmptyState, LuxListSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import {
+  Button,
+  Card,
+  LuxEmptyState,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
 import { CompareModal } from "./CompareModal";
@@ -122,7 +129,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
       )}
 
       {selected.length > 0 && (
-        <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
+        <Card className="sticky bottom-0 flex items-center justify-between gap-3 p-3">
           <span id="compare-selection-hint" className="text-body-sm text-neutral-600">
             {selectionComplete
               ? "2 sessões selecionadas — desmarque uma para trocar"
@@ -136,7 +143,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
           >
             <GitCompare className="size-4" /> Comparar sessões
           </Button>
-        </div>
+        </Card>
       )}
 
       {comparePair && (

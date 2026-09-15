@@ -5,6 +5,7 @@ import { ClipboardList, SearchX } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   Button,
+  Card,
   Input,
   LuxBadge,
   LuxCardGridSkeleton,
@@ -126,7 +127,7 @@ function formatCurrency(value: string) {
 
 function ProcedureCard({ procedure, onDeactivate }: Readonly<ProcedureCardProps>) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-5 flex flex-col gap-3 shadow-sm">
+    <Card className="p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-h2">{procedure.name}</h3>
         {!procedure.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
@@ -142,7 +143,7 @@ function ProcedureCard({ procedure, onDeactivate }: Readonly<ProcedureCardProps>
           </Button>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 

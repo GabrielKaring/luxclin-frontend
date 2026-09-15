@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Ban, UserX, IdCard, Cake, Phone, Mail, FileText } from "lucide-react";
 import {
+  avatarColor,
   Button,
+  Card,
   LuxAvatar,
   LuxBadge,
   LuxEmptyState,
@@ -15,7 +17,6 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-  avatarColor,
 } from "@/shared/ui";
 import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
@@ -79,7 +80,7 @@ export function ClientProfile({
     <div className="space-y-6">
       <BackToPatients />
 
-      <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+      <Card className="p-6">
         <div className="flex flex-wrap items-start gap-5">
           <LuxAvatar name={client.full_name} size="xl" color={avatarColor(client.full_name)} />
           <div className="min-w-0 flex-1">
@@ -121,7 +122,7 @@ export function ClientProfile({
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       <Tabs defaultValue="data" variant="underline">
         <TabsList aria-label="Dados e agendamentos do paciente">

@@ -114,8 +114,11 @@ test.describe("perfil do paciente — caminho para o prontuário", () => {
     await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
     await page.getByRole("tab", { name: /Agendamentos/ }).click();
 
-    await expect(activePanel(page).getByText("Limpeza de Pele")).toBeVisible();
-    await expect(activePanel(page).getByText("Concluído", { exact: true })).toBeVisible();
+    const appointments = activePanel(page).getByRole("listitem");
+    await expect(appointments).toHaveCount(1);
+    await expect.soft(appointments.first()).toContainText("Limpeza de Pele");
+    await expect.soft(appointments.first()).toContainText("Concluído");
+    await expect.soft(activePanel(page).getByRole("list")).toHaveCount(1);
   });
 });
 

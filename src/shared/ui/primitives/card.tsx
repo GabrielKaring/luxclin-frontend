@@ -1,16 +1,15 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 
+export const CARD_FRAME = "rounded-lg border border-neutral-200 bg-white";
+
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
-      className
-    )}
+    className={cn(CARD_FRAME, className)}
     {...props}
   />
 ));

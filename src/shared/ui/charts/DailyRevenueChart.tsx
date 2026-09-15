@@ -7,7 +7,7 @@ import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
 import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/errors";
 import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
-import { formatCurrency } from "@/shared/lib/utils";
+import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
 import { LuxEmptyState } from "../primitives/lux-empty-state";
 import { LuxLoadFailed, LuxRetryButton } from "../primitives/lux-load-failed";
@@ -18,6 +18,7 @@ import {
   type ChartConfig,
 } from "../primitives/lux-chart";
 import { CHART_FRAME } from "./chart-frame";
+import { CARD_FRAME } from "../primitives/card";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 
@@ -71,7 +72,7 @@ export function DailyRevenueChart({
   if (isError && isForbidden(error)) return null;
 
   return (
-    <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <section className={cn(CARD_FRAME, "space-y-3 p-5")}>
       <div>
         <h3 className="text-h2">Faturamento por dia</h3>
         <p className="text-body-sm text-neutral-600">

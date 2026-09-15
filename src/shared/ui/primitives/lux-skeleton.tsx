@@ -1,5 +1,6 @@
 import { cn } from "@/shared/lib/utils";
 import { STAT_CARD_FRAME, StatCardRule } from "./lux-stat-card";
+import { CARD_FRAME } from "./card";
 
 interface LuxSkeletonProps {
   className?: string;
@@ -45,10 +46,7 @@ export function LuxListSkeleton({ label, rows = ROWS, className }: Readonly<LuxL
     <output className="block">
       <span className="sr-only">{label}</span>
       <div
-        className={cn(
-          "divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white shadow-sm",
-          className,
-        )}
+        className={cn(CARD_FRAME, "divide-y divide-neutral-100", className)}
       >
         {Array.from({ length: rows }, (_, row) => (
           <div key={row} className="flex items-center gap-3 px-4 py-3.5">
@@ -70,10 +68,7 @@ export function LuxCardGridSkeleton({ label, rows = ROWS, className }: Readonly<
       <span className="sr-only">{label}</span>
       <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", className)}>
         {Array.from({ length: rows }, (_, card) => (
-          <div
-            key={card}
-            className="space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm"
-          >
+          <div key={card} className={cn(CARD_FRAME, "space-y-3 p-5")}>
             <LuxSkeleton className="h-4 w-40 max-w-full" />
             <LuxSkeleton className="h-3 w-24 max-w-full" />
             <LuxSkeleton className="h-3 w-full" />

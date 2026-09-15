@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import {
   Button,
+  CARD_FRAME,
   LuxBadge,
   LuxEmptyState,
   LuxLinesSkeleton,
@@ -53,7 +54,7 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
   const requests = data?.data ?? [];
 
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+    <section className={CARD_FRAME}>
       <header className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4">
         <ShieldCheck className="size-5 text-primary-600" />
         <div>

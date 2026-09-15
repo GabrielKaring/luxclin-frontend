@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
-import { Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
+import { CARD_FRAME, Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
 import { cn, formatDate } from "@/shared/lib/utils";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { photoAltTexts } from "../lib/photoLabels";
@@ -45,10 +45,9 @@ export function TimelineEntryCard({
   return (
     <article
       className={cn(
-        "rounded-lg border p-4 shadow-sm",
-        selected
-          ? "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
-          : "border-neutral-200 bg-white"
+        CARD_FRAME,
+        "p-4",
+        selected && "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
       )}
     >
       <header className="flex items-start justify-between gap-3">

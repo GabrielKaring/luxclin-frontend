@@ -6,6 +6,7 @@ export { Button, buttonVariants } from "./primitives/button";
 export type { ButtonProps } from "./primitives/button";
 export {
   Card,
+  CARD_FRAME,
   CardHeader,
   CardFooter,
   CardTitle,

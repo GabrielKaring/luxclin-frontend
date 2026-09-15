@@ -1,9 +1,11 @@
 import { LuxSkeleton } from "../primitives/lux-skeleton";
 import { CHART_FRAME } from "./chart-frame";
+import { CARD_FRAME } from "../primitives/card";
+import { cn } from "@/shared/lib/utils";
 
 export function DailyRevenueChartSkeleton() {
   return (
-    <output className="block space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <output className={cn(CARD_FRAME, "block space-y-3 p-5")}>
       <span className="sr-only">Carregando o faturamento por dia</span>
       <div>
         <div className="text-h2">

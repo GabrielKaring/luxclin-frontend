@@ -1,9 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Button, LuxBadge, LuxEmptyState, LuxListSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import {
+  Button,
+  CARD_FRAME,
+  LuxBadge,
+  LuxEmptyState,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { LuxBadgeVariant } from "@/shared/ui";
-import { formatDateTime, formatBRL } from "@/shared/lib/utils";
+import { cn, formatBRL, formatDateTime } from "@/shared/lib/utils";
 import type { ClientAppointment } from "@/shared/types/client";
 import { useClientAppointments } from "../hooks/useClients";
 
@@ -34,7 +42,7 @@ export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string 
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white shadow-sm">
+      <ul className={cn(CARD_FRAME, "divide-y divide-neutral-100")}>
         {data?.data.map((appointment) => {
           const status = STATUS_MAP[appointment.status];
           return (

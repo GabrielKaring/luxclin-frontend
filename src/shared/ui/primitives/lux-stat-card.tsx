@@ -1,8 +1,11 @@
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { CARD_FRAME } from "./card";
 
-export const STAT_CARD_FRAME =
-  "relative grid grid-rows-[32px_auto_20px_auto] content-start gap-y-2 overflow-hidden rounded-lg border border-neutral-200 bg-white py-4 px-5 shadow-sm";
+export const STAT_CARD_FRAME = cn(
+  CARD_FRAME,
+  "relative grid grid-rows-[32px_auto_20px_auto] content-start gap-y-2 overflow-hidden py-4 px-5",
+);
 
 export function StatCardRule() {
   return (

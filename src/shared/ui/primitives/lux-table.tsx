@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/utils";
+import { CARD_FRAME } from "./card";
 
 export function LuxTable({
   label,
@@ -6,7 +7,7 @@ export function LuxTable({
   className,
 }: Readonly<{ label: string; children: React.ReactNode; className?: string }>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm">
+    <div className={cn(CARD_FRAME, "overflow-x-auto")}>
       <table aria-label={label} className={cn("w-full text-body-sm", className)}>
         {children}
       </table>

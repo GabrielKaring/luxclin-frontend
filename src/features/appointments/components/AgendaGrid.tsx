@@ -2,7 +2,13 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import { Button, LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
+import {
+  Button,
+  CARD_FRAME,
+  LuxAppointmentBlock,
+  LuxAppointmentCard,
+  LuxEmptyState,
+} from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { canConfirmPresence, needsReview } from "../lib/eligibility";
 import { formatTime, hourAt } from "@/shared/lib/datetime";
@@ -64,7 +70,7 @@ export function AgendaGrid({
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm lg:block">
+      <div className={cn(CARD_FRAME, "hidden overflow-x-auto lg:block")}>
         <div
           className="grid min-w-[720px]"
           style={{ gridTemplateColumns: `72px repeat(${professionals.length}, minmax(0, 1fr))` }}
