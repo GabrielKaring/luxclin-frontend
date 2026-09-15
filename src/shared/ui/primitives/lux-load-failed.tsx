@@ -5,12 +5,23 @@ import { LuxEmptyState } from "./lux-empty-state";
 interface LuxRetryButtonProps {
   onRetry: () => void;
   isFetching?: boolean;
+  size?: "sm" | "default";
 }
 
-export function LuxRetryButton({ onRetry, isFetching }: Readonly<LuxRetryButtonProps>) {
+export function LuxRetryButton({
+  onRetry,
+  isFetching,
+  size = "default",
+}: Readonly<LuxRetryButtonProps>) {
   return (
-    <Button variant="outline" disabled={isFetching} onClick={() => onRetry()}>
-      {isFetching ? "Carregando..." : "Tentar de novo"}
+    <Button
+      type="button"
+      variant="outline"
+      size={size}
+      disabled={isFetching}
+      onClick={() => onRetry()}
+    >
+      {isFetching ? "Carregando…" : "Tentar novamente"}
     </Button>
   );
 }

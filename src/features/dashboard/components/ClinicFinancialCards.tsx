@@ -7,7 +7,7 @@ import { isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
-import { Button, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
+import { LuxRetryButton, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 
 const EMPTY = "—";
@@ -73,9 +73,7 @@ export function ClinicFinancialCards({
 
   const retryAction = (source: SourceState) =>
     source.failed && source.canRetry ? (
-      <Button variant="outline" size="sm" disabled={source.isFetching} onClick={source.retry}>
-        {source.isFetching ? "Carregando..." : "Tentar de novo"}
-      </Button>
+      <LuxRetryButton size="sm" isFetching={source.isFetching} onRetry={source.retry} />
     ) : undefined;
 
   const card = (

@@ -33,7 +33,7 @@ test.describe("salas — lista", () => {
     await expect(
       page.getByRole("heading", { name: "Não foi possível carregar as salas" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   });
 });
 

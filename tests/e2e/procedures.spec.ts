@@ -99,7 +99,7 @@ test.describe("procedimentos — lista", () => {
     await expect(
       page.getByRole("heading", { name: "Não foi possível carregar os procedimentos" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   });
 });
 

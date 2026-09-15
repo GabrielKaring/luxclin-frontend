@@ -402,7 +402,7 @@ test.describe("clientes — perfil", () => {
     await expect
       .soft(page.getByRole("heading", { name: "Não foi possível carregar o paciente" }))
       .toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
     await expect
       .soft(page.getByRole("heading", { level: 1, name: "Paciente", exact: true }))
       .toBeVisible();
@@ -441,7 +441,7 @@ test.describe("clientes — perfil", () => {
     await expect.soft(page.getByRole("link", { name: "Voltar para pacientes" })).toBeVisible();
 
     failing = false;
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();

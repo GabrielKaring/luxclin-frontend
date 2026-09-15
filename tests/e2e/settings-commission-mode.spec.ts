@@ -222,7 +222,7 @@ test("configuração ilegível avisa a falha em vez de oferecer uma troca às ce
     .getByRole("heading", { name: "Não foi possível carregar o modelo de remuneração" })
     .locator("..");
   await expect(failure).toBeVisible();
-  await expect.soft(failure.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await expect.soft(failure.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   // Sem saber o estado atual, o botão diria a ação errada.
   await expect.soft(modeButton(page, TURN_OFF)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);

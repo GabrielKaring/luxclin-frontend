@@ -9,9 +9,8 @@ import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
-import { Button } from "../primitives/button";
 import { LuxEmptyState } from "../primitives/lux-empty-state";
-import { LuxLoadFailed } from "../primitives/lux-load-failed";
+import { LuxLoadFailed, LuxRetryButton } from "../primitives/lux-load-failed";
 import {
   LuxChartContainer,
   LuxChartTooltip,
@@ -116,7 +115,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
             : (throttleMessage(error) ?? "O restante do painel continua disponível.")
         }
         action={
-          isUserRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined
+          isUserRetryable(error) ? <LuxRetryButton onRetry={onRetry} /> : undefined
         }
       />
     );

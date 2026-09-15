@@ -22,7 +22,7 @@ test.describe("dashboard", () => {
     ).toBeVisible();
 
     await page.unroute("**/api/proxy/**");
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
     await expect.soft(page.getByText(/· \d+ agendamentos? hoje$/)).toBeVisible();

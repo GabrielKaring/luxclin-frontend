@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, LuxLoadFailed, LuxPagination } from "@/shared/ui";
+import { LuxLoadFailed, LuxPagination, LuxRetryButton } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
 import { throttleMessage } from "@/shared/lib/http-error";
@@ -47,7 +47,7 @@ export function CommissionsExtract({
               ? error.message
               : (throttleMessage(error) ?? "Não foi possível carregar o extrato de comissões.")
           }
-          action={<Button onClick={() => refetch()}>Tentar novamente</Button>}
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
         />
       ) : (
         <div className="space-y-4">

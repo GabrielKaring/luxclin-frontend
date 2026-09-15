@@ -249,7 +249,7 @@ test.describe("a leitura do telefone falha", () => {
     await expect.soft(saveButton(page)).toHaveCount(0);
     expect.soft(saves).toEqual([]);
 
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(phoneField(page)).toHaveValue(PORTAL_PROFILE.phone);
     await expect.soft(page.getByRole("main").getByRole("alert")).toHaveCount(0);

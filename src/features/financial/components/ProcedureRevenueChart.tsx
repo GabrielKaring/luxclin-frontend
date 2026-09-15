@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { ProcedureRevenue } from "@/shared/types/financial";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import {
   CHART_COLORS,
   CHART_FRAME,
@@ -122,7 +122,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
             : (throttleMessage(error) ?? "O restante do painel continua disponível.")
         }
         action={
-          isUserRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined
+          isUserRetryable(error) ? <LuxRetryButton onRetry={onRetry} /> : undefined
         }
       />
     );

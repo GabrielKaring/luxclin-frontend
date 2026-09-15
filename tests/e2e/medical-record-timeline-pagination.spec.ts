@@ -147,7 +147,7 @@ const loadMoreButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Carregar mais", exact: true });
 
 const loadingButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Carregando...", exact: true });
+  page.getByRole("button", { name: "Carregando…", exact: true });
 
 const retryMoreButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Tentar novamente", exact: true });

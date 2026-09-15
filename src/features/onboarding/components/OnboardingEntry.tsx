@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { Button, LuxLoadFailed } from "@/shared/ui";
+import { LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { startOnboardingSessionAction } from "../actions";
 import { ResendInviteCard } from "./ResendInviteCard";
 
@@ -43,7 +43,7 @@ export function OnboardingEntry({ token }: Readonly<{ token: string }>) {
       <LuxLoadFailed
         title="Não foi possível abrir seu convite"
         message="O servidor não respondeu como esperado. Tente de novo em alguns instantes; se não abrir, peça um novo link."
-        action={<Button onClick={() => void exchange()}>Tentar novamente</Button>}
+        action={<LuxRetryButton onRetry={() => void exchange()} />}
       />
     );
   }

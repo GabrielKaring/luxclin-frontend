@@ -1,7 +1,7 @@
 "use client";
 
 import { History, User } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
+import { LuxEmptyState, LuxLoadFailed, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
@@ -65,9 +65,7 @@ export function MyHistoryTimeline() {
           title="Não foi possível carregar seu histórico"
           message="Verifique a conexão e tente de novo."
           action={
-            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-              {isFetching ? "Carregando…" : "Tentar novamente"}
-            </Button>
+            <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
           }
         />
       );

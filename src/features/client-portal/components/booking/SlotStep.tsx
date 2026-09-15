@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarOff } from "lucide-react";
-import { Button, Input, Label, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { Input, Label, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalSlot } from "@/shared/types/portalBooking";
 import { usePortalAvailability } from "../../hooks/usePortalBooking";
@@ -37,9 +37,7 @@ function SlotGrid({
         title="Não foi possível carregar os horários"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );

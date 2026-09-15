@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -13,6 +12,7 @@ import {
   LuxLinesSkeleton,
   LuxLoadFailed,
   LuxPhotoLightbox,
+  LuxRetryButton,
   LuxSignedImage,
   Tabs,
   TabsContent,
@@ -78,11 +78,7 @@ export function CompareModal({
                 : "As sessões não responderam. Verifique a conexão e tente de novo."
             }
             action={
-              sessionMissing ? undefined : (
-                <Button variant="outline" size="sm" onClick={() => refetch()}>
-                  Tentar novamente
-                </Button>
-              )
+              sessionMissing ? undefined : <LuxRetryButton size="sm" onRetry={refetch} />
             }
           />
         )}

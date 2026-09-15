@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Clock, GitCompare, UserX } from "lucide-react";
-import { Button, LuxEmptyState, LuxListSkeleton, LuxLoadFailed } from "@/shared/ui";
+import { Button, LuxEmptyState, LuxListSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
 import { CompareModal } from "./CompareModal";
@@ -58,11 +58,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
       <LuxLoadFailed
         title="Não foi possível carregar o histórico"
         message="A linha do tempo não respondeu. Verifique a conexão e tente de novo."
-        action={
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Tentar novamente
-          </Button>
-        }
+        action={<LuxRetryButton size="sm" onRetry={refetch} />}
       />
     );
   }
@@ -83,7 +79,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
   const selectionComplete = selected.length === COMPARABLE_SESSIONS;
 
   let loadMoreLabel = "Carregar mais";
-  if (isFetchingNextPage) loadMoreLabel = "Carregando...";
+  if (isFetchingNextPage) loadMoreLabel = "Carregando…";
   else if (isError) loadMoreLabel = "Tentar novamente";
 
   function openCompare() {

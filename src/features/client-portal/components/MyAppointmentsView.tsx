@@ -8,6 +8,7 @@ import {
   LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
+  LuxRetryButton,
   LuxPageHeader,
   Tabs,
   TabsContent,
@@ -62,9 +63,7 @@ function AppointmentList({
         title="Não foi possível carregar seus agendamentos"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );

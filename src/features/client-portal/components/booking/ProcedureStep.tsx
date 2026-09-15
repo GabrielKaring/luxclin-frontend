@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Clock, PackageX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { PortalProcedure } from "@/shared/types/portalBooking";
 import { usePortalProcedures } from "../../hooks/usePortalBooking";
 import { formatDuration, formatPrice } from "../../lib/format";
@@ -28,9 +28,7 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
         title="Não foi possível carregar os procedimentos"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );

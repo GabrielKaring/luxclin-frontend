@@ -17,7 +17,7 @@ const failedHeading = (page: Page): Locator =>
   page.getByRole("heading", { name: LOAD_FAILED, exact: true });
 
 const retryButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Tentar de novo", exact: true });
+  page.getByRole("button", { name: "Tentar novamente", exact: true });
 
 const gridSlots = (page: Page): Locator =>
   page.getByRole("button", { name: "Criar agendamento neste horário" });

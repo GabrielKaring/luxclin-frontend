@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CalendarPlus, CalendarX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
+import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
 import { usePortalAppointments } from "../hooks/usePortalAppointments";
 import { nextAppointment } from "../lib/appointments";
 import { NextAppointmentCard } from "./NextAppointmentCard";
@@ -35,9 +35,7 @@ function NextAppointmentSection() {
         title="Não foi possível carregar seu próximo agendamento"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );

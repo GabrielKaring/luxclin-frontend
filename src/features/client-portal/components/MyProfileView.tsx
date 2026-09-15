@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Info } from "lucide-react";
-import { Button, Input, Label, LuxPageHeader } from "@/shared/ui";
+import { Button, Input, Label, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
 import { maskPhone } from "@/shared/lib/phone";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { portalProfileSchema, type PortalProfileSchema } from "../schemas";
@@ -83,15 +83,12 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
             Não foi possível carregar o telefone que a clínica tem hoje. Sem ele, salvar agora
             apagaria o número atual — tente carregar de novo.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-3"
-            onClick={() => void profile.refetch()}
-            disabled={profile.isFetching}
-          >
-            {profile.isFetching ? "Carregando…" : "Tentar de novo"}
-          </Button>
+          <div className="mt-3">
+            <LuxRetryButton
+              isFetching={profile.isFetching}
+              onRetry={() => void profile.refetch()}
+            />
+          </div>
         </div>
       )}
 

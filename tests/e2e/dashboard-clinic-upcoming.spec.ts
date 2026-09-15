@@ -158,7 +158,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
       .toContainText("6");
   });
 
-  test("falha ao carregar a agenda mostra Tentar de novo e a lista aparece na segunda tentativa", async ({
+  test("falha ao carregar a agenda mostra o botão de nova tentativa e a lista aparece na segunda tentativa", async ({
     page,
     context,
   }) => {
@@ -198,7 +198,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     ).toBeVisible();
     await expect.soft(section).not.toContainText("Nenhum atendimento nas próximas horas");
 
-    await section.getByRole("button", { name: "Tentar de novo" }).click();
+    await section.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(section).toContainText("Kelly Recuperada");
     await expect.soft(section.locator(".lux-num")).toHaveText(["15:00"]);
@@ -238,7 +238,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await expect
       .soft(page.getByText("Nenhum atendimento nas próximas horas"))
       .toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
   });
 
   test("excesso de requisições na agenda do painel anuncia quanto esperar", async ({
@@ -278,7 +278,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
         ),
       )
       .toBeVisible();
-    await expect.soft(section.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(section.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
     await expect.soft(section).not.toContainText("Nenhum atendimento nas próximas horas");
   });
 });

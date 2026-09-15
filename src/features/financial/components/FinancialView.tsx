@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Percent } from "lucide-react";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import {
-  Button,
   LuxAccessDenied,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
   LuxPeriodPicker,
+  LuxRetryButton,
 } from "@/shared/ui";
 import { useCommissions } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
@@ -163,7 +163,7 @@ function RevenueView(props: Readonly<PanelProps>) {
       {history.isError && !forbidden && (
         <LuxLoadFailed
           message="Não foi possível verificar se este período tem comissão registrada."
-          action={<Button onClick={() => history.refetch()}>Tentar novamente</Button>}
+          action={<LuxRetryButton isFetching={history.isFetching} onRetry={history.refetch} />}
         />
       )}
 
