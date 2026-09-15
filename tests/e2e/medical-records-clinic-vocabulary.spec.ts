@@ -347,7 +347,7 @@ test.describe("produtos aplicados — quando o vocabulário é buscado", () => {
     expect(vocabularyCalls).toEqual(["GET"]);
 
     // Fechar e reabrir aproveita o vocabulário já carregado.
-    await dialog(page).getByRole("button", { name: "Fechar" }).click();
+    await dialog(page).getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(dialog(page)).toBeHidden();
     await openDrawer(page);
     await productField(page).click();

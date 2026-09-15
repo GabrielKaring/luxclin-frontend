@@ -641,7 +641,7 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await openDrawer(page);
     await notesField(page).fill("Edição local que não foi salva.");
-    await drawer(page).getByRole("button", { name: "Fechar" }).click();
+    await drawer(page).getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(drawer(page)).toBeHidden();
 
     await openDrawer(page);
@@ -1888,7 +1888,7 @@ test.describe("prontuário — adendo", () => {
     const entryBehindDrawer = page.locator("article").filter({ hasText: "Limpeza de Pele" });
     await expect.soft(entryBehindDrawer.getByText(/^\d+ adendos?$/)).toHaveText("2 adendos");
 
-    await drawer(page).getByRole("button", { name: "Fechar" }).click();
+    await drawer(page).getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(drawer(page)).toBeHidden();
 
     await entry.getByRole("button", { name: "ver detalhes", exact: true }).click();

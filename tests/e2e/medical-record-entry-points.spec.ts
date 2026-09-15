@@ -257,13 +257,15 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
   test("oferece Fechar ao lado do Prontuário", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
+    await expect(
+      detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }),
+    ).toBeVisible();
   });
 
   test("Fechar encerra o drawer", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
-    await detailsDrawer(page).getByRole("button", { name: "Fechar" }).click();
+    await detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }).click();
 
     await expect(detailsDrawer(page)).toBeHidden();
   });
@@ -296,7 +298,9 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
   }) => {
     await openDetails(page, context, { status: "cancelled" });
 
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
+    await expect(
+      detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }),
+    ).toBeVisible();
   });
 });
 
@@ -330,7 +334,9 @@ test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
   test("não oferece Fechar, que é do caso somente leitura", async ({ page, context }) => {
     await openDetails(page, context, { status: "confirmed" });
 
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeHidden();
+    await expect(
+      detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }),
+    ).toBeHidden();
   });
 });
 

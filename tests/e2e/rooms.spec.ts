@@ -50,6 +50,24 @@ test.describe("salas — cadastro", () => {
     await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
   });
 
+  test("Enter num campo do drawer envia o formulário sem passar pelo botão", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
+    await page.goto("/rooms");
+
+    await page.getByRole("button", { name: "Nova Sala" }).click();
+    const name = page.getByLabel("Nome *");
+    await name.fill("Sala 2");
+    await name.press("Enter");
+
+    await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
+    expect(writes).toEqual(["POST /api/proxy/api/v1/rooms"]);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   test("nome vazio reprova na validação Zod (pt-BR) e não envia", async ({
     page,
     context,
