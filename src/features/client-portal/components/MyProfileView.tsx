@@ -4,9 +4,10 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Info } from "lucide-react";
-import { Button, Input, Label, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
+import { Button, CARD_FRAME, Input, Label, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
 import { maskPhone } from "@/shared/lib/phone";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { cn } from "@/shared/lib/utils";
 import { portalProfileSchema, type PortalProfileSchema } from "../schemas";
 import { ProfileError, usePortalProfile, useUpdatePortalProfile } from "../hooks/usePortalProfile";
 
@@ -61,7 +62,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
     <div>
       <LuxPageHeader title="Meu perfil" subtitle="Como a clínica entra em contato com você." />
 
-      <dl className="mb-6 space-y-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+      <dl className={cn(CARD_FRAME, "mb-6 space-y-3 p-4")}>
         <div>
           <dt className="text-h3">Nome</dt>
           <dd className="text-body-sm mt-0.5 text-neutral-800">{name}</dd>

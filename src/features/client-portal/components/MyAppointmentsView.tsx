@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarPlus, CalendarX, History } from "lucide-react";
 import {
   Button,
+  CARD_FRAME,
   LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
@@ -22,6 +23,7 @@ import {
   type PortalAppointmentScope,
 } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { cn } from "@/shared/lib/utils";
 import { formatWhenAtClinic } from "../lib/format";
 import { AppointmentListItem } from "./AppointmentListItem";
 import { LoadMore } from "./LoadMore";
@@ -49,8 +51,8 @@ function AppointmentList({
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="h-32 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
-        <div className="h-32 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
+        <div className={cn(CARD_FRAME, "h-32 animate-pulse")} />
+        <div className={cn(CARD_FRAME, "h-32 animate-pulse")} />
       </div>
     );
   }

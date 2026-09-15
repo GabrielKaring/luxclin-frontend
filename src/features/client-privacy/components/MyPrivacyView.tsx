@@ -5,6 +5,7 @@ import { Download, ShieldCheck, Trash2 } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   Button,
+  CARD_FRAME,
   LuxBadge,
   LuxEmptyState,
   LuxLinesSkeleton,
@@ -90,7 +91,7 @@ export function MyPrivacyView() {
           </p>
         )}
 
-        <section className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+        <section className={CARD_FRAME}>
           <header className="border-b border-neutral-200 px-5 py-4">
             <h2 className="text-h3">Minhas solicitações</h2>
           </header>

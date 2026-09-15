@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, CalendarDays, Clock, User } from "lucide-react";
-import { Button } from "@/shared/ui";
+import { Button, CARD_FRAME } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
 import {
@@ -50,7 +50,7 @@ export function ConfirmStep({
 
   return (
     <div className="space-y-4">
-      <article className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+      <article className={cn(CARD_FRAME, "p-4")}>
         <h2 className="text-h2">{procedure.name}</h2>
 
         <dl className="text-body-sm mt-3 space-y-2 text-neutral-600">

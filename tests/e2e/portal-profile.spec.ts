@@ -473,6 +473,10 @@ test.describe("acesso ao perfil pelo portal", () => {
     await expect(phoneField(page)).toHaveValue(PORTAL_PROFILE.phone);
 
     const main = page.getByRole("main");
+    await expect.soft(main.getByRole("term")).toHaveText(["Nome", "E-mail"]);
+    await expect
+      .soft(main.getByRole("definition"))
+      .toHaveText([USERS.client.name, USERS.client.email]);
     await expect.soft(main).not.toContainText("R$");
     await expect.soft(main).not.toContainText(/prontuário/i);
     await expect.soft(main).not.toContainText(/comissão/i);

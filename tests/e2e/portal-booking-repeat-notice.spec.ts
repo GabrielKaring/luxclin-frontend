@@ -184,6 +184,14 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
     // Um bloco só, com um sinal de cada — nada de mensagem repetida.
     await expect(bookedNotice(page)).toHaveCount(1);
     await expect
+      .soft(
+        page
+          .getByRole("main")
+          .getByRole("status")
+          .filter({ hasText: /Você já tem um agendamento de/ })
+      )
+      .toHaveCount(1);
+    await expect
       .soft(bookedNotice(page))
       .toHaveText(
         `Você já tem um agendamento de Limpeza de Pele em ter., 25 de ago. às 13:00 ${CLINIC_HINT}.`

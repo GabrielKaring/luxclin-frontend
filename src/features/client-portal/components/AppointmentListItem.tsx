@@ -1,7 +1,7 @@
 "use client";
 
 import { Clock, User } from "lucide-react";
-import { Button, LuxStatusBadge } from "@/shared/ui";
+import { Button, CARD_FRAME, LuxStatusBadge } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import {
@@ -36,7 +36,8 @@ export function AppointmentListItem({
   return (
     <article
       className={cn(
-        "rounded-lg border border-neutral-200 bg-white p-4 shadow-sm",
+        CARD_FRAME,
+        "p-4",
         isVoided(appointment) && "opacity-70"
       )}
     >

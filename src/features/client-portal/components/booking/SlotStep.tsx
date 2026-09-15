@@ -1,7 +1,14 @@
 "use client";
 
 import { CalendarOff } from "lucide-react";
-import { Input, Label, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import {
+  CARD_FRAME,
+  Input,
+  Label,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalSlot } from "@/shared/types/portalBooking";
 import { usePortalAvailability } from "../../hooks/usePortalBooking";
@@ -28,7 +35,7 @@ function SlotGrid({
   const timeZone = useClinicTimezone();
 
   if (isLoading) {
-    return <div className="h-24 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />;
+    return <div className={cn(CARD_FRAME, "h-24 animate-pulse")} />;
   }
 
   if (isError) {

@@ -1,10 +1,17 @@
 "use client";
 
 import { History, User } from "lucide-react";
-import { LuxEmptyState, LuxLoadFailed, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
+import {
+  CARD_FRAME,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { cn } from "@/shared/lib/utils";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
 import { LoadMore } from "./LoadMore";
 
@@ -53,8 +60,8 @@ export function MyHistoryTimeline() {
     if (isLoading) {
       return (
         <div className="space-y-3">
-          <div className="h-20 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
-          <div className="h-20 animate-pulse rounded-lg border border-neutral-200 bg-white shadow-sm" />
+          <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
+          <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
         </div>
       );
     }
