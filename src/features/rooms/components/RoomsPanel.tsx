@@ -1,19 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, Input, LuxBadge, LuxCardGridSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { Room } from "@/shared/types/room";
 import { useRooms } from "../hooks/useRooms";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 import { ConfirmDeactivateRoomDialog } from "./ConfirmDeactivateRoomDialog";
 
-export function RoomsPage() {
-  const hydrated = useHydrated();
+export function RoomsPanel() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [drawerRoom, setDrawerRoom] = useState<Room | "create" | null>(null);
+  const [drawerRoom, setDrawerRoom] = useState<Room | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<Room | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -31,17 +29,12 @@ export function RoomsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <Input
-          placeholder="Buscar por nome..."
-          value={search}
-          onChange={handleSearchChange}
-          className="max-w-sm"
-        />
-        <Button disabled={!hydrated} onClick={() => setDrawerRoom("create")}>
-          Nova Sala
-        </Button>
-      </div>
+      <Input
+        placeholder="Buscar por nome..."
+        value={search}
+        onChange={handleSearchChange}
+        className="max-w-sm"
+      />
 
       {isLoading && <LuxCardGridSkeleton label="Carregando salas" />}
       {isError && (
@@ -87,12 +80,7 @@ export function RoomsPage() {
         </div>
       )}
 
-      {drawerRoom !== null && (
-        <RoomFormDrawer
-          room={drawerRoom === "create" ? undefined : drawerRoom}
-          onClose={() => setDrawerRoom(null)}
-        />
-      )}
+      {drawerRoom && <RoomFormDrawer room={drawerRoom} onClose={() => setDrawerRoom(null)} />}
       {deactivateTarget && (
         <ConfirmDeactivateRoomDialog
           room={deactivateTarget}

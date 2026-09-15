@@ -1,19 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, Input, LuxBadge, LuxLoadFailed, LuxRetryButton, LuxTableSkeleton } from "@/shared/ui";
 import type { Equipment } from "@/shared/types/equipment";
 import { useEquipment } from "../hooks/useEquipment";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
 import { ConfirmDeactivateEquipmentDialog } from "./ConfirmDeactivateEquipmentDialog";
 
-export function EquipmentPage() {
-  const hydrated = useHydrated();
+export function EquipmentPanel() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [drawerEquipment, setDrawerEquipment] = useState<Equipment | "create" | null>(null);
+  const [drawerEquipment, setDrawerEquipment] = useState<Equipment | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<Equipment | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -31,17 +29,12 @@ export function EquipmentPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <Input
-          placeholder="Buscar por nome..."
-          value={search}
-          onChange={handleSearchChange}
-          className="max-w-sm"
-        />
-        <Button disabled={!hydrated} onClick={() => setDrawerEquipment("create")}>
-          Novo Equipamento
-        </Button>
-      </div>
+      <Input
+        placeholder="Buscar por nome..."
+        value={search}
+        onChange={handleSearchChange}
+        className="max-w-sm"
+      />
 
       <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
         <table className="w-full text-sm">
@@ -127,9 +120,9 @@ export function EquipmentPage() {
         </div>
       )}
 
-      {drawerEquipment !== null && (
+      {drawerEquipment && (
         <EquipmentFormDrawer
-          equipment={drawerEquipment === "create" ? undefined : drawerEquipment}
+          equipment={drawerEquipment}
           onClose={() => setDrawerEquipment(null)}
         />
       )}

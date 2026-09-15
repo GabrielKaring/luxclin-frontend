@@ -1,13 +1,13 @@
-import { LuxPageHeader } from "@/shared/ui";
-import { RoomsPage } from "@/features/rooms/components/RoomsPage";
+import { Suspense } from "react";
+import { RoomsView } from "@/features/rooms/components/RoomsView";
+import { LuxCardGridSkeleton } from "@/shared/ui";
 
-export const metadata = { title: "Salas · LuxClin" };
+export const metadata = { title: "Salas & Recursos · LuxClin" };
 
 export default function Page() {
   return (
-    <div>
-      <LuxPageHeader title="Salas" subtitle="Gerencie as salas de atendimento da clínica." />
-      <RoomsPage />
-    </div>
+    <Suspense fallback={<LuxCardGridSkeleton label="Carregando salas" />}>
+      <RoomsView />
+    </Suspense>
   );
 }

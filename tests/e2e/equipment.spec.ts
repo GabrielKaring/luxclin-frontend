@@ -11,6 +11,11 @@ test.describe("equipamentos — lista", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/equipment");
 
+    await expect(page).toHaveURL(/\/rooms\?tab=equipment$/);
+    await expect(page.getByRole("tab", { name: /Equipamentos/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "LX-100" })).toBeVisible();
     // room.name do EQUIPMENT do stub.

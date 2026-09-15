@@ -4,10 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type { PaginatedEquipment } from "@/shared/types/equipment";
-import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateEquipmentSchema, UpdateEquipmentSchema } from "../schemas";
 
-export function useEquipment(search?: string, page = 1) {
+export function useEquipment(search = "", page = 1) {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("search", search);
 
@@ -16,17 +15,6 @@ export function useEquipment(search?: string, page = 1) {
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/equipment?${params}`);
       if (!response.ok) throw new Error("Erro ao carregar equipamentos.");
-      return response.json();
-    },
-  });
-}
-
-export function useRoomOptions() {
-  return useQuery<PaginatedRooms>({
-    queryKey: ["rooms", "options"],
-    queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/rooms?per_page=100");
-      if (!response.ok) throw new Error("Erro ao carregar salas.");
       return response.json();
     },
   });

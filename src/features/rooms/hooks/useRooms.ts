@@ -6,7 +6,7 @@ import { api, parseApiError } from "@/shared/api";
 import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateRoomSchema, UpdateRoomSchema } from "../schemas";
 
-export function useRooms(search?: string, page = 1) {
+export function useRooms(search = "", page = 1) {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("search", search);
 
@@ -14,17 +14,6 @@ export function useRooms(search?: string, page = 1) {
     queryKey: ["rooms", search, page],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/rooms?${params}`);
-      if (!response.ok) throw new Error("Erro ao carregar salas.");
-      return response.json();
-    },
-  });
-}
-
-export function useAllRooms() {
-  return useQuery<PaginatedRooms>({
-    queryKey: ["rooms", "all"],
-    queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/rooms?per_page=100");
       if (!response.ok) throw new Error("Erro ao carregar salas.");
       return response.json();
     },

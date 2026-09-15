@@ -11,7 +11,8 @@ import {
   type CreateEquipmentSchema,
   type UpdateEquipmentSchema,
 } from "../schemas";
-import { useCreateEquipment, useUpdateEquipment, useRoomOptions } from "../hooks/useEquipment";
+import { useRoomOptions } from "@/shared/api/lookups";
+import { useCreateEquipment, useUpdateEquipment } from "../hooks/useEquipment";
 
 interface Props {
   equipment?: Equipment;
@@ -22,7 +23,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
   const isEditing = !!equipment;
   const createEquipment = useCreateEquipment();
   const updateEquipment = useUpdateEquipment();
-  const { data: roomsData } = useRoomOptions();
+  const { data: rooms } = useRoomOptions();
 
   const form = useForm<CreateEquipmentSchema>({
     resolver: zodResolver(isEditing ? updateEquipmentSchema : createEquipmentSchema),
@@ -48,7 +49,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
   }
 
   const isPending = createEquipment.isPending || updateEquipment.isPending;
-  const activeRooms = roomsData?.data.filter((r) => r.is_active) ?? [];
+  const activeRooms = rooms?.filter((r) => r.is_active) ?? [];
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>

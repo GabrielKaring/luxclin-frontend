@@ -19,11 +19,7 @@ async function openDashboardAs(
   await page.goto("/dashboard");
 }
 
-const MANAGEMENT_ONLY_ITEMS = [
-  "Profissionais",
-  "Salas & Recursos",
-  "Equipamentos",
-] as const;
+const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas & Recursos"] as const;
 
 const PRIVILEGED: Role[] = ["admin", "owner"];
 const NON_PRIVILEGED: Role[] = ["receptionist", "professional"];
@@ -143,10 +139,6 @@ test.describe("item de comissões", () => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// Equipamentos deixa de ser uma tela inalcançável
-// ---------------------------------------------------------------------------
-
 test.describe("item de agenda", () => {
   test("o profissional perde a Agenda e mantém os destinos que consegue abrir", async ({
     page,
@@ -175,20 +167,18 @@ test.describe("item de agenda", () => {
 });
 
 test.describe("item de equipamentos", () => {
-  test("Equipamentos aponta para a tela de equipamentos", async ({ page, context }) => {
+  test("o menu da gestão não tem item de Equipamentos, que virou aba de Salas & Recursos", async ({
+    page,
+    context,
+  }) => {
     await openDashboardAs(page, context, "admin");
 
-    await expect(navItem(page, "Equipamentos")).toHaveAttribute("href", "/equipment");
-  });
-
-  test("clicar em Equipamentos abre a tela de equipamentos", async ({ page, context }) => {
-    await openDashboardAs(page, context, "admin");
-
-    await navItem(page, "Equipamentos").click();
-
-    await expect(page).toHaveURL(/\/equipment$/);
-    // Conteúdo do EQUIPMENT do stub: a rota renderizou, não só trocou a URL.
-    await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+    await expect(navItem(page, "Equipamentos")).toHaveCount(0);
+    await expect.soft(sidebar(page).getByText("Equipamentos")).toHaveCount(0);
+    await expect.soft(sidebar(page).getByRole("link", { name: "Salas & Recursos" })).toHaveAttribute(
+      "href",
+      "/rooms",
+    );
   });
 });
 
@@ -204,7 +194,6 @@ const FULL_MENU = [
   "Comissões",
   "Profissionais",
   "Salas & Recursos",
-  "Equipamentos",
   "Configurações",
 ] as const;
 

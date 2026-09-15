@@ -6,7 +6,6 @@ import {
   CreditCard,
   UserCog,
   DoorOpen,
-  Wrench,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -50,7 +49,6 @@ export const NAV: NavGroup[] = [
         withoutFeature: { label: "Financeiro", roles: PRIVILEGED_ROLES } },
       { href: "/professionals",label: "Profissionais",    icon: UserCog,    roles: PRIVILEGED_ROLES },
       { href: "/rooms",        label: "Salas & Recursos", icon: DoorOpen,   roles: PRIVILEGED_ROLES },
-      { href: "/equipment",    label: "Equipamentos",     icon: Wrench,     roles: PRIVILEGED_ROLES },
     ],
   },
   {
