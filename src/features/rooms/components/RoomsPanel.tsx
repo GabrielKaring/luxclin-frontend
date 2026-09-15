@@ -1,7 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Input, LuxBadge, LuxCardGridSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import {
+  Button,
+  Input,
+  LuxBadge,
+  LuxCardGridSkeleton,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPagination,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { Room } from "@/shared/types/room";
 import { useRooms } from "../hooks/useRooms";
 import { RoomFormDrawer } from "./RoomFormDrawer";
@@ -45,39 +54,32 @@ export function RoomsPanel() {
       )}
 
       {!isLoading && !isError && data?.data.length === 0 && (
-        <p className="text-center text-neutral-600 py-12">Nenhuma sala encontrada.</p>
+        <LuxEmptyState title="Nenhuma sala encontrada" />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data?.data.map((room) => (
-          <RoomCard
-            key={room.id}
-            room={room}
-            onEdit={() => setDrawerRoom(room)}
-            onDeactivate={() => setDeactivateTarget(room)}
-          />
-        ))}
-      </div>
-
-      {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-neutral-600">
-          <span>
-            Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total} salas
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= data.meta.last_page}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Próxima
-            </Button>
-          </div>
+      {!isError && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data?.data.map((room) => (
+            <RoomCard
+              key={room.id}
+              room={room}
+              onEdit={() => setDrawerRoom(room)}
+              onDeactivate={() => setDeactivateTarget(room)}
+            />
+          ))}
         </div>
+      )}
+
+      {!isError && data && data.data.length > 0 && (
+        <LuxPagination
+          page={data.meta.current_page}
+          lastPage={data.meta.last_page}
+          perPage={data.meta.per_page}
+          total={data.meta.total}
+          itemLabel="salas"
+          busy={isFetching}
+          onPageChange={setPage}
+        />
       )}
 
       {drawerRoom && <RoomFormDrawer room={drawerRoom} onClose={() => setDrawerRoom(null)} />}
@@ -104,7 +106,7 @@ function RoomCard({ room, onEdit, onDeactivate }: Readonly<RoomCardProps>) {
         <h3 className="text-h2">{room.name}</h3>
         <StatusBadge isActive={room.is_active} />
       </div>
-      <p className="text-sm text-neutral-600">
+      <p className="text-body-sm text-neutral-600">
         Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
       </p>
       <div className="flex gap-2 mt-auto pt-2">

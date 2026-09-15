@@ -17,6 +17,8 @@ export function useRooms(search = "", page = 1) {
       if (!response.ok) throw new Error("Erro ao carregar salas.");
       return response.json();
     },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === search ? previous : undefined,
   });
 }
 
