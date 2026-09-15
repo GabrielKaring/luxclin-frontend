@@ -24,6 +24,12 @@ const rowOf = (page: Page, procedure: string): Locator =>
 const professionalColumn = (page: Page): Locator =>
   page.getByRole("columnheader", { name: "Profissional", exact: true });
 
+const exportButton = (page: Page): Locator =>
+  page.getByRole("main").getByRole("button", { name: /Exportar CSV|Exportando/ });
+
+const closeButton = (page: Page): Locator =>
+  page.getByRole("main").getByRole("button", { name: "Fechar período", exact: true });
+
 const previousButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Página anterior", exact: true });
 
@@ -135,6 +141,11 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
   await page.goto(EXTRACT_URL);
 
   await expect(moneyRows(page)).toHaveCount(OWN_COMMISSIONS.length);
+  await expect
+    .soft(page.getByRole("heading", { name: "Comissões", exact: true, level: 1 }))
+    .toBeVisible();
+  await expect.soft(exportButton(page)).toHaveCount(0);
+  await expect.soft(closeButton(page)).toHaveCount(0);
   await expect.soft(professionalColumn(page)).toHaveCount(0);
   await expect.soft(rowOf(page, "Limpeza de pele profunda").getByRole("cell")).toHaveText([
     "03/08/2026",
@@ -328,6 +339,11 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   ).toBeVisible();
   await expect.soft(page.getByText("Não foi possível carregar o extrato de comissões.")).toHaveCount(0);
   await expect.soft(retryButton(page)).toHaveCount(0);
+  await expect
+    .soft(page.getByRole("heading", { name: "Comissões", exact: true, level: 1 }))
+    .toBeVisible();
+  await expect.soft(exportButton(page)).toHaveCount(0);
+  await expect.soft(closeButton(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
   // Permissão negada não muda sozinha: insistir na chamada só faria barulho.
   await flushPendingRetries(page);

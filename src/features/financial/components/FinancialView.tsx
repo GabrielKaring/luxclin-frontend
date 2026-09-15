@@ -3,8 +3,15 @@
 import { useState } from "react";
 import { Percent } from "lucide-react";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
-import { Button, LuxAccessDenied, LuxEmptyState, LuxLoadFailed, LuxPeriodPicker } from "@/shared/ui";
-import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
+import {
+  Button,
+  LuxAccessDenied,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxPeriodPicker,
+} from "@/shared/ui";
+import { useCommissions } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "@/shared/lib/financial/errors";
@@ -12,8 +19,10 @@ import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExtract } from "./CommissionsExtract";
 import { ExportAction } from "./ExportAction";
 import { ManagerCharts } from "./ManagerCharts";
+import { ManagerPanel } from "./ManagerPanel";
 import { ManagerSummary } from "./ManagerSummary";
 import { ProfessionalFilter } from "./ProfessionalFilter";
+import { financialSubtitle, financialTitle } from "../lib/labels";
 
 interface FinancialViewProps {
   isManager: boolean;
@@ -40,9 +49,28 @@ export function FinancialView({ isManager, usesCommission }: Readonly<FinancialV
     onProfessionalChange: setProfessionalId,
   };
 
-  if (!usesCommission) return <RevenueView {...panel} />;
+  const clinic = useCommissions(period, 1);
+  const moduleDenied = usesCommission && clinic.isError && isForbidden(clinic.error);
 
-  return <CommissionsPanel {...panel} />;
+  return (
+    <div>
+      <LuxPageHeader
+        title={financialTitle(usesCommission)}
+        subtitle={financialSubtitle(usesCommission, isManager)}
+        actions={
+          isManager &&
+          !moduleDenied && (
+            <>
+              <ExportAction period={period} professionalId={professionalId} />
+              {usesCommission && <ClosePeriodAction period={period} totals={clinic.data?.totals} />}
+            </>
+          )
+        }
+      />
+
+      {usesCommission ? <CommissionsPanel {...panel} /> : <RevenueView {...panel} />}
+    </div>
+  );
 }
 
 function PanelFilters({
@@ -56,7 +84,6 @@ function PanelFilters({
     <div className="flex flex-wrap items-center gap-3">
       <LuxPeriodPicker value={period} onChange={onPeriodChange} />
       {isManager && <ProfessionalFilter value={professionalId} onChange={onProfessionalChange} />}
-      {isManager && <ExportAction period={period} professionalId={professionalId} />}
     </div>
   );
 }
@@ -147,32 +174,6 @@ function RevenueView(props: Readonly<PanelProps>) {
           message={`Os atendimentos não geram comissão, e nenhuma foi registrada em ${formatPeriod(period)}.`}
         />
       )}
-    </div>
-  );
-}
-
-function ManagerPanel({
-  period,
-  professionalId,
-}: Readonly<{ period: string; professionalId: string }>) {
-  const { data, isError, error } = useFinancialSummary(period, professionalId);
-  const totals = useCommissionsSummary(period);
-  const professionalName = useProfessionalName(professionalId);
-
-  if (isError && isForbidden(error)) return null;
-
-  return (
-    <div className="space-y-4">
-      <ManagerSummary
-        summary={data}
-        period={period}
-        isError={isError}
-        error={error}
-        usesCommission
-        filtered={Boolean(professionalId)}
-        professionalName={professionalName}
-      />
-      <ClosePeriodAction period={period} totals={totals} filtered={Boolean(professionalId)} />
     </div>
   );
 }

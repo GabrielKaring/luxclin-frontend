@@ -44,6 +44,9 @@ const previousMonth = (page: Page): Locator => page.getByRole("button", { name: 
 
 const closePeriod = (page: Page): Locator => page.getByRole("button", { name: "Fechar período" });
 
+const exportButton = (page: Page): Locator =>
+  page.getByRole("main").getByRole("button", { name: /Exportar CSV|Exportando/ });
+
 const retry = (page: Page): Locator => page.getByRole("button", { name: "Tentar novamente" });
 
 async function pickOption(select: Locator, option: string): Promise<void> {
@@ -218,6 +221,9 @@ test("sem comissão, o profissional recebe a ausência do mês que consultou e o
     )
     .toBeVisible();
   await expect.soft(page).toHaveTitle("Financeiro · LuxClin");
+  await expect
+    .soft(page.getByRole("heading", { name: "Financeiro", exact: true, level: 1 }))
+    .toBeVisible();
 
   // O faturamento da clínica é leitura de gestão: prometê-lo aqui seria falso.
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
@@ -483,4 +489,34 @@ test("recepcionista não alcança a visão de gestão em nenhum dos dois modos",
   await expect.soft(monthSelect(page)).toHaveCount(0);
   expect.soft(calls.commissions, "consultas de comissões").toEqual(["2026-08"]);
   expect.soft(calls.summary, "consultas do consolidado").toEqual([]);
+});
+
+test("sem comissão, o gestor mantém a exportação mesmo com o extrato negado", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin", fault: "clinic-without-commission" });
+  await page.clock.setFixedTime(NOW);
+  await page.route(
+    (url) => url.pathname === COMMISSIONS_PATH,
+    (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify(apiError("FORBIDDEN", "Acesso negado ao módulo financeiro.")),
+      }),
+  );
+
+  await page.goto(FINANCIAL_URL);
+
+  await expect(
+    page.getByRole("heading", { name: "Financeiro", exact: true, level: 1 }),
+  ).toBeVisible();
+  await expect(exportButton(page)).toBeVisible();
+  await expect.soft(closePeriod(page)).toHaveCount(0);
+  await expect
+    .soft(page.getByRole("heading", { name: "Você não tem acesso ao módulo financeiro" }))
+    .toHaveCount(0);
+  await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
+  await expect.soft(page.getByText(REVENUE_SUBTITLE)).toBeVisible();
 });

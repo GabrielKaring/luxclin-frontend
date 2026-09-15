@@ -225,7 +225,7 @@ test("o fechamento do período continua sendo da clínica com o filtro aplicado"
   // um período pago parecer aberto por causa do profissional escolhido.
   await expect.soft(statCard(page, "Estado do período")).toContainText("Em aberto");
   await expect.soft(statCard(page, "Estado do período")).toContainText("Clínica inteira");
-  // A ação avisa, ao lado do botão, que o recorte da tela não a limita.
+  // O corpo da tela avisa que o recorte aplicado não limita o fechamento.
   await expect.soft(page.getByText(/vale para toda a clínica/i).first()).toBeVisible();
 
   await closeButton(page).click();
