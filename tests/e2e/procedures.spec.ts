@@ -18,6 +18,70 @@ test.describe("procedimentos — lista", () => {
     await expect(page.getByText("Limpeza de pele profunda")).toBeVisible();
   });
 
+  test("a tira numerada anda entre as páginas e mantém os cartões anteriores até a nova chegar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/procedures",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const number = Number(new URL(route.request().url()).searchParams.get("page") ?? "1");
+        if (number === 2) await held;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [
+              {
+                id: `procedure-${number}`,
+                name: number === 1 ? "Limpeza de Pele" : "Drenagem Linfática",
+                description: null,
+                duration_minutes: 60,
+                price: "150.00",
+                commission_type: "percentage",
+                commission_value: "10.00",
+                available_online: true,
+                is_active: true,
+                created_at: "2026-08-01T12:00:00",
+              },
+            ],
+            meta: { current_page: number, last_page: 3, per_page: 1, total: 3 },
+          }),
+        });
+      },
+    );
+    await page.goto("/procedures");
+
+    const paginacao = page.getByRole("navigation", { name: "Paginação" });
+    await expect(page.getByText("Mostrando 1 a 1 de 3 procedimentos")).toBeVisible();
+    await expect
+      .soft(paginacao.getByRole("button", { name: "Página 1" }))
+      .toHaveAttribute("aria-current", "page");
+    await expect.soft(paginacao.getByRole("button", { name: "Página anterior" })).toBeDisabled();
+
+    await paginacao.getByRole("button", { name: "Página 2" }).click();
+
+    await expect(paginacao.getByRole("button", { name: "Página 3" })).toBeDisabled();
+    await expect.soft(page.getByRole("heading", { name: "Limpeza de Pele" })).toBeVisible();
+    await expect.soft(page.getByText("Carregando procedimentos")).toHaveCount(0);
+
+    release();
+
+    await expect(page.getByRole("heading", { name: "Drenagem Linfática" })).toBeVisible();
+    await expect.soft(page.getByText("Mostrando 2 a 2 de 3 procedimentos")).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Limpeza de Pele" })).toHaveCount(0);
+    await expect
+      .soft(paginacao.getByRole("button", { name: "Página 2" }))
+      .toHaveAttribute("aria-current", "page");
+  });
+
   test("erro ao carregar exibe a mensagem de falha", async ({
     page,
     context,

@@ -6,7 +6,7 @@ import { api, parseApiError } from "@/shared/api";
 import type { PaginatedProcedures } from "@/shared/types/procedure";
 import type { CreateProcedureSchema } from "../schemas";
 
-export function useProcedures(search?: string, page = 1) {
+export function useProcedures(search = "", page = 1) {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("search", search);
 
@@ -17,6 +17,8 @@ export function useProcedures(search?: string, page = 1) {
       if (!response.ok) throw new Error("Erro ao carregar procedimentos.");
       return response.json();
     },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === search ? previous : undefined,
   });
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, UserPlus } from "lucide-react";
+import { Search, SearchX, UserPlus, Users } from "lucide-react";
 import {
   Button,
   Input,
@@ -19,7 +19,7 @@ import {
   LuxTd,
   LuxTh,
   LuxTr,
-  AVATAR_COLORS,
+  avatarColor,
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import type { Client } from "@/shared/types/client";
@@ -52,9 +52,16 @@ export function ClientsPage() {
     debounceRef.current = setTimeout(() => {
       setDebounced(search);
       setPage(1);
-    }, 300);
+    }, 400);
     return () => clearTimeout(debounceRef.current);
   }, [search]);
+
+  function clearSearch() {
+    clearTimeout(debounceRef.current);
+    setSearch("");
+    setDebounced("");
+    setPage(1);
+  }
 
   const activeValue = FILTERS.find((f) => f.key === filter)!.value;
   const { data, isLoading, isError, isFetching, refetch } = useClients(debounced, activeValue, page);
@@ -118,28 +125,35 @@ export function ClientsPage() {
               {!isLoading && data?.data.length === 0 && (
                 <LuxTr>
                   <LuxTd colSpan={COLUMNS.length} className="p-0">
-                    <LuxEmptyState
-                      title="Nenhum paciente encontrado"
-                      message={
-                        debounced
-                          ? "Tente ajustar a busca ou cadastrar um novo paciente."
-                          : "Cadastre o primeiro paciente da clínica."
-                      }
-                      action={
-                        <Button onClick={() => setDrawerOpen(true)}>
-                          <UserPlus className="size-4" />
-                          Novo paciente
-                        </Button>
-                      }
-                    />
+                    {debounced ? (
+                      <LuxEmptyState
+                        icon={<SearchX className="size-6" />}
+                        title="Nenhum paciente encontrado"
+                        message={`Nenhum paciente corresponde a “${debounced}”.`}
+                        action={
+                          <Button variant="outline" onClick={clearSearch}>
+                            Limpar busca
+                          </Button>
+                        }
+                      />
+                    ) : (
+                      <LuxEmptyState
+                        icon={<Users className="size-6" />}
+                        title="Nenhum paciente cadastrado"
+                        message="O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento."
+                        action={
+                          <Button onClick={() => setDrawerOpen(true)}>
+                            <UserPlus className="size-4" />
+                            Novo paciente
+                          </Button>
+                        }
+                      />
+                    )}
                   </LuxTd>
                 </LuxTr>
               )}
 
-              {!isLoading &&
-                data?.data.map((client, index) => (
-                  <ClientRow key={client.id} client={client} colorIndex={index} />
-                ))}
+              {!isLoading && data?.data.map((client) => <ClientRow key={client.id} client={client} />)}
             </tbody>
           </LuxTable>
         )}
@@ -151,6 +165,7 @@ export function ClientsPage() {
             perPage={data.meta.per_page}
             total={data.meta.total}
             itemLabel="pacientes"
+            busy={isFetching}
             onPageChange={setPage}
           />
         )}
@@ -161,12 +176,12 @@ export function ClientsPage() {
   );
 }
 
-function ClientRow({ client, colorIndex }: Readonly<{ client: Client; colorIndex: number }>) {
+function ClientRow({ client }: Readonly<{ client: Client }>) {
   return (
     <LuxTr className="relative hover:bg-neutral-50 focus-within:bg-neutral-50">
       <LuxTd>
         <div className="flex items-center gap-3">
-          <LuxAvatar name={client.full_name} color={AVATAR_COLORS[colorIndex % AVATAR_COLORS.length]} />
+          <LuxAvatar name={client.full_name} color={avatarColor(client.full_name)} />
           <div className="min-w-0 max-w-xs flex-1">
             <div className="flex items-center gap-2">
               <Link

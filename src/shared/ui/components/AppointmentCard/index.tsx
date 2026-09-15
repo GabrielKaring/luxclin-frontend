@@ -20,18 +20,18 @@ export const statusSwatchColors: Record<AppointmentStatus, string> = {
   scheduled:   "bg-info-border",
   confirmed:   "bg-accent-600",
   in_progress: "bg-primary-600",
-  completed:   "bg-neutral-400",
+  completed:   "bg-neutral-600",
   cancelled:   "bg-danger-border",
-  no_show:     "bg-warning-border",
+  no_show:     "bg-warning-fg",
 };
 
 export const statusBorderColors: Record<AppointmentStatus, string> = {
   scheduled:   "border-l-info-border",
   confirmed:   "border-l-accent-600",
   in_progress: "border-l-primary-600",
-  completed:   "border-l-neutral-400",
+  completed:   "border-l-neutral-600",
   cancelled:   "border-l-danger-border",
-  no_show:     "border-l-warning-border",
+  no_show:     "border-l-warning-fg",
 };
 
 /**

@@ -15,6 +15,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  avatarColor,
 } from "@/shared/ui";
 import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
@@ -45,38 +46,42 @@ export function ClientProfile({
   const { data: appointments } = useClientAppointments(clientId);
   const client = data?.data;
 
-  if (isLoading) return <LuxListSkeleton label="Carregando o paciente" rows={3} />;
+  if (isLoading) {
+    return (
+      <ProfileFallback>
+        <LuxListSkeleton label="Carregando o paciente" rows={3} />
+      </ProfileFallback>
+    );
+  }
   if (isError && !(error instanceof ClientNotFoundError)) {
     return (
-      <LuxLoadFailed
-        title="Não foi possível carregar o paciente"
-        action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-      />
+      <ProfileFallback>
+        <LuxLoadFailed
+          title="Não foi possível carregar o paciente"
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+        />
+      </ProfileFallback>
     );
   }
   if (!client) {
     return (
-      <LuxEmptyState
-        icon={<UserX className="size-6" />}
-        title="Paciente não encontrado"
-        message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
-      />
+      <ProfileFallback>
+        <LuxEmptyState
+          icon={<UserX className="size-6" />}
+          title="Paciente não encontrado"
+          message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
+        />
+      </ProfileFallback>
     );
   }
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/patients"
-        className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
-      >
-        <ArrowLeft className="size-4" />
-        Voltar para pacientes
-      </Link>
+      <BackToPatients />
 
       <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start gap-5">
-          <LuxAvatar name={client.full_name} size="xl" />
+          <LuxAvatar name={client.full_name} size="xl" color={avatarColor(client.full_name)} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h1 className="text-h1">{client.full_name}</h1>
@@ -119,7 +124,7 @@ export function ClientProfile({
       </div>
 
       <Tabs defaultValue="data" variant="underline">
-        <TabsList>
+        <TabsList aria-label="Dados e agendamentos do paciente">
           <TabsTrigger value="data">Dados Cadastrais</TabsTrigger>
           <TabsTrigger value="appointments">
             Agendamentos
@@ -172,6 +177,28 @@ function ClientDataView({ client }: Readonly<{ client: Client }>) {
       <div className="sm:col-span-2">
         <InfoRow label="Observações" value={client.notes ?? "—"} />
       </div>
+    </div>
+  );
+}
+
+function BackToPatients() {
+  return (
+    <Link
+      href="/patients"
+      className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
+    >
+      <ArrowLeft className="size-4" />
+      Voltar para pacientes
+    </Link>
+  );
+}
+
+function ProfileFallback({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <div className="space-y-6">
+      <BackToPatients />
+      <h1 className="text-h1">Paciente</h1>
+      {children}
     </div>
   );
 }

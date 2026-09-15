@@ -46,6 +46,10 @@ export function useClients(search: string, active: boolean | null, page = 1) {
       if (!response.ok) throw new Error("Erro ao carregar pacientes.");
       return response.json();
     },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === search && previousQuery?.queryKey[2] === active
+        ? previous
+        : undefined,
   });
 }
 

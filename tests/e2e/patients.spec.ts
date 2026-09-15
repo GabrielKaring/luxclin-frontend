@@ -39,6 +39,14 @@ function clientPage(pageNumber: number) {
   };
 }
 
+function gate(): { held: Promise<void>; release: () => void } {
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { held, release: () => release() };
+}
+
 async function settleSearchDebounce(page: import("@playwright/test").Page): Promise<void> {
   await page.waitForTimeout(400);
 }
@@ -100,24 +108,68 @@ test.describe("clientes — lista", () => {
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
   });
 
-  test("sem resultados o cabeçalho de colunas continua na tela junto do vazio", async ({
+  test("sem cadastro o vazio convida a criar, e a busca sem resultado cita o termo e pode ser limpa, sempre com o cabeçalho de colunas na tela", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    await routeClientList(page, (pageNumber) => ({
-      data: [],
-      meta: { current_page: pageNumber, last_page: 1, per_page: 8, total: 0 },
-    }));
+    const state = { empty: true };
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clients",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const url = new URL(route.request().url());
+        const term = url.searchParams.get("search") ?? "";
+        if (!state.empty && !term) return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [],
+            meta: { current_page: 1, last_page: 1, per_page: 8, total: 0 },
+          }),
+        });
+      },
+    );
     await page.goto("/patients");
 
-    await expect(
-      page.getByRole("heading", { name: "Nenhum paciente encontrado" }),
-    ).toBeVisible();
+    const convite = page.getByRole("heading", { name: "Nenhum paciente cadastrado" }).locator("..");
+    await expect(convite).toContainText(
+      "O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento.",
+    );
     await expect.soft(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
     await expect.soft(page.getByRole("columnheader", { name: "Contato" })).toBeVisible();
     await expect.soft(page.getByRole("columnheader", { name: "CPF" })).toBeVisible();
     await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
+
+    await convite.getByRole("button", { name: "Novo paciente" }).click();
+    await expect(
+      page.getByRole("dialog").getByRole("heading", { name: "Novo paciente" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    state.empty = false;
+    await page.reload();
+    await expect(page.getByText("Paciente E2E", { exact: true })).toBeVisible();
+
+    const busca = page.getByPlaceholder("Buscar por nome, CPF ou telefone...");
+    await busca.fill("zezinho");
+
+    const semResultado = page
+      .getByRole("heading", { name: "Nenhum paciente encontrado" })
+      .locator("..");
+    await expect(semResultado).toContainText("Nenhum paciente corresponde a “zezinho”.");
+    await expect.soft(semResultado.getByRole("button", { name: "Novo paciente" })).toHaveCount(0);
+    await expect.soft(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
+    await expect.soft(page.getByText("Paciente E2E", { exact: true })).toHaveCount(0);
+
+    await semResultado.getByRole("button", { name: "Limpar busca" }).click();
+
+    await expect.soft(busca).toHaveValue("");
+    await expect(page.getByText("Paciente E2E", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Nenhum paciente encontrado" }),
+    ).toHaveCount(0);
   });
 
   test("filtro 'Ativos' esconde o cliente inativo", async ({ page, context }) => {
@@ -214,6 +266,58 @@ test.describe("clientes — lista", () => {
 
     await expect(page.getByText("Mostrando 17 a 24 de 27 pacientes")).toBeVisible();
   });
+
+  test("trocar de página mantém as linhas até a nova chegar, mas trocar a situação limpa a lista antiga", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const gates = { page2: gate(), ativos: gate() };
+
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clients",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const params = new URL(route.request().url()).searchParams;
+        if (params.get("active") === "true") await gates.ativos.held;
+        else if (params.get("page") === "2") await gates.page2.held;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(clientPage(Number(params.get("page") ?? 1))),
+        });
+      },
+    );
+    await page.goto("/patients");
+
+    const paginacao = page.getByRole("navigation", { name: "Paginação" });
+    await expect(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
+    await settleSearchDebounce(page);
+
+    await paginacao.getByRole("button", { name: "Página 2" }).click();
+
+    await expect(paginacao.getByRole("button", { name: "Página 2" })).toBeDisabled();
+    await expect.soft(paginacao.getByRole("button", { name: "Próxima página" })).toBeDisabled();
+    await expect.soft(page.getByRole("link", { name: "Paciente 1", exact: true })).toBeVisible();
+    await expect.soft(page.getByText("Carregando pacientes")).toHaveCount(0);
+    await expect.soft(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
+
+    gates.page2.release();
+
+    await expect(page.getByRole("link", { name: "Paciente 9", exact: true })).toBeVisible();
+    await expect.soft(page.getByText("Mostrando 9 a 16 de 27 pacientes")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ativos", exact: true }).click();
+
+    await expect(page.getByText("Carregando pacientes")).toBeVisible();
+    await expect.soft(page.getByRole("link", { name: "Paciente 9", exact: true })).toHaveCount(0);
+    await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
+
+    gates.ativos.release();
+
+    await expect(page.getByRole("link", { name: "Paciente 1", exact: true })).toBeVisible();
+    await expect(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -299,6 +403,10 @@ test.describe("clientes — perfil", () => {
       .soft(page.getByRole("heading", { name: "Não foi possível carregar o paciente" }))
       .toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("heading", { level: 1, name: "Paciente", exact: true }))
+      .toBeVisible();
+    await expect.soft(page.getByRole("link", { name: "Voltar para pacientes" })).toBeVisible();
 
     await page.waitForTimeout(1_500);
     expect(calls, "requisições ao perfil do paciente").toBe(1);
@@ -327,12 +435,17 @@ test.describe("clientes — perfil", () => {
       page.getByRole("heading", { name: "Não foi possível carregar o paciente" }),
     ).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Paciente não encontrado" })).toHaveCount(0);
+    await expect
+      .soft(page.getByRole("heading", { level: 1, name: "Paciente", exact: true }))
+      .toBeVisible();
+    await expect.soft(page.getByRole("link", { name: "Voltar para pacientes" })).toBeVisible();
 
     failing = false;
     await page.getByRole("button", { name: "Tentar de novo" }).click();
 
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Dados e agendamentos do paciente" })).toBeVisible();
   });
 });
 

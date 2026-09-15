@@ -12,6 +12,13 @@ export const AVATAR_COLORS = [
   "#8A6E2F",
 ];
 
+export function avatarColor(name: string): string {
+  let hash = 0;
+  for (const char of name) hash = (hash + char.codePointAt(0)!) % AVATAR_COLORS.length;
+
+  return AVATAR_COLORS[hash];
+}
+
 type AvatarSize = "sm" | "md" | "lg" | "xl";
 
 interface LuxAvatarProps {

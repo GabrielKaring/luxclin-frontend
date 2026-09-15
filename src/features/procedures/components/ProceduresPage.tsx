@@ -10,6 +10,8 @@ import {
   LuxCardGridSkeleton,
   LuxEmptyState,
   LuxLoadFailed,
+  LuxPageHeader,
+  LuxPagination,
   LuxRetryButton,
 } from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
@@ -46,80 +48,77 @@ export function ProceduresPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+    <div>
+      <LuxPageHeader
+        title="Procedimentos"
+        subtitle="Gerencie os procedimentos oferecidos pela clínica."
+        actions={
+          <Button disabled={!hydrated} onClick={() => setShowCreateDrawer(true)}>
+            Novo Procedimento
+          </Button>
+        }
+      />
+
+      <div className="space-y-6">
         <Input
           placeholder="Buscar procedimento..."
           value={search}
           onChange={handleSearchChange}
           className="max-w-sm"
         />
-        <Button disabled={!hydrated} onClick={() => setShowCreateDrawer(true)}>
-          Novo Procedimento
-        </Button>
-      </div>
 
-      {isLoading && <LuxCardGridSkeleton label="Carregando procedimentos" />}
-      {isError && (
-        <LuxLoadFailed
-          title="Não foi possível carregar os procedimentos"
-          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-        />
-      )}
-      {!isLoading &&
-        !isError &&
-        data?.data.length === 0 &&
-        (debouncedSearch ? (
-          <LuxEmptyState
-            icon={<SearchX className="size-6" />}
-            title="Nenhum procedimento encontrado"
-            message={`Nenhum procedimento corresponde a “${debouncedSearch}”.`}
-            action={
-              <Button variant="outline" onClick={clearSearch}>
-                Limpar busca
-              </Button>
-            }
+        {isLoading && <LuxCardGridSkeleton label="Carregando procedimentos" />}
+        {isError && (
+          <LuxLoadFailed
+            title="Não foi possível carregar os procedimentos"
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
           />
-        ) : (
-          <LuxEmptyState
-            icon={<ClipboardList className="size-6" />}
-            title="Nenhum procedimento cadastrado"
-            message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
-            action={<Button onClick={() => setShowCreateDrawer(true)}>Novo Procedimento</Button>}
-          />
-        ))}
+        )}
+        {!isLoading &&
+          !isError &&
+          data?.data.length === 0 &&
+          (debouncedSearch ? (
+            <LuxEmptyState
+              icon={<SearchX className="size-6" />}
+              title="Nenhum procedimento encontrado"
+              message={`Nenhum procedimento corresponde a “${debouncedSearch}”.`}
+              action={
+                <Button variant="outline" onClick={clearSearch}>
+                  Limpar busca
+                </Button>
+              }
+            />
+          ) : (
+            <LuxEmptyState
+              icon={<ClipboardList className="size-6" />}
+              title="Nenhum procedimento cadastrado"
+              message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
+              action={<Button onClick={() => setShowCreateDrawer(true)}>Novo Procedimento</Button>}
+            />
+          ))}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data?.data.map((procedure) => (
-          <ProcedureCard
-            key={procedure.id}
-            procedure={procedure}
-            onDeactivate={() => setDeactivateTarget(procedure)}
-          />
-        ))}
-      </div>
-
-      {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-neutral-600">
-          <span>
-            Página {data.meta.current_page} de {data.meta.last_page} — {data.meta.total}{" "}
-            procedimentos
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= data.meta.last_page}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Próxima
-            </Button>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data?.data.map((procedure) => (
+            <ProcedureCard
+              key={procedure.id}
+              procedure={procedure}
+              onDeactivate={() => setDeactivateTarget(procedure)}
+            />
+          ))}
         </div>
-      )}
+
+        {!isError && data && data.data.length > 0 && (
+          <LuxPagination
+            page={data.meta.current_page}
+            lastPage={data.meta.last_page}
+            perPage={data.meta.per_page}
+            total={data.meta.total}
+            itemLabel="procedimentos"
+            busy={isFetching}
+            onPageChange={setPage}
+          />
+        )}
+      </div>
 
       {showCreateDrawer && <ProcedureFormDrawer onClose={() => setShowCreateDrawer(false)} />}
       {deactivateTarget && (
