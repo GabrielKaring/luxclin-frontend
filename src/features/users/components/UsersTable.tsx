@@ -1,14 +1,31 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Input, LuxBadge, LuxLoadFailed, LuxRetryButton, LuxTableSkeleton } from "@/shared/ui";
-import { ROLE_LABELS, isOwner, type UserRole, type User } from "@/shared/types/user";
+import { SearchX, Users } from "lucide-react";
+import { useHydrated } from "@/shared/hooks/useHydrated";
+import {
+  Button,
+  Input,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+  LuxTable,
+  LuxTableSkeleton,
+  LuxTd,
+  LuxTh,
+  LuxTr,
+} from "@/shared/ui";
+import { isOwner, type User } from "@/shared/types/user";
 import { useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
 import { CreateUserModal, EditUserModal } from "./UserModal";
 import { ConfirmDeactivateDialog } from "./ConfirmDeactivateDialog";
+import { UserRow } from "./UserRow";
+
+const COLUMNS = ["Nome", "E-mail", "Papel", "Status", "Ações"];
 
 export function UsersTable() {
+  const hydrated = useHydrated();
   const { data: meData } = useMe();
   const currentUserId = meData?.data.id ?? "";
   const actorIsOwner = isOwner(meData?.data.roles);
@@ -30,6 +47,13 @@ export function UsersTable() {
       setDebouncedSearch(value);
       setPage(1);
     }, 400);
+  }
+
+  function clearSearch() {
+    clearTimeout(debounceRef.current);
+    setSearch("");
+    setDebouncedSearch("");
+    setPage(1);
   }
 
   function openCreate() {
@@ -56,76 +80,76 @@ export function UsersTable() {
           onChange={handleSearchChange}
           className="max-w-sm"
         />
-        <Button onClick={openCreate}>Convidar Usuário</Button>
+        <Button disabled={!hydrated} onClick={openCreate}>
+          Convidar Usuário
+        </Button>
       </div>
 
-      <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-neutral-200 bg-neutral-100/50">
-              <th className="px-4 py-3 text-left font-medium">Nome</th>
-              <th className="px-4 py-3 text-left font-medium">E-mail</th>
-              <th className="px-4 py-3 text-left font-medium">Papel</th>
-              <th className="px-4 py-3 text-left font-medium">Status</th>
-              <th className="px-4 py-3 text-right font-medium">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && <LuxTableSkeleton label="Carregando usuários" columns={5} />}
-            {isError && (
-              <tr>
-                <td colSpan={5} className="p-0">
-                  <LuxLoadFailed
-                    title="Não foi possível carregar os usuários"
-                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-                  />
-                </td>
-              </tr>
-            )}
-            {!isLoading && !isError && data?.data.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-neutral-600">
-                  Nenhum usuário encontrado.
-                </td>
-              </tr>
-            )}
-            {data?.data.map((user) => (
-              <tr key={user.id} className="border-b border-neutral-200 last:border-0 hover:bg-neutral-100/30">
-                <td className="px-4 py-3 font-medium">{user.name}</td>
-                <td className="px-4 py-3 text-neutral-600">{user.email}</td>
-                <td className="px-4 py-3">
-                  {getRoleLabel(user.roles?.[0])}
-                </td>
-                <td className="px-4 py-3">
-                  <StatusBadge user={user} />
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEdit(user)}
-                    >
-                      Editar
-                    </Button>
-                    {user.is_active &&
-                      user.id !== currentUserId &&
-                      !(isOwner(user.roles) && !actorIsOwner) && (
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => setDeactivateTarget(user)}
-                        >
-                          Desativar
-                        </Button>
-                      )}
-                  </div>
-                </td>
-              </tr>
+      <LuxTable label="Usuários da clínica">
+        <thead>
+          <tr>
+            {COLUMNS.map((column, index) => (
+              <LuxTh
+                key={column}
+                className={index === COLUMNS.length - 1 ? "text-right" : undefined}
+              >
+                {column}
+              </LuxTh>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody>
+          {isLoading && <LuxTableSkeleton label="Carregando usuários" columns={COLUMNS.length} />}
+
+          {isError && (
+            <LuxTr>
+              <LuxTd colSpan={COLUMNS.length} className="p-0">
+                <LuxLoadFailed
+                  title="Não foi possível carregar os usuários"
+                  action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+                />
+              </LuxTd>
+            </LuxTr>
+          )}
+
+          {!isLoading && !isError && data?.data.length === 0 && (
+            <LuxTr>
+              <LuxTd colSpan={COLUMNS.length} className="p-0">
+                {debouncedSearch ? (
+                  <LuxEmptyState
+                    icon={<SearchX className="size-6" />}
+                    title="Nenhum usuário encontrado"
+                    message={`Nenhum usuário corresponde a “${debouncedSearch}”.`}
+                    action={
+                      <Button variant="outline" onClick={clearSearch}>
+                        Limpar busca
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <LuxEmptyState
+                    icon={<Users className="size-6" />}
+                    title="Nenhum usuário cadastrado"
+                    message="Convide a equipe para que cada pessoa entre com o próprio acesso e o registro do que faz."
+                    action={<Button onClick={openCreate}>Convidar Usuário</Button>}
+                  />
+                )}
+              </LuxTd>
+            </LuxTr>
+          )}
+
+          {data?.data.map((user) => (
+            <UserRow
+              key={user.id}
+              user={user}
+              currentUserId={currentUserId}
+              actorIsOwner={actorIsOwner}
+              onEdit={() => openEdit(user)}
+              onDeactivate={() => setDeactivateTarget(user)}
+            />
+          ))}
+        </tbody>
+      </LuxTable>
 
       {data && data.meta.last_page > 1 && (
         <div className="flex items-center justify-between text-sm text-neutral-600">
@@ -168,24 +192,3 @@ export function UsersTable() {
   );
 }
 
-function StatusBadge({ user }: Readonly<{ user: User }>) {
-  if (user.pending_activation) {
-    return <LuxBadge variant="warning">Aguardando Ativação</LuxBadge>;
-  }
-  if (!user.is_active) {
-    return <LuxBadge variant="danger">Inativo</LuxBadge>;
-  }
-  return <LuxBadge variant="success">Ativo</LuxBadge>;
-}
-
-function getRoleLabel(role?: string) {
-  if (!role) {
-    return ROLE_LABELS.professional;
-  }
-
-  if (role in ROLE_LABELS) {
-    return ROLE_LABELS[role as UserRole];
-  }
-
-  return role;
-}

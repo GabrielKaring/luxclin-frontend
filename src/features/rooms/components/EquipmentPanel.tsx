@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { SearchX, Wrench } from "lucide-react";
 import {
   Button,
   Input,
@@ -22,7 +23,7 @@ import { ConfirmDeactivateEquipmentDialog } from "./ConfirmDeactivateEquipmentDi
 
 const COLUMNS = ["Nome", "Modelo", "Nº Série", "Sala", "Status", "Ações"];
 
-export function EquipmentPanel() {
+export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -40,6 +41,13 @@ export function EquipmentPanel() {
       setDebouncedSearch(value);
       setPage(1);
     }, 400);
+  }
+
+  function clearSearch() {
+    clearTimeout(debounceRef.current);
+    setSearch("");
+    setDebouncedSearch("");
+    setPage(1);
   }
 
   return (
@@ -81,7 +89,25 @@ export function EquipmentPanel() {
           {!isLoading && !isError && data?.data.length === 0 && (
             <LuxTr>
               <LuxTd colSpan={COLUMNS.length} className="p-0">
-                <LuxEmptyState title="Nenhum equipamento encontrado" />
+                {debouncedSearch ? (
+                  <LuxEmptyState
+                    icon={<SearchX className="size-6" />}
+                    title="Nenhum equipamento encontrado"
+                    message={`Nenhum equipamento corresponde a “${debouncedSearch}”.`}
+                    action={
+                      <Button variant="outline" onClick={clearSearch}>
+                        Limpar busca
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <LuxEmptyState
+                    icon={<Wrench className="size-6" />}
+                    title="Nenhum equipamento cadastrado"
+                    message="Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar."
+                    action={<Button onClick={onCreate}>Novo Equipamento</Button>}
+                  />
+                )}
               </LuxTd>
             </LuxTr>
           )}

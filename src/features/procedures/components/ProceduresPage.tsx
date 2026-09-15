@@ -1,8 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ClipboardList, SearchX } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input, LuxBadge, LuxCardGridSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import {
+  Button,
+  Input,
+  LuxBadge,
+  LuxCardGridSkeleton,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
 import { useProcedures, useDeactivateProcedure } from "../hooks/useProcedures";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
@@ -29,6 +38,13 @@ export function ProceduresPage() {
     }, 400);
   }
 
+  function clearSearch() {
+    clearTimeout(debounceRef.current);
+    setSearch("");
+    setDebouncedSearch("");
+    setPage(1);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -50,9 +66,28 @@ export function ProceduresPage() {
           action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
         />
       )}
-      {!isLoading && !isError && data?.data.length === 0 && (
-        <p className="text-center text-neutral-600 py-12">Nenhum procedimento encontrado.</p>
-      )}
+      {!isLoading &&
+        !isError &&
+        data?.data.length === 0 &&
+        (debouncedSearch ? (
+          <LuxEmptyState
+            icon={<SearchX className="size-6" />}
+            title="Nenhum procedimento encontrado"
+            message={`Nenhum procedimento corresponde a “${debouncedSearch}”.`}
+            action={
+              <Button variant="outline" onClick={clearSearch}>
+                Limpar busca
+              </Button>
+            }
+          />
+        ) : (
+          <LuxEmptyState
+            icon={<ClipboardList className="size-6" />}
+            title="Nenhum procedimento cadastrado"
+            message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
+            action={<Button onClick={() => setShowCreateDrawer(true)}>Novo Procedimento</Button>}
+          />
+        ))}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data?.data.map((procedure) => (

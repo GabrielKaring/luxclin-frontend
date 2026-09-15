@@ -1,6 +1,53 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
+import { CLINIC_TIMEZONE, IDS } from "./stub/fixtures";
+
+const ROSTER = {
+  data: [
+    {
+      id: IDS.userOwner,
+      name: "Owner E2E",
+      email: "owner@luxclin.app.br",
+      roles: ["owner"],
+      is_active: true,
+      pending_activation: false,
+    },
+    {
+      id: IDS.userAdmin,
+      name: "Admin E2E",
+      email: "admin@luxclin.app.br",
+      roles: ["admin"],
+      is_active: true,
+      pending_activation: false,
+    },
+    {
+      id: IDS.userProfessional,
+      name: "Profissional E2E",
+      email: "profissional@luxclin.app.br",
+      roles: ["professional"],
+      is_active: false,
+      pending_activation: false,
+    },
+    {
+      id: IDS.userReceptionist,
+      name: "Recepção E2E",
+      email: "recepcao@luxclin.app.br",
+      roles: ["receptionist"],
+      is_active: true,
+      pending_activation: true,
+    },
+    {
+      id: "88888888-8888-4888-8888-888888888885",
+      name: "Marketing E2E",
+      email: "marketing@luxclin.app.br",
+      roles: ["marketing"],
+      is_active: true,
+      pending_activation: false,
+    },
+  ],
+  meta: { current_page: 1, last_page: 1, per_page: 15, total: 5 },
+};
 
 // ---------------------------------------------------------------------------
 // Gestão de usuários — lista carrega a equipe do stub
@@ -23,6 +70,64 @@ test.describe("configurações — gestão de usuários", () => {
 
     // receptionist tem pending_activation=true no stub -> StatusBadge.
     await expect(page.getByText("Aguardando Ativação")).toBeVisible();
+  });
+
+  test("tabela mantém as cinco colunas, os três selos de status e a regra de quem pode ser desativado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/users",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(ROSTER),
+        });
+      },
+    );
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/me",
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: { ...ROSTER.data[1], clinic: { timezone: CLINIC_TIMEZONE } } }),
+        });
+      },
+    );
+
+    await page.goto("/settings");
+
+    const table = page.getByRole("table", { name: "Usuários da clínica" });
+    await expect(table.getByRole("columnheader")).toHaveText([
+      "Nome",
+      "E-mail",
+      "Papel",
+      "Status",
+      "Ações",
+    ]);
+
+    const owner = table.getByRole("row", { name: /Owner E2E/ });
+    const self = table.getByRole("row", { name: /Admin E2E/ });
+    const inactive = table.getByRole("row", { name: /Profissional E2E/ });
+    const pending = table.getByRole("row", { name: /Recepção E2E/ });
+    const unknownRole = table.getByRole("row", { name: /Marketing E2E/ });
+
+    await expect.soft(owner).toContainText("Proprietário");
+    await expect.soft(owner.getByText("Ativo", { exact: true })).toBeVisible();
+    await expect.soft(inactive.getByText("Inativo")).toBeVisible();
+    await expect.soft(pending.getByText("Aguardando Ativação")).toBeVisible();
+    await expect.soft(unknownRole).toContainText("marketing");
+
+    await expect.soft(owner.getByRole("button", { name: "Desativar" })).toHaveCount(0);
+    await expect.soft(self.getByRole("button", { name: "Desativar" })).toHaveCount(0);
+    await expect.soft(inactive.getByRole("button", { name: "Desativar" })).toHaveCount(0);
+    await expect.soft(pending.getByRole("button", { name: "Desativar" })).toBeVisible();
+    await expect.soft(unknownRole.getByRole("button", { name: "Desativar" })).toBeVisible();
+    await expect(table.getByRole("button", { name: "Editar" })).toHaveCount(5);
   });
 
   test("abrir 'Convidar Usuário' e submeter exibe o toast de sucesso", async ({

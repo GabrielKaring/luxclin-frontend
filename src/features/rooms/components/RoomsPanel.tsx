@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { DoorOpen, SearchX } from "lucide-react";
 import {
   Button,
   Input,
@@ -16,7 +17,7 @@ import { useRooms } from "../hooks/useRooms";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 import { ConfirmDeactivateRoomDialog } from "./ConfirmDeactivateRoomDialog";
 
-export function RoomsPanel() {
+export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -36,6 +37,13 @@ export function RoomsPanel() {
     }, 400);
   }
 
+  function clearSearch() {
+    clearTimeout(debounceRef.current);
+    setSearch("");
+    setDebouncedSearch("");
+    setPage(1);
+  }
+
   return (
     <div className="space-y-6">
       <Input
@@ -53,9 +61,28 @@ export function RoomsPanel() {
         />
       )}
 
-      {!isLoading && !isError && data?.data.length === 0 && (
-        <LuxEmptyState title="Nenhuma sala encontrada" />
-      )}
+      {!isLoading &&
+        !isError &&
+        data?.data.length === 0 &&
+        (debouncedSearch ? (
+          <LuxEmptyState
+            icon={<SearchX className="size-6" />}
+            title="Nenhuma sala encontrada"
+            message={`Nenhuma sala corresponde a “${debouncedSearch}”.`}
+            action={
+              <Button variant="outline" onClick={clearSearch}>
+                Limpar busca
+              </Button>
+            }
+          />
+        ) : (
+          <LuxEmptyState
+            icon={<DoorOpen className="size-6" />}
+            title="Nenhuma sala cadastrada"
+            message="As salas dizem onde cada atendimento acontece, e são elas que a agenda usa para saber o que está livre."
+            action={<Button onClick={onCreate}>Nova Sala</Button>}
+          />
+        ))}
 
       {!isError && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

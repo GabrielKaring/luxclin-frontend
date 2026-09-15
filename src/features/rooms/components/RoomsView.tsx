@@ -58,10 +58,10 @@ export function RoomsView() {
         </TabsList>
 
         <TabsContent value={ROOMS_TAB} className="pt-6">
-          <RoomsPanel />
+          <RoomsPanel onCreate={() => setCreating(true)} />
         </TabsContent>
         <TabsContent value={EQUIPMENT_TAB} className="pt-6">
-          <EquipmentPanel />
+          <EquipmentPanel onCreate={() => setCreating(true)} />
         </TabsContent>
       </Tabs>
 
