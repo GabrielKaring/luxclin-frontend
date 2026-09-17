@@ -51,7 +51,7 @@ test.describe("dashboard", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("shell privado", () => {
-  test("a sidebar exibe os grupos e o usuário da sessão", async ({
+  test("a sidebar exibe os grupos e o usuário da sessão, e o cabeçalho não oferece busca", async ({
     page,
     context,
   }) => {
@@ -68,6 +68,12 @@ test.describe("shell privado", () => {
 
     // Rodapé do usuário: nome + rótulo do papel (USERS.owner no stub).
     await expect(sidebar.getByText("Owner E2E")).toBeVisible();
+
+    const header = page.getByRole("banner");
+    await expect(header).toBeVisible();
+    await expect.soft(header.getByRole("textbox")).toHaveCount(0);
+    await expect.soft(header.getByRole("searchbox")).toHaveCount(0);
+    await expect.soft(header.getByText("Buscar", { exact: false })).toHaveCount(0);
   });
 
   test("navegar pela sidebar leva às rotas dos itens de menu", async ({
