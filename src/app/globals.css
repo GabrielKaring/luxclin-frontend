@@ -80,6 +80,7 @@
   /* --font-sans e --font-mono são definidos pelo next/font via className no <html> do RootLayout */
 
   /* ===== Radius ===== */
+  --radius-xs: 2px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -89,6 +90,9 @@
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
   --shadow-md: 0 1px 3px rgba(0,0,0,0.08);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.06);
+
+  /* ===== Tracking ===== */
+  --tracking-brand: -0.02em;
 
   /* ===== Animation ===== */
   --ease-lux:    cubic-bezier(.2,.7,.3,1);
@@ -112,21 +116,19 @@
 }
 
 /* ===== Utilitário tabular nums ===== */
-.lux-num {
+@utility lux-num {
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== Escala tipográfica padronizada ===== */
-@layer components {
-  .text-display { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
-  .text-h1      { font-size: 22px; line-height: 1.3;  font-weight: 600; letter-spacing: -0.01em; }
-  .text-h2      { font-size: 17px; line-height: 1.4;  font-weight: 600; }
-  .text-h3      { font-size: 12px; line-height: 1.4;  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); }
-  .text-stat    { font-size: clamp(19px, 2.1vw, 30px); line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; color: var(--color-neutral-900); }
-  .text-body    { font-size: 15px; line-height: 1.5; }
-  .text-body-sm { font-size: 13px; line-height: 1.5; }
-  .text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
-}
+/* ===== Escala tipográfica padronizada (ver docs/arquitetura/06-design-system.md) ===== */
+@utility text-display { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
+@utility text-h1      { font-size: 22px; line-height: 1.3;  font-weight: 600; letter-spacing: -0.01em; }
+@utility text-h2      { font-size: 17px; line-height: 1.4;  font-weight: 600; }
+@utility text-h3      { font-size: 12px; line-height: 1.4;  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); }
+@utility text-stat    { font-size: clamp(19px, 2.1vw, 30px); line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; color: var(--color-neutral-900); }
+@utility text-body    { font-size: 15px; line-height: 1.5; }
+@utility text-body-sm { font-size: 13px; line-height: 1.5; }
+@utility text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
 
 /* ===== Drawer animation ===== */
 [data-slot="sheet-content"][data-side="right"] {

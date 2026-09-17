@@ -1,5 +1,18 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [
+        {
+          text: ["display", "h1", "h2", "h3", "stat", "body", "body-sm", "caption"],
+        },
+      ],
+      tracking: [{ tracking: ["brand"] }],
+    },
+  },
+});
 
 /**
  * Combina classes do Tailwind CSS com suporte a condicionais.

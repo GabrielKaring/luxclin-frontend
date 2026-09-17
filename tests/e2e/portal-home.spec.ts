@@ -329,11 +329,11 @@ test.describe("navegação do portal", () => {
 
     const nav = page.getByRole("navigation", { name: "Navegação do portal" });
     const inicio = nav.getByRole("link", { name: "Início" });
-    const agendamentos = nav.getByRole("link", { name: "Agendamentos" });
+    const consultas = nav.getByRole("link", { name: "Consultas" });
     const privacidade = nav.getByRole("link", { name: "Privacidade" });
 
     await expect(nav.getByRole("link")).toHaveCount(4);
-    await expect.soft(agendamentos).toHaveAttribute("href", "/portal/appointments");
+    await expect.soft(consultas).toHaveAttribute("href", "/portal/appointments");
     await expect.soft(inicio).toHaveAttribute("aria-current", "page");
     await expect.soft(privacidade).not.toHaveAttribute("aria-current", "page");
     // Agenda, financeiro e prontuário são da clínica, não do cliente.
@@ -352,11 +352,11 @@ test.describe("navegação do portal", () => {
     // em todas elas — dois destinos marcados não indicam destino nenhum.
     await expect.soft(inicio).not.toHaveAttribute("aria-current", "page");
 
-    await agendamentos.click();
+    await consultas.click();
 
     await expect(page).toHaveURL(/\/portal\/appointments$/);
     await expect(page.getByRole("heading", { name: "Meus agendamentos" })).toBeVisible();
-    await expect.soft(agendamentos).toHaveAttribute("aria-current", "page");
+    await expect.soft(consultas).toHaveAttribute("aria-current", "page");
     await expect.soft(privacidade).not.toHaveAttribute("aria-current", "page");
 
     await inicio.click();

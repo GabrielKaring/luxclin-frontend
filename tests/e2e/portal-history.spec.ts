@@ -465,7 +465,7 @@ test.describe("histórico sem atendimento e com falha", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("histórico na navegação do portal", () => {
-  test("o destino aponta a rota, acende só nela e não se confunde com Agendamentos", async ({
+  test("o destino aponta a rota, acende só nela e não se confunde com Consultas", async ({
     page,
     context,
   }) => {
@@ -475,13 +475,13 @@ test.describe("histórico na navegação do portal", () => {
 
     const nav = page.getByRole("navigation", { name: "Navegação do portal" });
     const historico = nav.getByRole("link", { name: "Histórico" });
-    const agendamentos = nav.getByRole("link", { name: "Agendamentos" });
+    const consultas = nav.getByRole("link", { name: "Consultas" });
     const inicio = nav.getByRole("link", { name: "Início" });
 
     await expect(nav.getByRole("link")).toHaveCount(4);
     await expect.soft(historico).toHaveAttribute("href", "/portal/history");
     // As duas rotas mostram passado; só a que está aberta pode estar acesa.
-    await expect.soft(agendamentos).toHaveAttribute("aria-current", "page");
+    await expect.soft(consultas).toHaveAttribute("aria-current", "page");
     await expect.soft(historico).not.toHaveAttribute("aria-current", "page");
 
     await historico.click();
@@ -489,7 +489,7 @@ test.describe("histórico na navegação do portal", () => {
     await expect(page).toHaveURL(/\/portal\/history$/);
     await expect(page.getByRole("heading", { name: "Meu histórico" })).toBeVisible();
     await expect.soft(historico).toHaveAttribute("aria-current", "page");
-    await expect.soft(agendamentos).not.toHaveAttribute("aria-current", "page");
+    await expect.soft(consultas).not.toHaveAttribute("aria-current", "page");
     await expect.soft(inicio).not.toHaveAttribute("aria-current", "page");
   });
 
@@ -508,7 +508,7 @@ test.describe("histórico na navegação do portal", () => {
 
       const larguras: number[] = [];
 
-      for (const label of ["Início", "Agendamentos", "Histórico", "Privacidade"]) {
+      for (const label of ["Início", "Consultas", "Histórico", "Privacidade"]) {
         const link = nav.getByRole("link", { name: label });
         const box = (await link.boundingBox())!;
 

@@ -73,7 +73,7 @@ export function LuxAppointmentCard({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
-            <span className={cn("text-h2 text-sm", dim)}>{patient}</span>
+            <span className={cn("text-sm font-semibold", dim)}>{patient}</span>
             <LuxStatusBadge status={status} dot={false} />
             {inReview && <LuxReviewMarker />}
           </div>

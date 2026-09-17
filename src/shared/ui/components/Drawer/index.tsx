@@ -40,11 +40,11 @@ export function LuxDrawer({
         )}
       >
         <SheetHeader className="border-b border-neutral-100 p-5 pb-3 space-y-0.5">
-          <SheetTitle className="text-[14.5px] font-semibold tracking-[-0.005em]">
+          <SheetTitle className="text-body font-semibold">
             {title}
           </SheetTitle>
           {subtitle && (
-            <SheetDescription className="text-[11.5px] leading-[1.4] text-neutral-600">
+            <SheetDescription className="text-caption">
               {subtitle}
             </SheetDescription>
           )}

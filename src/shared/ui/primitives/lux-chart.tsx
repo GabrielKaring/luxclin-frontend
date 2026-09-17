@@ -116,7 +116,7 @@ export function LuxChartTooltipContent({
             <li key={key} className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="size-2 shrink-0 rounded-[2px]"
+                className="size-2 shrink-0 rounded-xs"
                 style={{ background: entry.color ?? `var(--chart-${key})` }}
               />
               <span className="text-caption text-neutral-600">{config[key]?.label ?? entry.name ?? key}</span>

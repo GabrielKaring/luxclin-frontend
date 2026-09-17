@@ -34,7 +34,7 @@ export function PortalNav() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 transition-colors",
-              "text-[10px] leading-tight",
+              "text-caption leading-tight",
               "sm:flex-none sm:flex-row sm:gap-2 sm:rounded-md sm:px-3 sm:text-body-sm",
               active
                 ? "text-primary-600 font-semibold sm:bg-primary-50 sm:text-primary-800"

@@ -33,7 +33,7 @@ export function NavLink({ item, count }: Readonly<NavLinkProps>) {
       {count != null && count > 0 && (
         <span
           className={cn(
-            "ml-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none",
+            "ml-auto rounded-full px-1.5 py-0.5 text-caption font-semibold leading-none",
             active ? "bg-primary-100 text-primary-800" : "bg-neutral-200 text-neutral-600",
           )}
         >

@@ -47,7 +47,7 @@ export function LuxclinWordmark({ size = "md", className }: Readonly<LuxclinWord
       aria-hidden
       className={cn(
         WORDMARK_SIZES[size],
-        "font-semibold tracking-[-0.02em] leading-none text-neutral-900",
+        "font-semibold tracking-brand leading-none text-neutral-900",
         className,
       )}
     >
