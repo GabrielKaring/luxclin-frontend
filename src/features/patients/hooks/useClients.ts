@@ -81,6 +81,8 @@ export function useClientAppointments(id: string, page = 1) {
       return response.json();
     },
     enabled: Boolean(id),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === id ? previous : undefined,
   });
 }
 

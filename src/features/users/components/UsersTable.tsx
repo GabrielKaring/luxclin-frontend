@@ -8,6 +8,7 @@ import {
   Input,
   LuxEmptyState,
   LuxLoadFailed,
+  LuxPagination,
   LuxRetryButton,
   LuxTable,
   LuxTableSkeleton,
@@ -120,44 +121,30 @@ export function UsersTable() {
             </LuxTr>
           )}
 
-          {data?.data.map((user) => (
-            <UserRow
-              key={user.id}
-              user={user}
-              currentUserId={currentUserId}
-              actorIsOwner={actorIsOwner}
-              onEdit={() => openEdit(user)}
-              onDeactivate={() => setDeactivateTarget(user)}
-            />
-          ))}
+          {!isError &&
+            data?.data.map((user) => (
+              <UserRow
+                key={user.id}
+                user={user}
+                currentUserId={currentUserId}
+                actorIsOwner={actorIsOwner}
+                onEdit={() => openEdit(user)}
+                onDeactivate={() => setDeactivateTarget(user)}
+              />
+            ))}
         </tbody>
       </LuxTable>
 
-      {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-neutral-600">
-          <span>
-            Página {data.meta.current_page} de {data.meta.last_page} —{" "}
-            {data.meta.total} usuários
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= data.meta.last_page}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Próxima
-            </Button>
-          </div>
-        </div>
+      {!isError && data && data.data.length > 0 && (
+        <LuxPagination
+          page={data.meta.current_page}
+          lastPage={data.meta.last_page}
+          perPage={data.meta.per_page}
+          total={data.meta.total}
+          itemLabel="usuários"
+          busy={isFetching}
+          onPageChange={setPage}
+        />
       )}
 
       {modalMode === "create" && <CreateUserModal onClose={closeModal} />}

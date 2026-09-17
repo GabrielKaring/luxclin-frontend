@@ -18,7 +18,7 @@ test.describe("procedimentos — lista", () => {
     await expect(page.getByText("Limpeza de pele profunda")).toBeVisible();
   });
 
-  test("a tira numerada anda entre as páginas e mantém os cartões anteriores até a nova chegar", async ({
+  test("a tira numerada anda entre as páginas mantendo os cartões anteriores e a falha no caminho derruba grade e paginação", async ({
     page,
     context,
   }) => {
@@ -33,6 +33,13 @@ test.describe("procedimentos — lista", () => {
       async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
         const number = Number(new URL(route.request().url()).searchParams.get("page") ?? "1");
+        if (number === 3) {
+          return route.fulfill({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify(apiError("SERVER_ERROR", "boom")),
+          });
+        }
         if (number === 2) await held;
         await route.fulfill({
           status: 200,
@@ -80,6 +87,15 @@ test.describe("procedimentos — lista", () => {
     await expect
       .soft(paginacao.getByRole("button", { name: "Página 2" }))
       .toHaveAttribute("aria-current", "page");
+
+    await paginacao.getByRole("button", { name: "Página 3" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar os procedimentos" }),
+    ).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Drenagem Linfática" })).toHaveCount(0);
+    await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
+    await expect.soft(page.getByRole("navigation", { name: "Paginação" })).toHaveCount(0);
   });
 
   test("erro ao carregar exibe a mensagem de falha", async ({

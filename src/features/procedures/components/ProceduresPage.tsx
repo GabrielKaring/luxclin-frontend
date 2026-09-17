@@ -80,15 +80,17 @@ export function ProceduresPage() {
             />
           ))}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.data.map((procedure) => (
-            <ProcedureCard
-              key={procedure.id}
-              procedure={procedure}
-              onDeactivate={() => setDeactivateTarget(procedure)}
-            />
-          ))}
-        </div>
+        {!isError && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data?.data.map((procedure) => (
+              <ProcedureCard
+                key={procedure.id}
+                procedure={procedure}
+                onDeactivate={() => setDeactivateTarget(procedure)}
+              />
+            ))}
+          </div>
+        )}
 
         {!isError && data && data.data.length > 0 && (
           <LuxPagination

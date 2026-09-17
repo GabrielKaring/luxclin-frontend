@@ -1475,7 +1475,8 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+$/,
-    handler: (_ctx, res) => ok(res, CLIENTS[0]),
+    handler: (ctx, res) =>
+      ok(res, CLIENTS.find((client) => client.id === segment(ctx.path, -1)) ?? CLIENTS[0]),
   },
   {
     method: "PUT",

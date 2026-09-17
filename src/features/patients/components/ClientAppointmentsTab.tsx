@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import {
-  Button,
   CARD_FRAME,
   LuxBadge,
   LuxEmptyState,
   LuxListSkeleton,
   LuxLoadFailed,
+  LuxPagination,
   LuxRetryButton,
 } from "@/shared/ui";
 import type { LuxBadgeVariant } from "@/shared/ui";
@@ -67,25 +67,16 @@ export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string 
         })}
       </ul>
 
-      {data && data.meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-neutral-600">
-          <span>
-            Página {data.meta.current_page} de {data.meta.last_page}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= data.meta.last_page}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Próxima
-            </Button>
-          </div>
-        </div>
+      {data && data.data.length > 0 && (
+        <LuxPagination
+          page={data.meta.current_page}
+          lastPage={data.meta.last_page}
+          perPage={data.meta.per_page}
+          total={data.meta.total}
+          itemLabel="atendimentos"
+          busy={isFetching}
+          onPageChange={setPage}
+        />
       )}
     </div>
   );
