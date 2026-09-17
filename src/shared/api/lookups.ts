@@ -38,7 +38,7 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
 
 export function useProcedureOptions() {
   return useQuery<Procedure[]>({
-    queryKey: ["procedures", undefined, 1],
+    queryKey: ["procedures", "options"],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/procedures?page=1");
       if (!response.ok) throw new Error("Erro ao carregar procedimentos.");

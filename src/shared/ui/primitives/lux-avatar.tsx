@@ -1,7 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/primitives/avatar";
 import { initials } from "@/shared/lib/utils";
 
-export const AVATAR_COLORS = [
+const AVATAR_COLORS = [
   "var(--color-primary-600)",
   "var(--color-accent-600)",
   "#5A82D4",
@@ -14,9 +14,9 @@ export const AVATAR_COLORS = [
 
 export function avatarColor(name: string): string {
   let hash = 0;
-  for (const char of name) hash = (hash + char.codePointAt(0)!) % AVATAR_COLORS.length;
+  for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) % 1_000_003;
 
-  return AVATAR_COLORS[hash];
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 }
 
 type AvatarSize = "sm" | "md" | "lg" | "xl";

@@ -77,7 +77,7 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxAppointmentCard` | Linha de agendamento com borda esquerda por status |
 | `LuxConflictBanner` | Aviso de conflito de recurso, com `onResolve` e `onDismiss` |
 | `LuxEmptyState` | Estado vazio centralizado: ícone, título, mensagem e ação |
-| `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; use `AVATAR_COLORS` para colorir listas |
+| `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)` |
 | `LuxDrawer` | Drawer lateral (30vw, mínimo 340px, máximo 600px) sobre o `Sheet`; padrão de todo formulário |
 | `LuxclinMark`, `LuxclinWordmark` | Símbolo e assinatura da marca |
 

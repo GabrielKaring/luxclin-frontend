@@ -715,9 +715,10 @@ test.describe("encerramento de sessão diante do par retido", () => {
     expect.soft(await cookieJar(context)).not.toHaveProperty(REFRESH_COOKIE);
 
     await seedCookies(context, { access: "stale-access-token", refresh });
+    const presentedAt = Date.now();
     const afterSignOut = await refreshToken(context);
 
-    expect.soft(Date.now() - startedAt, "janela de retenção ainda aberta").toBeLessThan(
+    expect.soft(presentedAt - startedAt, "janela de retenção ainda aberta").toBeLessThan(
       RETENTION_MS,
     );
     expect.soft(afterSignOut.status(), "depois de sair").toBe(200);

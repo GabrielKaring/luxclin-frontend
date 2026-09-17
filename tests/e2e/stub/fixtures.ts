@@ -102,23 +102,6 @@ export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
  */
 export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
-// Perfil retornado por GET /api/v1/me, por papel.
-export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
-  owner: { name: "Owner E2E", email: "owner@luxclin.app.br", roles: ["owner"] },
-  admin: { name: "Admin E2E", email: "admin@luxclin.app.br", roles: ["admin"] },
-  professional: {
-    name: "Profissional E2E",
-    email: "profissional@luxclin.app.br",
-    roles: ["professional"],
-  },
-  receptionist: {
-    name: "Recepção E2E",
-    email: "recepcao@luxclin.app.br",
-    roles: ["receptionist"],
-  },
-  client: { name: "Cliente E2E", email: "cliente@luxclin.app.br", roles: ["client"] },
-};
-
 // Credenciais aceitas no login (espelham o TestUsersSeeder do backend).
 export const LOGIN_CREDENTIALS: Record<string, Role> = {
   "owner@luxclin.app.br": "owner",
@@ -447,6 +430,7 @@ export const IDS = {
   userAdmin: "88888888-8888-4888-8888-888888888882",
   userProfessional: "88888888-8888-4888-8888-888888888883",
   userReceptionist: "88888888-8888-4888-8888-888888888884",
+  userClient: "88888888-8888-4888-8888-888888888885",
   record: "99999999-9999-4999-8999-999999999991",
   addendum: "99999999-9999-4999-8999-999999999992",
   recordNoAddenda: "99999999-9999-4999-8999-999999999993",
@@ -463,6 +447,39 @@ export const IDS = {
   portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
   portalCreated: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5",
 } as const;
+
+export const USERS: Record<Role, { id: string; name: string; email: string; roles: Role[] }> = {
+  owner: {
+    id: IDS.userOwner,
+    name: "Owner E2E",
+    email: "owner@luxclin.app.br",
+    roles: ["owner"],
+  },
+  admin: {
+    id: IDS.userAdmin,
+    name: "Admin E2E",
+    email: "admin@luxclin.app.br",
+    roles: ["admin"],
+  },
+  professional: {
+    id: IDS.userProfessional,
+    name: "Profissional E2E",
+    email: "profissional@luxclin.app.br",
+    roles: ["professional"],
+  },
+  receptionist: {
+    id: IDS.userReceptionist,
+    name: "Recepção E2E",
+    email: "recepcao@luxclin.app.br",
+    roles: ["receptionist"],
+  },
+  client: {
+    id: IDS.userClient,
+    name: "Cliente E2E",
+    email: "cliente@luxclin.app.br",
+    roles: ["client"],
+  },
+};
 
 export const CLIENTS = [
   {

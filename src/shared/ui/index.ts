@@ -76,7 +76,7 @@ export { LuxAccessDenied } from "./primitives/lux-access-denied";
 export { LuxLoadFailed, LuxRetryButton } from "./primitives/lux-load-failed";
 export { LuxProfileUnavailable } from "./primitives/lux-profile-unavailable";
 export { LuxAccessUnconfirmed } from "./primitives/lux-access-unconfirmed";
-export { LuxAvatar, AVATAR_COLORS, avatarColor } from "./primitives/lux-avatar";
+export { LuxAvatar, avatarColor } from "./primitives/lux-avatar";
 export { LuxFileDropzone } from "./primitives/lux-file-dropzone";
 export { LuxSignedImage } from "./primitives/lux-signed-image";
 export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";

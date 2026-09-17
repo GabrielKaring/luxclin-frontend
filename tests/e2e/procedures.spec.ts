@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
+import { PROCEDURES } from "./stub/fixtures";
 
 test.describe("procedimentos — lista", () => {
   test("lista carrega o procedimento do stub com duração e preço", async ({
@@ -275,5 +276,79 @@ test.describe("procedimentos — validação do formulário", () => {
       page.getByText("Procedimento criado com sucesso."),
     ).toBeVisible();
     expect(writes).toEqual(["POST /api/proxy/api/v1/procedures"]);
+  });
+});
+
+test.describe("procedimentos — cadastro e agenda", () => {
+  test("procedimento criado na lista aparece no select do novo agendamento sem derrubar a lista", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const catalog: Record<string, unknown>[] = [...PROCEDURES];
+
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/procedures",
+      async (route) => {
+        const request = route.request();
+
+        if (request.method() === "GET") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              data: catalog,
+              meta: { current_page: 1, last_page: 1, per_page: 15, total: catalog.length },
+            }),
+          });
+        }
+        if (request.method() !== "POST") return route.fallback();
+
+        const body = request.postDataJSON() as { name: string; duration_minutes: number };
+        const created = {
+          ...PROCEDURES[0],
+          id: "22222222-2222-4222-8222-2222222222aa",
+          name: body.name,
+          description: null,
+          duration_minutes: body.duration_minutes,
+        };
+        catalog.push(created);
+
+        return route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({ data: created }),
+        });
+      },
+    );
+
+    await page.goto("/appointments");
+    await page.getByRole("button", { name: "Novo agendamento" }).click();
+    const drawer = page.getByRole("dialog").filter({ hasText: "Novo Agendamento" });
+    const procedureSelect = drawer
+      .getByRole("combobox")
+      .filter({ hasText: /^Selecione o procedimento$/ });
+    await procedureSelect.click();
+    await expect(page.getByRole("option", { name: "Limpeza de Pele (60min)" })).toBeVisible();
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await drawer.getByRole("button", { name: "Cancelar" }).click();
+
+    await page.getByRole("link", { name: "Procedimentos" }).click();
+    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByLabel("Nome *").fill("Peeling Químico");
+    await page.getByLabel("Duração (min) *").fill("45");
+    await page.getByLabel("Preço (R$) *").fill("200");
+    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+
+    await expect(page.getByRole("heading", { name: "Peeling Químico" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Limpeza de Pele" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Agenda", exact: true }).click();
+    await page.getByRole("button", { name: "Novo agendamento" }).click();
+    await procedureSelect.click();
+
+    await expect(page.getByRole("option", { name: "Peeling Químico (45min)" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Limpeza de Pele (60min)" })).toBeVisible();
   });
 });
