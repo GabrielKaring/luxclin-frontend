@@ -49,7 +49,7 @@ function canDeactivate(user: User, currentUserId: string, actorIsOwner: boolean)
 }
 
 function StatusBadge({ user }: Readonly<{ user: User }>) {
-  if (user.pending_activation) return <LuxBadge variant="warning">Aguardando Ativação</LuxBadge>;
+  if (user.pending_activation) return <LuxBadge variant="warning">Aguardando ativação</LuxBadge>;
   if (!user.is_active) return <LuxBadge variant="danger">Inativo</LuxBadge>;
 
   return <LuxBadge variant="success">Ativo</LuxBadge>;

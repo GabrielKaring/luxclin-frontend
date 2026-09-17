@@ -331,7 +331,7 @@ test.describe("clientes — perfil", () => {
 
     // ClientProfile: GET /clients/:id (stub devolve CLIENTS[0]).
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
-    await expect(page.getByRole("tab")).toHaveText([/^Dados Cadastrais$/, /^Agendamentos/]);
+    await expect(page.getByRole("tab")).toHaveText([/^Dados cadastrais$/, /^Agendamentos/]);
   });
 
   test("o nascimento é exibido no dia informado, acompanhado da idade", async ({
@@ -443,7 +443,7 @@ test.describe("clientes — perfil", () => {
     await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Dados cadastrais" })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "Dados e agendamentos do paciente" })).toBeVisible();
   });
 });

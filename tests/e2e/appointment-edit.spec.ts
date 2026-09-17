@@ -132,7 +132,7 @@ async function stubProcedureChain(
 // --- helpers de UI ----------------------------------------------------------
 
 const editDrawer = (page: Page): Locator =>
-  page.getByRole("dialog").filter({ hasText: "Editar Agendamento" });
+  page.getByRole("dialog").filter({ hasText: "Editar agendamento" });
 
 const detailsDrawer = (page: Page): Locator =>
   page.getByRole("dialog").filter({ hasText: "Iniciar atendimento" });
@@ -199,7 +199,7 @@ test.describe("acesso à edição pelo drawer de detalhes", () => {
     await openEdit(page);
 
     await expect(
-      editDrawer(page).getByRole("heading", { name: "Editar Agendamento" }),
+      editDrawer(page).getByRole("heading", { name: "Editar agendamento" }),
     ).toBeVisible();
   });
 

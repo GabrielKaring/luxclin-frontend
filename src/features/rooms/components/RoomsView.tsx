@@ -36,11 +36,11 @@ export function RoomsView() {
   return (
     <div>
       <LuxPageHeader
-        title="Salas & Recursos"
+        title="Salas e equipamentos"
         subtitle={subtitle(rooms.data?.meta.total, equipment.data?.meta.total)}
         actions={
           <Button disabled={!hydrated} onClick={() => setCreating(true)}>
-            {onEquipment ? "Novo Equipamento" : "Nova Sala"}
+            {onEquipment ? "Novo equipamento" : "Nova sala"}
           </Button>
         }
       />

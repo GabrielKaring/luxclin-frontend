@@ -103,7 +103,7 @@ const freeSlotAt = (page: Page, hour: string): Locator =>
   page.getByText(hour, { exact: true }).locator("xpath=following-sibling::button[1]");
 
 const createDrawer = (page: Page): Locator =>
-  page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Novo Agendamento" }) });
+  page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Novo agendamento" }) });
 
 /** Sessão que o backend não identifica: nem cookie de renovação para salvá-la. */
 async function seedUnidentifiedSession(context: BrowserContext): Promise<void> {
@@ -246,7 +246,7 @@ test.describe("status do agendamento", () => {
     await editButton(page).click();
 
     await expect(
-      page.getByRole("dialog").getByRole("heading", { name: "Editar Agendamento" }),
+      page.getByRole("dialog").getByRole("heading", { name: "Editar agendamento" }),
     ).toBeVisible();
   });
 });

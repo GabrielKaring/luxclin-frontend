@@ -51,7 +51,7 @@ export function RoomFormDrawer({ room, onClose }: Readonly<Props>) {
     <LuxDrawer
       open
       onOpenChange={(open) => !open && onClose()}
-      title={isEditing ? "Editar Sala" : "Nova Sala"}
+      title={isEditing ? "Editar sala" : "Nova sala"}
       subtitle="Dê um nome que a equipe reconheça e informe quantas pessoas cabem."
       footer={
         <>
@@ -59,7 +59,7 @@ export function RoomFormDrawer({ room, onClose }: Readonly<Props>) {
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={isPending}>
-            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar Sala"}
+            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar sala"}
           </Button>
         </>
       }

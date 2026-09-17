@@ -50,8 +50,8 @@ test("salas sem cadastro convidam a criar, e a busca sem resultado cita o termo 
   await expect(invite).toContainText(
     "As salas dizem onde cada atendimento acontece, e são elas que a agenda usa para saber o que está livre.",
   );
-  await invite.getByRole("button", { name: "Nova Sala" }).click();
-  await expect(page.getByRole("heading", { name: "Nova Sala" })).toBeVisible();
+  await invite.getByRole("button", { name: "Nova sala" }).click();
+  await expect(page.getByRole("heading", { name: "Nova sala" })).toBeVisible();
 
   await page.keyboard.press("Escape");
   state.empty = false;
@@ -86,10 +86,10 @@ test("equipamentos sem cadastro abrem o drawer de equipamento, e a busca sem res
   await expect(invite).toContainText(
     "Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar.",
   );
-  await invite.getByRole("button", { name: "Novo Equipamento" }).click();
+  await invite.getByRole("button", { name: "Novo equipamento" }).click();
 
-  await expect(page.getByRole("heading", { name: "Novo Equipamento" })).toBeVisible();
-  await expect(page.getByLabel("Número de Série")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Novo equipamento" })).toBeVisible();
+  await expect(page.getByLabel("Número de série")).toBeVisible();
   await expect(page.getByLabel("Capacidade *")).toHaveCount(0);
 
   await page.keyboard.press("Escape");
@@ -125,8 +125,8 @@ test("procedimentos sem cadastro convidam a criar, e a busca sem resultado cita 
   await expect(invite).toContainText(
     "Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional.",
   );
-  await invite.getByRole("button", { name: "Novo Procedimento" }).click();
-  await expect(page.getByRole("heading", { name: "Novo Procedimento" })).toBeVisible();
+  await invite.getByRole("button", { name: "Novo procedimento" }).click();
+  await expect(page.getByRole("heading", { name: "Novo procedimento" })).toBeVisible();
 
   await page.keyboard.press("Escape");
   state.empty = false;
@@ -161,8 +161,8 @@ test("usuários sem cadastro convidam a equipe, e a busca sem resultado cita o t
   await expect(invite).toContainText(
     "Convide a equipe para que cada pessoa entre com o próprio acesso e o registro do que faz.",
   );
-  await invite.getByRole("button", { name: "Convidar Usuário" }).click();
-  await expect(page.getByRole("dialog").getByText("Convidar Usuário")).toBeVisible();
+  await invite.getByRole("button", { name: "Convidar usuário" }).click();
+  await expect(page.getByRole("dialog").getByText("Convidar usuário")).toBeVisible();
 
   await page.keyboard.press("Escape");
   state.empty = false;

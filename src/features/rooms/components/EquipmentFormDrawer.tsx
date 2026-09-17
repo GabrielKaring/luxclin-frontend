@@ -56,7 +56,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
     <LuxDrawer
       open
       onOpenChange={(open) => !open && onClose()}
-      title={isEditing ? "Editar Equipamento" : "Novo Equipamento"}
+      title={isEditing ? "Editar equipamento" : "Novo equipamento"}
       subtitle="Informe o equipamento e, se ele ficar fixo, a sala onde está."
       footer={
         <>
@@ -64,7 +64,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={isPending}>
-            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar Equipamento"}
+            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar equipamento"}
           </Button>
         </>
       }
@@ -89,7 +89,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="eq-serial">Número de Série</Label>
+          <Label htmlFor="eq-serial">Número de série</Label>
           <Input
             id="eq-serial"
             placeholder="Ex: SN-1234-ABCD"

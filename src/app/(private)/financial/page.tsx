@@ -10,7 +10,7 @@ function titleFor(result: CurrentUserResult): string {
 }
 
 export async function generateMetadata() {
-  return { title: `${titleFor(await getCurrentUserResult())} · LuxClin` };
+  return { title: `${titleFor(await getCurrentUserResult())} · Luxclin` };
 }
 
 export default async function Page() {

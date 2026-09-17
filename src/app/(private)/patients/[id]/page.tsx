@@ -3,7 +3,7 @@ import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
-export const metadata = { title: "Paciente · LuxClin" };
+export const metadata = { title: "Paciente · Luxclin" };
 
 export default async function Page({ params }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;

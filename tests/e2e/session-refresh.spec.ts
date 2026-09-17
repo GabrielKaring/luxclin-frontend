@@ -550,10 +550,10 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     });
 
     await page.goto("/rooms");
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await page.getByLabel("Nome *").fill("Sala 2");
     await page.getByLabel("Capacidade *").fill("3");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     // O usuário é avisado da falha temporária em vez de ser jogado no login.
     await expect(page.getByText(RENEWAL_FAILED_NOTICE)).toBeVisible();
@@ -591,10 +591,10 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     });
 
     await page.goto("/rooms");
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await page.getByLabel("Nome *").fill("Sala 2");
     await page.getByLabel("Capacidade *").fill("3");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.getByText(RENEWAL_FAILED_NOTICE)).toBeVisible();
     await expect.soft(page.getByText(SESSION_EXPIRED_NOTICE)).toHaveCount(0);
@@ -638,10 +638,10 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     });
 
     await page.goto("/rooms");
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await page.getByLabel("Nome *").fill("Sala 2");
     await page.getByLabel("Capacidade *").fill("3");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page).toHaveURL(`${baseURL}/login`);
     // O formulário é o desfecho que importa: com o access token morto sobrando no
@@ -675,10 +675,10 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     });
 
     await page.goto("/rooms");
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await page.getByLabel("Nome *").fill("Sala 2");
     await page.getByLabel("Capacidade *").fill("3");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page).toHaveURL(/\/login$/);
     expect.soft(refreshCalls).toEqual([`${baseURL}/api/auth/refresh-token`]);

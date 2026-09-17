@@ -111,7 +111,7 @@ test.describe("perfil do paciente — caminho para o prontuário", () => {
     await expect.soft(activePanel(page).getByText("paciente@luxclin.app.br")).toBeVisible();
     await expect.soft(activePanel(page).getByText("000.000.000-00")).toBeVisible();
 
-    await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toBeVisible();
+    await expect.soft(page.getByRole("tab", { name: "Dados cadastrais" })).toBeVisible();
     await page.getByRole("tab", { name: /Agendamentos/ }).click();
 
     const appointments = activePanel(page).getByRole("listitem");

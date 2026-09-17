@@ -19,7 +19,7 @@ async function openDashboardAs(
   await page.goto("/dashboard");
 }
 
-const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas & Recursos"] as const;
+const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas e equipamentos"] as const;
 
 const PRIVILEGED: Role[] = ["admin", "owner"];
 const NON_PRIVILEGED: Role[] = ["receptionist", "professional"];
@@ -167,15 +167,15 @@ test.describe("item de agenda", () => {
 });
 
 test.describe("item de equipamentos", () => {
-  test("o menu da gestão não tem item de Equipamentos, que virou aba de Salas & Recursos", async ({
+  test("o menu da gestão não tem item de Equipamentos, que virou aba de Salas e equipamentos", async ({
     page,
     context,
   }) => {
     await openDashboardAs(page, context, "admin");
 
     await expect(navItem(page, "Equipamentos")).toHaveCount(0);
-    await expect.soft(sidebar(page).getByText("Equipamentos")).toHaveCount(0);
-    await expect.soft(sidebar(page).getByRole("link", { name: "Salas & Recursos" })).toHaveAttribute(
+    await expect.soft(sidebar(page).getByText("Equipamentos", { exact: true })).toHaveCount(0);
+    await expect.soft(sidebar(page).getByRole("link", { name: "Salas e equipamentos" })).toHaveAttribute(
       "href",
       "/rooms",
     );
@@ -193,7 +193,7 @@ const FULL_MENU = [
   "Procedimentos",
   "Comissões",
   "Profissionais",
-  "Salas & Recursos",
+  "Salas e equipamentos",
   "Configurações",
 ] as const;
 

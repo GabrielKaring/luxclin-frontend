@@ -134,8 +134,8 @@ const panel = (page: Page, patient: string): Locator =>
 const drawerTitled = (page: Page, title: string): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
-const createDrawer = (page: Page): Locator => drawerTitled(page, "Novo Agendamento");
-const editDrawer = (page: Page): Locator => drawerTitled(page, "Editar Agendamento");
+const createDrawer = (page: Page): Locator => drawerTitled(page, "Novo agendamento");
+const editDrawer = (page: Page): Locator => drawerTitled(page, "Editar agendamento");
 
 /** Combobox do drawer identificado pelo texto exibido (valor ou placeholder). */
 function comboboxWith(scope: Locator, text: string): Locator {

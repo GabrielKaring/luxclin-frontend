@@ -43,10 +43,10 @@ test.describe("equipamentos — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/equipment");
 
-    await page.getByRole("button", { name: "Novo Equipamento" }).click();
+    await page.getByRole("button", { name: "Novo equipamento" }).click();
     await page.getByLabel("Nome *").fill("Ultrassom");
     await page.getByLabel("Modelo").fill("US-500");
-    await page.getByRole("button", { name: "Criar Equipamento" }).click();
+    await page.getByRole("button", { name: "Criar equipamento" }).click();
 
     // POST /equipment -> 201 no stub -> useCreateEquipment.onSuccess -> toast.
     await expect(page.getByText("Equipamento criado com sucesso.")).toBeVisible();
@@ -59,8 +59,8 @@ test.describe("equipamentos — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/equipment");
 
-    await page.getByRole("button", { name: "Novo Equipamento" }).click();
-    await page.getByRole("button", { name: "Criar Equipamento" }).click();
+    await page.getByRole("button", { name: "Novo equipamento" }).click();
+    await page.getByRole("button", { name: "Criar equipamento" }).click();
 
     await expect(page.getByText("Nome é obrigatório")).toBeVisible();
     await expect(page.getByText("Equipamento criado com sucesso.")).toHaveCount(0);

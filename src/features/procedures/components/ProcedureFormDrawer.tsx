@@ -43,7 +43,7 @@ export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
         <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
           <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
             <Dialog.Title className="text-h2">
-              Novo Procedimento
+              Novo procedimento
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
@@ -66,7 +66,7 @@ export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
                 <Label htmlFor="proc-name">Nome *</Label>
                 <Input
                   id="proc-name"
-                  placeholder="Ex: Limpeza de Pele"
+                  placeholder="Ex: Limpeza de pele"
                   {...form.register("name")}
                 />
                 {form.formState.errors.name && (
@@ -127,19 +127,19 @@ export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <Label htmlFor="proc-commission-type">Tipo de Comissão</Label>
+                  <Label htmlFor="proc-commission-type">Tipo de comissão</Label>
                   <select
                     id="proc-commission-type"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     {...form.register("commission_type")}
                   >
                     <option value="percentage">Percentual (%)</option>
-                    <option value="fixed">Valor Fixo (R$)</option>
+                    <option value="fixed">Valor fixo (R$)</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="proc-commission-value">Valor Comissão</Label>
+                  <Label htmlFor="proc-commission-value">Valor comissão</Label>
                   <Input
                     id="proc-commission-value"
                     type="number"
@@ -180,7 +180,7 @@ export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
               <Button type="submit" disabled={createProcedure.isPending}>
                 {createProcedure.isPending
                   ? "Salvando..."
-                  : "Criar Procedimento"}
+                  : "Criar procedimento"}
               </Button>
             </div>
           </form>

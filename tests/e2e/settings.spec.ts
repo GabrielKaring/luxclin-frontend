@@ -69,7 +69,7 @@ test.describe("configurações — gestão de usuários", () => {
     await expect(page.getByRole("cell", { name: "Profissional", exact: true })).toBeVisible();
 
     // receptionist tem pending_activation=true no stub -> StatusBadge.
-    await expect(page.getByText("Aguardando Ativação")).toBeVisible();
+    await expect(page.getByText("Aguardando ativação")).toBeVisible();
   });
 
   test("tabela mantém as cinco colunas, os três selos de status e a regra de quem pode ser desativado", async ({
@@ -119,7 +119,7 @@ test.describe("configurações — gestão de usuários", () => {
     await expect.soft(owner).toContainText("Proprietário");
     await expect.soft(owner.getByText("Ativo", { exact: true })).toBeVisible();
     await expect.soft(inactive.getByText("Inativo")).toBeVisible();
-    await expect.soft(pending.getByText("Aguardando Ativação")).toBeVisible();
+    await expect.soft(pending.getByText("Aguardando ativação")).toBeVisible();
     await expect.soft(unknownRole).toContainText("marketing");
 
     await expect.soft(owner.getByRole("button", { name: "Desativar" })).toHaveCount(0);
@@ -130,20 +130,20 @@ test.describe("configurações — gestão de usuários", () => {
     await expect(table.getByRole("button", { name: "Editar" })).toHaveCount(5);
   });
 
-  test("abrir 'Convidar Usuário' e submeter exibe o toast de sucesso", async ({
+  test("abrir 'Convidar usuário' e submeter exibe o toast de sucesso", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
     await page.goto("/settings");
 
-    await page.getByRole("button", { name: "Convidar Usuário" }).click();
+    await page.getByRole("button", { name: "Convidar usuário" }).click();
 
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Convidar Usuário")).toBeVisible();
+    await expect(dialog.getByText("Convidar usuário")).toBeVisible();
     await dialog.getByLabel("Nome").fill("Novo Colaborador");
     await dialog.getByLabel("E-mail").fill("novo@luxclin.app.br");
-    await page.getByRole("button", { name: "Enviar Convite" }).click();
+    await page.getByRole("button", { name: "Enviar convite" }).click();
 
     // POST /users -> 201 no stub -> CreateUserModal.onSubmit -> toast.
     await expect(page.getByText("Convite enviado com sucesso.")).toBeVisible();
@@ -156,11 +156,11 @@ test.describe("configurações — gestão de usuários", () => {
     await seedAuth(context, { role: "owner" });
     await page.goto("/settings");
 
-    await page.getByRole("button", { name: "Convidar Usuário" }).click();
+    await page.getByRole("button", { name: "Convidar usuário" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill("A");
     await dialog.getByLabel("E-mail").fill("naoenviado@luxclin.app.br");
-    await page.getByRole("button", { name: "Enviar Convite" }).click();
+    await page.getByRole("button", { name: "Enviar convite" }).click();
 
     // createUserSchema: name.min(2) -> "Nome deve ter ao menos 2 caracteres".
     await expect(page.getByText("Nome deve ter ao menos 2 caracteres")).toBeVisible();
@@ -174,7 +174,7 @@ test.describe("configurações — gestão de usuários", () => {
     await seedAuth(context, { role: "owner" });
     await page.goto("/settings");
 
-    await page.getByRole("button", { name: "Convidar Usuário" }).click();
+    await page.getByRole("button", { name: "Convidar usuário" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill("Duplicado E2E");
     await dialog.getByLabel("E-mail").fill("duplicado@luxclin.app.br");
@@ -188,7 +188,7 @@ test.describe("configurações — gestão de usuários", () => {
         }),
       },
     });
-    await page.getByRole("button", { name: "Enviar Convite" }).click();
+    await page.getByRole("button", { name: "Enviar convite" }).click();
 
     // UserModal.onSubmit -> toast.error(err.message).
     await expect(page.getByText("O e-mail já está em uso.")).toBeVisible();
@@ -1228,8 +1228,8 @@ async function expectGatedSettingsScreen(
     .toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCount(0);
 
-  await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
-  await expect.soft(page.getByRole("button", { name: "Convidar Usuário" })).toHaveCount(0);
+  await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: "Convidar usuário" })).toHaveCount(0);
   await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
   expect.soft(counts().settings).toBe(0);
@@ -1270,7 +1270,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect(
       page.getByRole("heading", { name: "Dias e horários de atendimento" }),
     ).toBeVisible();
-    await expect.soft(page.getByText("Gestão de Usuários")).toBeVisible();
+    await expect.soft(page.getByText("Gestão de usuários")).toBeVisible();
     await expect(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
 
@@ -1307,7 +1307,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Configurações" })).toHaveCount(0);
-    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
     expect.soft(counts().settings).toBe(0);
@@ -1356,7 +1356,7 @@ test.describe("configurações — acesso por papel", () => {
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCount(0);
-    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
     await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
 
     expect.soft(counts().settings).toBe(0);
@@ -1429,7 +1429,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect(
       page.getByRole("heading", { name: "Dias e horários de atendimento" }),
     ).toBeVisible();
-    await expect.soft(page.getByText("Gestão de Usuários")).toBeVisible();
+    await expect.soft(page.getByText("Gestão de usuários")).toBeVisible();
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
 
     await expect.poll(() => counts().settings).toBeGreaterThan(0);

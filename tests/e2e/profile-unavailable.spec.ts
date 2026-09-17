@@ -145,7 +145,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
-    await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toHaveCount(0);
+    await expect.soft(page.getByRole("tab", { name: "Dados cadastrais" })).toHaveCount(0);
     await expect.soft(page.getByText("Paciente E2E")).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect(calls(), "buscas do cliente").toEqual([]);
@@ -334,7 +334,7 @@ test.describe("navegação por link com o perfil já caído", () => {
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
-    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
   });
 
   test("o prontuário aberto pelo agendamento avisa da falha em vez de negar o acesso", async ({

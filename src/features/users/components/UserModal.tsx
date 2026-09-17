@@ -56,7 +56,7 @@ export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
           <Dialog.Title className="text-h2 mb-4">
-            Convidar Usuário
+            Convidar usuário
           </Dialog.Title>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1">
@@ -95,7 +95,7 @@ export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
                 Cancelar
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Enviando..." : "Enviar Convite"}
+                {createMutation.isPending ? "Enviando..." : "Enviar convite"}
               </Button>
             </div>
           </form>
@@ -143,7 +143,7 @@ export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
           <Dialog.Title className="text-h2 mb-4">
-            Editar Usuário
+            Editar usuário
           </Dialog.Title>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1">

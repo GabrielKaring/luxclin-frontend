@@ -42,10 +42,10 @@ test.describe("salas — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/rooms");
 
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await page.getByLabel("Nome *").fill("Sala 2");
     await page.getByLabel("Capacidade *").fill("3");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
   });
@@ -58,7 +58,7 @@ test.describe("salas — cadastro", () => {
     const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
     await page.goto("/rooms");
 
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     const name = page.getByLabel("Nome *");
     await name.fill("Sala 2");
     await name.press("Enter");
@@ -75,8 +75,8 @@ test.describe("salas — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/rooms");
 
-    await page.getByRole("button", { name: "Nova Sala" }).click();
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.getByText("Nome é obrigatório")).toBeVisible();
     await expect(page.getByText("Sala criada com sucesso.")).toHaveCount(0);
@@ -92,7 +92,7 @@ test.describe("salas — validação do formulário", () => {
     const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
     await page.goto("/rooms");
 
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await expect(
       page.evaluate(
         () =>
@@ -104,7 +104,7 @@ test.describe("salas — validação do formulário", () => {
     const capacity = page.getByLabel("Capacidade *");
     await page.getByLabel("Nome *").fill("Sala 2");
     await capacity.fill("0");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.locator("#room-capacity ~ p")).toHaveText(
       "Capacidade mínima é 1",
@@ -114,7 +114,7 @@ test.describe("salas — validação do formulário", () => {
       .toHaveJSProperty("validity.rangeUnderflow", true);
 
     await capacity.fill("2.5");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.locator("#room-capacity ~ p")).toHaveText(
       "Capacidade deve ser um número inteiro",
@@ -126,7 +126,7 @@ test.describe("salas — validação do formulário", () => {
 
     // Corrigido, o mesmo botão salva: a reprovação não deixou o submit morto.
     await capacity.fill("2");
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -141,9 +141,9 @@ test.describe("salas — validação do formulário", () => {
     const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
     await page.goto("/rooms");
 
-    await page.getByRole("button", { name: "Nova Sala" }).click();
+    await page.getByRole("button", { name: "Nova sala" }).click();
     await page.getByLabel("Nome *").fill("a".repeat(256));
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.locator("#room-name ~ p")).toHaveText(
       "Nome deve ter no máximo 255 caracteres",
@@ -152,7 +152,7 @@ test.describe("salas — validação do formulário", () => {
 
     // O limite exato passa.
     await page.getByLabel("Nome *").fill("a".repeat(255));
-    await page.getByRole("button", { name: "Criar Sala" }).click();
+    await page.getByRole("button", { name: "Criar sala" }).click();
 
     await expect(page.getByText("Sala criada com sucesso.")).toBeVisible();
     expect(writes).toEqual(["POST /api/proxy/api/v1/rooms"]);
@@ -168,7 +168,7 @@ test.describe("salas — validação do formulário", () => {
 
     await page.getByRole("button", { name: "Editar" }).click();
     await expect(
-      page.getByRole("heading", { name: "Editar Sala" }),
+      page.getByRole("heading", { name: "Editar sala" }),
     ).toBeVisible();
     // O drawer abre preenchido com a sala existente.
     await expect(page.getByLabel("Capacidade *")).toHaveValue("2");

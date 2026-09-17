@@ -63,7 +63,7 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
             icon={<DoorOpen className="size-6" />}
             title="Nenhuma sala cadastrada"
             message="As salas dizem onde cada atendimento acontece, e são elas que a agenda usa para saber o que está livre."
-            action={<Button onClick={onCreate}>Nova Sala</Button>}
+            action={<Button onClick={onCreate}>Nova sala</Button>}
           />
         ))}
 

@@ -128,11 +128,11 @@ test.describe("procedimentos — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/procedures");
 
-    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
     await page.getByLabel("Nome *").fill("Peeling Químico");
     await page.getByLabel("Duração (min) *").fill("45");
     await page.getByLabel("Preço (R$) *").fill("200");
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     // POST /procedures -> 201 no stub -> useCreateProcedure.onSuccess -> toast.
     await expect(
@@ -147,8 +147,8 @@ test.describe("procedimentos — cadastro", () => {
     await seedAuth(context, { role: "admin" });
     await page.goto("/procedures");
 
-    await page.getByRole("button", { name: "Novo Procedimento" }).click();
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect(page.getByText("Nome é obrigatório")).toBeVisible();
     await expect(
@@ -166,7 +166,7 @@ test.describe("procedimentos — validação do formulário", () => {
     const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
     await page.goto("/procedures");
 
-    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
     await expect(
       page.evaluate(
         () =>
@@ -180,7 +180,7 @@ test.describe("procedimentos — validação do formulário", () => {
 
     await name.fill("Peeling Químico");
     await duration.fill("3");
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect(page.getByText("Duração mínima é 5 minutos")).toBeVisible();
     await expect
@@ -188,7 +188,7 @@ test.describe("procedimentos — validação do formulário", () => {
       .toHaveJSProperty("validity.rangeUnderflow", true);
 
     await duration.fill("60.5");
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect(
       page.getByText("Duração deve ser em minutos inteiros"),
@@ -211,15 +211,15 @@ test.describe("procedimentos — validação do formulário", () => {
     const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
     await page.goto("/procedures");
 
-    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
     const price = page.getByLabel("Preço (R$) *");
-    const commission = page.getByLabel("Valor Comissão");
+    const commission = page.getByLabel("Valor comissão");
 
     await page.getByLabel("Nome *").fill("Peeling Químico");
     await page.getByLabel("Duração (min) *").fill("30");
     await price.fill("-1");
     await commission.fill("-1");
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     // Cada mensagem tem de sair no bloco de erro do próprio campo (o <p> irmão
     // do input), não em qualquer canto do drawer.
@@ -237,7 +237,7 @@ test.describe("procedimentos — validação do formulário", () => {
 
     await price.fill("150.00");
     await commission.fill("10");
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect(
       page.getByText("Procedimento criado com sucesso."),
@@ -254,10 +254,10 @@ test.describe("procedimentos — validação do formulário", () => {
     const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
     await page.goto("/procedures");
 
-    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
     await page.getByLabel("Nome *").fill("a".repeat(256));
     await page.getByLabel("Descrição").fill("b".repeat(1001));
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect
       .soft(page.locator("#proc-name ~ p"))
@@ -270,7 +270,7 @@ test.describe("procedimentos — validação do formulário", () => {
     // No limite exato os dois textos passam.
     await page.getByLabel("Nome *").fill("a".repeat(255));
     await page.getByLabel("Descrição").fill("b".repeat(1000));
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect(
       page.getByText("Procedimento criado com sucesso."),
@@ -324,7 +324,7 @@ test.describe("procedimentos — cadastro e agenda", () => {
 
     await page.goto("/appointments");
     await page.getByRole("button", { name: "Novo agendamento" }).click();
-    const drawer = page.getByRole("dialog").filter({ hasText: "Novo Agendamento" });
+    const drawer = page.getByRole("dialog").filter({ hasText: "Novo agendamento" });
     const procedureSelect = drawer
       .getByRole("combobox")
       .filter({ hasText: /^Selecione o procedimento$/ });
@@ -335,11 +335,11 @@ test.describe("procedimentos — cadastro e agenda", () => {
     await drawer.getByRole("button", { name: "Cancelar" }).click();
 
     await page.getByRole("link", { name: "Procedimentos" }).click();
-    await page.getByRole("button", { name: "Novo Procedimento" }).click();
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
     await page.getByLabel("Nome *").fill("Peeling Químico");
     await page.getByLabel("Duração (min) *").fill("45");
     await page.getByLabel("Preço (R$) *").fill("200");
-    await page.getByRole("button", { name: "Criar Procedimento" }).click();
+    await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect(page.getByRole("heading", { name: "Peeling Químico" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Limpeza de Pele" })).toBeVisible();

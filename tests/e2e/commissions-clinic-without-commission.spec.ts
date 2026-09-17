@@ -130,7 +130,7 @@ test("sem comissão, o gestor vê só o faturamento do mês que não gerou comis
 
   // O módulo deixa de se chamar Comissões quando não se trabalha com comissão.
   await expect(page.getByRole("heading", { name: "Financeiro", exact: true })).toBeVisible();
-  await expect.soft(page).toHaveTitle("Financeiro · LuxClin");
+  await expect.soft(page).toHaveTitle("Financeiro · Luxclin");
   await expect.soft(page.getByText(REVENUE_SUBTITLE)).toBeVisible();
 
   await expect(statCard(page, "Faturamento bruto")).toContainText(GROSS);
@@ -220,7 +220,7 @@ test("sem comissão, o profissional recebe a ausência do mês que consultou e o
       ),
     )
     .toBeVisible();
-  await expect.soft(page).toHaveTitle("Financeiro · LuxClin");
+  await expect.soft(page).toHaveTitle("Financeiro · Luxclin");
   await expect
     .soft(page.getByRole("heading", { name: "Financeiro", exact: true, level: 1 }))
     .toBeVisible();
@@ -395,7 +395,7 @@ test("com a comissão ligada, o módulo volta a se chamar Comissões e entrega o
   await expect(page).toHaveURL(/\/financial$/);
   await expect(page.getByText(EXTRACT_SUBTITLE)).toBeVisible();
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
-  await expect.soft(page).toHaveTitle("Comissões · LuxClin");
+  await expect.soft(page).toHaveTitle("Comissões · Luxclin");
   await expect.soft(page.getByText("Comissões do período", { exact: true })).toBeVisible();
   await expect.soft(page.getByText("Resultado líquido", { exact: true })).toBeVisible();
   await expect.soft(page.getByText("Estado do período", { exact: true })).toBeVisible();
@@ -426,7 +426,7 @@ test("perfil ilegível usa o nome neutro do módulo, sem chutar o modo da clíni
   await expect(page).toHaveURL(/\/financial$/);
   // Sem saber o modo, nem "Comissões" nem a promessa de faturamento.
   await expect(page.getByRole("heading", { name: "Financeiro", exact: true })).toBeVisible();
-  await expect.soft(page).toHaveTitle("Financeiro · LuxClin");
+  await expect.soft(page).toHaveTitle("Financeiro · Luxclin");
   await expect
     .soft(page.getByRole("heading", { name: "Não foi possível carregar seu acesso" }))
     .toBeVisible();

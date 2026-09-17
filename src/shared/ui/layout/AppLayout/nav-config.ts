@@ -45,10 +45,10 @@ export const NAV: NavGroup[] = [
   {
     label: "GESTÃO",
     items: [
-      { href: "/financial",    label: "Comissões",        icon: CreditCard, roles: COMMISSION_ROLES, feature: "usesCommission",
+      { href: "/financial",    label: "Comissões",             icon: CreditCard, roles: COMMISSION_ROLES, feature: "usesCommission",
         withoutFeature: { label: "Financeiro", roles: PRIVILEGED_ROLES } },
-      { href: "/professionals",label: "Profissionais",    icon: UserCog,    roles: PRIVILEGED_ROLES },
-      { href: "/rooms",        label: "Salas & Recursos", icon: DoorOpen,   roles: PRIVILEGED_ROLES },
+      { href: "/professionals",label: "Profissionais",         icon: UserCog,    roles: PRIVILEGED_ROLES },
+      { href: "/rooms",        label: "Salas e equipamentos",  icon: DoorOpen,   roles: PRIVILEGED_ROLES },
     ],
   },
   {

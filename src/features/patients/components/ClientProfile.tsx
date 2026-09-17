@@ -126,7 +126,7 @@ export function ClientProfile({
 
       <Tabs defaultValue="data" variant="underline">
         <TabsList aria-label="Dados e agendamentos do paciente">
-          <TabsTrigger value="data">Dados Cadastrais</TabsTrigger>
+          <TabsTrigger value="data">Dados cadastrais</TabsTrigger>
           <TabsTrigger value="appointments">
             Agendamentos
             {appointments && <span className="lux-num ml-1.5">{appointments.meta.total}</span>}

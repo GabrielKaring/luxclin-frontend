@@ -267,7 +267,7 @@ test.describe("perfil recusado por permissão", () => {
       .toHaveCount(0);
     await expect.soft(readFailure(page)).toHaveCount(0);
     // Nada das seções restritas: papel desconhecido não pode valer como privilegiado.
-    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);

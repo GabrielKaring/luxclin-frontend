@@ -100,7 +100,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
       }
     >
       <p className="text-h3">
-        Dados Pessoais
+        Dados pessoais
       </p>
 
       <Field label="Nome completo *" htmlFor="full_name" error={errors.full_name?.message}>

@@ -3,7 +3,7 @@ import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
-export const metadata = { title: "Prontuário · LuxClin" };
+export const metadata = { title: "Prontuário · Luxclin" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

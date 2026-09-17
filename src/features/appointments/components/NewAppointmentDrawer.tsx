@@ -92,7 +92,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<N
     <LuxDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Novo Agendamento"
+      title="Novo agendamento"
       subtitle="Preencha os dados para criar um novo agendamento"
       footer={
         <>

@@ -190,7 +190,7 @@ test.describe("perfil recusado durante a navegação por link", () => {
     await expectUnconfirmedCopy(page, "ficha do cliente");
     await expect.soft(sidebar(page)).toBeVisible();
     // Dado de paciente com permissão ilegível é dado exposto sem autorização.
-    await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toHaveCount(0);
+    await expect.soft(page.getByRole("tab", { name: "Dados cadastrais" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Paciente E2E" })).toHaveCount(0);
   });
 

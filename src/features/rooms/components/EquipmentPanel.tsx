@@ -22,7 +22,7 @@ import { useEquipment } from "../hooks/useEquipment";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
 import { ConfirmDeactivateEquipmentDialog } from "./ConfirmDeactivateEquipmentDialog";
 
-const COLUMNS = ["Nome", "Modelo", "Nº Série", "Sala", "Status", "Ações"];
+const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Status", "Ações"];
 
 export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
@@ -87,7 +87,7 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
                     icon={<Wrench className="size-6" />}
                     title="Nenhum equipamento cadastrado"
                     message="Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar."
-                    action={<Button onClick={onCreate}>Novo Equipamento</Button>}
+                    action={<Button onClick={onCreate}>Novo equipamento</Button>}
                   />
                 )}
               </LuxTd>

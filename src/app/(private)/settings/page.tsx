@@ -19,7 +19,7 @@ function renderClinicSettings(result: SessionResult) {
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-h3">Gestão de Usuários</h2>
+          <h2 className="text-h3">Gestão de usuários</h2>
           <p className="text-body-sm text-neutral-600">
             Convide, edite e desative colaboradores da clínica.
           </p>

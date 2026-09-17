@@ -64,7 +64,7 @@ export function UsersTable() {
           className="max-w-sm"
         />
         <Button disabled={!hydrated} onClick={openCreate}>
-          Convidar Usuário
+          Convidar usuário
         </Button>
       </div>
 
@@ -114,7 +114,7 @@ export function UsersTable() {
                     icon={<Users className="size-6" />}
                     title="Nenhum usuário cadastrado"
                     message="Convide a equipe para que cada pessoa entre com o próprio acesso e o registro do que faz."
-                    action={<Button onClick={openCreate}>Convidar Usuário</Button>}
+                    action={<Button onClick={openCreate}>Convidar usuário</Button>}
                   />
                 )}
               </LuxTd>
