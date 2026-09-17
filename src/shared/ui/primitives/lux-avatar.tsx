@@ -2,14 +2,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/primitives/avat
 import { initials } from "@/shared/lib/utils";
 
 const AVATAR_COLORS = [
-  "var(--color-primary-600)",
-  "var(--color-accent-600)",
-  "#5A82D4",
-  "#D4900A",
-  "#7A5AE0",
-  "#0AA39E",
-  "#D4687E",
-  "#8A6E2F",
+  "var(--color-avatar-1)",
+  "var(--color-avatar-2)",
+  "var(--color-avatar-3)",
+  "var(--color-avatar-4)",
+  "var(--color-avatar-5)",
+  "var(--color-avatar-6)",
+  "var(--color-avatar-7)",
+  "var(--color-avatar-8)",
 ];
 
 export function avatarColor(name: string): string {

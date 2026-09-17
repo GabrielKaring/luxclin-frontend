@@ -93,7 +93,7 @@ test.describe("clientes — lista", () => {
     await expect(page.getByRole("navigation", { name: "Paginação" })).toHaveCount(0);
   });
 
-  test("clicar em qualquer célula da linha abre o perfil do paciente", async ({
+  test("clicar em qualquer célula da linha abre o perfil do paciente, mantendo a cor do avatar do paciente", async ({
     page,
     context,
   }) => {
@@ -101,10 +101,25 @@ test.describe("clientes — lista", () => {
     await page.goto("/patients");
 
     await expect(page.getByText("Mostrando 1 a 2 de 2 pacientes")).toBeVisible();
+
+    const listColor = await page
+      .getByRole("row", { name: /Paciente E2E/ })
+      .getByText("PE", { exact: true })
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+
+    expect(listColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(listColor).toMatch(/^rgba?\(/);
+
     await page.getByRole("cell", { name: "000.000.000-00" }).click({ force: true });
 
     await expect(page).toHaveURL(new RegExp(`/patients/${IDS.client}$`));
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
+
+    const profileColor = await page
+      .getByText("PE", { exact: true })
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+
+    expect(profileColor).toBe(listColor);
   });
 
   test("sem cadastro o vazio convida a criar, e a busca sem resultado cita o termo e pode ser limpa, sempre com o cabeçalho de colunas na tela", async ({

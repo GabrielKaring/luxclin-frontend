@@ -68,7 +68,7 @@ export function LuxAppointmentCard({
         className={cn("flex min-w-0 flex-1 gap-3 text-left", onClick && "cursor-pointer")}
       >
         <div className={cn("min-w-16", dim)}>
-          <div className="lux-num text-[15px] font-bold">{time}</div>
+          <div className="lux-num text-body font-bold">{time}</div>
           <div className="text-caption">{duration}</div>
         </div>
         <div className="flex-1 min-w-0">

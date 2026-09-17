@@ -45,6 +45,16 @@
   --color-info-fg:        #1A3A7A;
   --color-info-border:    #5A82D4;
 
+  /* ===== Avatar · sequência de cor por nome ===== */
+  --color-avatar-1: var(--color-primary-600);
+  --color-avatar-2: var(--color-accent-600);
+  --color-avatar-3: var(--color-info-border);
+  --color-avatar-4: var(--color-warning-border);
+  --color-avatar-5: #7A5AE0;
+  --color-avatar-6: #0AA39E;
+  --color-avatar-7: var(--color-danger-border);
+  --color-avatar-8: #8A6E2F;
+
   /* ===== Aliases shadcn (necessários para os componentes shadcn) ===== */
   --color-background:            #ffffff;
   --color-foreground:            var(--color-neutral-800);
@@ -113,6 +123,7 @@
   .text-h2      { font-size: 17px; line-height: 1.4;  font-weight: 600; }
   .text-h3      { font-size: 12px; line-height: 1.4;  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); }
   .text-stat    { font-size: clamp(19px, 2.1vw, 30px); line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; color: var(--color-neutral-900); }
+  .text-body    { font-size: 15px; line-height: 1.5; }
   .text-body-sm { font-size: 13px; line-height: 1.5; }
   .text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
 }
