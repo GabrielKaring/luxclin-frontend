@@ -28,7 +28,7 @@ export function formatTime(iso: string, timeZone?: string): string {
 
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function isCalendarDate(value: string | undefined | null): value is string {
+export function isCalendarDate(value: unknown): value is string {
   return typeof value === "string" && CALENDAR_DATE.test(value);
 }
 
@@ -69,6 +69,8 @@ function calendarFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
 }
 
 export function calendarDate(instant: string | number | Date, timeZone?: string): string {
+  if (isCalendarDate(instant)) return instant;
+
   const parts = calendarFormatter(safeTimeZone(timeZone)).formatToParts(new Date(instant));
 
   const part = (type: Intl.DateTimeFormatPartTypes) =>

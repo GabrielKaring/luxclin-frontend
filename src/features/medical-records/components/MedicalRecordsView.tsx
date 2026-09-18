@@ -14,7 +14,9 @@ import {
   TabsTrigger,
 } from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
+import { PatientFinancialTab } from "./PatientFinancialTab";
 import { PatientMetrics } from "./PatientMetrics";
+import { PatientPhotosTab } from "./PatientPhotosTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import {
@@ -39,8 +41,6 @@ export function MedicalRecordsView({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
 
-  // Prontuário já criado para o atendimento atual (rascunho ou finalizado),
-  // para o drawer refletir o estado real mesmo após reload/reabertura.
   const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
   const { data: timeline } = usePatientTimeline(patientId);
@@ -90,6 +90,8 @@ export function MedicalRecordsView({
             Histórico
             {timeline && <span className="lux-num ml-1.5">{timeline.total}</span>}
           </TabsTrigger>
+          <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
+          <TabsTrigger value="financial">Financeiro</TabsTrigger>
           {canManageLgpd && (
             <TabsTrigger value="lgpd">
               LGPD
@@ -102,6 +104,14 @@ export function MedicalRecordsView({
 
         <TabsContent value="history" className="pt-5">
           <PatientTimeline patientId={patientId} />
+        </TabsContent>
+
+        <TabsContent value="photos" className="pt-5">
+          <PatientPhotosTab patientId={patientId} />
+        </TabsContent>
+
+        <TabsContent value="financial" className="pt-5">
+          <PatientFinancialTab patientId={patientId} />
         </TabsContent>
 
         {canManageLgpd && (

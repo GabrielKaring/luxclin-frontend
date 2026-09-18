@@ -25,6 +25,8 @@ import type {
   RecordPhoto,
 } from "@/shared/types/medicalRecord";
 import { formatDate } from "@/shared/lib/utils";
+import { calendarDate } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCompareSessions } from "../hooks/useMedicalRecords";
 import { SessionNotFoundError } from "../lib/errors";
 import { PHOTO_TYPE_LABELS, PHOTO_TYPES } from "../lib/photoLabels";
@@ -107,7 +109,8 @@ export function CompareModal({
 function ComparePane({ session }: Readonly<{ session: ComparisonSession }>) {
   const [moment, setMoment] = useState<PhotoType>("before");
 
-  const formattedDate = formatDate(session.date);
+  const timeZone = useClinicTimezone();
+  const formattedDate = formatDate(calendarDate(session.date, timeZone));
   const procedure = session.procedure_name ?? "Atendimento";
   const photos: Record<PhotoType, RecordPhoto[]> = {
     before: session.before_photos,

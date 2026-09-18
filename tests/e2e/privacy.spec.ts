@@ -47,7 +47,9 @@ test.describe("LGPD — painel admin", () => {
     await page.goto(CLIENT_RECORDS_URL);
 
     await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
-    await expect.soft(page.getByRole("tab")).toHaveCount(1);
+    await expect
+      .soft(page.getByRole("tab"))
+      .toHaveText([/Histórico\s*3/, "Antes & depois", "Financeiro"]);
     await expect.soft(page.getByRole("tab", { name: /LGPD/ })).toHaveCount(0);
     await expect.soft(
       page.getByRole("heading", { name: "Solicitações LGPD" }),

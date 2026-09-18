@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ImageOff } from "lucide-react";
 import { CARD_FRAME, Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
 import { cn, formatDate } from "@/shared/lib/utils";
+import { calendarDate } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
@@ -29,7 +31,8 @@ export function TimelineEntryCard({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
 
-  const formattedDate = formatDate(entry.date);
+  const timeZone = useClinicTimezone();
+  const formattedDate = formatDate(calendarDate(entry.date, timeZone));
   const procedure = entry.procedure_name ?? "Atendimento";
   const photos = entry.photos ?? [];
   const thumbnails = photos.slice(0, VISIBLE_THUMBNAILS);
