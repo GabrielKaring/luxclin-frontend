@@ -1737,9 +1737,8 @@ test.describe("prontuário — adendo", () => {
     await seedAuth(context, { role: "admin" });
     await openFinalizedRecord(page);
 
-    // created_at "2026-07-02T09:00:00" formatado em pt-BR.
     await expect(addendumItems(page).first()).toContainText("Profissional E2E");
-    await expect(addendumItems(page).first()).toContainText("02/07/2026, 09:00");
+    await expect(addendumItems(page).first()).toContainText("02/07/2026 · 09:00");
   });
 
   test("adendos são listados do mais antigo para o mais recente", async ({
@@ -1752,13 +1751,13 @@ test.describe("prontuário — adendo", () => {
         id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
         notes: "Segundo adendo, registrado depois.",
         author_name: "Dra. E2E",
-        created_at: "2026-07-05T14:00:00",
+        created_at: "2026-07-05T18:00:00Z",
       },
       {
         id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
         notes: "Primeiro adendo, registrado antes.",
         author_name: "Dra. E2E",
-        created_at: "2026-07-03T08:00:00",
+        created_at: "2026-07-03T12:00:00Z",
       },
     ]);
     await openFinalizedRecord(page);
@@ -1778,7 +1777,7 @@ test.describe("prontuário — adendo", () => {
         id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
         notes: "Adendo vindo apenas da linha do tempo.",
         author_name: "Dr. Timeline",
-        created_at: "2026-07-04T11:30:00",
+        created_at: "2026-07-04T15:30:00Z",
       },
     ]);
     await openFinalizedRecord(page);
@@ -1800,13 +1799,13 @@ test.describe("prontuário — adendo", () => {
         id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd4",
         notes: "Adendo sem autor no payload.",
         author_name: null,
-        created_at: "2026-07-04T11:30:00",
+        created_at: "2026-07-04T15:30:00Z",
       },
     ]);
     await openFinalizedRecord(page);
 
     await expect(addendumItems(page).first()).toContainText("Autor não identificado");
-    await expect(addendumItems(page).first()).toContainText("04/07/2026, 11:30");
+    await expect(addendumItems(page).first()).toContainText("04/07/2026 · 11:30");
   });
 
   test("adendo sem o campo de autor também cai no autor não identificado", async ({
@@ -1818,7 +1817,7 @@ test.describe("prontuário — adendo", () => {
       {
         id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd5",
         notes: "Adendo sem a chave author_name.",
-        created_at: "2026-07-04T11:30:00",
+        created_at: "2026-07-04T15:30:00Z",
       },
     ]);
     await openFinalizedRecord(page);
@@ -1849,7 +1848,7 @@ test.describe("prontuário — adendo", () => {
       id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd6",
       notes: "Retorno antecipado para 15 dias.",
       author_name: "Profissional E2E",
-      created_at: "2026-07-06T16:45:00",
+      created_at: "2026-07-06T20:45:00Z",
     };
     let persisted = false;
 
@@ -1891,7 +1890,7 @@ test.describe("prontuário — adendo", () => {
       id: "dddddddd-dddd-4ddd-8ddd-ddddddddddd7",
       notes: "Reavaliação da oleosidade em 15 dias.",
       author_name: "Profissional E2E",
-      created_at: "2026-07-06T16:45:00",
+      created_at: "2026-07-06T20:45:00Z",
     };
     let persisted = false;
 

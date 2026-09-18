@@ -8,11 +8,13 @@ import { LuxBadge } from "../../primitives/lux-badge";
 interface LuxPatientIdentityCardProps {
   client: Client;
   actions?: ReactNode;
+  metrics?: ReactNode;
 }
 
 export function LuxPatientIdentityCard({
   client,
   actions,
+  metrics,
 }: Readonly<LuxPatientIdentityCardProps>) {
   return (
     <Card className="p-6">
@@ -38,6 +40,8 @@ export function LuxPatientIdentityCard({
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
+
+      {metrics && <div className="mt-5 border-t border-neutral-100 pt-5">{metrics}</div>}
     </Card>
   );
 }

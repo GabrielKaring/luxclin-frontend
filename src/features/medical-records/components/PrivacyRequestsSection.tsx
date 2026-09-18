@@ -22,6 +22,8 @@ import {
   usePrivacyRequests,
 } from "../hooks/usePrivacyRequests";
 import { ConfirmAnonymizeDialog } from "./ConfirmAnonymizeDialog";
+import { safeTimeZone } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Props {
   patientId: string;
@@ -37,15 +39,17 @@ const STATUS_META: Record<PrivacyRequestStatus, { label: string; variant: "warni
   completed: { label: "Concluída", variant: "success" },
 };
 
-function formatDate(value: string): string {
+function formatDate(value: string, timeZone?: string): string {
   return new Date(value).toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    timeZone: safeTimeZone(timeZone),
   });
 }
 
 export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
+  const timeZone = useClinicTimezone();
   const { data, isLoading, isError, isFetching, refetch } = usePrivacyRequests(patientId);
   const exportRequest = useExecuteExport(patientId);
   const anonymize = useExecuteAnonymize(patientId);
@@ -101,9 +105,9 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
                     </LuxBadge>
                   </div>
                   <span className="text-caption">
-                    Solicitado pelo titular em {formatDate(request.created_at)}
+                    Solicitado pelo titular em {formatDate(request.created_at, timeZone)}
                     {request.executed_at &&
-                      ` · Executada em ${formatDate(request.executed_at)}${
+                      ` · Executada em ${formatDate(request.executed_at, timeZone)}${
                         request.executed_by_name ? ` por ${request.executed_by_name}` : ""
                       }`}
                   </span>

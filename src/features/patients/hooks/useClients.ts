@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import { onlyDigits } from "@/shared/lib/cpf";
 import { CLIENT_KEY } from "@/shared/lib/queryKeys";
-import type { PaginatedClients, PaginatedClientAppointments } from "@/shared/types/client";
+import type { PaginatedClients } from "@/shared/types/client";
 import type { ClientSchema } from "../schemas";
 
 function toPayload(data: ClientSchema) {
@@ -46,22 +46,6 @@ export function useClients(search: string, active: boolean | null, page = 1) {
       previousQuery?.queryKey[1] === search && previousQuery?.queryKey[2] === active
         ? previous
         : undefined,
-  });
-}
-
-export function useClientAppointments(id: string, page = 1) {
-  return useQuery<PaginatedClientAppointments>({
-    queryKey: ["client-appointments", id, page],
-    queryFn: async () => {
-      const response = await api(
-        `/api/proxy/api/v1/clients/${id}/appointments?page=${page}`,
-      );
-      if (!response.ok) throw new Error("Erro ao carregar agendamentos.");
-      return response.json();
-    },
-    enabled: Boolean(id),
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === id ? previous : undefined,
   });
 }
 

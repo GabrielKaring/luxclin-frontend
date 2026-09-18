@@ -19,7 +19,7 @@ import { useClient } from "@/shared/hooks/useClient";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
-import { useClientAppointments } from "../hooks/useClients";
+import { useClientAppointments } from "@/shared/hooks/useClientAppointments";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";

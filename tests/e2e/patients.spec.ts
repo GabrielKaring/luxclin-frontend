@@ -349,6 +349,24 @@ test.describe("clientes — perfil", () => {
     await expect(page.getByRole("tab")).toHaveText([/^Dados cadastrais$/, /^Agendamentos/]);
   });
 
+  test("atendimento em andamento é listado na aba com o rótulo do seu status", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(`/patients/${IDS.client}`);
+    await page.getByRole("tab", { name: /Agendamentos/ }).click();
+
+    const inProgress = page
+      .getByRole("tabpanel")
+      .getByRole("listitem")
+      .filter({ hasText: "Massagem Relaxante" });
+
+    await expect(inProgress).toHaveCount(1);
+    await expect.soft(inProgress).toContainText("Em andamento");
+    await expect.soft(page.getByRole("tabpanel").getByRole("listitem")).toHaveCount(3);
+  });
+
   test("o nascimento é exibido no dia informado, acompanhado da idade", async ({
     page,
     context,

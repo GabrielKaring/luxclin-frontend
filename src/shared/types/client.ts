@@ -17,9 +17,17 @@ export interface Client {
   updated_at: string;
 }
 
+export type ClientAppointmentStatus =
+  | "pending"
+  | "confirmed"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "no_show";
+
 export interface ClientAppointment {
   id: string;
-  status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
+  status: ClientAppointmentStatus;
   starts_at: string;
   ends_at: string;
   price: string;

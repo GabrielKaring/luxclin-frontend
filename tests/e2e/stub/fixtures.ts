@@ -412,6 +412,7 @@ export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
   procedureSecond: "22222222-2222-4222-8222-222222222223",
+  procedureThird: "22222222-2222-4222-8222-222222222224",
   professional: "33333333-3333-4333-8333-333333333333",
   professionalSecond: "33333333-3333-4333-8333-333333333334",
   professionalThird: "33333333-3333-4333-8333-333333333335",
@@ -423,6 +424,7 @@ export const IDS = {
   appointmentUpcoming: "55555555-5555-4555-8555-555555555559",
   appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
   appointmentInProgress: "55555555-5555-4555-8555-55555555555b",
+  appointmentCompletedRecent: "55555555-5555-4555-8555-55555555555c",
   appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
@@ -520,10 +522,28 @@ export const CLIENT_APPOINTMENTS = [
   {
     id: IDS.appointment,
     status: "completed",
-    starts_at: "2026-07-01T09:00:00",
-    ends_at: "2026-07-01T10:00:00",
+    starts_at: "2026-07-01T12:00:00Z",
+    ends_at: "2026-07-01T13:00:00Z",
     price: "150.00",
     procedure: { id: IDS.procedure, name: "Limpeza de Pele" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.appointmentInProgress,
+    status: "in_progress",
+    starts_at: "2026-08-18T13:00:00Z",
+    ends_at: "2026-08-18T14:00:00Z",
+    price: "90.00",
+    procedure: { id: IDS.procedureSecond, name: "Massagem Relaxante" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.appointmentCompletedRecent,
+    status: "completed",
+    starts_at: "2026-08-15T17:00:00Z",
+    ends_at: "2026-08-15T18:00:00Z",
+    price: "180.00",
+    procedure: { id: IDS.procedureThird, name: "Drenagem Linfática" },
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];
@@ -835,7 +855,7 @@ export const ADDENDUM_ON_CREATE = {
   clinical_record_id: IDS.record,
   author_id: IDS.userProfessional,
   notes: "Paciente orientada a retornar em 30 dias.",
-  created_at: "2026-07-02T09:00:00",
+  created_at: "2026-07-02T13:00:00Z",
 };
 
 export const RECORD_ADDENDUM = {

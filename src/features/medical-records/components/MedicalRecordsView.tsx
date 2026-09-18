@@ -14,6 +14,7 @@ import {
   TabsTrigger,
 } from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
+import { PatientMetrics } from "./PatientMetrics";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import {
@@ -70,7 +71,11 @@ export function MedicalRecordsView({
   return (
     <div>
       {patient ? (
-        <LuxPatientIdentityCard client={patient.data} actions={recordAction} />
+        <LuxPatientIdentityCard
+          client={patient.data}
+          actions={recordAction}
+          metrics={<PatientMetrics patientId={patientId} />}
+        />
       ) : (
         <LuxPageHeader
           title="Prontuário do paciente"

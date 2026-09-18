@@ -1446,7 +1446,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/appointments$/,
-    handler: (_ctx, res) => paginated(res, CLIENT_APPOINTMENTS),
+    handler: ({ search }, res) => {
+      const status = search.get("status");
+      const items = CLIENT_APPOINTMENTS.filter(
+        (appointment) => !status || appointment.status === status,
+      ).sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime());
+      return paginatedSlice(res, items, search);
+    },
   },
   {
     method: "GET",

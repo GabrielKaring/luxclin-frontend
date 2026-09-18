@@ -112,7 +112,7 @@ function addendum(id: string, overrides: Partial<Addendum> = {}): Addendum {
     author_id: IDS.userProfessional,
     author_name: ADDENDUM_AUTHOR,
     notes: "Paciente orientada a retornar em 30 dias.",
-    created_at: "2026-07-02T09:00:00",
+    created_at: "2026-07-02T13:00:00Z",
     ...overrides,
   };
 }
@@ -1020,7 +1020,7 @@ test.describe("linha do tempo — adendos da sessão", () => {
           addendum("1", {
             notes: SINGLE_ADDENDUM_NOTES,
             author_name: ADDENDUM_AUTHOR,
-            created_at: "2026-07-03T08:15:00",
+            created_at: "2026-07-03T12:15:00Z",
           }),
         ],
       }),
@@ -1039,7 +1039,7 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect.soft(addendaItems(target)).toHaveCount(1);
     await expect.soft(addendaItems(target).first()).toContainText(SINGLE_ADDENDUM_NOTES);
     await expect.soft(addendaItems(target).first()).toContainText(ADDENDUM_AUTHOR);
-    await expect.soft(addendaItems(target).first()).toContainText("03/07/2026, 08:15");
+    await expect.soft(addendaItems(target).first()).toContainText("03/07/2026 · 08:15");
     // O texto das anotações fica fora do bloco de adendos.
     await expect.soft(target.getByText(SUMMARY, { exact: true })).toBeVisible();
     await expect.soft(addendaItems(target).filter({ hasText: SUMMARY })).toHaveCount(0);
@@ -1068,12 +1068,12 @@ test.describe("linha do tempo — adendos da sessão", () => {
           addendum("3", {
             notes: "Terceiro registro complementar.",
             author_name: "Dra. E2E",
-            created_at: "2026-07-10T18:45:00",
+            created_at: "2026-07-10T22:45:00Z",
           }),
-          addendum("2", { notes: longAddendum, created_at: "2026-07-05T14:00:00" }),
+          addendum("2", { notes: longAddendum, created_at: "2026-07-05T18:00:00Z" }),
           addendum("1", {
             notes: "Primeiro registro complementar.",
-            created_at: "2026-07-03T08:15:00",
+            created_at: "2026-07-03T12:15:00Z",
           }),
         ],
       }),
@@ -1088,9 +1088,9 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect.soft(addendaItems(target).nth(0)).toContainText("Primeiro registro complementar.");
     await expect.soft(addendaItems(target).nth(1)).toContainText(longAddendum);
     await expect.soft(addendaItems(target).nth(2)).toContainText("Terceiro registro complementar.");
-    await expect.soft(addendaItems(target).nth(0)).toContainText("03/07/2026, 08:15");
-    await expect.soft(addendaItems(target).nth(1)).toContainText("05/07/2026, 14:00");
-    await expect.soft(addendaItems(target).nth(2)).toContainText("10/07/2026, 18:45");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("03/07/2026 · 08:15");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("05/07/2026 · 14:00");
+    await expect.soft(addendaItems(target).nth(2)).toContainText("10/07/2026 · 18:45");
     await expect.soft(addendaItems(target).nth(2)).toContainText("Dra. E2E");
   });
 
@@ -1107,11 +1107,11 @@ test.describe("linha do tempo — adendos da sessão", () => {
           addendum("1", {
             notes: "Adendo sem autor no payload.",
             author_name: null,
-            created_at: "2026-07-04T11:30:00",
+            created_at: "2026-07-04T15:30:00Z",
           }),
           addendumWithoutAuthorKey("2", {
             notes: "Adendo sem a chave do autor.",
-            created_at: "2026-07-06T16:45:00",
+            created_at: "2026-07-06T20:45:00Z",
           }),
         ],
       }),
@@ -1125,10 +1125,10 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect(addendaItems(target)).toHaveCount(2);
     await expect.soft(addendaItems(target).nth(0)).toContainText("Adendo sem autor no payload.");
     await expect.soft(addendaItems(target).nth(0)).toContainText("Autor não identificado");
-    await expect.soft(addendaItems(target).nth(0)).toContainText("04/07/2026, 11:30");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("04/07/2026 · 11:30");
     await expect.soft(addendaItems(target).nth(1)).toContainText("Adendo sem a chave do autor.");
     await expect.soft(addendaItems(target).nth(1)).toContainText("Autor não identificado");
-    await expect.soft(addendaItems(target).nth(1)).toContainText("06/07/2026, 16:45");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("06/07/2026 · 16:45");
   });
 
   test("sessão sem adendos não anuncia contagem nem abre bloco de adendos", async ({
@@ -1249,8 +1249,8 @@ test.describe("linha do tempo — adendos da sessão", () => {
         applied_products: products(9),
         skin_observations: ["Oleosa"],
         addenda: [
-          addendum("2", { notes: "Segundo complemento.", created_at: "2026-07-05T14:00:00" }),
-          addendum("1", { notes: "Primeiro complemento.", created_at: "2026-07-03T08:15:00" }),
+          addendum("2", { notes: "Segundo complemento.", created_at: "2026-07-05T18:00:00Z" }),
+          addendum("1", { notes: "Primeiro complemento.", created_at: "2026-07-03T12:15:00Z" }),
         ],
       }),
     ]);
