@@ -256,7 +256,9 @@ async function serveComparison(
 async function openTimeline(page: Page, entries: Entry[] = THREE_SESSIONS): Promise<void> {
   await serveTimeline(page, entries);
   await page.goto(RECORDS_URL);
-  await expect(page.getByText(`${entries.length} atendimento(s)`)).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: new RegExp(`Histórico\\s*${entries.length}`) }),
+  ).toBeVisible();
 }
 
 /** Caixa de seleção da sessão, identificada pela data do atendimento. */

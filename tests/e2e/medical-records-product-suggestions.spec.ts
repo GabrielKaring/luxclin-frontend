@@ -125,7 +125,9 @@ function removeProductButton(page: Page, name: string): Locator {
 /** Abre a tela do atendimento e espera o histórico carregado. */
 async function gotoRecords(page: Page, appointment: string, entryCount: number): Promise<void> {
   await page.goto(recordsUrl(appointment));
-  await expect(page.getByText(`${entryCount} atendimento(s)`)).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: new RegExp(`Histórico\\s*${entryCount}`) }),
+  ).toBeVisible();
 }
 
 async function openDrawer(page: Page): Promise<void> {

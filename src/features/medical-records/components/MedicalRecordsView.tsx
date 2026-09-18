@@ -4,7 +4,15 @@ import { useMemo, useState } from "react";
 import { FileText } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, LuxPageHeader, LuxPatientIdentityCard } from "@/shared/ui";
+import {
+  Button,
+  LuxPageHeader,
+  LuxPatientIdentityCard,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
@@ -13,6 +21,7 @@ import {
   usePatientRecordForAppointment,
   usePatientTimeline,
 } from "../hooks/useMedicalRecords";
+import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
 import { mergeProductSuggestions, productSuggestions } from "../lib/productSuggestions";
 
 interface MedicalRecordsViewProps {
@@ -35,7 +44,9 @@ export function MedicalRecordsView({
 
   const { data: timeline } = usePatientTimeline(patientId);
 
-  const { data: patient, isError: patientFailed } = useClient(patientId);
+  const { data: patient } = useClient(patientId);
+
+  const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
   const { data: clinicProducts } = useClinicProductVocabulary(drawerOpen && Boolean(appointmentId));
 
@@ -58,21 +69,42 @@ export function MedicalRecordsView({
 
   return (
     <div>
-      {patientFailed ? (
+      {patient ? (
+        <LuxPatientIdentityCard client={patient.data} actions={recordAction} />
+      ) : (
         <LuxPageHeader
           title="Prontuário do paciente"
           subtitle="Evolução clínica, fotos e histórico de atendimentos"
           actions={recordAction}
         />
-      ) : (
-        <LuxPatientIdentityCard client={patient?.data} actions={recordAction} />
       )}
 
-      <div className="mt-6 space-y-6">
-        <PatientTimeline patientId={patientId} />
+      <Tabs defaultValue="history" variant="underline" className="mt-6">
+        <TabsList aria-label="Seções do prontuário">
+          <TabsTrigger value="history">
+            Histórico
+            {timeline && <span className="lux-num ml-1.5">{timeline.total}</span>}
+          </TabsTrigger>
+          {canManageLgpd && (
+            <TabsTrigger value="lgpd">
+              LGPD
+              {privacyRequests && (
+                <span className="lux-num ml-1.5">{privacyRequests.data.length}</span>
+              )}
+            </TabsTrigger>
+          )}
+        </TabsList>
 
-        {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}
-      </div>
+        <TabsContent value="history" className="pt-5">
+          <PatientTimeline patientId={patientId} />
+        </TabsContent>
+
+        {canManageLgpd && (
+          <TabsContent value="lgpd" className="pt-5">
+            <PrivacyRequestsSection patientId={patientId} />
+          </TabsContent>
+        )}
+      </Tabs>
 
       {appointmentId && (
         <RecordFormDrawer

@@ -204,7 +204,7 @@ test.describe("histórico do prontuário — primeira página", () => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, history(45));
 
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
   });
 
@@ -215,7 +215,7 @@ test.describe("histórico do prontuário — primeira página", () => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, history(3));
 
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
     await expect(loadMoreButton(page)).toHaveCount(0);
   });
 
@@ -266,12 +266,12 @@ test.describe("histórico do prontuário — carregar mais", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, history(45));
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
 
     await loadMoreButton(page).click();
     await expect(cards(page)).toHaveCount(2 * PAGE_SIZE);
 
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
   });
 
   test("o botão desaparece quando a última página chega", async ({ page, context }) => {
@@ -357,7 +357,7 @@ test.describe("histórico do prontuário — falha ao carregar mais", () => {
     await expect(paginationError(page)).toBeVisible();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(card(page, "Sessão 01")).toBeVisible();
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
   });
 
   test("a falha da página seguinte não vira a tela de erro do histórico", async ({

@@ -194,7 +194,7 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
       makeEntry("2026-07-01", ["Ácido salicílico"]),
     ]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     await openDrawer(page);
 
     await productField(page).click();
@@ -227,7 +227,7 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
       ),
     );
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("12 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*12/ })).toBeVisible();
     await openDrawer(page);
 
     await productField(page).click();
@@ -255,7 +255,7 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
     });
     await stubTimeline(page, [makeEntry("2026-07-15", ["Ácido salicílico"])]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     await openDrawer(page);
 
     await dialog(page).getByLabel("Evolução clínica *").fill("Sessão com produto novo.");
@@ -290,7 +290,7 @@ test.describe("produtos aplicados — vocabulário indisponível", () => {
       makeEntry("2026-07-01", ["Niacinamida"]),
     ]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     // Espera a resposta de erro do vocabulário chegar antes de julgar a tela.
     // Registrada antes do clique: se ela chegar durante a abertura do drawer, um
     // `waitForResponse` posterior perde o evento e trava até o timeout.
@@ -331,7 +331,7 @@ test.describe("produtos aplicados — quando o vocabulário é buscado", () => {
     await stubTimeline(page, [makeEntry("2026-07-15", ["Ácido salicílico"])]);
 
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     await page.waitForLoadState("networkidle");
 
     expect(vocabularyCalls).toEqual([]);

@@ -90,7 +90,7 @@ test.describe("perfil do paciente — caminho para o prontuário", () => {
 
     await expect(page).toHaveURL(new RegExp(`${RECORDS_URL}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
 
     await backToPatientLink(page).click();
 
@@ -105,7 +105,7 @@ test.describe("perfil do paciente — caminho para o prontuário", () => {
     await openProfile(page, context, "receptionist");
 
     await expect(openRecordLink(page)).toHaveCount(0);
-    await expect.soft(page.getByText("3 atendimento(s)")).toHaveCount(0);
+    await expect.soft(page.getByRole("tab", { name: /Histórico\s*3/ })).toHaveCount(0);
     await expect.soft(page.getByText("Microagulhamento", { exact: true })).toHaveCount(0);
 
     await expect.soft(activePanel(page).getByText("paciente@luxclin.app.br")).toBeVisible();
@@ -206,7 +206,7 @@ test.describe("prontuário — acesso pela URL", () => {
 
       await page.goto(RECORDS_URL);
 
-      await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+      await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
     });
   }
 
@@ -222,7 +222,7 @@ test.describe("prontuário — acesso pela URL", () => {
     await expect(page.getByText("Sem permissão de acesso")).toBeVisible();
     await expect.soft(page.getByText(/não tem acesso ao prontuário/i)).toBeVisible();
     await expect.soft(page.getByRole("article")).toHaveCount(0);
-    await expect.soft(page.getByText("3 atendimento(s)")).toHaveCount(0);
+    await expect.soft(page.getByRole("tab", { name: /Histórico\s*3/ })).toHaveCount(0);
 
     const requested = await page
       .waitForRequest(

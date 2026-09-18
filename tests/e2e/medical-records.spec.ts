@@ -47,7 +47,7 @@ test.describe("prontuário — linha do tempo", () => {
       page.getByRole("heading", { level: 1, name: "Paciente E2E" }),
     ).toBeVisible();
     // TIMELINE do stub: rascunho + finalizado com adendo + finalizado sem adendo.
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(3);
   });
 
@@ -154,7 +154,7 @@ test.describe("prontuário — identificação do paciente", () => {
 
     await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
     await expect.soft(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
-    await expect.soft(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect.soft(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
   });
 
   test("paciente inativo abre o prontuário com o próprio nome no título e o selo de inativo", async ({
@@ -182,7 +182,7 @@ test.describe("prontuário — comparação de sessões", () => {
   // par; Microagulhamento (15/07) não tem foto alguma.
   async function compareStubPair(page: Page): Promise<Locator> {
     await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
 
     await page
       .getByRole("checkbox", { name: "Selecionar sessão de 01/07/2026 para comparar" })
@@ -252,7 +252,7 @@ test.describe("prontuário — disponibilidade da ação", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     await page.goto(recordsUrl());
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
     await expect(drawer(page)).toHaveCount(0);
@@ -543,7 +543,7 @@ async function expectChipUnmarked(page: Page, option: string): Promise<void> {
 async function gotoDraftAppointment(page: Page): Promise<void> {
   await page.goto(recordsUrl(IDS.appointmentDraft));
 
-  await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
 }
 
 type StubResponse = { status: number; body: unknown };

@@ -713,7 +713,7 @@ test.describe("linha do tempo — falha ao carregar", () => {
     control.failing = false;
     await retryButton(page).click();
 
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     await expect(timelineErrorTitle(page)).toHaveCount(0);
   });
 
@@ -732,7 +732,7 @@ test.describe("linha do tempo — falha ao carregar", () => {
     await retryButton(page).click();
 
     await expect(page.getByText("Carregando histórico")).toBeVisible();
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
   });
 
   test("nova tentativa em curso não aceita um segundo disparo", async ({ page, context }) => {
@@ -748,7 +748,7 @@ test.describe("linha do tempo — falha ao carregar", () => {
     await retryButton(page).click();
     await expect(retryButton(page)).toHaveCount(0);
 
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     expect(control.calls).toBe(before + 1);
   });
 
@@ -987,7 +987,7 @@ test.describe("linha do tempo — sessões sem conteúdo clínico", () => {
       ),
     ]);
 
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     const first = card(page, PROCEDURE);
     const second = card(page, "Peeling Químico");
     await expect.soft(first.getByText("01/07/2026", { exact: true })).toBeVisible();
@@ -1193,7 +1193,7 @@ test.describe("linha do tempo — adendos da sessão", () => {
       }),
     ]);
 
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     const missingKey = card(page, PROCEDURE);
     const withAddendum = card(page, "Peeling Químico");
     await expect.soft(addendaCounter(missingKey)).toHaveCount(0);

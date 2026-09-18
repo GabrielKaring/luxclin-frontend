@@ -48,7 +48,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
     return <LuxListSkeleton label="Carregando histórico" rows={3} />;
   }
 
-  const { entries, total } = data ?? { entries: [], total: 0 };
+  const { entries } = data ?? { entries: [] };
 
   if (entries.length === 0 && error instanceof PatientNotFoundError) {
     return (
@@ -96,10 +96,6 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-body-sm font-medium text-neutral-800">
-        {total} atendimento(s)
-      </span>
-
       {entries.map((entry) => (
         <TimelineEntryCard
           key={entry.id}

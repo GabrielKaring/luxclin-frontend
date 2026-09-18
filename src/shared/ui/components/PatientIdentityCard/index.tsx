@@ -4,10 +4,9 @@ import type { Client } from "@/shared/types/client";
 import { Card } from "../../primitives/card";
 import { LuxAvatar, avatarColor } from "../../primitives/lux-avatar";
 import { LuxBadge } from "../../primitives/lux-badge";
-import { LuxSkeleton } from "../../primitives/lux-skeleton";
 
 interface LuxPatientIdentityCardProps {
-  client?: Client;
+  client: Client;
   actions?: ReactNode;
 }
 
@@ -15,10 +14,6 @@ export function LuxPatientIdentityCard({
   client,
   actions,
 }: Readonly<LuxPatientIdentityCardProps>) {
-  if (!client) {
-    return <IdentitySkeleton actions={actions} />;
-  }
-
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-start gap-5">
@@ -53,23 +48,5 @@ function Meta({ icon, value }: Readonly<{ icon: ReactNode; value: string }>) {
       {icon}
       {value}
     </span>
-  );
-}
-
-function IdentitySkeleton({ actions }: Readonly<{ actions?: ReactNode }>) {
-  return (
-    <Card className="p-6">
-      <div className="flex flex-wrap items-start gap-5">
-        <output className="flex min-w-0 flex-1 items-start gap-5">
-          <span className="sr-only">Carregando o paciente</span>
-          <LuxSkeleton className="size-16 rounded-full" />
-          <div className="min-w-0 flex-1 space-y-3">
-            <LuxSkeleton className="h-6 w-56 max-w-full" />
-            <LuxSkeleton className="h-4 w-80 max-w-full" />
-          </div>
-        </output>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-      </div>
-    </Card>
   );
 }

@@ -1,24 +1,37 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { mockProxy, apiError } from "./fixtures/proxy-mock";
 import { IDS } from "./stub/fixtures";
 
 const CLIENT_RECORDS_URL = `/patients/${IDS.client}/records`;
 
+async function openLgpdTab(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: /LGPD/ }).click();
+  await expect(page.getByRole("heading", { name: "Solicitações LGPD" })).toBeVisible();
+}
+
 // ---------------------------------------------------------------------------
 // Painel admin — LGPD dentro do prontuário
 // ---------------------------------------------------------------------------
 
 test.describe("LGPD — painel admin", () => {
-  test("admin vê a seção LGPD com a exportação pendente do stub", async ({
+  test("as abas trazem a contagem e a de LGPD abre a exportação pendente do stub", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
     await page.goto(CLIENT_RECORDS_URL);
 
-    await expect(page.getByRole("heading", { name: "Solicitações LGPD" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /LGPD\s*1/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Solicitações LGPD" })).toHaveCount(0);
+
+    await openLgpdTab(page);
+
+    await expect(
+      page.getByRole("tabpanel").getByRole("listitem"),
+    ).toHaveCount(1);
     await expect(page.getByText("Exportação", { exact: true })).toBeVisible();
     await expect(page.getByText("Pendente", { exact: true })).toBeVisible();
     await expect(
@@ -26,16 +39,17 @@ test.describe("LGPD — painel admin", () => {
     ).toBeVisible();
   });
 
-  test("profissional (sem papel privilegiado) não vê a seção LGPD", async ({
+  test("profissional (sem papel privilegiado) só tem a aba Histórico, sem a de LGPD", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "professional" });
     await page.goto(CLIENT_RECORDS_URL);
 
-    // A timeline (não LGPD) carrega normalmente; a seção LGPD fica oculta.
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
-    await expect(
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
+    await expect.soft(page.getByRole("tab")).toHaveCount(1);
+    await expect.soft(page.getByRole("tab", { name: /LGPD/ })).toHaveCount(0);
+    await expect.soft(
       page.getByRole("heading", { name: "Solicitações LGPD" }),
     ).toHaveCount(0);
   });
@@ -46,6 +60,7 @@ test.describe("LGPD — painel admin", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     await page.goto(CLIENT_RECORDS_URL);
+    await openLgpdTab(page);
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Executar exportação" }).click();
@@ -64,6 +79,7 @@ test.describe("LGPD — painel admin", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     await page.goto(CLIENT_RECORDS_URL);
+    await openLgpdTab(page);
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Executar exportação" }).click();
@@ -94,6 +110,7 @@ test.describe("LGPD — painel admin", () => {
       },
     );
     await page.goto(CLIENT_RECORDS_URL);
+    await openLgpdTab(page);
 
     const downloads: string[] = [];
     page.on("download", (download) => downloads.push(download.suggestedFilename()));
@@ -136,6 +153,7 @@ test.describe("LGPD — painel admin", () => {
       },
     );
     await page.goto(CLIENT_RECORDS_URL);
+    await openLgpdTab(page);
 
     await page.getByRole("button", { name: "Executar anonimização" }).click();
     const dialog = page.getByRole("dialog");

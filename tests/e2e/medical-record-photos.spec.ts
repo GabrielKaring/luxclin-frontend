@@ -169,7 +169,7 @@ async function failUpload(page: Page, message: string): Promise<void> {
 /** Abre o prontuário em rascunho, que ainda aceita novos envios de foto. */
 async function openDraftRecord(page: Page): Promise<void> {
   await page.goto(recordsUrl(IDS.appointmentDraft));
-  await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
   await openDrawer(page);
   await expect(photoSection(page, "Antes")).toBeVisible();
 }
