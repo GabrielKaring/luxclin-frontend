@@ -116,7 +116,7 @@ export function ClinicPanel({
 
         <div
           className={
-            showsFinancial ? "grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]" : "space-y-6"
+            showsFinancial ? "grid items-stretch gap-4 xl:grid-cols-[1.4fr_1fr]" : "space-y-6"
           }
         >
           <ClinicUpcoming date={day.date} timeZone={timeZone} />

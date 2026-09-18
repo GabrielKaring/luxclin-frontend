@@ -53,8 +53,9 @@ export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
+        <Dialog.Overlay data-slot="overlay" className="fixed inset-0 bg-black/50 z-40" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+          <Dialog.Content data-slot="dialog-content" className="pointer-events-auto w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
           <Dialog.Title className="text-h2 mb-4">
             Convidar usuário
           </Dialog.Title>
@@ -99,7 +100,8 @@ export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+          </Dialog.Content>
+        </div>
       </Dialog.Portal>
     </Dialog.Root>
   );
@@ -140,8 +142,9 @@ export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl">
+        <Dialog.Overlay data-slot="overlay" className="fixed inset-0 bg-black/50 z-40" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+          <Dialog.Content data-slot="dialog-content" className="pointer-events-auto w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
           <Dialog.Title className="text-h2 mb-4">
             Editar usuário
           </Dialog.Title>
@@ -204,7 +207,8 @@ export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+          </Dialog.Content>
+        </div>
       </Dialog.Portal>
     </Dialog.Root>
   );

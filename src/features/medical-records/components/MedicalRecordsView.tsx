@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { FileText } from "lucide-react";
+import { useClient } from "@/shared/hooks/useClient";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, LuxPageHeader } from "@/shared/ui";
+import { Button, LuxPageHeader, LuxPatientIdentityCard } from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
@@ -34,6 +35,8 @@ export function MedicalRecordsView({
 
   const { data: timeline } = usePatientTimeline(patientId);
 
+  const { data: patient, isError: patientFailed } = useClient(patientId);
+
   const { data: clinicProducts } = useClinicProductVocabulary(drawerOpen && Boolean(appointmentId));
 
   const suggestedProducts = useMemo(
@@ -47,26 +50,25 @@ export function MedicalRecordsView({
     [timeline, appointmentId, clinicProducts]
   );
 
+  const recordAction = appointmentId ? (
+    <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
+      <FileText className="size-4" /> Prontuário
+    </Button>
+  ) : undefined;
+
   return (
     <div>
-      <LuxPageHeader
-        title="Prontuário do paciente"
-        subtitle="Evolução clínica, fotos e histórico de atendimentos"
-        actions={
-          appointmentId ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!hydrated}
-              onClick={() => setDrawerOpen(true)}
-            >
-              <FileText className="size-4" /> Prontuário
-            </Button>
-          ) : undefined
-        }
-      />
+      {patientFailed ? (
+        <LuxPageHeader
+          title="Prontuário do paciente"
+          subtitle="Evolução clínica, fotos e histórico de atendimentos"
+          actions={recordAction}
+        />
+      ) : (
+        <LuxPatientIdentityCard client={patient?.data} actions={recordAction} />
+      )}
 
-      <div className="space-y-6">
+      <div className="mt-6 space-y-6">
         <PatientTimeline patientId={patientId} />
 
         {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}

@@ -4,7 +4,7 @@ import { CARD_FRAME } from "./card";
 
 export const STAT_CARD_FRAME = cn(
   CARD_FRAME,
-  "relative grid grid-rows-[32px_auto_20px_auto] content-start gap-y-2 overflow-hidden py-4 px-5",
+  "relative flex flex-col content-start gap-y-2 overflow-hidden py-4 px-5",
 );
 
 export function StatCardRule() {
@@ -34,13 +34,18 @@ export function LuxStatCard({
   action,
 }: Readonly<LuxStatCardProps>) {
   const positive = deltaDir === "up";
+  const isPlainValue = typeof value === "string" || typeof value === "number";
   return (
     <div className={STAT_CARD_FRAME}>
       <StatCardRule />
-      <div className="text-h3 line-clamp-2">{label}</div>
-      <div className="lux-num text-stat">{value}</div>
-      <div className="flex items-center">
-        {delta != null && (
+      <div className="text-h3 line-clamp-2 min-h-8">{label}</div>
+      {isPlainValue ? (
+        <div className="lux-num text-stat">{value}</div>
+      ) : (
+        <div className="flex min-h-9 items-center">{value}</div>
+      )}
+      {delta != null && (
+        <div className="flex items-center">
           <span
             className={cn(
               "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-caption font-bold",
@@ -50,9 +55,9 @@ export function LuxStatCard({
             {positive ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
             {delta}
           </span>
-        )}
-      </div>
-      <div className="text-caption">{sub}</div>
+        </div>
+      )}
+      {sub && <div className="text-caption">{sub}</div>}
       {action && <div>{action}</div>}
     </div>
   );

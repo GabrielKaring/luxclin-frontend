@@ -14,14 +14,14 @@ interface CommissionsSummaryProps {
 function periodStatus(totals: CommissionTotals) {
   if (totals.period_status === "paid") {
     return (
-      <LuxBadge variant="success" dot>
+      <LuxBadge variant="success" dot className="text-body-sm px-3 py-1">
         {totals.paid_at ? `Pago em ${formatDateTime(totals.paid_at)}` : "Pago"}
       </LuxBadge>
     );
   }
 
   return (
-    <LuxBadge variant="warning" dot>
+    <LuxBadge variant="warning" dot className="text-body-sm px-3 py-1">
       Em aberto
     </LuxBadge>
   );

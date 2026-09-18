@@ -39,8 +39,8 @@ export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
+        <Dialog.Overlay data-slot="overlay" className="fixed inset-0 bg-black/40 z-40" />
+        <Dialog.Content data-slot="sheet-content" data-side="right" className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
           <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
             <Dialog.Title className="text-h2">
               Novo procedimento

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 import {
   Button,
@@ -15,12 +16,13 @@ import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppointments";
-import { todayDate } from "@/shared/lib/datetime";
+import { dayOfMonth, todayDate, weekDays } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
-import { AgendaToolbar } from "./AgendaToolbar";
+import { AgendaToolbar, type AgendaRange } from "./AgendaToolbar";
 import { AgendaGrid } from "./AgendaGrid";
+import { AgendaWeekGrid } from "./AgendaWeekGrid";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
@@ -28,6 +30,8 @@ import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
 interface AgendaViewProps {
   canManage: boolean;
   canOpenMedicalRecord?: boolean;
+  initialDate?: string;
+  initialAppointmentId?: string;
 }
 
 function shortDate(date: string): string {
@@ -44,12 +48,16 @@ function fullDate(date: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function describeDay(date: string, total: number): string {
-  const day = fullDate(date);
+function weekLabel(days: string[]): string {
+  const month = new Date(`${days[days.length - 1]}T00:00:00`).toLocaleDateString("pt-BR", { month: "long" });
 
-  if (total === 0) return `${day} · nenhum agendamento`;
+  return `Semana de ${dayOfMonth(days[0])} a ${dayOfMonth(days[days.length - 1])} de ${month}`;
+}
 
-  return total === 1 ? `${day} · 1 agendamento` : `${day} · ${total} agendamentos`;
+function describePeriod(label: string, total: number): string {
+  if (total === 0) return `${label} · nenhum agendamento`;
+
+  return total === 1 ? `${label} · 1 agendamento` : `${label} · ${total} agendamentos`;
 }
 
 function describeInReview(count: number, firstDate: string): string {
@@ -59,17 +67,33 @@ function describeInReview(count: number, firstDate: string): string {
     : `${count} agendamentos estão em revisão. O primeiro é em ${when}.`;
 }
 
-export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaViewProps>) {
+export function AgendaView({
+  canManage,
+  canOpenMedicalRecord,
+  initialDate,
+  initialAppointmentId,
+}: Readonly<AgendaViewProps>) {
+  const router = useRouter();
   const timeZone = useClinicTimezone();
-  const [date, setDate] = useState(() => todayDate(timeZone));
+  const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
+  const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialAppointmentId ?? null);
+  const [openedFromLink, setOpenedFromLink] = useState(Boolean(initialAppointmentId));
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
-  const { data, isPending, isFetching, error, refetch } = useAgenda(date, professionalId);
+  const days = useMemo(() => weekDays(date), [date]);
+  const lastDay = range === "week" ? days[days.length - 1] : date;
+  const firstDay = range === "week" ? days[0] : date;
+  const { data, isPending, isFetching, error, refetch } = useAgenda(
+    firstDay,
+    professionalId,
+    undefined,
+    lastDay,
+  );
   const appointments = useMemo(() => data ?? [], [data]);
   const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
   const confirm = useConfirmAppointment();
@@ -82,6 +106,8 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     () => appointments.find((a) => a.id === selectedId) ?? null,
     [appointments, selectedId],
   );
+
+  const periodLabel = range === "week" ? weekLabel(days) : fullDate(date);
 
   const columns = useMemo(
     () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
@@ -108,15 +134,24 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     }
   }
 
-  function openEdit(appointment: Appointment) {
+  function closeDetails() {
+    if (openedFromLink) {
+      router.replace(`/appointments?date=${date}`, { scroll: false });
+      setOpenedFromLink(false);
+    }
+
     setSelectedId(null);
+  }
+
+  function openEdit(appointment: Appointment) {
+    closeDetails();
     setEditing(appointment);
   }
 
   // Data e horário ficam de fora: o intervalo liberado pelo faltoso já passou na maioria
   // dos casos, e a criação exige antecedência mínima.
   function openReschedule(appointment: Appointment) {
-    setSelectedId(null);
+    closeDetails();
     openCreate({
       patientId: appointment.patient_id,
       patientName: appointment.patient_name,
@@ -139,7 +174,11 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     <div>
       <LuxPageHeader
         title="Agenda"
-        subtitle={data ? describeDay(date, appointments.length) : fullDate(date)}
+        subtitle={
+          data
+            ? describePeriod(range === "week" ? weekLabel(days) : fullDate(date), appointments.length)
+            : periodLabel
+        }
         actions={
           canManage && (
             <Button onClick={() => openCreate()}>
@@ -167,6 +206,8 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
             professionalId={professionalId}
             onProfessionalChange={setProfessionalId}
             professionals={professionals}
+            range={range}
+            onRangeChange={setRange}
           />
 
           {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}
@@ -183,7 +224,19 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
             />
           )}
 
-          {!isPending && data && (
+          {!isPending && data && range === "week" && (
+            <AgendaWeekGrid
+              days={days}
+              today={todayDate(timeZone)}
+              appointments={appointments}
+              onSelectSlot={canManage ? openCreate : undefined}
+              onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
+              onConfirmPresence={canManage ? confirmPresence : undefined}
+              confirmingIds={confirmingIds}
+            />
+          )}
+
+          {!isPending && data && range === "day" && (
             <AgendaGrid
               date={date}
               appointments={appointments}
@@ -201,7 +254,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
       <AppointmentDetailsDrawer
         appointment={selected}
         open={selected !== null}
-        onOpenChange={(open) => !open && setSelectedId(null)}
+        onOpenChange={(open) => !open && closeDetails()}
         onEdit={canManage ? openEdit : undefined}
         onReschedule={canManage ? openReschedule : undefined}
         canManage={canManage}

@@ -1,16 +1,15 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import {
-  Button,
   CARD_FRAME,
   LuxAppointmentBlock,
   LuxAppointmentCard,
   LuxEmptyState,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { canConfirmPresence, needsReview } from "../lib/eligibility";
+import { needsReview } from "../lib/eligibility";
+import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
 import { formatTime, hourAt } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
@@ -41,28 +40,6 @@ export function AgendaGrid({
   confirmingIds,
 }: Readonly<AgendaGridProps>) {
   const timeZone = useClinicTimezone();
-
-  function confirmAction(appointment: Appointment) {
-    if (!onConfirmPresence || !canConfirmPresence(appointment)) return undefined;
-
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={`Confirmar presença de ${appointment.patient_name ?? "paciente"}`}
-        title="Confirmar presença"
-        disabled={confirmingIds?.has(appointment.id)}
-        onClick={(event) => {
-          event.stopPropagation();
-          onConfirmPresence(appointment);
-        }}
-        className="size-6 cursor-pointer text-accent-600 hover:bg-accent-50 hover:text-accent-800 disabled:pointer-events-auto disabled:cursor-default"
-      >
-        <Check />
-      </Button>
-    );
-  }
 
   if (professionals.length === 0) {
     return <LuxEmptyState title="Sem profissionais" message="Cadastre profissionais para visualizar a agenda." />;
@@ -120,7 +97,13 @@ export function AgendaGrid({
                         status={a.status}
                         inReview={needsReview(a)}
                         onClick={() => onSelectAppointment(a)}
-                        action={confirmAction(a)}
+                        action={
+                          <ConfirmPresenceButton
+                            appointment={a}
+                            onConfirm={onConfirmPresence}
+                            confirmingIds={confirmingIds}
+                          />
+                        }
                       />
                     ))}
                   </div>
@@ -148,7 +131,13 @@ export function AgendaGrid({
                 status={a.status}
                 inReview={needsReview(a)}
                 onClick={() => onSelectAppointment(a)}
-                action={confirmAction(a)}
+                action={
+                  <ConfirmPresenceButton
+                    appointment={a}
+                    onConfirm={onConfirmPresence}
+                    confirmingIds={confirmingIds}
+                  />
+                }
               />
             ))
         )}

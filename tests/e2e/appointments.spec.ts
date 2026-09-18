@@ -417,6 +417,7 @@ test.describe("prefill a partir da grade", () => {
     page,
   }) => {
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await freeSlotAt(page, "11:00").click();
     // Escolher o procedimento dispara a busca dos profissionais e a revalidação

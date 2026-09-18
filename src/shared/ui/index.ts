@@ -94,6 +94,7 @@ export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlo
 export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
+export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 
 // Componentes do sistema
 export { ThemeToggle } from "./components/ThemeToggle";

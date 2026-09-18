@@ -130,8 +130,65 @@
 @utility text-body-sm { font-size: 13px; line-height: 1.5; }
 @utility text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
 
-/* ===== Drawer animation ===== */
-[data-slot="sheet-content"][data-side="right"] {
+/* ===== Movimento ===== */
+@keyframes lux-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lux-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes lux-rise     { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+@keyframes lux-zoom-in  { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: scale(1) } }
+@keyframes lux-zoom-out { from { opacity: 1; transform: scale(1) } to { opacity: 0; transform: scale(.97) } }
+@keyframes lux-panel-in-right  { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes lux-panel-out-right { from { transform: translateX(0) } to { transform: translateX(100%) } }
+@keyframes lux-panel-in-left    { from { transform: translateX(-100%) } to { transform: translateX(0) } }
+@keyframes lux-panel-out-left   { from { transform: translateX(0) } to { transform: translateX(-100%) } }
+@keyframes lux-panel-in-top     { from { transform: translateY(-100%) } to { transform: translateY(0) } }
+@keyframes lux-panel-out-top    { from { transform: translateY(0) } to { transform: translateY(-100%) } }
+@keyframes lux-panel-in-bottom  { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes lux-panel-out-bottom { from { transform: translateY(0) } to { transform: translateY(100%) } }
+
+[data-slot="sheet-content"] {
   animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(.22,.61,.36,1);
+  animation-timing-function: var(--ease-drawer);
+  animation-fill-mode: both;
+}
+
+[data-slot="sheet-content"][data-side="right"][data-state="open"]    { animation-name: lux-panel-in-right }
+[data-slot="sheet-content"][data-side="right"][data-state="closed"]  { animation-name: lux-panel-out-right }
+[data-slot="sheet-content"][data-side="left"][data-state="open"]     { animation-name: lux-panel-in-left }
+[data-slot="sheet-content"][data-side="left"][data-state="closed"]   { animation-name: lux-panel-out-left }
+[data-slot="sheet-content"][data-side="top"][data-state="open"]      { animation-name: lux-panel-in-top }
+[data-slot="sheet-content"][data-side="top"][data-state="closed"]    { animation-name: lux-panel-out-top }
+[data-slot="sheet-content"][data-side="bottom"][data-state="open"]   { animation-name: lux-panel-in-bottom }
+[data-slot="sheet-content"][data-side="bottom"][data-state="closed"] { animation-name: lux-panel-out-bottom }
+
+[data-slot="overlay"] {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-lux);
+  animation-fill-mode: both;
+}
+
+[data-slot="overlay"][data-state="open"]   { animation-name: lux-fade-in }
+[data-slot="overlay"][data-state="closed"] { animation-name: lux-fade-out }
+
+[data-slot="dialog-content"] {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-lux);
+  animation-fill-mode: both;
+}
+
+[data-slot="dialog-content"][data-motion="zoom"][data-state="open"]   { animation-name: lux-zoom-in }
+[data-slot="dialog-content"][data-motion="zoom"][data-state="closed"] { animation-name: lux-zoom-out }
+[data-slot="dialog-content"][data-motion="fade"][data-state="open"]   { animation-name: lux-fade-in }
+[data-slot="dialog-content"][data-motion="fade"][data-state="closed"] { animation-name: lux-fade-out }
+
+[data-slot="tabs-content"][data-state="active"] {
+  animation: lux-rise 180ms var(--ease-lux) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-content"],
+  [data-slot="overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="tabs-content"][data-state="active"] {
+    animation-duration: 1ms;
+  }
 }

@@ -17,6 +17,8 @@ interface LuxDrawerProps {
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Ação secundária ou destrutiva; fica à esquerda, separada do grupo principal. */
+  footerLeading?: React.ReactNode;
   className?: string;
 }
 
@@ -27,6 +29,7 @@ export function LuxDrawer({
   subtitle,
   children,
   footer,
+  footerLeading,
   className,
 }: Readonly<LuxDrawerProps>) {
   return (
@@ -54,9 +57,12 @@ export function LuxDrawer({
           {children}
         </div>
 
-        {footer && (
-          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-row flex-wrap justify-end gap-2">
-            {footer}
+        {(footer || footerLeading) && (
+          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">{footerLeading}</div>
+            <div className="flex flex-1 items-center justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
+              {footer}
+            </div>
           </SheetFooter>
         )}
       </SheetContent>

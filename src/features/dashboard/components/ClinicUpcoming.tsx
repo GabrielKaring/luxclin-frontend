@@ -3,10 +3,13 @@
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { isForbidden } from "@/shared/lib/appointments/errors";
+import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
 import { isUserRetryable } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
+import { cn } from "@/shared/lib/utils";
 import {
+  CARD_FRAME,
   LuxAppointmentCard,
   LuxEmptyState,
   LuxLoadFailed,
@@ -48,8 +51,8 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
   if (isForbidden(error)) return null;
 
   return (
-    <section>
-      <h2 className="text-h2 mb-3">Próximas {WINDOW_HOURS} horas</h2>
+    <section className={cn(CARD_FRAME, "space-y-3 p-5")}>
+      <h2 className="text-h2">Próximas {WINDOW_HOURS} horas</h2>
 
       {isPending && (
         <output className="flex flex-col gap-2">
@@ -96,6 +99,7 @@ function UpcomingList({
       {appointments.map((appointment) => (
         <LuxAppointmentCard
           key={appointment.id}
+          href={agendaAppointmentHref(appointment.id, appointment.scheduled_at, timeZone)}
           time={formatTime(appointment.scheduled_at, timeZone)}
           duration={`${appointment.duration_minutes}min`}
           patient={appointment.patient_name ?? "Paciente removido"}

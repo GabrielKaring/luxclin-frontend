@@ -39,6 +39,7 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
 
   const calls = trackDayCalls(page);
   await page.goto("/appointments");
+  await page.getByRole("button", { name: "Dia", exact: true }).click();
 
   await page.getByRole("button", { name: "Ir para a data" }).click();
   await expect(atTime(page, "09:00")).toHaveAccessibleName(/Ana Revisada/);

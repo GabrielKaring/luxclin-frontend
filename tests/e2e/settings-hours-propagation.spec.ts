@@ -96,6 +96,7 @@ test.describe("configurações — efeito da grade salva na agenda", () => {
     );
 
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
     await expect(
       page.getByRole("button", { name: /09:00.*Paciente Da Manhã/ }),
     ).toBeVisible();
@@ -114,6 +115,7 @@ test.describe("configurações — efeito da grade salva na agenda", () => {
     // salvamento passaria mesmo sem invalidação nenhuma.
     changed = true;
     await page.getByRole("link", { name: "Agenda" }).click();
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
     await expect(page.getByRole("button", { name: /09:00.*Paciente Da Manhã/ })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect.soft(page.getByRole("button", { name: /Paciente Da Tarde/ })).toHaveCount(0);
@@ -131,6 +133,7 @@ test.describe("configurações — efeito da grade salva na agenda", () => {
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
     await page.getByRole("link", { name: "Agenda" }).click();
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     // A agenda foi relida: o bloco exibido é o da resposta nova, não o que
     // estava em cache desde a primeira visita.

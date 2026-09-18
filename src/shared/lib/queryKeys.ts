@@ -6,6 +6,8 @@ export const AVAILABILITY_KEY = "availability";
 
 export const COMMISSIONS_KEY = "commissions";
 
+export const CLIENT_KEY = "client";
+
 export const CLINIC_SETTINGS_KEY = "clinic-settings";
 
 export const FINANCIAL_SUMMARY_KEY = "financial-summary";

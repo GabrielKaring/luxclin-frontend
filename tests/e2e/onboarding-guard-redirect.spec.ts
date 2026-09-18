@@ -18,13 +18,26 @@ const ONBOARDING_INCOMPLETE = {
 };
 
 /** A listagem do dia; a consulta do banner de revisão usa a mesma rota com `to`. */
-const isDayAgenda = (url: URL) =>
-  url.pathname === AGENDA_PATH && !url.searchParams.has("to");
+const GRID_WINDOW_DAYS = 7;
+
+const isDayAgenda = (url: URL) => {
+  if (url.pathname !== AGENDA_PATH) return false;
+
+  const date = url.searchParams.get("date");
+  const to = url.searchParams.get("to");
+
+  if (!date) return false;
+  if (!to) return true;
+
+  const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000;
+
+  return span <= GRID_WINDOW_DAYS;
+};
 
 const accessDenied = (page: Page) =>
   page.getByRole("heading", { name: "Sem permissão de acesso" });
 
-const nextDay = (page: Page) => page.getByRole("button", { name: "Próximo dia" });
+const nextPeriod = (page: Page) => page.getByRole("button", { name: "Próxima semana" });
 
 /**
  * Registra o carregamento de documento da aba — é o que o redirect do cliente
@@ -92,7 +105,7 @@ test("cadastro pendente descoberto dentro do app devolve o dono ao onboarding", 
   // A sessão passa a ser a de uma clínica com o cadastro pela metade: é o que
   // o backend enxerga quando devolve a recusa da linha seguinte.
   await seedOnboardingAuth(context, { step: "clinic_setup", tag: "guarda-agenda" });
-  await nextDay(page).click();
+  await nextPeriod(page).click();
 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: "Sua clínica" })).toBeVisible();
@@ -124,7 +137,7 @@ test("403 de permissão sem código mantém o aviso de acesso negado, sem desvia
   await page.goto("/appointments");
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
 
-  await nextDay(page).click();
+  await nextPeriod(page).click();
 
   await expect(accessDenied(page)).toBeVisible();
   await expect
@@ -152,7 +165,7 @@ test("403 de permissão com outro código não desvia para o cadastro", async ({
   await page.goto("/appointments");
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
 
-  await nextDay(page).click();
+  await nextPeriod(page).click();
 
   await expect(accessDenied(page)).toBeVisible();
   await expect.soft(page).toHaveURL(/\/appointments$/);
@@ -186,7 +199,7 @@ test("403 com corpo ilegível não desvia nem quebra a tela", async ({ page, con
   await page.goto("/appointments");
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
 
-  await nextDay(page).click();
+  await nextPeriod(page).click();
 
   await expect(accessDenied(page)).toBeVisible();
   await expect.soft(page).toHaveURL(/\/appointments$/);

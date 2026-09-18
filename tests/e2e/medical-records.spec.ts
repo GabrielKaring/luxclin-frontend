@@ -44,7 +44,7 @@ test.describe("prontuário — linha do tempo", () => {
     await page.goto(recordsUrl());
 
     await expect(
-      page.getByRole("heading", { name: "Prontuário do paciente" }),
+      page.getByRole("heading", { level: 1, name: "Paciente E2E" }),
     ).toBeVisible();
     // TIMELINE do stub: rascunho + finalizado com adendo + finalizado sem adendo.
     await expect(page.getByText("3 atendimento(s)")).toBeVisible();
@@ -131,6 +131,45 @@ test.describe("prontuário — linha do tempo", () => {
       page.getByRole("heading", { name: "Não foi possível carregar o histórico" }),
     ).toBeVisible();
     await expect(page.getByText("Nenhum atendimento registrado ainda")).toHaveCount(0);
+  });
+});
+
+test.describe("prontuário — identificação do paciente", () => {
+  test("ficha do paciente indisponível mantém o cabeçalho do prontuário e a ação de registro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/clients/${IDS.client}`,
+      (route) =>
+        route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("SERVER_ERROR", "Erro interno.")),
+        }),
+    );
+
+    await page.goto(recordsUrl(IDS.appointment));
+
+    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
+    await expect.soft(page.getByText("3 atendimento(s)")).toBeVisible();
+  });
+
+  test("paciente inativo abre o prontuário com o próprio nome no título e o selo de inativo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await page.goto(`/patients/${IDS.clientInactive}/records`);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Paciente Inativo E2E" }),
+    ).toBeVisible();
+    await expect.soft(page.getByText(exactText("Inativo"))).toBeVisible();
+    await expect.soft(page.getByText("111.111.111-11")).toBeVisible();
   });
 });
 

@@ -187,7 +187,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
       "Confirmar presença",
       "Marcar falta",
       "Iniciar atendimento",
-      "Cancelar agendamento",
+      "Cancelar",
     ]) {
       await expect
         .soft(details.getByRole("button", { name, exact: true }), `${name} no faltoso`)
@@ -360,6 +360,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
     await closeDrawer(page, drawer);
 
     // O prefill do reagendamento não pode sobreviver à próxima criação pela grade.
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
     await freeSlotAt(page, "11:00").click();
     await expect(comboboxWith(drawer, "Selecione o paciente")).toBeVisible();
     await expect.soft(drawer.getByLabel("Data *")).toHaveValue(TODAY);

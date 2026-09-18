@@ -4,13 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import { onlyDigits } from "@/shared/lib/cpf";
-import type {
-  Client,
-  PaginatedClients,
-  PaginatedClientAppointments,
-} from "@/shared/types/client";
+import { CLIENT_KEY } from "@/shared/lib/queryKeys";
+import type { PaginatedClients, PaginatedClientAppointments } from "@/shared/types/client";
 import type { ClientSchema } from "../schemas";
-import { ClientNotFoundError } from "../lib/errors";
 
 function toPayload(data: ClientSchema) {
   return {
@@ -50,23 +46,6 @@ export function useClients(search: string, active: boolean | null, page = 1) {
       previousQuery?.queryKey[1] === search && previousQuery?.queryKey[2] === active
         ? previous
         : undefined,
-  });
-}
-
-const clientRetry = (failureCount: number, error: Error) =>
-  !(error instanceof ClientNotFoundError) && failureCount < 1;
-
-export function useClient(id: string) {
-  return useQuery<{ data: Client }>({
-    queryKey: ["client", id],
-    queryFn: async () => {
-      const response = await api(`/api/proxy/api/v1/clients/${id}`);
-      if (response.status === 404) throw new ClientNotFoundError();
-      if (!response.ok) throw new Error("Erro ao carregar paciente.");
-      return response.json();
-    },
-    enabled: Boolean(id),
-    retry: clientRetry,
   });
 }
 
@@ -126,7 +105,7 @@ export function useUpdateClient(id: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
-      queryClient.invalidateQueries({ queryKey: ["client", id] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_KEY, id] });
       toast.success("Alterações salvas com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
@@ -147,7 +126,7 @@ export function useDeactivateClient() {
     },
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
-      queryClient.invalidateQueries({ queryKey: ["client", id] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_KEY, id] });
       toast.success("Paciente inativado com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),

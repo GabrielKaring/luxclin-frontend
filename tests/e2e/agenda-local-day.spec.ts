@@ -81,6 +81,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
     });
 
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await expect(dateLabel(page)).toHaveText("Sexta-feira, 14 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
@@ -101,7 +102,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
     await expect(dateLabel(page)).toHaveText("Sexta-feira, 14 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
     await expect.soft(atTime(page, "10:00")).toHaveCount(0);
-    expect.soft([...new Set(requested)].sort()).toEqual(["2026-08-14", "2026-08-15"]);
+    expect.soft([...new Set(requested)].sort()).toEqual(["2026-08-10", "2026-08-14", "2026-08-15"]);
   });
 
   test("as setas somam e subtraem dias de calendário atravessando a virada de mês", async ({
@@ -111,6 +112,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
 
     const requested = await stubAgendaByDay(page, {});
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await expect(dateLabel(page)).toHaveText("Segunda-feira, 31 de agosto · nenhum agendamento");
 
@@ -147,6 +149,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
 
     const requested = await stubAgendaByDay(page, {});
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await expect(dateLabel(page)).toHaveText("Sexta-feira, 02 de novembro · nenhum agendamento");
 
@@ -179,6 +182,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
     await expect(dateLabel(page)).toHaveText("Domingo, 17 de fevereiro · nenhum agendamento");
 
     expect.soft([...new Set(requested)].sort()).toEqual([
+      "2018-10-29",
       "2018-11-02",
       "2018-11-03",
       "2018-11-04",

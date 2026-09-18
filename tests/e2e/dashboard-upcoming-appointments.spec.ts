@@ -61,6 +61,7 @@ test.describe("próximos atendimentos do profissional", () => {
     await expect.soft(section).toContainText("Limpeza de pele");
     await expect.soft(section).toContainText("Confirmado");
     await expect.soft(section.getByRole("button")).toHaveCount(0);
+    await expect.soft(section.getByRole("link")).toHaveCount(0);
   });
 
   test("os grupos por dia são Hoje, Amanhã e a data dos dias seguintes, pelo calendário da clínica", async ({

@@ -53,6 +53,7 @@ test.describe("horário do agendamento na agenda da clínica", () => {
     await serveAgenda(page);
 
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await expect(rowCell(page, CLINIC_HOUR)).toContainText(PATIENT);
     await expect.soft(rowCell(page, CLINIC_HOUR)).toContainText(CLINIC_HOUR);
@@ -77,6 +78,7 @@ test.describe("horário do agendamento na agenda da clínica", () => {
       await seedAuth(context, { role: "admin", fault });
 
       await page.goto("/appointments");
+      await page.getByRole("button", { name: "Dia", exact: true }).click();
 
       await expect(rowCell(page, DEVICE_HOUR), fault).toContainText(PATIENT);
       await expect.soft(rowCell(page, DEVICE_HOUR), fault).toContainText(DEVICE_HOUR);

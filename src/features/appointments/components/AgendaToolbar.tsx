@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
+  LuxSegmentedControl,
   Select,
   SelectContent,
   SelectItem,
@@ -19,15 +20,24 @@ interface Professional {
   name: string;
 }
 
+export type AgendaRange = "day" | "week";
+
 interface AgendaToolbarProps {
   date: string;
   onDateChange: (date: string) => void;
   professionalId: string;
   onProfessionalChange: (id: string) => void;
   professionals: Professional[];
+  range: AgendaRange;
+  onRangeChange: (range: AgendaRange) => void;
 }
 
 const ALL = "all";
+
+const RANGES = [
+  { value: "day", label: "Dia" },
+  { value: "week", label: "Semana" },
+] as const;
 
 export function AgendaToolbar({
   date,
@@ -35,6 +45,8 @@ export function AgendaToolbar({
   professionalId,
   onProfessionalChange,
   professionals,
+  range,
+  onRangeChange,
 }: Readonly<AgendaToolbarProps>) {
   const timeZone = useClinicTimezone();
 
@@ -44,16 +56,16 @@ export function AgendaToolbar({
         <Button
           variant="outline"
           size="icon"
-          aria-label="Dia anterior"
-          onClick={() => onDateChange(shiftCalendarDate(date, -1))}
+          aria-label={range === "week" ? "Semana anterior" : "Dia anterior"}
+          onClick={() => onDateChange(shiftCalendarDate(date, range === "week" ? -7 : -1))}
         >
           <ChevronLeft />
         </Button>
         <Button
           variant="outline"
           size="icon"
-          aria-label="Próximo dia"
-          onClick={() => onDateChange(shiftCalendarDate(date, 1))}
+          aria-label={range === "week" ? "Próxima semana" : "Próximo dia"}
+          onClick={() => onDateChange(shiftCalendarDate(date, range === "week" ? 7 : 1))}
         >
           <ChevronRight />
         </Button>
@@ -61,6 +73,13 @@ export function AgendaToolbar({
           Hoje
         </Button>
       </div>
+
+      <LuxSegmentedControl
+        label="Período da agenda"
+        value={range}
+        options={RANGES}
+        onValueChange={onRangeChange}
+      />
 
       <Separator orientation="vertical" className="hidden h-5 sm:block" />
 

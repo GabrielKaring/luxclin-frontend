@@ -59,6 +59,7 @@ async function openDetails(page: Page, scenario: Scenario = {}): Promise<void> {
   await page.clock.setFixedTime(new Date(scenario.now ?? BEFORE_START));
   await stubAgenda(page, [{ ...APPOINTMENT, ...(scenario.appointment ?? {}) }]);
   await page.goto("/appointments");
+  await dayView(page).click();
   await agendaBlock(page).click();
   await expect(detailsDrawer(page)).toBeVisible();
 }
@@ -79,6 +80,7 @@ async function openAgenda(page: Page, scenario: Scenario = {}): Promise<void> {
   await page.clock.setFixedTime(new Date(scenario.now ?? BEFORE_START));
   await stubAgenda(page, [{ ...APPOINTMENT, ...(scenario.appointment ?? {}) }]);
   await page.goto("/appointments");
+  await dayView(page).click();
   await expect(agendaBlock(page)).toBeVisible();
 }
 
@@ -91,6 +93,9 @@ async function openAgendaAs(
   await seedAuth(context, { role });
   await openAgenda(page, scenario);
 }
+
+const dayView = (page: Page): Locator =>
+  page.getByRole("button", { name: "Dia", exact: true });
 
 const newAppointmentButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Novo agendamento" });
@@ -286,11 +291,11 @@ test.describe("agendamento que já começou", () => {
     ).toBeVisible();
   });
 
-  test("agendamento em curso ainda oferece Cancelar agendamento", async ({ page }) => {
+  test("agendamento em curso ainda oferece Cancelar", async ({ page }) => {
     await openDetails(page, { now: "2026-08-03T14:30:00Z" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar", exact: true }),
     ).toBeVisible();
   });
 
@@ -481,10 +486,19 @@ test.describe("agenda negada pela API", () => {
 
     const professionalsLookup = (paths: string[]) =>
       paths.filter((p) => p.startsWith("/api/proxy/api/v1/professionals"));
+    const windowInDays = (path: string) => {
+      const params = new URLSearchParams(path.slice(path.indexOf("?")));
+      const date = params.get("date");
+      const to = params.get("to");
+
+      if (!date || !to) return 0;
+
+      return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000;
+    };
     const inReviewLookup = (paths: string[]) =>
-      paths.filter((p) => p.startsWith(`${AGENDA_PATH}?`) && p.includes("to="));
+      paths.filter((p) => p.startsWith(`${AGENDA_PATH}?`) && windowInDays(p) > 7);
     const agendaOfTheDay = (paths: string[]) =>
-      paths.filter((p) => p.startsWith(`${AGENDA_PATH}?`) && !p.includes("to="));
+      paths.filter((p) => p.startsWith(`${AGENDA_PATH}?`) && windowInDays(p) <= 7);
 
     expect.soft(agendaOfTheDay(requested)).toHaveLength(1);
     expect.soft(professionalsLookup(requested)).toHaveLength(0);

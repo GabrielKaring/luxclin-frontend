@@ -2,26 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Ban, UserX, IdCard, Cake, Phone, Mail, FileText } from "lucide-react";
+import { ArrowLeft, Pencil, Ban, UserX, FileText } from "lucide-react";
 import {
-  avatarColor,
   Button,
-  Card,
-  LuxAvatar,
-  LuxBadge,
   LuxEmptyState,
   LuxListSkeleton,
   LuxLoadFailed,
+  LuxPatientIdentityCard,
   LuxRetryButton,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/shared/ui";
+import { useClient } from "@/shared/hooks/useClient";
+import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
-import { useClient, useClientAppointments } from "../hooks/useClients";
-import { ClientNotFoundError } from "../lib/errors";
+import { useClientAppointments } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
@@ -80,28 +78,10 @@ export function ClientProfile({
     <div className="space-y-6">
       <BackToPatients />
 
-      <Card className="p-6">
-        <div className="flex flex-wrap items-start gap-5">
-          <LuxAvatar name={client.full_name} size="xl" color={avatarColor(client.full_name)} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-h1">{client.full_name}</h1>
-              {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-neutral-600">
-              <Meta icon={<IdCard className="size-4" />} value={client.cpf ?? "CPF não informado"} />
-              <Meta
-                icon={<Cake className="size-4" />}
-                value={client.age !== null ? `${client.age} anos` : "Idade não informada"}
-              />
-              <Meta
-                icon={<Phone className="size-4" />}
-                value={client.phone ?? "Telefone não informado"}
-              />
-              {client.email && <Meta icon={<Mail className="size-4" />} value={client.email} />}
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <LuxPatientIdentityCard
+        client={client}
+        actions={
+          <>
             {canViewRecord && (
               <Button asChild size="sm">
                 <Link href={`/patients/${client.id}/records`}>
@@ -120,9 +100,9 @@ export function ClientProfile({
                 Inativar
               </Button>
             )}
-          </div>
-        </div>
-      </Card>
+          </>
+        }
+      />
 
       <Tabs defaultValue="data" variant="underline">
         <TabsList aria-label="Dados e agendamentos do paciente">
@@ -146,15 +126,6 @@ export function ClientProfile({
         <ConfirmDeactivateClientDialog client={client} onClose={() => setDeactivateOpen(false)} />
       )}
     </div>
-  );
-}
-
-function Meta({ icon, value }: Readonly<{ icon: React.ReactNode; value: string }>) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {icon}
-      {value}
-    </span>
   );
 }
 

@@ -28,6 +28,10 @@ export function formatTime(iso: string, timeZone?: string): string {
 
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+export function isCalendarDate(value: string | undefined | null): value is string {
+  return typeof value === "string" && CALENDAR_DATE.test(value);
+}
+
 export function shiftCalendarDate(date: string, days: number): string {
   if (!CALENDAR_DATE.test(date)) return date;
 
@@ -146,4 +150,32 @@ export function durationLabel(startsAt: string, endsAt: string): string {
   const minutes = Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000);
 
   return Number.isFinite(minutes) ? `${minutes}min` : "";
+}
+
+export function startOfWeek(date: string): string {
+  if (!CALENDAR_DATE.test(date)) return date;
+
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Date(year, month - 1, day).getDay();
+
+  return shiftCalendarDate(date, weekday === 0 ? -6 : 1 - weekday);
+}
+
+export function weekDays(date: string, length = 6): string[] {
+  const first = startOfWeek(date);
+
+  return Array.from({ length }, (_, index) => shiftCalendarDate(first, index));
+}
+
+export function weekdayLabel(date: string): string {
+  if (!CALENDAR_DATE.test(date)) return date;
+
+  const [year, month, day] = date.split("-").map(Number);
+  const label = new Date(year, month - 1, day).toLocaleDateString("pt-BR", { weekday: "short" });
+
+  return label.replace(".", "").charAt(0).toUpperCase() + label.replace(".", "").slice(1);
+}
+
+export function dayOfMonth(date: string): string {
+  return CALENDAR_DATE.test(date) ? date.split("-")[2] : date;
 }

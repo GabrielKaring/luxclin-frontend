@@ -1,10 +1,15 @@
 import { AgendaView } from "@/features/appointments/components/AgendaView";
+import { isCalendarDate } from "@/shared/lib/datetime";
 import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasSchedulingRole } from "@/shared/types/user";
 
-export default async function AppointmentsPage() {
-  const result = await requireSession();
+interface AppointmentsPageProps {
+  searchParams: Promise<{ date?: string; appointment?: string }>;
+}
+
+export default async function AppointmentsPage({ searchParams }: Readonly<AppointmentsPageProps>) {
+  const [result, params] = await Promise.all([requireSession(), searchParams]);
 
   if (result.status === "forbidden") {
     return (
@@ -30,6 +35,8 @@ export default async function AppointmentsPage() {
     <AgendaView
       canManage={hasSchedulingRole(roles)}
       canOpenMedicalRecord={hasMedicalRecordsRole(roles)}
+      initialDate={isCalendarDate(params.date) ? params.date : undefined}
+      initialAppointmentId={params.appointment}
     />
   );
 }

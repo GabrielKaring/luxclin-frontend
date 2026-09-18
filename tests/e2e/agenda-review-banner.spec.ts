@@ -22,8 +22,15 @@ function trackAgendaCalls(page: Page): AgendaCall[] {
   return calls;
 }
 
-const scanCalls = (calls: AgendaCall[]) => calls.filter((call) => call.to !== null);
-const dayCalls = (calls: AgendaCall[]) => calls.filter((call) => call.to === null);
+const GRID_WINDOW_DAYS = 7;
+
+const spanInDays = (call: AgendaCall) =>
+  call.to === null
+    ? 0
+    : (Date.parse(`${call.to}T00:00:00Z`) - Date.parse(`${call.date}T00:00:00Z`)) / 86_400_000;
+
+const scanCalls = (calls: AgendaCall[]) => calls.filter((call) => spanInDays(call) > GRID_WINDOW_DAYS);
+const dayCalls = (calls: AgendaCall[]) => calls.filter((call) => spanInDays(call) <= GRID_WINDOW_DAYS);
 
 const banner = (page: Page) => page.locator("div[class*='bg-warning-bg']");
 
@@ -38,8 +45,6 @@ const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
 
 const markerIn = (appointment: Locator) => appointment.locator("[class*='bg-warning-bg']");
-
-const nextDay = (page: Page) => page.getByRole("button", { name: "Próximo dia" });
 
 const drawer = (page: Page, patient: string) =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: patient, exact: true }) });
@@ -74,18 +79,18 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     ]);
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-07",
-      to: null,
+      to: "2026-09-12",
       professionalId: null,
     });
 
     await goToDate(page).click();
 
     // A agenda passa a mostrar 09/09 e pede aquele dia ao backend.
-    await expect(dateLabel(page)).toHaveText("Quarta-feira, 09 de setembro · 2 agendamentos");
+    await expect(dateLabel(page)).toHaveText("Semana de 07 a 12 de setembro · 4 agendamentos");
     await expect(atTime(page, "09:00")).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
-      date: "2026-09-09",
-      to: null,
+      date: "2026-09-07",
+      to: "2026-09-12",
       professionalId: null,
     });
 
@@ -120,14 +125,14 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
 
     await goToDate(page).click();
 
-    await expect(dateLabel(page)).toContainText("Segunda-feira, 21 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 21 a 26 de setembro");
     const returned = atTime(page, "14:00");
     await expect(returned).toBeVisible();
     await expect.soft(returned).toHaveAccessibleName(/Bento Revisado/);
     await expect.soft(markerIn(returned)).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-21",
-      to: null,
+      to: "2026-09-26",
       professionalId: PROFESSIONAL_IN_REVIEW.id,
     });
   });
@@ -141,8 +146,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     // ela a data do aviso.
     await expect(banner(page)).toContainText("2 agendamentos estão em revisão. O primeiro é em 09/09.");
 
-    await nextDay(page).click();
-    await expect(dateLabel(page)).toContainText("Terça-feira, 08 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 07 a 12 de setembro");
 
     const cancelled = atTime(page, "08:00");
     await expect(cancelled).toBeVisible();
@@ -162,9 +166,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     await page.keyboard.press("Escape");
     await expect(cancelledDetails).toBeHidden();
 
-    await nextDay(page).click();
-    await nextDay(page).click();
-    await expect(dateLabel(page)).toContainText("Quinta-feira, 10 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 07 a 12 de setembro");
 
     const completed = atTime(page, "11:00");
     await expect(completed).toBeVisible();

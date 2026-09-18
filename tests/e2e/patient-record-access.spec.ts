@@ -89,7 +89,7 @@ test.describe("perfil do paciente — caminho para o prontuário", () => {
     await openRecordLink(page).click();
 
     await expect(page).toHaveURL(new RegExp(`${RECORDS_URL}$`));
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByText("3 atendimento(s)")).toBeVisible();
 
     await backToPatientLink(page).click();

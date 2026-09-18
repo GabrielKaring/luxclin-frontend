@@ -121,7 +121,7 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
 
     await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
 
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
   });
 
@@ -237,7 +237,7 @@ test.describe("entrada pelo agendamento — navegação", () => {
 
     await recordButton(page).click();
 
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
   });
 
   test("a tela de destino chega com a ação de prontuário acionável", async ({ page, context }) => {
@@ -278,11 +278,11 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
     ).toBeHidden();
   });
 
-  test("não oferece Cancelar agendamento", async ({ page, context }) => {
+  test("não oferece Cancelar", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar", exact: true }),
     ).toBeHidden();
   });
 
@@ -323,11 +323,11 @@ test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
     ).toBeVisible();
   });
 
-  test("continua oferecendo Cancelar agendamento", async ({ page, context }) => {
+  test("continua oferecendo Cancelar", async ({ page, context }) => {
     await openDetails(page, context, { status: "confirmed" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar", exact: true }),
     ).toBeVisible();
   });
 
@@ -422,7 +422,7 @@ test.describe("ação de prontuário dentro da tela", () => {
 
   test("sem agendamento na URL a tela não oferece a ação", async ({ page }) => {
     await page.goto(`/patients/${IDS.client}/records`);
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
   });

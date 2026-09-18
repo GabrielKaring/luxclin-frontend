@@ -125,7 +125,7 @@ test.describe("ações do painel de detalhes recusadas pelo backend", () => {
     );
 
     await openPanel(page);
-    await action(page, "Cancelar agendamento").click();
+    await action(page, "Cancelar").click();
 
     const reason = panel(page).getByLabel("Motivo do cancelamento *");
     await expect(reason).toBeVisible();
