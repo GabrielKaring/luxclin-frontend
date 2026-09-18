@@ -9,7 +9,7 @@ interface TimelineEntryDetailsProps {
 export function TimelineEntryDetails({ notes, addenda }: Readonly<TimelineEntryDetailsProps>) {
   return (
     <>
-      {notes && <p className="text-caption leading-relaxed">{notes}</p>}
+      {notes && <p className="text-body-sm leading-relaxed text-neutral-800">{notes}</p>}
 
       {addenda.length > 0 && (
         <div className="mt-3 border-t border-neutral-100 pt-3">

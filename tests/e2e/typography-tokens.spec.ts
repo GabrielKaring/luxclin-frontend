@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { cn } from "@/shared/lib/utils";
 import { seedAuth } from "./fixtures/auth";
+import { IDS } from "./stub/fixtures";
 
 test.describe("escala tipográfica aplicada", () => {
   test("a aba de salas renderiza no corpo pequeno do token", async ({ page, context }) => {
@@ -29,6 +30,19 @@ test.describe("escala tipográfica aplicada", () => {
       "font-size",
       "13px",
     );
+  });
+
+  test("a nota clínica da sessão renderiza no corpo pequeno do token", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto(`/patients/${IDS.client}/records`);
+
+    const note = page.getByText("Sessão inicial de limpeza de pele.", { exact: true });
+
+    await expect(note).toBeVisible();
+    await expect(note).toHaveCSS("font-size", "13px");
   });
 
   test("o merge de classes preserva o token de tamanho e resolve o conflito pelo último", () => {

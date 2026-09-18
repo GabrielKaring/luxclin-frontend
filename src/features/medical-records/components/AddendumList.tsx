@@ -16,10 +16,10 @@ export function AddendumList({ addenda, label }: Readonly<AddendumListProps>) {
       {ordered.map((addendum) => (
         <li
           key={addendum.id}
-          className="rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-800"
+          className="rounded-md bg-neutral-50 px-3 py-2 text-body-sm text-neutral-800"
         >
           <p className="leading-relaxed">{addendum.notes}</p>
-          <p className="mt-1 text-neutral-600">
+          <p className="mt-1 text-caption">
             {addendum.author_name ?? "Autor não identificado"} ·{" "}
             {formatDateTime(addendum.created_at)}
           </p>

@@ -97,7 +97,7 @@ export function TimelineEntryCard({
             <TimelineEntryDetails notes={entry.notes} addenda={addenda} />
           ) : (
             summary && (
-              <p className="text-caption leading-relaxed">{summary}</p>
+              <p className="text-body-sm leading-relaxed text-neutral-800">{summary}</p>
             )
           )}
           {canExpand && (
