@@ -1511,6 +1511,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     pattern: /^\/api\/v1\/rooms\/[^/]+$/,
     handler: (_ctx, res) => send(res, 204),
   },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/rooms\/[^/]+\/deactivate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...ROOMS[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
+  },
   // Equipamentos.
   {
     method: "PUT",
@@ -1521,6 +1528,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "DELETE",
     pattern: /^\/api\/v1\/equipment\/[^/]+$/,
     handler: (_ctx, res) => send(res, 204),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/equipment\/[^/]+\/deactivate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
   },
   // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois
   // segmentos e não colidem com este /:id).
@@ -1533,6 +1547,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     method: "DELETE",
     pattern: /^\/api\/v1\/procedures\/[^/]+$/,
     handler: (_ctx, res) => send(res, 204),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/procedures\/[^/]+\/deactivate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...PROCEDURES[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
   },
   {
     method: "GET",

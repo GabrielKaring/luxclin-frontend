@@ -292,6 +292,14 @@ const CADASTROS: ContractCase[] = [
     expectedStatus: 204,
   },
   {
+    name: "sala inativada",
+    method: "POST",
+    path: "/api/v1/rooms/{roomToDeactivate}/deactivate",
+    role: "admin",
+    body: {},
+    expectedStatus: 200,
+  },
+  {
     name: "equipamento atualizado",
     method: "PUT",
     path: "/api/v1/equipment/{equipmentToUpdate}",
@@ -305,6 +313,14 @@ const CADASTROS: ContractCase[] = [
     path: "/api/v1/equipment/{equipmentToDelete}",
     role: "admin",
     expectedStatus: 204,
+  },
+  {
+    name: "equipamento inativado",
+    method: "POST",
+    path: "/api/v1/equipment/{equipmentToDeactivate}/deactivate",
+    role: "admin",
+    body: {},
+    expectedStatus: 200,
   },
   {
     name: "procedimento atualizado",
@@ -327,6 +343,14 @@ const CADASTROS: ContractCase[] = [
     path: "/api/v1/procedures/{procedureToDelete}",
     role: "admin",
     expectedStatus: 204,
+  },
+  {
+    name: "procedimento inativado",
+    method: "POST",
+    path: "/api/v1/procedures/{procedureToDeactivate}/deactivate",
+    role: "admin",
+    body: {},
+    expectedStatus: 200,
   },
   {
     name: "procedimento cadastrado com profissional vinculado",

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
+import { IDS } from "./stub/fixtures";
 
 test.describe("salas — lista", () => {
   test("lista carrega a sala do stub com capacidade e status", async ({
@@ -80,6 +81,29 @@ test.describe("salas — cadastro", () => {
 
     await expect(page.getByText("Nome é obrigatório")).toBeVisible();
     await expect(page.getByText("Sala criada com sucesso.")).toHaveCount(0);
+  });
+});
+
+test.describe("salas — inativação", () => {
+  test("confirmar a inativação chama a rota de inativar e avisa no toast, sem excluir a sala", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
+    await page.goto("/rooms");
+
+    await page.getByRole("button", { name: "Inativar" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Inativar sala" })).toBeVisible();
+    await expect(dialog.getByText("Sala 1")).toBeVisible();
+    expect(writes).toEqual([]);
+
+    await dialog.getByRole("button", { name: "Inativar" }).click();
+
+    await expect(page.getByText("Sala inativada com sucesso.")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual([`POST /api/proxy/api/v1/rooms/${IDS.room}/deactivate`]);
   });
 });
 

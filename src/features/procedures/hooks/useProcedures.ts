@@ -55,8 +55,8 @@ export function useDeactivateProcedure() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await api(`/api/proxy/api/v1/procedures/${id}`, {
-        method: "DELETE",
+      const response = await api(`/api/proxy/api/v1/procedures/${id}/deactivate`, {
+        method: "POST",
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));

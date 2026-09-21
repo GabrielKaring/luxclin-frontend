@@ -75,8 +75,8 @@ export function useDeactivateRoom() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await api(`/api/proxy/api/v1/rooms/${id}`, {
-        method: "DELETE",
+      const response = await api(`/api/proxy/api/v1/rooms/${id}/deactivate`, {
+        method: "POST",
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));

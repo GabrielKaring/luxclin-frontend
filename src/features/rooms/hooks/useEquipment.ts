@@ -87,8 +87,8 @@ export function useDeactivateEquipment() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await api(`/api/proxy/api/v1/equipment/${id}`, {
-        method: "DELETE",
+      const response = await api(`/api/proxy/api/v1/equipment/${id}/deactivate`, {
+        method: "POST",
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
