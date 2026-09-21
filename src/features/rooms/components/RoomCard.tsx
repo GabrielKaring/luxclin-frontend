@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
-import { Button, Card, LuxBadge, LuxToggle } from "@/shared/ui";
+import { Button, Card, LuxToggle } from "@/shared/ui";
 import type { Room } from "@/shared/types/room";
 
 interface RoomCardProps {
@@ -21,10 +21,7 @@ export function RoomCard({
 }: Readonly<RoomCardProps>) {
   return (
     <Card className="p-5 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-h2">{room.name}</h3>
-        {!room.is_active && <LuxBadge variant="danger">Inativa</LuxBadge>}
-      </div>
+      <h3 className="text-h2">{room.name}</h3>
       <p className="text-body-sm text-neutral-600">
         Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
       </p>

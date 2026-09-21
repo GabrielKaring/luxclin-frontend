@@ -25,7 +25,11 @@ const STAFF_ROLES: StaffRole[] = ["owner", "admin", "professional", "receptionis
  * `role`).
  */
 export function toStaffRole(role: string | undefined): StaffRole {
-  return STAFF_ROLES.includes(role as StaffRole) ? (role as StaffRole) : "professional";
+  return isStaffRole(role) ? role : "professional";
+}
+
+export function isStaffRole(role: string | undefined): role is StaffRole {
+  return STAFF_ROLES.includes(role as StaffRole);
 }
 
 export function isOwner(roles: string[] | undefined): boolean {

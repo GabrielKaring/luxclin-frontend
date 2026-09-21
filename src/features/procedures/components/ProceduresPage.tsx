@@ -113,7 +113,7 @@ export function ProceduresPage() {
               <ProcedureCard
                 key={procedure.id}
                 procedure={procedure}
-                busy={!hydrated || procedure.id === togglingId}
+                busy={procedure.id === togglingId}
                 onToggleActive={() => toggleActive(procedure)}
                 onEdit={() => setDrawer({ procedure })}
                 onDelete={() => setDeleteTarget(procedure)}

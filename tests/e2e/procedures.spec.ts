@@ -433,20 +433,17 @@ test.describe("procedimentos — chave de ativo e exclusão", () => {
 
     const chave = page.getByRole("switch", { name: "Procedimento ativo: Limpeza de Pele" });
     await expect(chave).toHaveAttribute("aria-checked", "true");
-    await expect.soft(page.getByText("Inativo")).toHaveCount(0);
 
     await chave.click();
 
     await expect(page.getByText("Procedimento inativado com sucesso.")).toBeVisible();
     await expect.soft(chave).toHaveAttribute("aria-checked", "false");
-    await expect.soft(page.getByText("Inativo")).toBeVisible();
     expect(writes).toEqual([`POST /api/proxy/api/v1/procedures/${IDS.procedure}/deactivate`]);
 
     await chave.click();
 
     await expect(page.getByText("Procedimento reativado com sucesso.")).toBeVisible();
     await expect.soft(chave).toHaveAttribute("aria-checked", "true");
-    await expect.soft(page.getByText("Inativo")).toHaveCount(0);
     expect(writes).toEqual([
       `POST /api/proxy/api/v1/procedures/${IDS.procedure}/deactivate`,
       `POST /api/proxy/api/v1/procedures/${IDS.procedure}/activate`,
@@ -615,5 +612,50 @@ test.describe("procedimentos — edição", () => {
     await expect
       .soft(drawer.getByRole("checkbox", { name: "Disponível para agendamento online" }))
       .toBeChecked();
+  });
+
+  test("vínculo com item retirado do catálogo abre marcado, sinalizado, e é reenviado ao salvar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const retired = { id: "77777777-7777-4777-8777-7777777777fe", name: "Laser Antigo E2E" };
+    const payloads: unknown[] = [];
+
+    page.on("request", (req) => {
+      if (req.method() !== "PUT") return;
+      if (new URL(req.url()).pathname !== `/api/proxy/api/v1/procedures/${IDS.procedure}`) return;
+      payloads.push(req.postDataJSON());
+    });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/procedures",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [{ ...PROCEDURES[0], equipment: [retired] }],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+          }),
+        });
+      },
+    );
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+
+    const drawer = page.getByRole("dialog");
+    const foraDoCatalogo = drawer.getByRole("checkbox", {
+      name: "Laser Antigo E2E (fora do catálogo)",
+    });
+    await expect(foraDoCatalogo).toBeChecked();
+    await expect.soft(drawer.getByRole("checkbox", { name: "Laser CO2" })).not.toBeChecked();
+
+    await drawer.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.getByText("Procedimento salvo com sucesso.")).toBeVisible();
+    expect(payloads).toHaveLength(1);
+    expect((payloads[0] as { equipment_ids: string[] }).equipment_ids).toEqual([retired.id]);
   });
 });

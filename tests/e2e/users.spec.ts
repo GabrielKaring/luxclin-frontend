@@ -1,0 +1,214 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { seedAuth } from "./fixtures/auth";
+import { apiError } from "./fixtures/proxy-mock";
+import { IDS, STAFF } from "./stub/fixtures";
+
+const USERS_PATH = "/api/proxy/api/v1/users";
+
+const RECEPTIONIST = STAFF.find((user) => user.id === IDS.userReceptionist)!;
+const ADMIN = STAFF.find((user) => user.id === IDS.userAdmin)!;
+const OWNER = STAFF.find((user) => user.id === IDS.userOwner)!;
+const PATIENT = {
+  ...RECEPTIONIST,
+  id: IDS.userClient,
+  name: "Paciente Conta E2E",
+  email: "paciente.conta@luxclin.app.br",
+  roles: ["client"],
+  pending_activation: false,
+};
+
+const SELF_REASON = "Você não pode desativar a si mesmo.";
+const NON_STAFF_REASON = "Papel fora da equipe: o estado não pode ser alterado por aqui.";
+const OWNER_REASON = "Só o proprietário pode alterar outro proprietário.";
+
+type StaffUser = {
+  id: string;
+  name: string;
+  email: string;
+  roles: readonly string[];
+  is_active: boolean;
+  pending_activation: boolean;
+};
+
+function listBody(users: readonly StaffUser[]) {
+  return {
+    data: users,
+    meta: { current_page: 1, last_page: 1, per_page: 15, total: users.length },
+  };
+}
+
+async function fulfillJson(route: Route, body: unknown, status = 200): Promise<void> {
+  await route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify(body),
+  });
+}
+
+function trackUserUpdates(page: Page): Record<string, unknown>[] {
+  const payloads: Record<string, unknown>[] = [];
+
+  page.on("request", (req) => {
+    if (req.method() !== "PUT") return;
+    if (!new URL(req.url()).pathname.startsWith(`${USERS_PATH}/`)) return;
+    payloads.push(req.postDataJSON() as Record<string, unknown>);
+  });
+
+  return payloads;
+}
+
+const userSwitch = (page: Page, name: string) =>
+  page.getByRole("switch", { name: `Usuário ativo: ${name}`, exact: true });
+
+test("a chave desativa e reativa o usuário da equipe reenviando nome e papel no corpo", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  let isActive = true;
+  const payloads = trackUserUpdates(page);
+
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([{ ...RECEPTIONIST, is_active: isActive }]));
+    },
+  );
+  await page.route(
+    (url) => url.pathname === `${USERS_PATH}/${IDS.userReceptionist}`,
+    async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      const body = route.request().postDataJSON() as { is_active: boolean };
+      isActive = body.is_active;
+      await fulfillJson(route, { data: { ...RECEPTIONIST, is_active: isActive } });
+    },
+  );
+
+  await page.goto("/settings");
+
+  const chave = userSwitch(page, RECEPTIONIST.name);
+  await expect(chave).toHaveAttribute("aria-checked", "true");
+  await expect.soft(page.getByRole("columnheader", { name: "Ativo" })).toBeVisible();
+
+  await chave.click();
+
+  await expect(page.getByText(`${RECEPTIONIST.name} foi desativado.`)).toBeVisible();
+  await expect.soft(chave).toHaveAttribute("aria-checked", "false");
+
+  await chave.click();
+
+  await expect(page.getByText(`${RECEPTIONIST.name} foi reativado.`)).toBeVisible();
+  await expect.soft(chave).toHaveAttribute("aria-checked", "true");
+
+  expect(payloads).toEqual([
+    { name: RECEPTIONIST.name, role: "receptionist", is_active: false },
+    { name: RECEPTIONIST.name, role: "receptionist", is_active: true },
+  ]);
+});
+
+test("a chave fica travada com o motivo à vista no próprio ator, em papel fora da equipe e em outro proprietário", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([ADMIN, PATIENT, OWNER, RECEPTIONIST]));
+    },
+  );
+
+  await page.goto("/settings");
+
+  await expect(userSwitch(page, RECEPTIONIST.name)).toBeEnabled();
+
+  await expect.soft(userSwitch(page, ADMIN.name)).toBeDisabled();
+  await expect.soft(page.getByText(SELF_REASON)).toBeVisible();
+  await expect.soft(userSwitch(page, PATIENT.name)).toBeDisabled();
+  await expect.soft(page.getByText(NON_STAFF_REASON)).toBeVisible();
+  await expect.soft(userSwitch(page, OWNER.name)).toBeDisabled();
+  await expect.soft(page.getByText(OWNER_REASON)).toBeVisible();
+});
+
+test("enquanto o perfil do ator não chega a coluna inteira fica travada e sem motivo na tela", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/me",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await held;
+      await route.fallback();
+    },
+  );
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([ADMIN, PATIENT, RECEPTIONIST]));
+    },
+  );
+
+  await page.goto("/settings");
+
+  await expect(userSwitch(page, RECEPTIONIST.name)).toBeDisabled();
+  await expect.soft(userSwitch(page, ADMIN.name)).toBeDisabled();
+  await expect.soft(userSwitch(page, PATIENT.name)).toBeDisabled();
+  await expect.soft(page.getByText(SELF_REASON)).toHaveCount(0);
+  await expect.soft(page.getByText(NON_STAFF_REASON)).toHaveCount(0);
+
+  release();
+
+  await expect(userSwitch(page, RECEPTIONIST.name)).toBeEnabled();
+  await expect.soft(page.getByText(SELF_REASON)).toBeVisible();
+});
+
+test("falha ao gravar mostra a mensagem da API e deixa a chave no estado anterior", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([RECEPTIONIST]));
+    },
+  );
+  await page.route(
+    (url) => url.pathname === `${USERS_PATH}/${IDS.userReceptionist}`,
+    async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      await fulfillJson(
+        route,
+        apiError("FORBIDDEN", "Você não tem permissão para alterar este usuário."),
+        403,
+      );
+    },
+  );
+
+  await page.goto("/settings");
+
+  const chave = userSwitch(page, RECEPTIONIST.name);
+  await expect(chave).toHaveAttribute("aria-checked", "true");
+
+  await chave.click();
+
+  await expect(
+    page.getByText("Você não tem permissão para alterar este usuário."),
+  ).toBeVisible();
+  await expect.soft(chave).toHaveAttribute("aria-checked", "true");
+  await expect.soft(chave).toBeEnabled();
+  await expect.soft(page.getByText(`${RECEPTIONIST.name} foi desativado.`)).toHaveCount(0);
+});

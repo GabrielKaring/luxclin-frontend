@@ -119,20 +119,17 @@ test.describe("salas — chave de ativa e exclusão", () => {
 
     const chave = page.getByRole("switch", { name: "Sala ativa: Sala 1" });
     await expect(chave).toHaveAttribute("aria-checked", "true");
-    await expect.soft(page.getByText("Inativa", { exact: true })).toHaveCount(0);
 
     await chave.click();
 
     await expect(page.getByText("Sala inativada com sucesso.")).toBeVisible();
     await expect.soft(chave).toHaveAttribute("aria-checked", "false");
-    await expect.soft(page.getByText("Inativa", { exact: true })).toBeVisible();
     expect(writes).toEqual([`POST /api/proxy/api/v1/rooms/${IDS.room}/deactivate`]);
 
     await chave.click();
 
     await expect(page.getByText("Sala reativada com sucesso.")).toBeVisible();
     await expect.soft(chave).toHaveAttribute("aria-checked", "true");
-    await expect.soft(page.getByText("Inativa", { exact: true })).toHaveCount(0);
     expect(writes).toEqual([
       `POST /api/proxy/api/v1/rooms/${IDS.room}/deactivate`,
       `POST /api/proxy/api/v1/rooms/${IDS.room}/activate`,

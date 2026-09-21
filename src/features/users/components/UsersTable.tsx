@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SearchX, Users } from "lucide-react";
+import { toast } from "sonner";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   Button,
@@ -17,14 +18,13 @@ import {
   LuxTr,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
-import { isOwner, type User } from "@/shared/types/user";
-import { useUsers } from "../hooks/useUsers";
+import { isOwner, toStaffRole, type User } from "@/shared/types/user";
+import { useUpdateUser, useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
 import { CreateUserModal, EditUserModal } from "./UserModal";
-import { ConfirmDeactivateDialog } from "./ConfirmDeactivateDialog";
 import { UserRow } from "./UserRow";
 
-const COLUMNS = ["Nome", "E-mail", "Papel", "Status", "Ações"];
+const COLUMNS = ["Nome", "E-mail", "Papel", "Ativo", "Ações"];
 
 export function UsersTable() {
   const hydrated = useHydrated();
@@ -35,9 +35,31 @@ export function UsersTable() {
     useSearchFilter();
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null);
+  const [togglingIds, setTogglingIds] = useState<string[]>([]);
 
   const { data, isLoading, isError, isFetching, refetch } = useUsers(debouncedSearch, page);
+  const updateUser = useUpdateUser();
+
+  async function toggleActive(user: User) {
+    const activating = !user.is_active;
+    setTogglingIds((ids) => [...ids, user.id]);
+
+    try {
+      await updateUser.mutateAsync({
+        id: user.id,
+        data: {
+          name: user.name,
+          role: toStaffRole(user.roles[0]),
+          is_active: activating,
+        },
+      });
+      toast.success(`${user.name} foi ${activating ? "reativado" : "desativado"}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao atualizar usuário.");
+    } finally {
+      setTogglingIds((ids) => ids.filter((id) => id !== user.id));
+    }
+  }
 
   function openCreate() {
     setSelectedUser(null);
@@ -127,9 +149,11 @@ export function UsersTable() {
                 key={user.id}
                 user={user}
                 currentUserId={currentUserId}
+                actorLoaded={!!meData}
                 actorIsOwner={actorIsOwner}
+                busy={togglingIds.includes(user.id)}
                 onEdit={() => openEdit(user)}
-                onDeactivate={() => setDeactivateTarget(user)}
+                onToggleActive={() => toggleActive(user)}
               />
             ))}
         </tbody>
@@ -150,12 +174,6 @@ export function UsersTable() {
       {modalMode === "create" && <CreateUserModal onClose={closeModal} />}
       {modalMode === "edit" && selectedUser && (
         <EditUserModal user={selectedUser} onClose={closeModal} />
-      )}
-      {deactivateTarget && (
-        <ConfirmDeactivateDialog
-          user={deactivateTarget}
-          onClose={() => setDeactivateTarget(null)}
-        />
       )}
     </div>
   );

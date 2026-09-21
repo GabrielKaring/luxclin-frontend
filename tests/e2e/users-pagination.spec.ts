@@ -81,7 +81,7 @@ test("a paginação numerada dos usuários troca de página mantendo as linhas a
 
   await page.goto("/settings");
 
-  await expect(page.getByRole("cell", { name: "Ana Paula" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Ana Paula", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Mostrando 1 a 2 de 5 usuários")).toBeVisible();
   await expect.soft(pagination(page)).toBeVisible();
   await expect.soft(pageButton(page, 1)).toHaveAttribute("aria-current", "page");
@@ -94,16 +94,16 @@ test("a paginação numerada dos usuários troca de página mantendo as linhas a
 
   await expect(pageButton(page, 2)).toBeDisabled();
   await expect.soft(pagination(page)).toBeVisible();
-  await expect.soft(page.getByRole("cell", { name: "Ana Paula" })).toBeVisible();
+  await expect.soft(page.getByRole("cell", { name: "Ana Paula", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Carregando usuários")).toHaveCount(0);
   await expect.soft(page.getByText("Mostrando 1 a 2 de 5 usuários")).toBeVisible();
   await expect.soft(pageButton(page, 1)).toHaveAttribute("aria-current", "page");
 
   slow.release();
 
-  await expect(page.getByRole("cell", { name: "Carla Dias" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Carla Dias", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Mostrando 3 a 4 de 5 usuários")).toBeVisible();
-  await expect.soft(page.getByRole("cell", { name: "Ana Paula" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Ana Paula", exact: true })).toHaveCount(0);
   await expect.soft(pageButton(page, 2)).toHaveAttribute("aria-current", "page");
 });
 
@@ -124,15 +124,15 @@ test("falha ao trocar de página nos usuários mostra o aviso sem deixar as linh
 
   await page.goto("/settings");
 
-  await expect(page.getByRole("cell", { name: "Ana Paula" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Ana Paula", exact: true })).toBeVisible();
 
   await pageButton(page, 2).click();
 
   await expect(
     page.getByRole("heading", { name: "Não foi possível carregar os usuários" }),
   ).toBeVisible();
-  await expect.soft(page.getByRole("cell", { name: "Ana Paula" })).toHaveCount(0);
-  await expect.soft(page.getByRole("cell", { name: "Bruno Melo" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Ana Paula", exact: true })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Bruno Melo", exact: true })).toHaveCount(0);
   await expect.soft(pagination(page)).toHaveCount(0);
   await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Nome" })).toBeVisible();

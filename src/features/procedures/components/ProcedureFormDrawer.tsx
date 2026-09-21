@@ -20,8 +20,8 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
   const isEditing = !!procedure;
   const createProcedure = useCreateProcedure();
   const updateProcedure = useUpdateProcedure();
-  const { data: equipment = [] } = useEquipmentOptions();
-  const { data: professionals = [] } = useProfessionalOptions();
+  const { data: equipment = [], isSuccess: equipmentLoaded } = useEquipmentOptions();
+  const { data: professionals = [], isSuccess: professionalsLoaded } = useProfessionalOptions();
 
   const form = useForm<ProcedureSchema>({
     resolver: zodResolver(procedureSchema),
@@ -52,6 +52,9 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
 
   const isPending = createProcedure.isPending || updateProcedure.isPending;
   const errors = form.formState.errors;
+
+  const linkedEquipment = procedure?.equipment ?? [];
+  const linkedProfessionals = procedure?.professionals ?? [];
 
   return (
     <LuxDrawer
@@ -149,6 +152,8 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
           legend="Equipamentos necessários"
           emptyMessage="Nenhum equipamento ativo cadastrado."
           options={equipment}
+          linked={linkedEquipment}
+          catalogLoaded={equipmentLoaded}
           selected={form.watch("equipment_ids")}
           onToggle={(ids) => form.setValue("equipment_ids", ids, { shouldDirty: true })}
         />
@@ -157,6 +162,8 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
           legend="Profissionais habilitados"
           emptyMessage="Nenhum profissional cadastrado."
           options={professionals}
+          linked={linkedProfessionals}
+          catalogLoaded={professionalsLoaded}
           selected={form.watch("professional_ids")}
           onToggle={(ids) => form.setValue("professional_ids", ids, { shouldDirty: true })}
         />

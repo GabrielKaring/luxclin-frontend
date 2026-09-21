@@ -167,18 +167,18 @@ test("usuários sem cadastro convidam a equipe, e a busca sem resultado cita o t
   await page.keyboard.press("Escape");
   state.empty = false;
   await page.reload();
-  await expect(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
 
   const search = page.getByPlaceholder("Buscar por nome ou e-mail...");
   await search.fill("ninguém");
 
   const noResult = emptyState(page, "Nenhum usuário encontrado");
   await expect(noResult).toContainText("Nenhum usuário corresponde a “ninguém”.");
-  await expect.soft(page.getByRole("cell", { name: "Owner E2E" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Owner E2E", exact: true })).toHaveCount(0);
 
   await noResult.getByRole("button", { name: "Limpar busca" }).click();
 
   await expect.soft(search).toHaveValue("");
-  await expect(page.getByRole("cell", { name: "Owner E2E" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Nenhum usuário encontrado" })).toHaveCount(0);
 });

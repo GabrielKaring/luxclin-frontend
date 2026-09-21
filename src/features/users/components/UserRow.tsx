@@ -1,58 +1,80 @@
 "use client";
 
-import { Button, LuxBadge, LuxTd, LuxTr } from "@/shared/ui";
-import { ROLE_LABELS, isOwner, type UserRole, type User } from "@/shared/types/user";
+import { Pencil } from "lucide-react";
+import { Button, LuxBadge, LuxTd, LuxToggle, LuxTr } from "@/shared/ui";
+import { ROLE_LABELS, isOwner, isStaffRole, type UserRole, type User } from "@/shared/types/user";
 
 interface UserRowProps {
   user: User;
   currentUserId: string;
+  actorLoaded: boolean;
   actorIsOwner: boolean;
+  busy: boolean;
   onEdit: () => void;
-  onDeactivate: () => void;
+  onToggleActive: () => void;
 }
 
 export function UserRow({
   user,
   currentUserId,
+  actorLoaded,
   actorIsOwner,
+  busy,
   onEdit,
-  onDeactivate,
+  onToggleActive,
 }: Readonly<UserRowProps>) {
+  const blockReason = actorLoaded
+    ? toggleBlockReason(user, currentUserId, actorIsOwner)
+    : undefined;
+
   return (
     <LuxTr className="hover:bg-neutral-50">
       <LuxTd className="font-medium">{user.name}</LuxTd>
       <LuxTd className="text-neutral-600">{user.email}</LuxTd>
       <LuxTd>{roleLabel(user.roles?.[0])}</LuxTd>
       <LuxTd>
-        <StatusBadge user={user} />
+        <div className="flex items-center gap-2">
+          <LuxToggle
+            checked={user.is_active}
+            disabled={busy || !actorLoaded || blockReason !== undefined}
+            label={`Usuário ativo: ${user.name}`}
+            onCheckedChange={onToggleActive}
+          />
+          {blockReason && <span className="text-caption">{blockReason}</span>}
+          {user.pending_activation && <LuxBadge variant="warning">Aguardando ativação</LuxBadge>}
+        </div>
       </LuxTd>
       <LuxTd className="text-right">
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={onEdit}>
-            Editar
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Editar ${user.name}`}
+            disabled={busy}
+            onClick={onEdit}
+          >
+            <Pencil className="size-4" />
           </Button>
-          {canDeactivate(user, currentUserId, actorIsOwner) && (
-            <Button variant="destructive" size="sm" onClick={onDeactivate}>
-              Desativar
-            </Button>
-          )}
         </div>
       </LuxTd>
     </LuxTr>
   );
 }
 
-function canDeactivate(user: User, currentUserId: string, actorIsOwner: boolean): boolean {
-  if (!user.is_active || user.id === currentUserId) return false;
+function toggleBlockReason(
+  user: User,
+  currentUserId: string,
+  actorIsOwner: boolean,
+): string | undefined {
+  if (user.id === currentUserId) return "Você não pode desativar a si mesmo.";
+  if (!isStaffRole(user.roles?.[0])) {
+    return "Papel fora da equipe: o estado não pode ser alterado por aqui.";
+  }
+  if (!actorIsOwner && isOwner(user.roles)) {
+    return "Só o proprietário pode alterar outro proprietário.";
+  }
 
-  return actorIsOwner || !isOwner(user.roles);
-}
-
-function StatusBadge({ user }: Readonly<{ user: User }>) {
-  if (user.pending_activation) return <LuxBadge variant="warning">Aguardando ativação</LuxBadge>;
-  if (!user.is_active) return <LuxBadge variant="danger">Inativo</LuxBadge>;
-
-  return <LuxBadge variant="success">Ativo</LuxBadge>;
+  return undefined;
 }
 
 function roleLabel(role?: string): string {
