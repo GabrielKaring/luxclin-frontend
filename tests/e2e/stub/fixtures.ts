@@ -674,7 +674,7 @@ export const PROCEDURES = [
     room_required: false,
     available_online: true,
     is_active: true,
-    equipment: [],
+    equipment: [{ id: IDS.equipment, name: "Laser CO2" }],
     professionals: PROFESSIONALS,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",

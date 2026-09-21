@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardList, SearchX, Trash2 } from "lucide-react";
+import { ClipboardList, SearchX } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   Button,
-  Card,
   Input,
-  LuxBadge,
   LuxCardGridSkeleton,
   LuxConfirmDialog,
   LuxEmptyState,
@@ -15,7 +13,6 @@ import {
   LuxPageHeader,
   LuxPagination,
   LuxRetryButton,
-  LuxToggle,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Procedure } from "@/shared/types/procedure";
@@ -25,13 +22,14 @@ import {
   useDeleteProcedure,
   useProcedures,
 } from "../hooks/useProcedures";
+import { ProcedureCard } from "./ProcedureCard";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
 
 export function ProceduresPage() {
   const hydrated = useHydrated();
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
-  const [showCreateDrawer, setShowCreateDrawer] = useState(false);
+  const [drawer, setDrawer] = useState<{ procedure?: Procedure } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Procedure | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useProcedures(debouncedSearch, page);
@@ -65,7 +63,7 @@ export function ProceduresPage() {
         title="Procedimentos"
         subtitle="Gerencie os procedimentos oferecidos pela clínica."
         actions={
-          <Button disabled={!hydrated} onClick={() => setShowCreateDrawer(true)}>
+          <Button disabled={!hydrated} onClick={() => setDrawer({})}>
             Novo procedimento
           </Button>
         }
@@ -105,7 +103,7 @@ export function ProceduresPage() {
               icon={<ClipboardList className="size-6" />}
               title="Nenhum procedimento cadastrado"
               message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
-              action={<Button onClick={() => setShowCreateDrawer(true)}>Novo procedimento</Button>}
+              action={<Button onClick={() => setDrawer({})}>Novo procedimento</Button>}
             />
           ))}
 
@@ -117,6 +115,7 @@ export function ProceduresPage() {
                 procedure={procedure}
                 busy={!hydrated || procedure.id === togglingId}
                 onToggleActive={() => toggleActive(procedure)}
+                onEdit={() => setDrawer({ procedure })}
                 onDelete={() => setDeleteTarget(procedure)}
               />
             ))}
@@ -136,7 +135,9 @@ export function ProceduresPage() {
         )}
       </div>
 
-      {showCreateDrawer && <ProcedureFormDrawer onClose={() => setShowCreateDrawer(false)} />}
+      {drawer && (
+        <ProcedureFormDrawer procedure={drawer.procedure} onClose={() => setDrawer(null)} />
+      )}
 
       <LuxConfirmDialog
         open={deleteTarget !== null}
@@ -158,58 +159,3 @@ export function ProceduresPage() {
     </div>
   );
 }
-
-interface ProcedureCardProps {
-  procedure: Procedure;
-  busy: boolean;
-  onToggleActive: () => void;
-  onDelete: () => void;
-}
-
-function formatCurrency(value: string) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
-    Number(value)
-  );
-}
-
-function ProcedureCard({
-  procedure,
-  busy,
-  onToggleActive,
-  onDelete,
-}: Readonly<ProcedureCardProps>) {
-  return (
-    <Card className="p-5 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-h2">{procedure.name}</h3>
-        {!procedure.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
-      </div>
-      <div className="text-sm text-neutral-600 space-y-1">
-        <p>{procedure.duration_minutes} min · {formatCurrency(procedure.price)}</p>
-        {procedure.description && <p className="line-clamp-2">{procedure.description}</p>}
-      </div>
-      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-2">
-          <LuxToggle
-            checked={procedure.is_active}
-            disabled={busy}
-            label={`Procedimento ativo: ${procedure.name}`}
-            onCheckedChange={onToggleActive}
-          />
-          <span className="text-caption text-neutral-600">Ativo</span>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Excluir ${procedure.name}`}
-          className="text-danger-fg hover:text-danger-fg"
-          disabled={busy}
-          onClick={onDelete}
-        >
-          <Trash2 className="size-4" />
-        </Button>
-      </div>
-    </Card>
-  );
-}
-

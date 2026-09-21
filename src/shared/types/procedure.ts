@@ -1,3 +1,13 @@
+export interface ProcedureProfessional {
+  id: string;
+  name: string;
+}
+
+export interface ProcedureEquipment {
+  id: string;
+  name: string;
+}
+
 export interface Procedure {
   id: string;
   name: string;
@@ -6,8 +16,11 @@ export interface Procedure {
   price: string;
   commission_type: "percentage" | "fixed";
   commission_value: string;
+  room_required: boolean;
   available_online: boolean;
   is_active: boolean;
+  equipment?: ProcedureEquipment[];
+  professionals?: ProcedureProfessional[];
   created_at: string;
 }
 

@@ -6,10 +6,12 @@ import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
-export interface ProfessionalOption {
+export interface LookupOption {
   id: string;
   name: string;
 }
+
+export type ProfessionalOption = LookupOption;
 
 export function useClientOptions() {
   return useQuery<Client[]>({
@@ -31,6 +33,18 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
       const response = await api("/api/proxy/api/v1/professionals");
       if (!response.ok) throw new Error("Erro ao carregar profissionais.");
       const body = (await response.json()) as { data: ProfessionalOption[] };
+      return body.data;
+    },
+  });
+}
+
+export function useEquipmentOptions() {
+  return useQuery<LookupOption[]>({
+    queryKey: ["equipment", "lookup"],
+    queryFn: async () => {
+      const response = await api("/api/proxy/api/v1/equipment/lookup");
+      if (!response.ok) throw new Error("Erro ao carregar equipamentos.");
+      const body = (await response.json()) as { data: LookupOption[] };
       return body.data;
     },
   });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
-import { IDS, PROCEDURES } from "./stub/fixtures";
+import { IDS, PROCEDURES, PROFESSIONAL_IN_REVIEW, PROFESSIONALS } from "./stub/fixtures";
 
 test.describe("procedimentos — lista", () => {
   test("lista carrega o procedimento do stub com duração e preço", async ({
@@ -179,10 +179,10 @@ test.describe("procedimentos — validação do formulário", () => {
     const duration = page.getByLabel("Duração (min) *");
 
     await name.fill("Peeling Químico");
-    await duration.fill("3");
+    await duration.fill("10");
     await page.getByRole("button", { name: "Criar procedimento" }).click();
 
-    await expect(page.getByText("Duração mínima é 5 minutos")).toBeVisible();
+    await expect(page.getByText("Duração mínima é 15 minutos")).toBeVisible();
     await expect
       .soft(duration)
       .toHaveJSProperty("validity.rangeUnderflow", true);
@@ -195,7 +195,7 @@ test.describe("procedimentos — validação do formulário", () => {
     ).toBeVisible();
     await expect.soft(duration).toHaveJSProperty("validity.stepMismatch", true);
     await expect
-      .soft(page.getByText("Duração mínima é 5 minutos"))
+      .soft(page.getByText("Duração mínima é 15 minutos"))
       .toHaveCount(0);
 
     // Nenhuma tentativa de criação saiu enquanto a validação reprovava.
@@ -225,7 +225,7 @@ test.describe("procedimentos — validação do formulário", () => {
     // do input), não em qualquer canto do drawer.
     await expect
       .soft(page.locator("#proc-price ~ p"))
-      .toHaveText("Preço não pode ser negativo");
+      .toHaveText("Preço deve ser maior que zero");
     await expect
       .soft(page.locator("#proc-commission-value ~ p"))
       .toHaveText("Valor da comissão não pode ser negativo");
@@ -257,6 +257,7 @@ test.describe("procedimentos — validação do formulário", () => {
     await page.getByRole("button", { name: "Novo procedimento" }).click();
     await page.getByLabel("Nome *").fill("a".repeat(256));
     await page.getByLabel("Descrição").fill("b".repeat(1001));
+    await page.getByLabel("Preço (R$) *").fill("150.00");
     await page.getByRole("button", { name: "Criar procedimento" }).click();
 
     await expect
@@ -275,6 +276,52 @@ test.describe("procedimentos — validação do formulário", () => {
     await expect(
       page.getByText("Procedimento criado com sucesso."),
     ).toBeVisible();
+    expect(writes).toEqual(["POST /api/proxy/api/v1/procedures"]);
+  });
+
+  test("preço zero e comissão acima do teto reprovam com as mesmas regras do backend", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
+    const price = page.getByLabel("Preço (R$) *");
+    const commission = page.getByLabel("Valor comissão");
+    const salvar = page.getByRole("button", { name: "Criar procedimento" });
+
+    await page.getByLabel("Nome *").fill("Peeling Químico");
+    await page.getByLabel("Duração (min) *").fill("30");
+    await price.fill("0");
+    await salvar.click();
+
+    await expect(page.locator("#proc-price ~ p")).toHaveText("Preço deve ser maior que zero");
+    expect(writes).toEqual([]);
+
+    await price.fill("200");
+    await commission.fill("150");
+    await salvar.click();
+
+    await expect(page.locator("#proc-commission-value ~ p")).toHaveText(
+      "O valor de comissão percentual não pode ultrapassar 100%.",
+    );
+    expect(writes).toEqual([]);
+
+    await page.getByLabel("Tipo de comissão").selectOption("fixed");
+    await commission.fill("200");
+    await salvar.click();
+
+    await expect(page.locator("#proc-commission-value ~ p")).toHaveText(
+      "A comissão fixa deve ser menor que o preço do procedimento.",
+    );
+    expect(writes).toEqual([]);
+
+    await commission.fill("199.99");
+    await salvar.click();
+
+    await expect(page.getByText("Procedimento criado com sucesso.")).toBeVisible();
     expect(writes).toEqual(["POST /api/proxy/api/v1/procedures"]);
   });
 });
@@ -489,3 +536,84 @@ test.describe("procedimentos — chave de ativo e exclusão", () => {
   });
 });
 
+
+test.describe("procedimentos — edição", () => {
+  test("salvar uma alteração de preço mantém os equipamentos e profissionais já vinculados", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const payloads: unknown[] = [];
+
+    page.on("request", (req) => {
+      if (req.method() !== "PUT") return;
+      if (new URL(req.url()).pathname !== `/api/proxy/api/v1/procedures/${IDS.procedure}`) return;
+      payloads.push(req.postDataJSON());
+    });
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("heading", { name: "Editar procedimento" })).toBeVisible();
+
+    await drawer.getByLabel("Preço (R$) *").fill("180");
+    await drawer.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.getByText("Procedimento salvo com sucesso.")).toBeVisible();
+    expect(payloads).toEqual([
+      {
+        name: "Limpeza de Pele",
+        description: "Limpeza de pele profunda",
+        duration_minutes: 60,
+        price: 180,
+        commission_type: "percentage",
+        commission_value: 10,
+        room_required: false,
+        available_online: true,
+        equipment_ids: [IDS.equipment],
+        professional_ids: [IDS.professional],
+      },
+    ]);
+  });
+  test("o lápis abre o drawer com os valores do procedimento escolhido e os vínculos marcados", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/professionals",
+      async (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: [...PROFESSIONALS, PROFESSIONAL_IN_REVIEW] }),
+        }),
+    );
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByLabel("Nome *")).toHaveValue("Limpeza de Pele");
+    await expect.soft(drawer.getByLabel("Descrição")).toHaveValue("Limpeza de pele profunda");
+    await expect.soft(drawer.getByLabel("Duração (min) *")).toHaveValue("60");
+    await expect.soft(drawer.getByLabel("Preço (R$) *")).toHaveValue("150");
+    await expect.soft(drawer.getByLabel("Tipo de comissão")).toHaveValue("percentage");
+    await expect.soft(drawer.getByLabel("Valor comissão")).toHaveValue("10");
+    await expect
+      .soft(drawer.getByRole("checkbox", { name: "Laser CO2" }))
+      .toBeChecked();
+    await expect.soft(drawer.getByRole("checkbox", { name: "Dra. E2E" })).toBeChecked();
+    await expect
+      .soft(drawer.getByRole("checkbox", { name: "Dr. Bento E2E" }))
+      .not.toBeChecked();
+    await expect
+      .soft(drawer.getByRole("checkbox", { name: "Exige sala dedicada" }))
+      .not.toBeChecked();
+    await expect
+      .soft(drawer.getByRole("checkbox", { name: "Disponível para agendamento online" }))
+      .toBeChecked();
+  });
+});

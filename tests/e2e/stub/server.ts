@@ -1028,6 +1028,16 @@ const routes: Record<string, Handler> = {
       : EQUIPMENT;
     return paginated(res, items);
   },
+  // O lookup devolve só id/name dos equipamentos ativos, já ordenados pelo nome
+  // (o repositório filtra e ordena no servidor).
+  "GET /api/v1/equipment/lookup": guard(["owner", "admin"], (_ctx, res) =>
+    ok(
+      res,
+      EQUIPMENT.filter((item) => item.is_active)
+        .map((item) => ({ id: item.id, name: item.name }))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+    ),
+  ),
   "POST /api/v1/equipment": guard(
     ["owner", "admin"],
     requireFields(["name"], ({ body }, res) =>

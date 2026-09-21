@@ -1,191 +1,186 @@
 "use client";
 
-import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Label } from "@/shared/ui";
-import { createProcedureSchema, type CreateProcedureSchema } from "../schemas";
-import { useCreateProcedure } from "../hooks/useProcedures";
+import { Button, Checkbox, Input, Label, LuxDrawer, Textarea } from "@/shared/ui";
+import type { Procedure } from "@/shared/types/procedure";
+import { useEquipmentOptions, useProfessionalOptions } from "@/shared/api/lookups";
+import { procedureSchema, type ProcedureSchema } from "../schemas";
+import { useCreateProcedure, useUpdateProcedure } from "../hooks/useProcedures";
+import { ProcedureLinkPicker } from "./ProcedureLinkPicker";
+
+const FORM_ID = "procedure-form";
 
 interface Props {
+  procedure?: Procedure;
   onClose: () => void;
 }
 
-export function ProcedureFormDrawer({ onClose }: Readonly<Props>) {
+export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
+  const isEditing = !!procedure;
   const createProcedure = useCreateProcedure();
+  const updateProcedure = useUpdateProcedure();
+  const { data: equipment = [] } = useEquipmentOptions();
+  const { data: professionals = [] } = useProfessionalOptions();
 
-  const form = useForm<CreateProcedureSchema>({
-    resolver: zodResolver(createProcedureSchema),
+  const form = useForm<ProcedureSchema>({
+    resolver: zodResolver(procedureSchema),
     defaultValues: {
-      name: "",
-      description: "",
-      duration_minutes: 60,
-      price: 0,
-      commission_type: "percentage",
-      commission_value: 0,
-      available_online: false,
+      name: procedure?.name ?? "",
+      description: procedure?.description ?? "",
+      duration_minutes: procedure?.duration_minutes ?? 60,
+      price: Number(procedure?.price ?? 0),
+      commission_type: procedure?.commission_type ?? "percentage",
+      commission_value: Number(procedure?.commission_value ?? 0),
+      room_required: procedure?.room_required ?? false,
+      available_online: procedure?.available_online ?? false,
+      equipment_ids: procedure?.equipment?.map((item) => item.id) ?? [],
+      professional_ids: procedure?.professionals?.map((item) => item.id) ?? [],
     },
   });
 
-  async function onSubmit(data: CreateProcedureSchema) {
+  async function onSubmit(data: ProcedureSchema) {
     try {
-      await createProcedure.mutateAsync(data);
+      if (isEditing) {
+        await updateProcedure.mutateAsync({ id: procedure.id, data });
+      } else {
+        await createProcedure.mutateAsync(data);
+      }
       onClose();
-    } catch {
-      // Error already handled by mutation onError/toast; keeps drawer open on failure.
-    }
+    } catch {}
   }
 
+  const isPending = createProcedure.isPending || updateProcedure.isPending;
+  const errors = form.formState.errors;
+
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay data-slot="overlay" className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content data-slot="sheet-content" data-side="right" className="fixed right-0 top-0 z-50 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
-          <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
-            <Dialog.Title className="text-h2">
-              Novo procedimento
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                className="text-neutral-600 hover:text-neutral-800 text-xl leading-none"
-                aria-label="Fechar"
-              >
-                ×
-              </button>
-            </Dialog.Close>
+    <LuxDrawer
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={isEditing ? "Editar procedimento" : "Novo procedimento"}
+      subtitle="O procedimento alimenta a agenda, o preço cobrado e a comissão do profissional."
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>
+            Cancelar
+          </Button>
+          <Button type="submit" form={FORM_ID} disabled={isPending}>
+            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar procedimento"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={FORM_ID}
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-3.5"
+      >
+        <div className="space-y-1">
+          <Label htmlFor="proc-name">Nome *</Label>
+          <Input id="proc-name" placeholder="Ex: Limpeza de pele" {...form.register("name")} />
+          {errors.name && <p className="text-body-sm text-danger-fg">{errors.name.message}</p>}
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor="proc-desc">Descrição</Label>
+          <Textarea
+            id="proc-desc"
+            rows={3}
+            placeholder="Descrição do procedimento..."
+            {...form.register("description")}
+          />
+          {errors.description && (
+            <p className="text-body-sm text-danger-fg">{errors.description.message}</p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <Label htmlFor="proc-duration">Duração (min) *</Label>
+            <Input
+              id="proc-duration"
+              type="number"
+              min={15}
+              max={480}
+              {...form.register("duration_minutes")}
+            />
+            {errors.duration_minutes && (
+              <p className="text-body-sm text-danger-fg">{errors.duration_minutes.message}</p>
+            )}
           </div>
 
-          <form
-            noValidate
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col flex-1 overflow-y-auto"
-          >
-            <div className="flex-1 space-y-5 px-6 py-6">
-              <div className="space-y-1">
-                <Label htmlFor="proc-name">Nome *</Label>
-                <Input
-                  id="proc-name"
-                  placeholder="Ex: Limpeza de pele"
-                  {...form.register("name")}
-                />
-                {form.formState.errors.name && (
-                  <p className="text-sm text-danger-fg">
-                    {form.formState.errors.name.message}
-                  </p>
-                )}
-              </div>
+          <div className="space-y-1">
+            <Label htmlFor="proc-price">Preço (R$) *</Label>
+            <Input id="proc-price" type="number" min={0} step="0.01" {...form.register("price")} />
+            {errors.price && <p className="text-body-sm text-danger-fg">{errors.price.message}</p>}
+          </div>
+        </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="proc-desc">Descrição</Label>
-                <textarea
-                  id="proc-desc"
-                  rows={3}
-                  placeholder="Descrição do procedimento..."
-                  className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
-                  {...form.register("description")}
-                />
-                {form.formState.errors.description && (
-                  <p className="text-sm text-danger-fg">
-                    {form.formState.errors.description.message}
-                  </p>
-                )}
-              </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <Label htmlFor="proc-commission-type">Tipo de comissão</Label>
+            <select
+              id="proc-commission-type"
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              {...form.register("commission_type")}
+            >
+              <option value="percentage">Percentual (%)</option>
+              <option value="fixed">Valor fixo (R$)</option>
+            </select>
+          </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="proc-duration">Duração (min) *</Label>
-                  <Input
-                    id="proc-duration"
-                    type="number"
-                    min={5}
-                    {...form.register("duration_minutes")}
-                  />
-                  {form.formState.errors.duration_minutes && (
-                    <p className="text-sm text-danger-fg">
-                      {form.formState.errors.duration_minutes.message}
-                    </p>
-                  )}
-                </div>
+          <div className="space-y-1">
+            <Label htmlFor="proc-commission-value">Valor comissão</Label>
+            <Input
+              id="proc-commission-value"
+              type="number"
+              min={0}
+              step="0.01"
+              {...form.register("commission_value")}
+            />
+            {errors.commission_value && (
+              <p className="text-body-sm text-danger-fg">{errors.commission_value.message}</p>
+            )}
+          </div>
+        </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="proc-price">Preço (R$) *</Label>
-                  <Input
-                    id="proc-price"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    {...form.register("price")}
-                  />
-                  {form.formState.errors.price && (
-                    <p className="text-sm text-danger-fg">
-                      {form.formState.errors.price.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+        <ProcedureLinkPicker
+          legend="Equipamentos necessários"
+          emptyMessage="Nenhum equipamento ativo cadastrado."
+          options={equipment}
+          selected={form.watch("equipment_ids")}
+          onToggle={(ids) => form.setValue("equipment_ids", ids, { shouldDirty: true })}
+        />
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="proc-commission-type">Tipo de comissão</Label>
-                  <select
-                    id="proc-commission-type"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    {...form.register("commission_type")}
-                  >
-                    <option value="percentage">Percentual (%)</option>
-                    <option value="fixed">Valor fixo (R$)</option>
-                  </select>
-                </div>
+        <ProcedureLinkPicker
+          legend="Profissionais habilitados"
+          emptyMessage="Nenhum profissional cadastrado."
+          options={professionals}
+          selected={form.watch("professional_ids")}
+          onToggle={(ids) => form.setValue("professional_ids", ids, { shouldDirty: true })}
+        />
 
-                <div className="space-y-1">
-                  <Label htmlFor="proc-commission-value">Valor comissão</Label>
-                  <Input
-                    id="proc-commission-value"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    {...form.register("commission_value")}
-                  />
-                  {form.formState.errors.commission_value && (
-                    <p className="text-sm text-danger-fg">
-                      {form.formState.errors.commission_value.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+        <label className="flex items-center gap-3">
+          <Checkbox
+            checked={form.watch("room_required")}
+            onCheckedChange={(checked) =>
+              form.setValue("room_required", checked === true, { shouldDirty: true })
+            }
+          />
+          <span className="text-body-sm">Exige sala dedicada</span>
+        </label>
 
-              <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="proc-online"
-                  className="h-4 w-4 rounded border-input"
-                  {...form.register("available_online")}
-                />
-                <Label htmlFor="proc-online">
-                  Disponível para agendamento online
-                </Label>
-              </div>
-            </div>
-
-            <div className="border-t border-neutral-200 px-6 py-4 flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onClose}
-                disabled={createProcedure.isPending}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={createProcedure.isPending}>
-                {createProcedure.isPending
-                  ? "Salvando..."
-                  : "Criar procedimento"}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <label className="flex items-center gap-3">
+          <Checkbox
+            checked={form.watch("available_online")}
+            onCheckedChange={(checked) =>
+              form.setValue("available_online", checked === true, { shouldDirty: true })
+            }
+          />
+          <span className="text-body-sm">Disponível para agendamento online</span>
+        </label>
+      </form>
+    </LuxDrawer>
   );
 }

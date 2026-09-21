@@ -4,7 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type { PaginatedProcedures } from "@/shared/types/procedure";
-import type { CreateProcedureSchema } from "../schemas";
+import type { ProcedureSchema } from "../schemas";
+
+function toPayload(data: ProcedureSchema) {
+  return { ...data, description: data.description || null };
+}
 
 export function useProcedures(search = "", page = 1) {
   const params = new URLSearchParams({ page: String(page) });
@@ -26,15 +30,11 @@ export function useCreateProcedure() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: CreateProcedureSchema) => {
-      const payload = {
-        ...data,
-        description: data.description || null,
-      };
+    mutationFn: async (data: ProcedureSchema) => {
       const response = await api("/api/proxy/api/v1/procedures", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(toPayload(data)),
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
@@ -45,6 +45,30 @@ export function useCreateProcedure() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["procedures"] });
       toast.success("Procedimento criado com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useUpdateProcedure() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: ProcedureSchema }) => {
+      const response = await api(`/api/proxy/api/v1/procedures/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toPayload(data)),
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao salvar procedimento."));
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      toast.success("Procedimento salvo com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
   });
