@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import {
   Button,
+  LuxEmptyState,
   LuxPageHeader,
   LuxPatientIdentityCard,
   Tabs,
@@ -45,7 +47,7 @@ export function MedicalRecordsView({
 
   const { data: timeline } = usePatientTimeline(patientId);
 
-  const { data: patient } = useClient(patientId);
+  const { data: patient, error: patientError } = useClient(patientId);
 
   const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
@@ -61,6 +63,19 @@ export function MedicalRecordsView({
       ),
     [timeline, appointmentId, clinicProducts]
   );
+
+  if (patientError instanceof ClientNotFoundError) {
+    return (
+      <div>
+        <LuxPageHeader title="Prontuário do paciente" />
+        <LuxEmptyState
+          icon={<UserX className="size-6" />}
+          title="Paciente não encontrado"
+          message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
+        />
+      </div>
+    );
+  }
 
   const recordAction = appointmentId ? (
     <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setDrawerOpen(true)}>

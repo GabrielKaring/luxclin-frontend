@@ -79,9 +79,7 @@ export function AppointmentDetailsActions({
         </Button>
       )}
 
-      {!isActionable && !showConfirm && (
-        <Button variant="ghost" onClick={onClose}>Fechar</Button>
-      )}
+      {!isActionable && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
     </>
   );
 }
@@ -104,7 +102,7 @@ export function AppointmentDestructiveActions({
       {isActionable && (
         <Button variant="ghost" className="text-danger-fg hover:text-danger-fg" onClick={onCancel}>
           <XCircle className="size-4" />
-          Cancelar
+          Cancelar agendamento
         </Button>
       )}
     </>

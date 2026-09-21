@@ -27,7 +27,7 @@ import { toFormDays, toPayloadDays } from "../lib/businessHours";
 import { describeFlaggedDays } from "../lib/flaggedForReview";
 import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
 import type { FlaggedForReviewDay } from "@/shared/types/clinic";
-import { useClinicSettings } from "../hooks/useClinicSettings";
+import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import {
   ClinicSettingsUpdateError,
   useUpdateClinicSettings,

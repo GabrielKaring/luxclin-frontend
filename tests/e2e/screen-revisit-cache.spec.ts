@@ -141,6 +141,6 @@ test("sair do painel para a agenda e para o financeiro reaproveita as leituras d
   await openFinancial(page);
   await openAgenda(page, agendaDayBlock(page));
 
-  expect.soft(agendaQueries()).toEqual(["date=2026-08-31", "date=2026-08-31&to=2026-09-05"]);
+  expect.soft(agendaQueries()).toEqual(["date=2026-08-31", "date=2026-08-31&to=2026-09-06"]);
   expect(reads()[SUMMARY_PATH]).toBe(1);
 });

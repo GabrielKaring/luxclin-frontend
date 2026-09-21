@@ -187,7 +187,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
       "Confirmar presença",
       "Marcar falta",
       "Iniciar atendimento",
-      "Cancelar",
+      "Cancelar agendamento",
     ]) {
       await expect
         .soft(details.getByRole("button", { name, exact: true }), `${name} no faltoso`)

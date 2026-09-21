@@ -328,7 +328,7 @@ test.describe("marcação de falta pelo painel de detalhes", () => {
     await expect(action(page, ended.patient, "Marcar falta")).toBeVisible();
     await expect.soft(action(page, ended.patient, "Fechar")).toBeVisible();
     await expect.soft(action(page, ended.patient, "Iniciar atendimento")).toBeHidden();
-    await expect.soft(action(page, ended.patient, "Cancelar")).toBeHidden();
+    await expect.soft(action(page, ended.patient, "Cancelar agendamento")).toBeHidden();
     await expect.soft(action(page, ended.patient, "Editar")).toBeHidden();
     await expect
       .soft(panel(page, ended.patient).getByText("Somente leitura"))

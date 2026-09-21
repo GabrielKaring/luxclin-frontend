@@ -96,6 +96,27 @@ test.describe("atalho do painel para o agendamento na agenda", () => {
     await expect(panel(page)).toHaveCount(0);
   });
 
+  test("atalho para um agendamento fora da carga avisa, some da URL e deixa a agenda utilizável", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(SUNDAY_NOW);
+    await serveAgenda(page, [SUNDAY_APPOINTMENT]);
+
+    await page.goto(`/appointments?date=2026-08-30&appointment=${IDS.appointmentUnknown}`);
+
+    await expect(page.locator("[data-sonner-toast]")).toContainText(
+      "O agendamento do link não está entre os carregados. Ele pode ter sido remarcado ou cancelado.",
+    );
+    await expect(page).toHaveURL("/appointments?date=2026-08-30");
+    await expect.soft(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.getByRole("button", { name: new RegExp(`15:00.*${PATIENT}`) }).click();
+
+    await expect(panel(page)).toBeVisible();
+  });
+
   test("data inválida na URL cai na semana de hoje sem quebrar a agenda", async ({
     page,
     context,
@@ -107,11 +128,11 @@ test.describe("atalho do painel para o agendamento na agenda", () => {
     await page.goto("/appointments?date=31%2F08%2F2026");
 
     await expect(periodLabel(page)).toHaveText(
-      "Semana de 31 a 05 de setembro · nenhum agendamento",
+      "Semana de 31 de agosto a 06 de setembro · nenhum agendamento",
     );
     expect.soft(gridCalls(calls).at(-1), "semana pedida ao backend").toEqual({
       date: "2026-08-31",
-      to: "2026-09-05",
+      to: "2026-09-06",
     });
     await expect
       .soft(page.getByText("Não foi possível carregar a agenda"))

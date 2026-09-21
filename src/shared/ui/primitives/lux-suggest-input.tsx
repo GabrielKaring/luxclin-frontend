@@ -121,7 +121,7 @@ export function LuxSuggestInput({
         id={listId}
         role="listbox"
         hidden={!visible}
-        className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+        className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md"
       >
         {matches.map((suggestion, index) => (
           <li
@@ -130,8 +130,8 @@ export function LuxSuggestInput({
             role="option"
             aria-selected={index === activeIndex}
             className={cn(
-              "cursor-pointer px-3 py-1.5 text-caption hover:bg-primary-50 dark:text-neutral-200 dark:hover:bg-neutral-800",
-              index === activeIndex && "bg-primary-50 dark:bg-neutral-800"
+              "cursor-pointer px-3 py-1.5 text-caption hover:bg-primary-50",
+              index === activeIndex && "bg-primary-50"
             )}
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => choose(suggestion)}

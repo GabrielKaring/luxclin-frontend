@@ -1,11 +1,21 @@
 "use client";
 
+import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
 import { CARD_FRAME, LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { needsReview } from "../lib/eligibility";
+import { agendaHours } from "../lib/hours";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
-import { calendarDate, dayOfMonth, formatTime, hourAt, weekdayLabel } from "@/shared/lib/datetime";
+import {
+  calendarDate,
+  dayOfMonth,
+  formatTime,
+  hourAt,
+  weekdayLabel,
+  weekdayOf,
+} from "@/shared/lib/datetime";
+import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface AgendaWeekGridProps {
@@ -18,8 +28,6 @@ interface AgendaWeekGridProps {
   confirmingIds?: ReadonlySet<string>;
 }
 
-const HOURS = Array.from({ length: 11 }, (_, i) => i + 8);
-
 export function AgendaWeekGrid({
   days,
   today,
@@ -30,11 +38,34 @@ export function AgendaWeekGrid({
   confirmingIds,
 }: Readonly<AgendaWeekGridProps>) {
   const timeZone = useClinicTimezone();
+  const { data: settings } = useClinicSettings();
+
+  const cells = useMemo(() => {
+    const grouped = new Map<string, Appointment[]>();
+
+    for (const appointment of appointments) {
+      const key = `${calendarDate(appointment.scheduled_at, timeZone)}|${hourAt(appointment.scheduled_at, timeZone)}`;
+      const current = grouped.get(key);
+
+      if (current) current.push(appointment);
+      else grouped.set(key, [appointment]);
+    }
+
+    return grouped;
+  }, [appointments, timeZone]);
+
+  const hours = useMemo(
+    () =>
+      agendaHours(
+        settings?.business_hours,
+        days.map(weekdayOf),
+        appointments.map((a) => hourAt(a.scheduled_at, timeZone)),
+      ),
+    [settings?.business_hours, days, appointments, timeZone],
+  );
 
   function appointmentsAt(day: string, hour: number) {
-    return appointments.filter(
-      (a) => calendarDate(a.scheduled_at, timeZone) === day && hourAt(a.scheduled_at, timeZone) === hour,
-    );
+    return cells.get(`${day}|${hour}`) ?? [];
   }
 
   return (
@@ -65,7 +96,7 @@ export function AgendaWeekGrid({
             </div>
           ))}
 
-          {HOURS.map((hour) => (
+          {hours.map((hour) => (
             <div key={hour} className="contents">
               <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">
                 {String(hour).padStart(2, "0")}:00

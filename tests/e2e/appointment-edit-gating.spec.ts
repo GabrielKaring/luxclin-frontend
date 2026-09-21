@@ -295,7 +295,7 @@ test.describe("agendamento que já começou", () => {
     await openDetails(page, { now: "2026-08-03T14:30:00Z" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar", exact: true }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento", exact: true }),
     ).toBeVisible();
   });
 

@@ -282,7 +282,7 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
     await openDetails(page, context, { status: "completed" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar", exact: true }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento", exact: true }),
     ).toBeHidden();
   });
 
@@ -327,7 +327,7 @@ test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
     await openDetails(page, context, { status: "confirmed" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar", exact: true }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento", exact: true }),
     ).toBeVisible();
   });
 

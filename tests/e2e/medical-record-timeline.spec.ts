@@ -791,6 +791,32 @@ test.describe("linha do tempo — falha ao carregar", () => {
     await expect(timelineErrorTitle(page)).toHaveCount(0);
     await expect(retryButton(page)).toHaveCount(0);
   });
+
+  test("paciente recusado pelo cadastro esvazia a tela, mesmo com a linha do tempo respondendo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await serveTimeline(page, [entry()]);
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/clients/${IDS.client}`,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("NOT_FOUND", "Cliente não encontrado.")),
+        });
+      },
+    );
+
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByRole("heading", { name: "Paciente não encontrado" })).toBeVisible();
+    await expect.soft(page.getByRole("tab")).toHaveCount(0);
+    await expect.soft(page.getByText(PROCEDURE)).toHaveCount(0);
+    await expect.soft(timelineErrorTitle(page)).toHaveCount(0);
+  });
 });
 
 // ---------------------------------------------------------------------------

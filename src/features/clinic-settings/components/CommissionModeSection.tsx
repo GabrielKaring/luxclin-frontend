@@ -16,7 +16,7 @@ import {
   LuxLoadFailed,
   LuxRetryButton,
 } from "@/shared/ui";
-import { useClinicSettings } from "../hooks/useClinicSettings";
+import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
 export function CommissionModeSection() {

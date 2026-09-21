@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
 import {
   CARD_FRAME,
@@ -9,8 +10,10 @@ import {
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { needsReview } from "../lib/eligibility";
+import { agendaHours } from "../lib/hours";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
-import { formatTime, hourAt } from "@/shared/lib/datetime";
+import { formatTime, hourAt, weekdayOf } from "@/shared/lib/datetime";
+import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Professional {
@@ -28,8 +31,6 @@ interface AgendaGridProps {
   confirmingIds?: ReadonlySet<string>;
 }
 
-const HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08h–18h
-
 export function AgendaGrid({
   date,
   appointments,
@@ -40,6 +41,17 @@ export function AgendaGrid({
   confirmingIds,
 }: Readonly<AgendaGridProps>) {
   const timeZone = useClinicTimezone();
+  const { data: settings } = useClinicSettings();
+
+  const hours = useMemo(
+    () =>
+      agendaHours(
+        settings?.business_hours,
+        [weekdayOf(date)],
+        appointments.map((a) => hourAt(a.scheduled_at, timeZone)),
+      ),
+    [settings?.business_hours, date, appointments, timeZone],
+  );
 
   if (professionals.length === 0) {
     return <LuxEmptyState title="Sem profissionais" message="Cadastre profissionais para visualizar a agenda." />;
@@ -59,7 +71,7 @@ export function AgendaGrid({
             </div>
           ))}
 
-          {HOURS.map((hour) => (
+          {hours.map((hour) => (
             <div key={hour} className="contents">
               <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">
                 {String(hour).padStart(2, "0")}:00

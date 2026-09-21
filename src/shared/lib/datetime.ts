@@ -157,16 +157,23 @@ export function durationLabel(startsAt: string, endsAt: string): string {
 export function startOfWeek(date: string): string {
   if (!CALENDAR_DATE.test(date)) return date;
 
-  const [year, month, day] = date.split("-").map(Number);
-  const weekday = new Date(year, month - 1, day).getDay();
+  const weekday = weekdayOf(date);
 
   return shiftCalendarDate(date, weekday === 0 ? -6 : 1 - weekday);
 }
 
-export function weekDays(date: string, length = 6): string[] {
+export function weekDays(date: string, length = 7): string[] {
   const first = startOfWeek(date);
 
   return Array.from({ length }, (_, index) => shiftCalendarDate(first, index));
+}
+
+export function weekdayOf(date: string): number {
+  if (!CALENDAR_DATE.test(date)) return NaN;
+
+  const [year, month, day] = date.split("-").map(Number);
+
+  return new Date(year, month - 1, day).getDay();
 }
 
 export function weekdayLabel(date: string): string {

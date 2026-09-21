@@ -79,18 +79,18 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     ]);
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-07",
-      to: "2026-09-12",
+      to: "2026-09-13",
       professionalId: null,
     });
 
     await goToDate(page).click();
 
     // A agenda passa a mostrar 09/09 e pede aquele dia ao backend.
-    await expect(dateLabel(page)).toHaveText("Semana de 07 a 12 de setembro · 4 agendamentos");
+    await expect(dateLabel(page)).toHaveText("Semana de 07 a 13 de setembro · 4 agendamentos");
     await expect(atTime(page, "09:00")).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-07",
-      to: "2026-09-12",
+      to: "2026-09-13",
       professionalId: null,
     });
 
@@ -125,14 +125,14 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
 
     await goToDate(page).click();
 
-    await expect(dateLabel(page)).toContainText("Semana de 21 a 26 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 21 a 27 de setembro");
     const returned = atTime(page, "14:00");
     await expect(returned).toBeVisible();
     await expect.soft(returned).toHaveAccessibleName(/Bento Revisado/);
     await expect.soft(markerIn(returned)).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-21",
-      to: "2026-09-26",
+      to: "2026-09-27",
       professionalId: PROFESSIONAL_IN_REVIEW.id,
     });
   });
@@ -146,7 +146,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     // ela a data do aviso.
     await expect(banner(page)).toContainText("2 agendamentos estão em revisão. O primeiro é em 09/09.");
 
-    await expect(dateLabel(page)).toContainText("Semana de 07 a 12 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 07 a 13 de setembro");
 
     const cancelled = atTime(page, "08:00");
     await expect(cancelled).toBeVisible();
@@ -166,7 +166,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     await page.keyboard.press("Escape");
     await expect(cancelledDetails).toBeHidden();
 
-    await expect(dateLabel(page)).toContainText("Semana de 07 a 12 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 07 a 13 de setembro");
 
     const completed = atTime(page, "11:00");
     await expect(completed).toBeVisible();

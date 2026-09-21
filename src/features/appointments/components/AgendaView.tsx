@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
 import {
   Button,
@@ -15,8 +14,11 @@ import {
 import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
-import { useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppointments";
-import { dayOfMonth, todayDate, weekDays } from "@/shared/lib/datetime";
+import { useAppointmentsInReview } from "../hooks/useAppointments";
+import { useAppointmentSelection } from "../hooks/useAppointmentSelection";
+import { useConfirmPresence } from "../hooks/useConfirmPresence";
+import { todayDate, weekDays } from "@/shared/lib/datetime";
+import { describeInReview, describePeriod, fullDate, weekLabel } from "../lib/labels";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
@@ -34,54 +36,18 @@ interface AgendaViewProps {
   initialAppointmentId?: string;
 }
 
-function shortDate(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-}
-
-function fullDate(date: string): string {
-  const label = new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-  });
-
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function weekLabel(days: string[]): string {
-  const month = new Date(`${days[days.length - 1]}T00:00:00`).toLocaleDateString("pt-BR", { month: "long" });
-
-  return `Semana de ${dayOfMonth(days[0])} a ${dayOfMonth(days[days.length - 1])} de ${month}`;
-}
-
-function describePeriod(label: string, total: number): string {
-  if (total === 0) return `${label} · nenhum agendamento`;
-
-  return total === 1 ? `${label} · 1 agendamento` : `${label} · ${total} agendamentos`;
-}
-
-function describeInReview(count: number, firstDate: string): string {
-  const when = shortDate(firstDate);
-  return count === 1
-    ? `1 agendamento está em revisão, em ${when}.`
-    : `${count} agendamentos estão em revisão. O primeiro é em ${when}.`;
-}
-
 export function AgendaView({
   canManage,
   canOpenMedicalRecord,
   initialDate,
   initialAppointmentId,
 }: Readonly<AgendaViewProps>) {
-  const router = useRouter();
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
   const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
   const [professionalId, setProfessionalId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
-  const [selectedId, setSelectedId] = useState<string | null>(initialAppointmentId ?? null);
-  const [openedFromLink, setOpenedFromLink] = useState(Boolean(initialAppointmentId));
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
@@ -96,16 +62,15 @@ export function AgendaView({
   );
   const appointments = useMemo(() => data ?? [], [data]);
   const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
-  const confirm = useConfirmAppointment();
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }
     : null;
-  const [confirmingIds, setConfirmingIds] = useState<ReadonlySet<string>>(new Set());
-
-  const selected = useMemo(
-    () => appointments.find((a) => a.id === selectedId) ?? null,
-    [appointments, selectedId],
-  );
+  const { confirmingIds, confirmPresence } = useConfirmPresence();
+  const {
+    selected,
+    select,
+    close: closeDetails,
+  } = useAppointmentSelection(appointments, Boolean(data), date, initialAppointmentId);
 
   const periodLabel = range === "week" ? weekLabel(days) : fullDate(date);
 
@@ -117,30 +82,6 @@ export function AgendaView({
   function openCreate(next?: AppointmentPrefill) {
     setPrefill(next);
     setCreateOpen(true);
-  }
-
-  async function confirmPresence(appointment: Appointment) {
-    setConfirmingIds((current) => new Set(current).add(appointment.id));
-    try {
-      await confirm.mutateAsync(appointment.id);
-    } catch {
-      // A mensagem de erro já é exibida pelo hook.
-    } finally {
-      setConfirmingIds((current) => {
-        const next = new Set(current);
-        next.delete(appointment.id);
-        return next;
-      });
-    }
-  }
-
-  function closeDetails() {
-    if (openedFromLink) {
-      router.replace(`/appointments?date=${date}`, { scroll: false });
-      setOpenedFromLink(false);
-    }
-
-    setSelectedId(null);
   }
 
   function openEdit(appointment: Appointment) {
@@ -174,11 +115,7 @@ export function AgendaView({
     <div>
       <LuxPageHeader
         title="Agenda"
-        subtitle={
-          data
-            ? describePeriod(range === "week" ? weekLabel(days) : fullDate(date), appointments.length)
-            : periodLabel
-        }
+        subtitle={data ? describePeriod(periodLabel, appointments.length) : periodLabel}
         actions={
           canManage && (
             <Button onClick={() => openCreate()}>
@@ -230,7 +167,7 @@ export function AgendaView({
               today={todayDate(timeZone)}
               appointments={appointments}
               onSelectSlot={canManage ? openCreate : undefined}
-              onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
+              onSelectAppointment={(appointment) => select(appointment.id)}
               onConfirmPresence={canManage ? confirmPresence : undefined}
               confirmingIds={confirmingIds}
             />
@@ -242,7 +179,7 @@ export function AgendaView({
               appointments={appointments}
               professionals={columns}
               onSelectSlot={canManage ? openCreate : undefined}
-              onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
+              onSelectAppointment={(appointment) => select(appointment.id)}
               onConfirmPresence={canManage ? confirmPresence : undefined}
               confirmingIds={confirmingIds}
             />

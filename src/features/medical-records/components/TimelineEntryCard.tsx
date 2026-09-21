@@ -50,7 +50,7 @@ export function TimelineEntryCard({
       className={cn(
         CARD_FRAME,
         "p-4",
-        selected && "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
+        selected && "border-primary-600 bg-primary-50/40"
       )}
     >
       <header className="flex items-start justify-between gap-3">
