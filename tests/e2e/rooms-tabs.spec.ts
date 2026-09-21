@@ -13,7 +13,7 @@ test.describe("salas e equipamentos — abas", () => {
       "aria-selected",
       "true",
     );
-    await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
     await expect.soft(page.getByRole("button", { name: "Novo equipamento" })).toBeVisible();
     await expect.soft(page.getByRole("button", { name: "Nova sala" })).toHaveCount(0);
 
@@ -24,7 +24,7 @@ test.describe("salas e equipamentos — abas", () => {
       "aria-selected",
       "true",
     );
-    await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
   });
 
   test("trocar de aba troca painel, rótulo da ação e endereço sem empilhar histórico", async ({
@@ -49,7 +49,7 @@ test.describe("salas e equipamentos — abas", () => {
     await page.getByRole("tab", { name: /Equipamentos/ }).click();
 
     await expect(page).toHaveURL(/\/rooms\?tab=equipment$/);
-    await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
     await expect.soft(page.getByRole("button", { name: "Novo equipamento" })).toBeVisible();
     await expect.soft(page.getByRole("button", { name: "Nova sala" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Sala 1" })).toHaveCount(0);

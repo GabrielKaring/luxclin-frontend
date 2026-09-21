@@ -1528,6 +1528,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
       ok(res, { ...ROOMS[0], id: segment(ctx.path, -2), is_active: false }),
     ),
   },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/rooms\/[^/]+\/activate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...ROOMS[0], id: segment(ctx.path, -2), is_active: true }),
+    ),
+  },
   // Equipamentos.
   {
     method: "PUT",
@@ -1544,6 +1551,13 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     pattern: /^\/api\/v1\/equipment\/[^/]+\/deactivate$/,
     handler: guard(["owner", "admin"], (ctx, res) =>
       ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/equipment\/[^/]+\/activate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: true }),
     ),
   },
   // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois

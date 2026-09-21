@@ -221,26 +221,26 @@ test("equipamentos sem resultado mantêm o cabeçalho da tabela sem paginação 
 
   await page.goto("/rooms?tab=equipment");
 
-  await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Mostrando 1 a 3 de 3 equipamentos")).toBeVisible();
   await expect.soft(pagination(page)).toHaveCount(0);
 
   await page.getByPlaceholder("Buscar por nome...").fill("ultra");
 
   await expect(page.getByText("Carregando equipamentos")).toBeVisible();
-  await expect.soft(page.getByRole("cell", { name: "Laser CO2" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Laser CO2", exact: true })).toHaveCount(0);
   await expect.soft(showing(page)).toHaveCount(0);
 
   slow.release();
 
-  await expect(page.getByRole("cell", { name: "Ultrassom" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Ultrassom", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Mostrando 1 a 1 de 1 equipamentos")).toBeVisible();
 
   await page.getByPlaceholder("Buscar por nome...").fill("vazio");
 
   await expect(page.getByRole("heading", { name: "Nenhum equipamento encontrado" })).toBeVisible();
   await expect.soft(showing(page)).toHaveCount(0);
-  await expect.soft(page.getByRole("cell", { name: "Ultrassom" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Ultrassom", exact: true })).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Nome" })).toBeVisible();
 });
 
@@ -280,16 +280,16 @@ test("trocar de página nos equipamentos mantém as linhas anteriores e a falha 
   await pageButton(page, 2).click();
 
   await expect(pageButton(page, 2)).toBeDisabled();
-  await expect.soft(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+  await expect.soft(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Carregando equipamentos")).toHaveCount(0);
   await expect.soft(page.getByText("Mostrando 1 a 3 de 7 equipamentos")).toBeVisible();
   await expect.soft(pageButton(page, 1)).toHaveAttribute("aria-current", "page");
 
   slow.release();
 
-  await expect(page.getByRole("cell", { name: "Ultrassom" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Ultrassom", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Mostrando 4 a 6 de 7 equipamentos")).toBeVisible();
-  await expect.soft(page.getByRole("cell", { name: "Laser CO2" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Laser CO2", exact: true })).toHaveCount(0);
   await expect.soft(pageButton(page, 2)).toHaveAttribute("aria-current", "page");
 
   await pageButton(page, 3).click();
@@ -297,7 +297,7 @@ test("trocar de página nos equipamentos mantém as linhas anteriores e a falha 
   await expect(
     page.getByRole("heading", { name: "Não foi possível carregar os equipamentos" }),
   ).toBeVisible();
-  await expect.soft(page.getByRole("cell", { name: "Ultrassom" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Ultrassom", exact: true })).toHaveCount(0);
   await expect.soft(showing(page)).toHaveCount(0);
   await expect.soft(pagination(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Nome" })).toBeVisible();

@@ -102,3 +102,45 @@ export function useDeactivateEquipment() {
     onError: (err: Error) => toast.error(err.message),
   });
 }
+
+export function useActivateEquipment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/equipment/${id}/activate`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao reativar equipamento."));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["equipment"] });
+      toast.success("Equipamento reativado com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useDeleteEquipment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/equipment/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao excluir equipamento."));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["equipment"] });
+      toast.success("Equipamento excluído com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}

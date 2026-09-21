@@ -16,11 +16,12 @@ test.describe("equipamentos — lista", () => {
       "aria-selected",
       "true",
     );
-    await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "LX-100" })).toBeVisible();
-    // room.name do EQUIPMENT do stub.
     await expect(page.getByRole("cell", { name: "Sala 1" })).toBeVisible();
-    await expect(page.getByText("Ativo")).toBeVisible();
+    await expect(
+      page.getByRole("switch", { name: "Equipamento ativo: Laser CO2" }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 
   test("erro ao carregar exibe a mensagem de falha", async ({ page, context }) => {

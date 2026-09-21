@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { SearchX, Wrench } from "lucide-react";
+import { Pencil, SearchX, Trash2, Wrench } from "lucide-react";
 import {
   Button,
   Input,
-  LuxBadge,
+  LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPagination,
@@ -14,23 +14,51 @@ import {
   LuxTableSkeleton,
   LuxTd,
   LuxTh,
+  LuxToggle,
   LuxTr,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Equipment } from "@/shared/types/equipment";
-import { useEquipment } from "../hooks/useEquipment";
+import {
+  useActivateEquipment,
+  useDeactivateEquipment,
+  useDeleteEquipment,
+  useEquipment,
+} from "../hooks/useEquipment";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
-import { ConfirmDeactivateEquipmentDialog } from "./ConfirmDeactivateEquipmentDialog";
 
-const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Status", "Ações"];
+const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Ativo", "Ações"];
 
 export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawerEquipment, setDrawerEquipment] = useState<Equipment | null>(null);
-  const [deactivateTarget, setDeactivateTarget] = useState<Equipment | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Equipment | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useEquipment(debouncedSearch, page);
+  const deactivate = useDeactivateEquipment();
+  const activate = useActivateEquipment();
+  const deleteEquipment = useDeleteEquipment();
+
+  const togglingId = deactivate.isPending
+    ? deactivate.variables
+    : activate.isPending
+      ? activate.variables
+      : null;
+
+  function toggleActive(equipment: Equipment) {
+    const mutation = equipment.is_active ? deactivate : activate;
+    mutation.mutate(equipment.id);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteEquipment.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {}
+  }
 
   return (
     <div className="space-y-6">
@@ -102,22 +130,34 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
                 <LuxTd className="text-neutral-600">{equipment.serial_number ?? "—"}</LuxTd>
                 <LuxTd className="text-neutral-600">{equipment.room?.name ?? "Portátil"}</LuxTd>
                 <LuxTd>
-                  <StatusBadge isActive={equipment.is_active} />
+                  <LuxToggle
+                    checked={equipment.is_active}
+                    disabled={equipment.id === togglingId}
+                    label={`Equipamento ativo: ${equipment.name}`}
+                    onCheckedChange={() => toggleActive(equipment)}
+                  />
                 </LuxTd>
                 <LuxTd className="text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setDrawerEquipment(equipment)}>
-                      Editar
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Editar ${equipment.name}`}
+                      disabled={equipment.id === togglingId}
+                      onClick={() => setDrawerEquipment(equipment)}
+                    >
+                      <Pencil className="size-4" />
                     </Button>
-                    {equipment.is_active && (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => setDeactivateTarget(equipment)}
-                      >
-                        Inativar
-                      </Button>
-                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Excluir ${equipment.name}`}
+                      className="text-danger-fg hover:text-danger-fg"
+                      disabled={equipment.id === togglingId}
+                      onClick={() => setDeleteTarget(equipment)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
                   </div>
                 </LuxTd>
               </LuxTr>
@@ -143,18 +183,23 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
           onClose={() => setDrawerEquipment(null)}
         />
       )}
-      {deactivateTarget && (
-        <ConfirmDeactivateEquipmentDialog
-          equipment={deactivateTarget}
-          onClose={() => setDeactivateTarget(null)}
-        />
-      )}
+      <LuxConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Excluir equipamento"
+        description={
+          <>
+            O equipamento <strong>{deleteTarget?.name}</strong> sai do cadastro e deixa de aparecer
+            nos procedimentos que o exigem. Os atendimentos já registrados com ele são preservados.
+            Para apenas tirá-lo de circulação, use a chave de ativo.
+          </>
+        }
+        confirmLabel="Excluir"
+        pendingLabel="Excluindo..."
+        destructive
+        pending={deleteEquipment.isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
-  );
-}
-
-function StatusBadge({ isActive }: Readonly<{ isActive: boolean }>) {
-  return (
-    <LuxBadge variant={isActive ? "success" : "danger"}>{isActive ? "Ativo" : "Inativo"}</LuxBadge>
   );
 }

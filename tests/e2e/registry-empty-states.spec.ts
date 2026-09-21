@@ -95,19 +95,19 @@ test("equipamentos sem cadastro abrem o drawer de equipamento, e a busca sem res
   await page.keyboard.press("Escape");
   state.empty = false;
   await page.reload();
-  await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
 
   const search = page.getByPlaceholder("Buscar por nome...");
   await search.fill("bisturi");
 
   const noResult = emptyState(page, "Nenhum equipamento encontrado");
   await expect(noResult).toContainText("Nenhum equipamento corresponde a “bisturi”.");
-  await expect.soft(page.getByRole("cell", { name: "Laser CO2" })).toHaveCount(0);
+  await expect.soft(page.getByRole("cell", { name: "Laser CO2", exact: true })).toHaveCount(0);
 
   await noResult.getByRole("button", { name: "Limpar busca" }).click();
 
   await expect.soft(search).toHaveValue("");
-  await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Nenhum equipamento encontrado" })).toHaveCount(0);
 });
 

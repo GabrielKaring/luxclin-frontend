@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
-import { IDS } from "./stub/fixtures";
+import { EQUIPMENT, IDS, ROOMS } from "./stub/fixtures";
 
 test.describe("salas — lista", () => {
   test("lista carrega a sala do stub com capacidade e status", async ({
@@ -14,7 +14,9 @@ test.describe("salas — lista", () => {
 
     await expect(page.getByRole("heading", { name: "Sala 1" })).toBeVisible();
     await expect(page.getByText("Capacidade: 2 pessoas")).toBeVisible();
-    await expect(page.getByText("Ativa", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("switch", { name: "Sala ativa: Sala 1" }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 
   test("erro ao carregar exibe a mensagem de falha", async ({
@@ -84,26 +86,115 @@ test.describe("salas — cadastro", () => {
   });
 });
 
-test.describe("salas — inativação", () => {
-  test("confirmar a inativação chama a rota de inativar e avisa no toast, sem excluir a sala", async ({
+test.describe("salas — chave de ativa e exclusão", () => {
+  test("a chave inativa e reativa a sala batendo nas rotas de desativação e reativação", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
+    let isActive = true;
+
+    page.on("request", (req) => {
+      const { pathname } = new URL(req.url());
+      if (pathname.endsWith("/deactivate")) isActive = false;
+      if (pathname.endsWith("/activate")) isActive = true;
+    });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/rooms",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [{ ...ROOMS[0], is_active: isActive }],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+          }),
+        });
+      },
+    );
+
     const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
     await page.goto("/rooms");
 
-    await page.getByRole("button", { name: "Inativar" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Inativar sala" })).toBeVisible();
-    await expect(dialog.getByText("Sala 1")).toBeVisible();
-    expect(writes).toEqual([]);
+    const chave = page.getByRole("switch", { name: "Sala ativa: Sala 1" });
+    await expect(chave).toHaveAttribute("aria-checked", "true");
+    await expect.soft(page.getByText("Inativa", { exact: true })).toHaveCount(0);
 
-    await dialog.getByRole("button", { name: "Inativar" }).click();
+    await chave.click();
 
     await expect(page.getByText("Sala inativada com sucesso.")).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.soft(chave).toHaveAttribute("aria-checked", "false");
+    await expect.soft(page.getByText("Inativa", { exact: true })).toBeVisible();
     expect(writes).toEqual([`POST /api/proxy/api/v1/rooms/${IDS.room}/deactivate`]);
+
+    await chave.click();
+
+    await expect(page.getByText("Sala reativada com sucesso.")).toBeVisible();
+    await expect.soft(chave).toHaveAttribute("aria-checked", "true");
+    await expect.soft(page.getByText("Inativa", { exact: true })).toHaveCount(0);
+    expect(writes).toEqual([
+      `POST /api/proxy/api/v1/rooms/${IDS.room}/deactivate`,
+      `POST /api/proxy/api/v1/rooms/${IDS.room}/activate`,
+    ]);
+  });
+
+  test("a lixeira só exclui depois de confirmar, e a sala excluída some da coluna de sala do equipamento", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let roomDeleted = false;
+
+    page.on("request", (req) => {
+      const { pathname } = new URL(req.url());
+      if (req.method() === "DELETE" && pathname === `/api/proxy/api/v1/rooms/${IDS.room}`) {
+        roomDeleted = true;
+      }
+    });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/equipment",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [roomDeleted ? { ...EQUIPMENT[0], room: null } : EQUIPMENT[0]],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+          }),
+        });
+      },
+    );
+
+    const writes = trackWrites(page, "/api/proxy/api/v1/rooms");
+    await page.goto("/rooms");
+
+    await page.getByRole("button", { name: "Excluir Sala 1" }).click();
+
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo.getByRole("heading", { name: "Excluir sala" })).toBeVisible();
+    await expect
+      .soft(dialogo)
+      .toContainText("sai do cadastro e não poderá mais receber agendamento");
+
+    await dialogo.getByRole("button", { name: "Voltar" }).click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    await page.getByRole("button", { name: "Excluir Sala 1" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Excluir" }).click();
+
+    await expect(page.getByText("Sala excluída com sucesso.")).toBeVisible();
+    await expect.soft(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual([`DELETE /api/proxy/api/v1/rooms/${IDS.room}`]);
+
+    await page.getByRole("tab", { name: /Equipamentos/ }).click();
+
+    await expect(page.getByRole("cell", { name: "Laser CO2", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Portátil" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Sala 1" })).toHaveCount(0);
   });
 });
 

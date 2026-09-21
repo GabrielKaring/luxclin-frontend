@@ -4,10 +4,9 @@ import { useState } from "react";
 import { DoorOpen, SearchX } from "lucide-react";
 import {
   Button,
-  Card,
   Input,
-  LuxBadge,
   LuxCardGridSkeleton,
+  LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPagination,
@@ -15,17 +14,45 @@ import {
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Room } from "@/shared/types/room";
-import { useRooms } from "../hooks/useRooms";
+import {
+  useActivateRoom,
+  useDeactivateRoom,
+  useDeleteRoom,
+  useRooms,
+} from "../hooks/useRooms";
+import { RoomCard } from "./RoomCard";
 import { RoomFormDrawer } from "./RoomFormDrawer";
-import { ConfirmDeactivateRoomDialog } from "./ConfirmDeactivateRoomDialog";
 
 export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawerRoom, setDrawerRoom] = useState<Room | null>(null);
-  const [deactivateTarget, setDeactivateTarget] = useState<Room | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useRooms(debouncedSearch, page);
+  const deactivate = useDeactivateRoom();
+  const activate = useActivateRoom();
+  const deleteRoom = useDeleteRoom();
+
+  const togglingId = deactivate.isPending
+    ? deactivate.variables
+    : activate.isPending
+      ? activate.variables
+      : null;
+
+  function toggleActive(room: Room) {
+    const mutation = room.is_active ? deactivate : activate;
+    mutation.mutate(room.id);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteRoom.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {}
+  }
 
   return (
     <div className="space-y-6">
@@ -73,8 +100,10 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
             <RoomCard
               key={room.id}
               room={room}
+              busy={room.id === togglingId}
+              onToggleActive={() => toggleActive(room)}
               onEdit={() => setDrawerRoom(room)}
-              onDeactivate={() => setDeactivateTarget(room)}
+              onDelete={() => setDeleteTarget(room)}
             />
           ))}
         </div>
@@ -93,50 +122,24 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
       )}
 
       {drawerRoom && <RoomFormDrawer room={drawerRoom} onClose={() => setDrawerRoom(null)} />}
-      {deactivateTarget && (
-        <ConfirmDeactivateRoomDialog
-          room={deactivateTarget}
-          onClose={() => setDeactivateTarget(null)}
-        />
-      )}
+
+      <LuxConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Excluir sala"
+        description={
+          <>
+            A sala <strong>{deleteTarget?.name}</strong> sai do cadastro e não poderá mais receber
+            agendamento. Os atendimentos já registrados nela são preservados. Para apenas tirá-la de
+            circulação, use a chave de ativa.
+          </>
+        }
+        confirmLabel="Excluir"
+        pendingLabel="Excluindo..."
+        destructive
+        pending={deleteRoom.isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
-  );
-}
-
-interface RoomCardProps {
-  room: Room;
-  onEdit: () => void;
-  onDeactivate: () => void;
-}
-
-function RoomCard({ room, onEdit, onDeactivate }: Readonly<RoomCardProps>) {
-  return (
-    <Card className="p-5 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-h2">{room.name}</h3>
-        <StatusBadge isActive={room.is_active} />
-      </div>
-      <p className="text-body-sm text-neutral-600">
-        Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
-      </p>
-      <div className="flex gap-2 mt-auto pt-2">
-        <Button variant="outline" size="sm" onClick={onEdit}>
-          Editar
-        </Button>
-        {room.is_active && (
-          <Button variant="destructive" size="sm" onClick={onDeactivate}>
-            Inativar
-          </Button>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-function StatusBadge({ isActive }: Readonly<{ isActive: boolean }>) {
-  return (
-    <LuxBadge variant={isActive ? "success" : "danger"}>
-      {isActive ? "Ativa" : "Inativa"}
-    </LuxBadge>
   );
 }
