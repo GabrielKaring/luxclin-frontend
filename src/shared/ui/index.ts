@@ -63,6 +63,7 @@ export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxTable, LuxTh, LuxTr, LuxTd } from "./primitives/lux-table";
+export { LuxToggle } from "./primitives/lux-toggle";
 export { LuxPagination } from "./primitives/lux-pagination";
 export {
   LuxSkeleton,

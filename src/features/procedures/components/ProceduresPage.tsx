@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardList, SearchX } from "lucide-react";
+import { ClipboardList, SearchX, Trash2 } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   Button,
@@ -9,26 +9,55 @@ import {
   Input,
   LuxBadge,
   LuxCardGridSkeleton,
+  LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
   LuxPagination,
   LuxRetryButton,
+  LuxToggle,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import type { Procedure } from "@/shared/types/procedure";
-import { useProcedures, useDeactivateProcedure } from "../hooks/useProcedures";
+import {
+  useActivateProcedure,
+  useDeactivateProcedure,
+  useDeleteProcedure,
+  useProcedures,
+} from "../hooks/useProcedures";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
-import * as Dialog from "@radix-ui/react-dialog";
 
 export function ProceduresPage() {
   const hydrated = useHydrated();
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [showCreateDrawer, setShowCreateDrawer] = useState(false);
-  const [deactivateTarget, setDeactivateTarget] = useState<Procedure | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Procedure | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useProcedures(debouncedSearch, page);
+  const deactivate = useDeactivateProcedure();
+  const activate = useActivateProcedure();
+  const deleteProcedure = useDeleteProcedure();
+
+  const togglingId = deactivate.isPending
+    ? deactivate.variables
+    : activate.isPending
+      ? activate.variables
+      : null;
+
+  function toggleActive(procedure: Procedure) {
+    const mutation = procedure.is_active ? deactivate : activate;
+    mutation.mutate(procedure.id);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteProcedure.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {}
+  }
 
   return (
     <div>
@@ -86,7 +115,9 @@ export function ProceduresPage() {
               <ProcedureCard
                 key={procedure.id}
                 procedure={procedure}
-                onDeactivate={() => setDeactivateTarget(procedure)}
+                busy={!hydrated || procedure.id === togglingId}
+                onToggleActive={() => toggleActive(procedure)}
+                onDelete={() => setDeleteTarget(procedure)}
               />
             ))}
           </div>
@@ -106,19 +137,33 @@ export function ProceduresPage() {
       </div>
 
       {showCreateDrawer && <ProcedureFormDrawer onClose={() => setShowCreateDrawer(false)} />}
-      {deactivateTarget && (
-        <ConfirmDeactivateProcedureDialog
-          procedure={deactivateTarget}
-          onClose={() => setDeactivateTarget(null)}
-        />
-      )}
+
+      <LuxConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Excluir procedimento"
+        description={
+          <>
+            O procedimento <strong>{deleteTarget?.name}</strong> sai do catálogo e não poderá mais
+            ser agendado. Os atendimentos e as comissões já registrados com ele são preservados. Para
+            apenas tirá-lo de circulação, use a chave de ativo.
+          </>
+        }
+        confirmLabel="Excluir"
+        pendingLabel="Excluindo..."
+        destructive
+        pending={deleteProcedure.isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
 
 interface ProcedureCardProps {
   procedure: Procedure;
-  onDeactivate: () => void;
+  busy: boolean;
+  onToggleActive: () => void;
+  onDelete: () => void;
 }
 
 function formatCurrency(value: string) {
@@ -127,7 +172,12 @@ function formatCurrency(value: string) {
   );
 }
 
-function ProcedureCard({ procedure, onDeactivate }: Readonly<ProcedureCardProps>) {
+function ProcedureCard({
+  procedure,
+  busy,
+  onToggleActive,
+  onDelete,
+}: Readonly<ProcedureCardProps>) {
   return (
     <Card className="p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
@@ -138,59 +188,28 @@ function ProcedureCard({ procedure, onDeactivate }: Readonly<ProcedureCardProps>
         <p>{procedure.duration_minutes} min · {formatCurrency(procedure.price)}</p>
         {procedure.description && <p className="line-clamp-2">{procedure.description}</p>}
       </div>
-      {procedure.is_active && (
-        <div className="mt-auto pt-2">
-          <Button variant="destructive" size="sm" onClick={onDeactivate}>
-            Inativar
-          </Button>
+      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+        <div className="flex items-center gap-2">
+          <LuxToggle
+            checked={procedure.is_active}
+            disabled={busy}
+            label={`Procedimento ativo: ${procedure.name}`}
+            onCheckedChange={onToggleActive}
+          />
+          <span className="text-caption text-neutral-600">Ativo</span>
         </div>
-      )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Excluir ${procedure.name}`}
+          className="text-danger-fg hover:text-danger-fg"
+          disabled={busy}
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
     </Card>
   );
 }
 
-interface ConfirmDeactivateProcedureDialogProps {
-  procedure: Procedure;
-  onClose: () => void;
-}
-
-function ConfirmDeactivateProcedureDialog({
-  procedure,
-  onClose,
-}: Readonly<ConfirmDeactivateProcedureDialogProps>) {
-  const deactivate = useDeactivateProcedure();
-
-  async function handleConfirm() {
-    try {
-      await deactivate.mutateAsync(procedure.id);
-      onClose();
-    } catch {
-      // Error already handled by mutation onError/toast; prevents unhandled rejection.
-    }
-  }
-
-  return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay data-slot="overlay" className="fixed inset-0 bg-black/50 z-40" />
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
-          <Dialog.Content data-slot="dialog-content" className="pointer-events-auto w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
-          <Dialog.Title className="text-h2 mb-2">Inativar procedimento</Dialog.Title>
-          <Dialog.Description className="text-sm text-neutral-600 mb-4">
-            Tem certeza que deseja inativar o procedimento <strong>{procedure.name}</strong>? Esta
-            ação é irreversível pela interface.
-          </Dialog.Description>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose} disabled={deactivate.isPending}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" onClick={handleConfirm} disabled={deactivate.isPending}>
-              {deactivate.isPending ? "Inativando..." : "Inativar"}
-            </Button>
-          </div>
-          </Dialog.Content>
-        </div>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}

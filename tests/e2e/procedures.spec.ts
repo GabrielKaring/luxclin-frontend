@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
-import { PROCEDURES } from "./stub/fixtures";
+import { IDS, PROCEDURES } from "./stub/fixtures";
 
 test.describe("procedimentos — lista", () => {
   test("lista carrega o procedimento do stub com duração e preço", async ({
@@ -352,3 +352,140 @@ test.describe("procedimentos — cadastro e agenda", () => {
     await expect(page.getByRole("option", { name: "Limpeza de Pele (60min)" })).toBeVisible();
   });
 });
+
+test.describe("procedimentos — chave de ativo e exclusão", () => {
+  test("a chave inativa e reativa o procedimento batendo nas rotas de desativação e reativação", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let isActive = true;
+
+    page.on("request", (req) => {
+      const { pathname } = new URL(req.url());
+      if (pathname.endsWith("/deactivate")) isActive = false;
+      if (pathname.endsWith("/activate")) isActive = true;
+    });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/procedures",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [{ ...PROCEDURES[0], is_active: isActive }],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+          }),
+        });
+      },
+    );
+
+    const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
+    await page.goto("/procedures");
+
+    const chave = page.getByRole("switch", { name: "Procedimento ativo: Limpeza de Pele" });
+    await expect(chave).toHaveAttribute("aria-checked", "true");
+    await expect.soft(page.getByText("Inativo")).toHaveCount(0);
+
+    await chave.click();
+
+    await expect(page.getByText("Procedimento inativado com sucesso.")).toBeVisible();
+    await expect.soft(chave).toHaveAttribute("aria-checked", "false");
+    await expect.soft(page.getByText("Inativo")).toBeVisible();
+    expect(writes).toEqual([`POST /api/proxy/api/v1/procedures/${IDS.procedure}/deactivate`]);
+
+    await chave.click();
+
+    await expect(page.getByText("Procedimento reativado com sucesso.")).toBeVisible();
+    await expect.soft(chave).toHaveAttribute("aria-checked", "true");
+    await expect.soft(page.getByText("Inativo")).toHaveCount(0);
+    expect(writes).toEqual([
+      `POST /api/proxy/api/v1/procedures/${IDS.procedure}/deactivate`,
+      `POST /api/proxy/api/v1/procedures/${IDS.procedure}/activate`,
+    ]);
+  });
+
+  test("a lixeira só exclui depois de confirmar o diálogo", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    const writes = trackWrites(page, "/api/proxy/api/v1/procedures");
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Excluir Limpeza de Pele" }).click();
+
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo.getByRole("heading", { name: "Excluir procedimento" })).toBeVisible();
+    await expect
+      .soft(dialogo)
+      .toContainText("sai do catálogo e não poderá mais ser agendado");
+
+    await dialogo.getByRole("button", { name: "Voltar" }).click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    await page.getByRole("button", { name: "Excluir Limpeza de Pele" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Excluir" }).click();
+
+    await expect(page.getByText("Procedimento excluído com sucesso.")).toBeVisible();
+    await expect.soft(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toEqual([`DELETE /api/proxy/api/v1/procedures/${IDS.procedure}`]);
+  });
+
+  test("a chave em andamento trava só o próprio cartão", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const outro = { ...PROCEDURES[0], id: IDS.procedureSecond, name: "Drenagem Linfática" };
+
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/procedures",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [PROCEDURES[0], outro],
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: 2 },
+          }),
+        });
+      },
+    );
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/procedures/${IDS.procedure}/deactivate`,
+      async (route) => {
+        await held;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: { ...PROCEDURES[0], is_active: false } }),
+        });
+      },
+    );
+    await page.goto("/procedures");
+
+    const chaveLimpeza = page.getByRole("switch", { name: "Procedimento ativo: Limpeza de Pele" });
+    const chaveDrenagem = page.getByRole("switch", {
+      name: "Procedimento ativo: Drenagem Linfática",
+    });
+    await expect(chaveDrenagem).toBeEnabled();
+
+    await chaveLimpeza.click();
+
+    await expect(chaveLimpeza).toBeDisabled();
+    await expect.soft(chaveDrenagem).toBeEnabled();
+    await expect
+      .soft(page.getByRole("button", { name: "Excluir Drenagem Linfática" }))
+      .toBeEnabled();
+    await expect.soft(page.getByRole("button", { name: "Excluir Limpeza de Pele" })).toBeDisabled();
+
+    release();
+
+    await expect(page.getByText("Procedimento inativado com sucesso.")).toBeVisible();
+    await expect.soft(chaveLimpeza).toBeEnabled();
+  });
+});
+

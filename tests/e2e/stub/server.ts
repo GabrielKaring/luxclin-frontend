@@ -1509,7 +1509,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "DELETE",
     pattern: /^\/api\/v1\/rooms\/[^/]+$/,
-    handler: (_ctx, res) => send(res, 204),
+    handler: guard(["owner", "admin"], (_ctx, res) => send(res, 204)),
   },
   {
     method: "POST",
@@ -1527,7 +1527,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "DELETE",
     pattern: /^\/api\/v1\/equipment\/[^/]+$/,
-    handler: (_ctx, res) => send(res, 204),
+    handler: guard(["owner", "admin"], (_ctx, res) => send(res, 204)),
   },
   {
     method: "POST",
@@ -1546,13 +1546,20 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "DELETE",
     pattern: /^\/api\/v1\/procedures\/[^/]+$/,
-    handler: (_ctx, res) => send(res, 204),
+    handler: guard(["owner", "admin"], (_ctx, res) => send(res, 204)),
   },
   {
     method: "POST",
     pattern: /^\/api\/v1\/procedures\/[^/]+\/deactivate$/,
     handler: guard(["owner", "admin"], (ctx, res) =>
       ok(res, { ...PROCEDURES[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/procedures\/[^/]+\/activate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...PROCEDURES[0], id: segment(ctx.path, -2), is_active: true }),
     ),
   },
   {

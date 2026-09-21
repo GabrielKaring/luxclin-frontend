@@ -70,3 +70,45 @@ export function useDeactivateProcedure() {
     onError: (err: Error) => toast.error(err.message),
   });
 }
+
+export function useActivateProcedure() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/procedures/${id}/activate`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao reativar procedimento."));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      toast.success("Procedimento reativado com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useDeleteProcedure() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/procedures/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao excluir procedimento."));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      toast.success("Procedimento excluído com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
