@@ -309,7 +309,8 @@ test.describe("procedimentos — validação do formulário", () => {
     );
     expect(writes).toEqual([]);
 
-    await page.getByLabel("Tipo de comissão").selectOption("fixed");
+    await page.getByLabel("Tipo de comissão").click();
+    await page.getByRole("option", { name: "Valor fixo (R$)" }).click();
     await commission.fill("200");
     await salvar.click();
 
@@ -597,7 +598,7 @@ test.describe("procedimentos — edição", () => {
     await expect.soft(drawer.getByLabel("Descrição")).toHaveValue("Limpeza de pele profunda");
     await expect.soft(drawer.getByLabel("Duração (min) *")).toHaveValue("60");
     await expect.soft(drawer.getByLabel("Preço (R$) *")).toHaveValue("150");
-    await expect.soft(drawer.getByLabel("Tipo de comissão")).toHaveValue("percentage");
+    await expect.soft(drawer.getByLabel("Tipo de comissão")).toHaveText("Percentual (%)");
     await expect.soft(drawer.getByLabel("Valor comissão")).toHaveValue("10");
     await expect
       .soft(drawer.getByRole("checkbox", { name: "Laser CO2" }))

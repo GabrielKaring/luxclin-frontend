@@ -212,3 +212,40 @@ test("falha ao gravar mostra a mensagem da API e deixa a chave no estado anterio
   await expect.soft(chave).toBeEnabled();
   await expect.soft(page.getByText(`${RECEPTIONIST.name} foi desativado.`)).toHaveCount(0);
 });
+
+test("o lápis abre a edição com os dados do usuário e grava o papel escolhido no select", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  const payloads = trackUserUpdates(page);
+
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([RECEPTIONIST]));
+    },
+  );
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: `Editar ${RECEPTIONIST.name}`, exact: true }).click();
+
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("Editar usuário")).toBeVisible();
+  await expect.soft(drawer.getByLabel("Nome")).toHaveValue(RECEPTIONIST.name);
+  await expect.soft(drawer.getByLabel("E-mail")).toHaveValue(RECEPTIONIST.email);
+  await expect.soft(drawer.getByLabel("E-mail")).toBeDisabled();
+  await expect.soft(drawer.getByLabel("Papel")).toHaveText("Recepcionista");
+
+  await drawer.getByLabel("Papel").click();
+  await page.getByRole("option", { name: "Profissional" }).click();
+  await drawer.getByLabel("Nome").fill("Recepção Promovida");
+  await drawer.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page.getByText("Usuário atualizado com sucesso.")).toBeVisible();
+  await expect.soft(page.getByRole("dialog")).toHaveCount(0);
+  expect(payloads).toEqual([
+    { name: "Recepção Promovida", role: "professional", is_active: true },
+  ]);
+});

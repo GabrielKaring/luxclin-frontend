@@ -128,11 +128,18 @@ test.describe("configurações — gestão de usuários", () => {
     await expect(table.getByRole("button", { name: /^Editar / })).toHaveCount(5);
   });
 
-  test("abrir 'Convidar usuário' e submeter exibe o toast de sucesso", async ({
+  test("abrir 'Convidar usuário' e submeter envia o papel escolhido e exibe o toast de sucesso", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
+    const payloads: Record<string, unknown>[] = [];
+
+    page.on("request", (req) => {
+      if (req.method() !== "POST") return;
+      if (new URL(req.url()).pathname !== "/api/proxy/api/v1/users") return;
+      payloads.push(req.postDataJSON() as Record<string, unknown>);
+    });
     await page.goto("/settings");
 
     await page.getByRole("button", { name: "Convidar usuário" }).click();
@@ -141,10 +148,14 @@ test.describe("configurações — gestão de usuários", () => {
     await expect(dialog.getByText("Convidar usuário")).toBeVisible();
     await dialog.getByLabel("Nome").fill("Novo Colaborador");
     await dialog.getByLabel("E-mail").fill("novo@luxclin.app.br");
+    await dialog.getByLabel("Papel").click();
+    await page.getByRole("option", { name: "Administrador" }).click();
     await page.getByRole("button", { name: "Enviar convite" }).click();
 
-    // POST /users -> 201 no stub -> CreateUserModal.onSubmit -> toast.
     await expect(page.getByText("Convite enviado com sucesso.")).toBeVisible();
+    expect(payloads).toEqual([
+      { name: "Novo Colaborador", email: "novo@luxclin.app.br", role: "admin" },
+    ]);
   });
 
   test("nome curto reprova na validação Zod (pt-BR) e não envia", async ({
@@ -188,7 +199,6 @@ test.describe("configurações — gestão de usuários", () => {
     });
     await page.getByRole("button", { name: "Enviar convite" }).click();
 
-    // UserModal.onSubmit -> toast.error(err.message).
     await expect(page.getByText("O e-mail já está em uso.")).toBeVisible();
   });
 });
