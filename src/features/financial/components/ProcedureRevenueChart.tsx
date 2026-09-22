@@ -86,7 +86,7 @@ export function ProcedureRevenueChart({
         </p>
       </div>
 
-      <div className={`flex flex-col justify-center ${CHART_FRAME}`}>
+      <div className={cn("flex flex-col justify-center", CHART_FRAME)}>
         <Body
           data={data}
           isPending={isPending}
@@ -129,7 +129,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
   }
 
   if (isPending || !data) {
-    return <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${CHART_FRAME}`} />;
+    return <div className={cn("w-full animate-pulse rounded-md bg-neutral-100", CHART_FRAME)} />;
   }
 
   if (data.length === 0) {

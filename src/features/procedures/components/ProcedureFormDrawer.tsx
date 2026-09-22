@@ -2,7 +2,15 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Checkbox, Input, Label, LuxDrawer, Textarea } from "@/shared/ui";
+import {
+  Button,
+  Checkbox,
+  ControlledSelect,
+  Input,
+  Label,
+  LuxDrawer,
+  Textarea,
+} from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
 import { useEquipmentOptions, useProfessionalOptions } from "@/shared/api/lookups";
 import { procedureSchema, type ProcedureSchema } from "../schemas";
@@ -10,6 +18,11 @@ import { useCreateProcedure, useUpdateProcedure } from "../hooks/useProcedures";
 import { ProcedureLinkPicker } from "./ProcedureLinkPicker";
 
 const FORM_ID = "procedure-form";
+
+const COMMISSION_TYPE_OPTIONS = [
+  { value: "percentage", label: "Percentual (%)" },
+  { value: "fixed", label: "Valor fixo (R$)" },
+];
 
 interface Props {
   procedure?: Procedure;
@@ -121,17 +134,13 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <Label htmlFor="proc-commission-type">Tipo de comissão</Label>
-            <select
-              id="proc-commission-type"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              {...form.register("commission_type")}
-            >
-              <option value="percentage">Percentual (%)</option>
-              <option value="fixed">Valor fixo (R$)</option>
-            </select>
-          </div>
+          <ControlledSelect
+            control={form.control}
+            name="commission_type"
+            label="Tipo de comissão"
+            placeholder="Selecione o tipo"
+            options={COMMISSION_TYPE_OPTIONS}
+          />
 
           <div className="space-y-1">
             <Label htmlFor="proc-commission-value">Valor comissão</Label>

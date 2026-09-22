@@ -78,7 +78,7 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
           ))}
         </select>
         {errors?.opening_time && (
-          <p className="text-sm text-danger-fg">{errors.opening_time.message}</p>
+          <p className="text-body-sm text-danger-fg">{errors.opening_time.message}</p>
         )}
       </div>
 
@@ -99,7 +99,7 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
           ))}
         </select>
         {errors?.closing_time && (
-          <p className="text-sm text-danger-fg">{errors.closing_time.message}</p>
+          <p className="text-body-sm text-danger-fg">{errors.closing_time.message}</p>
         )}
       </div>
 

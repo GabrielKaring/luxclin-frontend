@@ -8,7 +8,7 @@ import {
   type UseFormRegister,
   type UseFormSetValue,
 } from "react-hook-form";
-import { Input, Label, Textarea } from "@/shared/ui";
+import { ControlledSelect, Input, Label, Textarea } from "@/shared/ui";
 import type { Client } from "@/shared/types/client";
 import type { Procedure } from "@/shared/types/procedure";
 import type { AppointmentForm } from "../schemas";
@@ -20,7 +20,6 @@ import {
 import { calendarDate, formatTime } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { TimeSlotField } from "./TimeSlotField";
-import { ControlledSelect } from "./ControlledSelect";
 
 interface AppointmentFormFieldsProps {
   control: Control<AppointmentForm>;

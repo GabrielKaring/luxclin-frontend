@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Label, LuxDrawer } from "@/shared/ui";
+import { Button, ControlledSelect, Input, Label, LuxDrawer } from "@/shared/ui";
 import type { Equipment } from "@/shared/types/equipment";
 import {
   createEquipmentSchema,
@@ -44,13 +44,13 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
         await createEquipment.mutateAsync(data as CreateEquipmentSchema);
       }
       onClose();
-    } catch {
-      // Error already handled by mutation onError/toast; keeps drawer open on failure.
-    }
+    } catch {}
   }
 
   const isPending = createEquipment.isPending || updateEquipment.isPending;
-  const activeRooms = rooms?.filter((r) => r.is_active) ?? [];
+  const roomOptions = (rooms ?? [])
+    .filter((r) => r.is_active)
+    .map((r) => ({ value: r.id, label: r.name }));
 
   return (
     <LuxDrawer
@@ -97,21 +97,14 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
           />
         </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="eq-room">Sala (opcional)</Label>
-          <select
-            id="eq-room"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            {...form.register("room_id")}
-          >
-            <option value="">Portátil (sem sala fixa)</option>
-            {activeRooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <ControlledSelect
+          control={form.control}
+          name="room_id"
+          label="Sala (opcional)"
+          placeholder="Portátil (sem sala fixa)"
+          emptyLabel="Portátil (sem sala fixa)"
+          options={roomOptions}
+        />
       </form>
     </LuxDrawer>
   );

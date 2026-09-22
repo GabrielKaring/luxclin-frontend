@@ -74,7 +74,7 @@ export function PasswordStep() {
         />
       </StepField>
 
-      {generalError && <p className="text-sm text-danger-fg">{generalError}</p>}
+      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}

@@ -9,7 +9,6 @@ interface LuxPaginationProps {
   perPage: number;
   total: number;
   itemLabel: string;
-  /** Trava os controles enquanto a página pedida ainda está carregando. */
   busy?: boolean;
   onPageChange: (page: number) => void;
 }

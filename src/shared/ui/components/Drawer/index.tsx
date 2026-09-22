@@ -17,7 +17,6 @@ interface LuxDrawerProps {
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  /** Ação secundária ou destrutiva; fica à esquerda, separada do grupo principal. */
   footerLeading?: React.ReactNode;
   className?: string;
 }

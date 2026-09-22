@@ -14,7 +14,6 @@ export function useConfirmPresence() {
     try {
       await confirm.mutateAsync(appointment.id);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     } finally {
       setConfirmingIds((current) => {
         const next = new Set(current);

@@ -51,12 +51,12 @@ export function ResendInviteCard() {
             {...register("email")}
           />
           {errors.email && (
-            <p className="text-sm text-danger-fg">{errors.email.message}</p>
+            <p className="text-body-sm text-danger-fg">{errors.email.message}</p>
           )}
         </div>
 
         {resend.isError && (
-          <p className="text-sm text-danger-fg">{resend.error.message}</p>
+          <p className="text-body-sm text-danger-fg">{resend.error.message}</p>
         )}
 
         <Button type="submit" className="w-full" disabled={!hydrated || resend.isPending}>

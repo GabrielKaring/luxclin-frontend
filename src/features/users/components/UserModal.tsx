@@ -4,7 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Button, Input, Label } from "@/shared/ui";
+import { Button, ControlledSelect, Input, Label } from "@/shared/ui";
 import {
   ROLE_LABELS,
   isOwner,
@@ -23,6 +23,10 @@ import { useCreateUser, useUpdateUser } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
 
 const ROLES: AssignableRole[] = ["admin", "professional", "receptionist"];
+
+function toRoleOptions(roles: readonly StaffRole[]) {
+  return roles.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
+}
 
 interface CreateModalProps {
   onClose: () => void;
@@ -64,7 +68,7 @@ export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
               <Label htmlFor="name">Nome</Label>
               <Input id="name" placeholder="Nome completo" {...form.register("name")} />
               {form.formState.errors.name && (
-                <p className="text-sm text-danger-fg">{form.formState.errors.name.message}</p>
+                <p className="text-body-sm text-danger-fg">{form.formState.errors.name.message}</p>
               )}
             </div>
             <div className="space-y-1">
@@ -76,21 +80,16 @@ export function CreateUserModal({ onClose }: Readonly<CreateModalProps>) {
                 {...form.register("email")}
               />
               {form.formState.errors.email && (
-                <p className="text-sm text-danger-fg">{form.formState.errors.email.message}</p>
+                <p className="text-body-sm text-danger-fg">{form.formState.errors.email.message}</p>
               )}
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="role">Papel</Label>
-              <select
-                id="role"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                {...form.register("role")}
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>{ROLE_LABELS[r]}</option>
-                ))}
-              </select>
-            </div>
+            <ControlledSelect
+              control={form.control}
+              name="role"
+              label="Papel"
+              placeholder="Selecione o papel"
+              options={toRoleOptions(ROLES)}
+            />
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={onClose} disabled={createMutation.isPending}>
                 Cancelar
@@ -153,7 +152,7 @@ export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
               <Label htmlFor="edit-name">Nome</Label>
               <Input id="edit-name" placeholder="Nome completo" {...form.register("name")} />
               {form.formState.errors.name && (
-                <p className="text-sm text-danger-fg">{form.formState.errors.name.message}</p>
+                <p className="text-body-sm text-danger-fg">{form.formState.errors.name.message}</p>
               )}
             </div>
             <div className="space-y-1">
@@ -167,9 +166,9 @@ export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
                 className="opacity-60 cursor-not-allowed"
               />
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="edit-role">Papel</Label>
-              {roleIsReadOnly ? (
+            {roleIsReadOnly ? (
+              <div className="space-y-1">
+                <Label htmlFor="edit-role">Papel</Label>
                 <Input
                   id="edit-role"
                   value={ROLE_LABELS.owner}
@@ -177,18 +176,16 @@ export function EditUserModal({ user, onClose }: Readonly<EditModalProps>) {
                   disabled
                   className="opacity-60 cursor-not-allowed"
                 />
-              ) : (
-                <select
-                  id="edit-role"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  {...form.register("role")}
-                >
-                  {roleOptions.map((r) => (
-                    <option key={r} value={r}>{ROLE_LABELS[r]}</option>
-                  ))}
-                </select>
-              )}
-            </div>
+              </div>
+            ) : (
+              <ControlledSelect
+                control={form.control}
+                name="role"
+                label="Papel"
+                placeholder="Selecione o papel"
+                options={toRoleOptions(roleOptions)}
+              />
+            )}
             <div className="flex items-center gap-3">
               <input
                 type="checkbox"

@@ -106,9 +106,16 @@ arquivos dentro de `src/shared/ui/` são isentos. Gráficos são a exceção: v�
 que não têm gráfico.
 
 **Cor, tipografia e espaçamento saem dos tokens** de `src/app/globals.css`. Nada de hex nem de valor
-mágico em componente. Duas armadilhas: `bg-accent` sem degrau é o alias neutro do shadcn, não a
-família Sage (`bg-accent-600`); e classe de `@layer components` perde para utilitário no mesmo
-`className`, então `className="text-caption text-neutral-400"` ignora a cor do token.
+mágico em componente. Três armadilhas:
+
+- `bg-accent` sem degrau é o alias neutro do shadcn, não a família Sage (`bg-accent-600`).
+- `text-h3`, `text-stat` e `text-caption` já definem `color`. Usar um utilitário de cor ao lado deixa
+  o resultado na mão da ordem do CSS gerado, não da ordem do `className` — se precisa de cor
+  diferente, use o degrau explícito e não o token tipográfico.
+- **Utilitário de token com nome próprio entra em dois lugares**: o `@utility` em `globals.css` **e**
+  os `classGroups` do `extendTailwindMerge` em `src/shared/lib/utils.ts`. Sem a segunda metade, o
+  `tailwind-merge` classifica a classe como cor e a **remove do DOM** — sem erro de compilação, sem
+  lint e sem teste vermelho.
 
 **Formulário que existe no HTML do servidor leva `method="post"` e submit travado até hidratar**
 (`useHydrated`), senão o navegador submete nativamente e serializa a senha na URL. Botão de ação

@@ -122,12 +122,12 @@ export function BusinessHoursSection() {
                   ))}
                 </select>
                 {formState.errors.timezone && (
-                  <p className="text-sm text-danger-fg">{formState.errors.timezone.message}</p>
+                  <p className="text-body-sm text-danger-fg">{formState.errors.timezone.message}</p>
                 )}
               </div>
 
               <div className="space-y-3">
-                {gridMessage && <p className="text-sm text-danger-fg">{gridMessage}</p>}
+                {gridMessage && <p className="text-body-sm text-danger-fg">{gridMessage}</p>}
 
                 <div
                   className={cn(
