@@ -32,7 +32,7 @@ export function LuxMeter({
     <div className={cn("space-y-1.5", className)}>
       <div className="flex items-center justify-between">
         <span className="text-caption">{label}</span>
-        <span className="text-body-sm text-neutral-700">
+        <span className="text-body-sm text-neutral-800">
           {percent === null ? emptyLabel : `${percent}%`}
         </span>
       </div>

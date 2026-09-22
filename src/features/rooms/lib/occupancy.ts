@@ -29,3 +29,23 @@ export function byRoomId(
 ): Map<string, RoomOccupancyEntry> {
   return new Map((rooms ?? []).map((room) => [room.id, room]));
 }
+
+export interface RoomSituation {
+  text: string;
+  className: string;
+}
+
+export function roomSituation(
+  occupancy: RoomOccupancyEntry | undefined,
+  timeZone?: string,
+): RoomSituation {
+  if (!occupancy) return { text: "—", className: "text-neutral-600" };
+  if (occupancy.maintenance) {
+    return { text: maintenanceLabel(occupancy.maintenance, timeZone), className: "text-warning-fg" };
+  }
+  if (occupancy.in_use) {
+    return { text: inUseLabel(occupancy.in_use, timeZone), className: "text-neutral-800" };
+  }
+
+  return { text: "Nenhum atendimento agora", className: "text-neutral-600" };
+}

@@ -73,7 +73,7 @@ export function PatientDocumentsTab({ patientId }: Readonly<{ patientId: string 
 
               return (
                 <li key={document.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <Icon className="size-5 shrink-0 text-neutral-500" />
+                  <Icon className="size-5 shrink-0 text-neutral-400" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body-sm font-medium text-neutral-900">{document.name}</p>
                     <p className="text-body-sm text-neutral-600">

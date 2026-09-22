@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
-import { EQUIPMENT, IDS, ROOMS } from "./stub/fixtures";
+import { EQUIPMENT, IDS, ROOM_OCCUPANCY, ROOMS } from "./stub/fixtures";
 
 test.describe("salas — lista", () => {
   test("lista carrega a sala do stub com capacidade, status, uso atual e os indicadores do dia", async ({
@@ -21,7 +21,12 @@ test.describe("salas — lista", () => {
     await expect.soft(page.getByText("Em uso", { exact: true })).toBeVisible();
     await expect.soft(page.getByText("Maria Silva · Dra. Ana até 11:00")).toBeVisible();
     await expect
-      .soft(page.getByRole("meter", { name: "Ocupação hoje" }))
+      .soft(
+        page
+          .getByRole("heading", { name: "Sala 1", exact: true })
+          .locator("xpath=ancestor::div[.//*[@role='meter']][1]")
+          .getByRole("meter", { name: "Ocupação hoje" }),
+      )
       .toHaveAttribute("aria-valuenow", "68");
 
     const indicator = (label: string) =>
@@ -32,6 +37,80 @@ test.describe("salas — lista", () => {
     await expect
       .soft(indicator("Manutenções previstas"))
       .toHaveText("Manutenções previstas1próximos 30 dias");
+  });
+
+  test("cada card mostra uma linha de situação, com a manutenção acima do uso e traço sem dado de ocupação, e sempre o medidor", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+
+    const freeId = "44444444-4444-4444-8444-444444444461";
+    const unknownId = "44444444-4444-4444-8444-444444444462";
+    const rooms = [
+      ROOMS[0],
+      { ...ROOMS[0], id: freeId, name: "Sala Livre" },
+      { ...ROOMS[0], id: unknownId, name: "Sala Sem Dado" },
+    ];
+    const [busy] = ROOM_OCCUPANCY.rooms;
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/rooms",
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: rooms,
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: rooms.length },
+          }),
+        }),
+    );
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/rooms/occupancy",
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: {
+              ...ROOM_OCCUPANCY,
+              rooms: [
+                {
+                  ...busy,
+                  maintenance: {
+                    window_id: IDS.maintenanceRoom,
+                    ends_at: "2026-09-10T15:00:00.000000Z",
+                    notes: null,
+                  },
+                },
+                { ...busy, id: freeId, name: "Sala Livre", rate: 0, in_use: null, maintenance: null },
+              ],
+            },
+          }),
+        }),
+    );
+    await page.goto("/rooms");
+
+    const card = (name: string) =>
+      page
+        .getByRole("heading", { name, exact: true })
+        .locator("xpath=ancestor::div[.//*[@role='meter']][1]");
+
+    const maintenance = card("Sala 1").getByText(/^Em manutenção · previsão de retorno/);
+    await expect(maintenance).toBeVisible();
+    await expect.soft(maintenance).toHaveAttribute("title", "Em manutenção · previsão de retorno 10/09/2026");
+    await expect.soft(card("Sala 1").getByText(/Maria Silva/)).toHaveCount(0);
+
+    await expect.soft(card("Sala Livre").getByText("Nenhum atendimento agora", { exact: true })).toBeVisible();
+    await expect
+      .soft(card("Sala Livre").getByRole("meter", { name: "Ocupação hoje" }))
+      .toHaveAttribute("aria-valuenow", "0");
+
+    const unknown = card("Sala Sem Dado");
+    await expect.soft(unknown.getByText("Nenhum atendimento agora", { exact: true })).toHaveCount(0);
+    await expect.soft(unknown.getByTitle("—", { exact: true })).toHaveText("—");
+    await expect.soft(unknown.getByRole("meter", { name: "Ocupação hoje" })).not.toHaveAttribute("aria-valuenow");
+    await expect.soft(unknown.getByText("—", { exact: true })).toHaveCount(2);
   });
 
   test("erro ao carregar exibe a mensagem de falha", async ({

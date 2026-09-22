@@ -41,6 +41,9 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
   await page.goto("/appointments");
   await page.getByRole("button", { name: "Dia", exact: true }).click();
 
+  const professionalFilter = page.getByRole("combobox", { name: "Filtrar por profissional" });
+  await expect.soft(professionalFilter).toHaveText("Profissionais");
+
   await page.getByRole("button", { name: "Ir para a data" }).click();
   await expect(atTime(page, "09:00")).toHaveAccessibleName(/Ana Revisada/);
   await expect(atTime(page, "10:00")).toHaveAccessibleName(/Elisa Aguardando/);
@@ -61,6 +64,7 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
   await page.getByRole("option", { name: "Todos os profissionais" }).click();
 
   await expect(atTime(page, "09:00")).toHaveAccessibleName(/Ana Revisada/);
+  await expect.soft(professionalFilter).toHaveText("Profissionais");
   await expect.soft(atTime(page, "10:00")).toHaveAccessibleName(/Elisa Aguardando/);
   await expect.soft(columnHeader(page, "Dra. E2E")).toBeVisible();
   expect.soft(calls.filter((call) => call.date !== "2026-09-09")).toEqual([
@@ -124,6 +128,8 @@ test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a
   await page.getByRole("combobox", { name: "Filtrar por sala" }).click();
   await page.getByRole("option", { name: "Todas as salas", exact: true }).click();
   await expect(other).toBeVisible();
+  await expect.soft(page.getByRole("combobox", { name: "Filtrar por sala" })).toHaveText("Salas");
+  await expect.soft(page.getByRole("combobox", { name: "Filtrar por equipamento" })).toHaveText("Equipamentos");
 
   await page.getByRole("combobox", { name: "Filtrar por equipamento" }).click();
   await page.getByRole("option", { name: "Laser CO2", exact: true }).click();

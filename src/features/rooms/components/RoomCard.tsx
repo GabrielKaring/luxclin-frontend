@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button, Card, LuxMeter, LuxToggle } from "@/shared/ui";
 import type { Room, RoomOccupancyEntry } from "@/shared/types/room";
 import { RoomStatusBadge } from "./RoomStatusBadge";
-import { maintenanceLabel, occupancyTone, inUseLabel } from "../lib/occupancy";
+import { occupancyTone, roomSituation } from "../lib/occupancy";
 
 interface RoomCardProps {
   room: Room;
@@ -26,21 +26,10 @@ export function RoomCard({
   onDelete,
 }: Readonly<RoomCardProps>) {
   const timeZone = useClinicTimezone();
-  const inUse = occupancy?.in_use ?? null;
-  const maintenance = occupancy?.maintenance ?? null;
-  const situation = situationOf();
-
-  function situationOf() {
-    if (maintenance) {
-      return { text: maintenanceLabel(maintenance, timeZone), className: "text-warning-fg" };
-    }
-    if (inUse) return { text: inUseLabel(inUse, timeZone), className: "text-neutral-700" };
-
-    return { text: "Nenhum atendimento agora", className: "text-neutral-500" };
-  }
+  const situation = roomSituation(occupancy, timeZone);
 
   return (
-    <Card className="p-5 flex flex-col gap-3">
+    <Card className="p-5 flex min-w-0 flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-h2">{room.name}</h3>
         <RoomStatusBadge occupancy={occupancy} />
@@ -60,7 +49,7 @@ export function RoomCard({
         label="Ocupação hoje"
         value={occupancy?.rate ?? null}
         tone={occupancyTone(occupancy?.rate ?? null)}
-        emptyLabel={occupancy ? "Fechada" : "—"}
+        emptyLabel={occupancy ? "Fechada" : undefined}
       />
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-2">

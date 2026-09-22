@@ -114,7 +114,7 @@ export function SessionsSection() {
           <ul className="divide-y divide-neutral-200">
             {sessions.map((session) => (
               <li key={session.id} className="flex flex-wrap items-center gap-3 py-3">
-                <Monitor className="size-5 shrink-0 text-neutral-500" />
+                <Monitor className="size-5 shrink-0 text-neutral-400" />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-body-sm font-medium text-neutral-900">
                     {session.name || "Navegador"}

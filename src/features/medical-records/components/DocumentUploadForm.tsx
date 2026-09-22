@@ -78,7 +78,7 @@ export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }
 
       {file ? (
         <div className="flex items-center gap-2 rounded-md border border-neutral-200 px-3 py-2">
-          <FileUp className="size-4 shrink-0 text-neutral-500" />
+          <FileUp className="size-4 shrink-0 text-neutral-400" />
           <span className="min-w-0 flex-1 truncate text-body-sm text-neutral-800">{file.name}</span>
           <Button
             type="button"
