@@ -20,7 +20,7 @@ interface ControlledSelectProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   label: string;
-  placeholder: string;
+  placeholder?: string;
   options: Option[];
   error?: string;
   disabled?: boolean;

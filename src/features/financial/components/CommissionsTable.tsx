@@ -72,8 +72,6 @@ export function CommissionsTable({
       {!isLoading && commissions.length > 0 && (
         <tfoot>
           <tr className="border-t border-neutral-200 bg-neutral-50 font-semibold">
-            {/* A soma é das linhas visíveis: o total do período já é o cartão de indicador
-                acima, e somar página por página aqui daria outro número. */}
             <th scope="row" colSpan={showProfessional ? 3 : 2} className="px-4 py-3 text-left">
               {paged ? "Total desta página" : "Total"}
             </th>

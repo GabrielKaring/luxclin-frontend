@@ -101,8 +101,8 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
           control={form.control}
           name="room_id"
           label="Sala (opcional)"
-          placeholder="Portátil (sem sala fixa)"
           emptyLabel="Portátil (sem sala fixa)"
+          fallbackLabel={equipment?.room?.name}
           options={roomOptions}
         />
       </form>
