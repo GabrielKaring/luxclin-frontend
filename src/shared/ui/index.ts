@@ -84,6 +84,8 @@ export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
+// Os primitives de gráfico ficam em ./charts, fora deste barrel: pelo import
+// estático, o recharts entraria no bundle de toda tela do app.
 
 // Componentes do Design System Luxclin
 export { LuxStatusBadge, statusLabel } from "./components/StatusBadge";
@@ -94,6 +96,7 @@ export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 export { ControlledSelect } from "./components/ControlledSelect";
+export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 
 // Componentes do sistema

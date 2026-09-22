@@ -71,8 +71,8 @@ export function TimeSlotField<T extends FieldValues>({
           )
         }
       />
-      {hint && !error && <p className="text-xs text-neutral-600">{hint}</p>}
-      {error && <p className="text-xs text-danger-fg">{error}</p>}
+      {hint && !error && <p className="text-body-sm text-neutral-600">{hint}</p>}
+      {error && <p className="text-body-sm text-danger-fg">{error}</p>}
     </div>
   );
 }

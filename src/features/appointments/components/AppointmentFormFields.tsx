@@ -136,7 +136,7 @@ export function AppointmentFormFields({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="date">Data *</Label>
           <Input id="date" type="date" {...register("date")} />
-          {errors.date && <p className="text-xs text-danger-fg">{errors.date.message}</p>}
+          {errors.date && <p className="text-body-sm text-danger-fg">{errors.date.message}</p>}
         </div>
         <TimeSlotField
           control={control}

@@ -25,12 +25,11 @@ src/
     ├── api/         # cliente HTTP api()
     ├── lib/         # utilitários (session, proxy, cn())
     ├── providers/   # context providers
-    ├── stores/      # Zustand (estado de UI)
     ├── types/       # tipos globais
     └── ui/          # primitivas, componentes e layout compartilhados
 ```
 
-Features existentes: `appointments`, `auth`, `client-portal`, `client-privacy`, `clinic-settings`, `dashboard`, `equipment`, `financial`, `medical-records`, `onboarding`, `patients`, `procedures`, `professionals`, `rooms`, `users` — espelhando os domínios do backend.
+Features existentes: `appointments`, `auth`, `client-portal`, `client-privacy`, `clinic-settings`, `dashboard`, `financial`, `medical-records`, `onboarding`, `patients`, `procedures`, `professionals`, `rooms`, `users` — espelhando os domínios do backend.
 
 ## As regras de import (a parte que importa)
 
@@ -82,5 +81,5 @@ tipicamente extraindo hooks ou subcomponentes.
 
 Tudo em inglês. Componentes `PascalCase.tsx` (`NovoPacienteDrawer.tsx` é a exceção histórica que
 confirma a regra — novos componentes seguem inglês), hooks `use*.ts` (`usePatients.ts`), schemas
-em `schemas/index.ts`, stores `kebab-case` com sufixo `-store` (`ui-store.ts`), pastas
+em `schemas/index.ts`, stores `kebab-case` com sufixo `-store`, pastas
 `kebab-case`. Imports pelo alias `@/*` — nunca cadeias de `../../..` cruzando fronteira de camada.

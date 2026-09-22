@@ -14,7 +14,7 @@ export function FormField({ label, htmlFor, error, children }: Readonly<FormFiel
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error && (
-        <p id={`${htmlFor}-error`} className="text-xs text-danger-fg">
+        <p id={`${htmlFor}-error`} className="text-body-sm text-danger-fg">
           {error}
         </p>
       )}

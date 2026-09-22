@@ -21,7 +21,8 @@ import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { isOwner, toStaffRole, type User } from "@/shared/types/user";
 import { useUpdateUser, useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
-import { CreateUserModal, EditUserModal } from "./UserModal";
+import { CreateUserModal } from "./CreateUserModal";
+import { EditUserModal } from "./EditUserModal";
 import { UserRow } from "./UserRow";
 
 const COLUMNS = ["Nome", "E-mail", "Papel", "Ativo", "Ações"];

@@ -16,6 +16,7 @@ import {
   LuxLinesSkeleton,
   LuxLoadFailed,
   LuxRetryButton,
+  NativeSelect,
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
@@ -25,7 +26,7 @@ import { CLINIC_TIMEZONES } from "@/shared/lib/clinic-schedule";
 import { WEEKDAYS } from "../lib/weekdays";
 import { toFormDays, toPayloadDays } from "../lib/businessHours";
 import { describeFlaggedDays } from "../lib/flaggedForReview";
-import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
+import { HOURS_GRID_CLASS } from "../lib/styles";
 import type { FlaggedForReviewDay } from "@/shared/types/clinic";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import {
@@ -114,13 +115,13 @@ export function BusinessHoursSection() {
             <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-6">
               <div className="space-y-1">
                 <Label htmlFor="timezone">Fuso horário</Label>
-                <select id="timezone" className={SELECT_CLASS} {...register("timezone")}>
+                <NativeSelect id="timezone" {...register("timezone")}>
                   {CLINIC_TIMEZONES.map((tz) => (
                     <option key={tz.value} value={tz.value}>
                       {tz.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 {formState.errors.timezone && (
                   <p className="text-body-sm text-danger-fg">{formState.errors.timezone.message}</p>
                 )}
@@ -131,7 +132,7 @@ export function BusinessHoursSection() {
 
                 <div
                   className={cn(
-                    "hidden gap-3 text-sm font-medium text-neutral-600 sm:grid",
+                    "hidden gap-3 text-body-sm font-medium text-neutral-600 sm:grid",
                     HOURS_GRID_CLASS,
                   )}
                 >
