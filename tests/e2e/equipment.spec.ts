@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
-import { EQUIPMENT, IDS } from "./stub/fixtures";
+import { EQUIPMENT, IDS, ROOMS } from "./stub/fixtures";
 
 const EQUIPMENT_PATH = "/api/proxy/api/v1/equipment";
 
@@ -92,6 +92,66 @@ test.describe("equipamentos — cadastro", () => {
         model: "US-500",
         serial_number: null,
         room_id: IDS.room,
+      },
+    ]);
+  });
+
+  test("editar equipamento de sala inativa mantém a sala no campo e gravar como portátil solta a sala", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const payloads: Record<string, unknown>[] = [];
+    const retirada = {
+      id: "99999999-9999-4999-8999-999999999991",
+      name: "Sala Desativada E2E",
+      capacity: 1,
+      is_active: false,
+      created_at: "2026-08-01T12:00:00",
+    };
+
+    page.on("request", (req) => {
+      if (req.method() !== "PUT") return;
+      if (new URL(req.url()).pathname !== `${EQUIPMENT_PATH}/${IDS.equipment}`) return;
+      payloads.push(req.postDataJSON() as Record<string, unknown>);
+    });
+    await serveEquipment(page, () => [
+      { ...EQUIPMENT[0], room_id: retirada.id, room: retirada },
+    ]);
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/rooms",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: [ROOMS[0], retirada],
+            meta: { current_page: 1, last_page: 1, per_page: 100, total: 2 },
+          }),
+        });
+      },
+    );
+    await page.goto("/equipment");
+
+    await page.getByRole("button", { name: "Editar Laser CO2" }).click();
+
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("heading", { name: "Editar equipamento" })).toBeVisible();
+    await expect.soft(drawer.getByLabel("Nome *")).toHaveValue("Laser CO2");
+    await expect(drawer.getByLabel("Sala (opcional)")).toHaveText(retirada.name);
+
+    await drawer.getByLabel("Sala (opcional)").click();
+    await page.getByRole("option", { name: "Portátil (sem sala fixa)" }).click();
+    await drawer.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.getByText("Equipamento atualizado com sucesso.")).toBeVisible();
+    expect(payloads).toEqual([
+      {
+        name: "Laser CO2",
+        model: "LX-100",
+        serial_number: "SN-0001",
+        room_id: null,
       },
     ]);
   });

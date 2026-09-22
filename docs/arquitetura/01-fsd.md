@@ -81,5 +81,5 @@ tipicamente extraindo hooks ou subcomponentes.
 
 Tudo em inglês. Componentes `PascalCase.tsx` (`NovoPacienteDrawer.tsx` é a exceção histórica que
 confirma a regra — novos componentes seguem inglês), hooks `use*.ts` (`usePatients.ts`), schemas
-em `schemas/index.ts`, pastas
-`kebab-case`. Imports pelo alias `@/*` — nunca cadeias de `../../..` cruzando fronteira de camada.
+em `schemas/index.ts`, pastas `kebab-case`. Imports pelo alias `@/*` — nunca cadeias de
+`../../..` cruzando fronteira de camada.

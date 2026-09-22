@@ -18,7 +18,7 @@ const PATIENT = {
 };
 
 const SELF_REASON = "Você não pode desativar a si mesmo.";
-const NON_STAFF_REASON = "Papel fora da equipe: o estado não pode ser alterado por aqui.";
+const NON_STAFF_REASON = "Papel fora da equipe: não pode ser alterado por aqui.";
 const OWNER_REASON = "Só o proprietário pode alterar outro proprietário.";
 
 type StaffUser = {
@@ -107,6 +107,9 @@ test("a chave desativa e reativa o usuário da equipe reenviando nome e papel no
   ]);
 });
 
+const editButton = (page: Page, name: string) =>
+  page.getByRole("button", { name: `Editar ${name}`, exact: true });
+
 test("a chave fica travada com o motivo à vista no próprio ator, em papel fora da equipe e em outro proprietário", async ({
   page,
   context,
@@ -131,6 +134,11 @@ test("a chave fica travada com o motivo à vista no próprio ator, em papel fora
   await expect.soft(page.getByText(NON_STAFF_REASON)).toBeVisible();
   await expect.soft(userSwitch(page, OWNER.name)).toBeDisabled();
   await expect.soft(page.getByText(OWNER_REASON)).toBeVisible();
+
+  await expect.soft(editButton(page, PATIENT.name)).toBeDisabled();
+  await expect.soft(editButton(page, RECEPTIONIST.name)).toBeEnabled();
+  await expect.soft(editButton(page, ADMIN.name)).toBeEnabled();
+  await expect.soft(editButton(page, OWNER.name)).toBeEnabled();
 });
 
 test("enquanto o perfil do ator não chega a coluna inteira fica travada e sem motivo na tela", async ({
@@ -229,7 +237,7 @@ test("o lápis abre a edição com os dados do usuário e grava o papel escolhid
   );
 
   await page.goto("/settings");
-  await page.getByRole("button", { name: `Editar ${RECEPTIONIST.name}`, exact: true }).click();
+  await editButton(page, RECEPTIONIST.name).click();
 
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("Editar usuário")).toBeVisible();
@@ -241,11 +249,51 @@ test("o lápis abre a edição com os dados do usuário e grava o papel escolhid
   await drawer.getByLabel("Papel").click();
   await page.getByRole("option", { name: "Profissional" }).click();
   await drawer.getByLabel("Nome").fill("Recepção Promovida");
+
+  const ativo = drawer.getByRole("checkbox", { name: "Usuário ativo" });
+  await expect.soft(ativo).toBeChecked();
+  await ativo.click();
+  await expect.soft(ativo).not.toBeChecked();
+
   await drawer.getByRole("button", { name: "Salvar" }).click();
 
   await expect(page.getByText("Usuário atualizado com sucesso.")).toBeVisible();
   await expect.soft(page.getByRole("dialog")).toHaveCount(0);
   expect(payloads).toEqual([
-    { name: "Recepção Promovida", role: "professional", is_active: true },
+    { name: "Recepção Promovida", role: "professional", is_active: false },
+  ]);
+});
+
+test("o drawer trava o papel do proprietário para o ator que não é dono e esconde a opção no select", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([OWNER, RECEPTIONIST]));
+    },
+  );
+
+  await page.goto("/settings");
+  await editButton(page, OWNER.name).click();
+
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByLabel("Papel")).toHaveValue("Proprietário");
+  await expect.soft(drawer.getByLabel("Papel")).toBeDisabled();
+
+  await drawer.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await editButton(page, RECEPTIONIST.name).click();
+  await page.getByRole("dialog").getByLabel("Papel").click();
+
+  await expect(page.getByRole("option")).toHaveText([
+    "Administrador",
+    "Profissional",
+    "Recepcionista",
   ]);
 });

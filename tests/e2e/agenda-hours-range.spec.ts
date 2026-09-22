@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { IDS, appointmentWithStatus, atClinic } from "./stub/fixtures";
+import {
+  CLINIC_BUSINESS_HOURS,
+  CLINIC_SETTINGS,
+  IDS,
+  appointmentWithStatus,
+  atClinic,
+} from "./stub/fixtures";
 
 const SATURDAY_NOON = new Date("2026-09-12T15:00:00Z");
 
@@ -73,5 +79,33 @@ test.describe("faixa de horas da grade do dia", () => {
     await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await expect(hourLabels(page)).toHaveText(hoursRange(8, 19));
+  });
+
+  test("o dia que fecha à meia-noite estica a grade até a última hora do dia", async ({
+    page,
+  }) => {
+    await serveAgenda(page, {});
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clinic/settings",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: {
+              ...CLINIC_SETTINGS,
+              business_hours: CLINIC_BUSINESS_HOURS.map((hour) =>
+                hour.weekday === 6 ? { ...hour, closing_time: "00:00" } : hour,
+              ),
+            },
+          }),
+        });
+      },
+    );
+
+    await openDay(page, SATURDAY);
+
+    await expect(hourLabels(page)).toHaveText(hoursRange(8, 23));
   });
 });

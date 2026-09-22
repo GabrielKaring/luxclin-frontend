@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { blockProxy } from "./fixtures/proxy-mock";
+import { CLINIC_TIMEZONE } from "./stub/fixtures";
+
+function clinicToday(): string {
+  const label = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    timeZone: CLINIC_TIMEZONE,
+  });
+
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 test.describe("dashboard", () => {
   test("a tela responde sem o BFF e oferece nova tentativa dos indicadores", async ({
@@ -12,8 +24,11 @@ test.describe("dashboard", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /^(Bom dia|Boa tarde|Boa noite), Admin$/, level: 1 }),
+    ).toBeVisible();
     await expect.soft(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect.soft(page.getByText(clinicToday(), { exact: false })).toBeVisible();
     await expect
       .soft(page.getByRole("link", { name: "Novo agendamento" }))
       .toHaveAttribute("href", "/appointments");
