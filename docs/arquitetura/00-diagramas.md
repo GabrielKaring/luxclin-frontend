@@ -20,7 +20,7 @@ graph TB
     end
 
     subgraph L2["features/ — um slice por domínio (❌ sem import cross-feature)"]
-        f["appointments · auth · patients<br/>professionals · procedures · rooms<br/>equipment · financial · dashboard<br/>medical-records · clinic-settings<br/>client-portal · client-privacy<br/>onboarding · users"]
+        f["appointments · auth · patients<br/>professionals · procedures · rooms<br/>financial · dashboard<br/>medical-records · clinic-settings<br/>client-portal · client-privacy<br/>onboarding · users"]
         fint["estrutura de cada slice:<br/>components/ · hooks/ (TanStack Query)<br/>schemas/ (Zod) · actions/ · lib/"]
         f --- fint
     end

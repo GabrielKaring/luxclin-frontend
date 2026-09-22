@@ -85,6 +85,8 @@ Primitivas base, em `src/shared/ui/primitives/`:
 | `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Painel lateral |
 | `Avatar`, `AvatarImage`, `AvatarFallback` | Avatar do Radix |
 | `Separator` | Divisor horizontal/vertical |
+| `ControlledSelect` | O `Select` do Radix ligado ao React Hook Form por `control` e `name`; `emptyLabel` para a opção vazia e `fallbackLabel` para valor fora do catálogo (registro inativo que não pode sumir do campo ao editar) |
+| `NativeSelect` | `<select>` nativo com a mesma moldura do `SelectTrigger`, para quando o rótulo visível do `ControlledSelect` não cabe (grade de horários) ou a lista é longa demais para um listbox |
 
 Primitivas Lux\*, que carregam a identidade do produto:
 
@@ -99,6 +101,14 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxEmptyState` | Estado vazio centralizado: ícone, título, mensagem e ação |
 | `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)` |
 | `LuxDrawer` | Drawer lateral (30vw, mínimo 340px, máximo 600px) sobre o `Sheet`; padrão de todo formulário |
+| `LuxTable`, `LuxTh`, `LuxTr`, `LuxTd` | Tabela do produto; nenhuma tela monta `<table>` cru |
+| `LuxPagination` | Paginação numerada das listas; nenhuma tela monta a sua |
+| `LuxToggle` | Chave de ativo/inativo dos cadastros: `role="switch"` com `aria-label` próprio |
+| `LuxSegmentedControl` | Alternância de visão em pílulas (dia, semana, mês) |
+| `LuxConfirmDialog` | Diálogo de confirmação de ação destrutiva; `confirmDisabled` trava até a digitação exigida |
+| `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário |
+| `LuxSuggestInput` | Campo com sugestões do vocabulário da clínica |
+| `LuxPhotoLightbox` | Ampliação de foto do antes e depois |
 | `LuxclinMark`, `LuxclinWordmark` | Símbolo e assinatura da marca |
 
 Os formulários de criação vivem nas features e seguem o `LuxDrawer`: `NewAppointmentDrawer` em
