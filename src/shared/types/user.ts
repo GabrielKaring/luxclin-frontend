@@ -16,7 +16,13 @@ export type StaffRole = Exclude<UserRole, "client">;
 
 export type AssignableRole = Exclude<StaffRole, "owner">;
 
-const STAFF_ROLES: StaffRole[] = ["owner", "admin", "professional", "receptionist"];
+export const ASSIGNABLE_ROLES: readonly AssignableRole[] = [
+  "admin",
+  "professional",
+  "receptionist",
+];
+
+export const STAFF_ROLES: readonly StaffRole[] = ["owner", ...ASSIGNABLE_ROLES];
 
 /**
  * Reduz o papel atual de um usuário ao papel de equipe equivalente, caindo no

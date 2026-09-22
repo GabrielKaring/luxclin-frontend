@@ -4,12 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button, ControlledSelect, Input, Label, LuxDrawer } from "@/shared/ui";
-import type { AssignableRole } from "@/shared/types/user";
+import { ASSIGNABLE_ROLES } from "@/shared/types/user";
 import { createUserSchema, type CreateUserSchema } from "../schemas";
 import { useCreateUser } from "../hooks/useUsers";
 import { toRoleOptions } from "../lib/roles";
-
-const ROLES: AssignableRole[] = ["admin", "professional", "receptionist"];
 
 const FORM_ID = "user-create-form";
 
@@ -88,7 +86,7 @@ export function CreateUserModal({ onClose }: Readonly<Props>) {
           name="role"
           label="Papel"
           placeholder="Selecione o papel"
-          options={toRoleOptions(ROLES)}
+          options={toRoleOptions(ASSIGNABLE_ROLES)}
         />
       </form>
     </LuxDrawer>

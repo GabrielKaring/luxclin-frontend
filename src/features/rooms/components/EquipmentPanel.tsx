@@ -54,10 +54,11 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
   async function confirmDelete() {
     if (!deleteTarget) return;
 
-    try {
-      await deleteEquipment.mutateAsync(deleteTarget.id);
-      setDeleteTarget(null);
-    } catch {}
+    const succeeded = await deleteEquipment.mutateAsync(deleteTarget.id).then(
+      () => true,
+      () => false,
+    );
+    if (succeeded) setDeleteTarget(null);
   }
 
   return (

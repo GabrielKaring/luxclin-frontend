@@ -4,6 +4,8 @@ import { Pencil } from "lucide-react";
 import { Button, LuxBadge, LuxTd, LuxToggle, LuxTr } from "@/shared/ui";
 import { ROLE_LABELS, isOwner, isStaffRole, type UserRole, type User } from "@/shared/types/user";
 
+const ROLE_OUTSIDE_STAFF_REASON = "Papel fora da equipe: não pode ser alterado por aqui.";
+
 interface UserRowProps {
   user: User;
   currentUserId: string;
@@ -23,6 +25,7 @@ export function UserRow({
   onEdit,
   onToggleActive,
 }: Readonly<UserRowProps>) {
+  const roleOutsideStaff = !isStaffRole(user.roles?.[0]);
   const blockReason = actorLoaded
     ? toggleBlockReason(user, currentUserId, actorIsOwner)
     : undefined;
@@ -50,7 +53,8 @@ export function UserRow({
             variant="ghost"
             size="icon"
             aria-label={`Editar ${user.name}`}
-            disabled={busy}
+            title={roleOutsideStaff ? ROLE_OUTSIDE_STAFF_REASON : undefined}
+            disabled={busy || roleOutsideStaff}
             onClick={onEdit}
           >
             <Pencil className="size-4" />
@@ -67,9 +71,7 @@ function toggleBlockReason(
   actorIsOwner: boolean,
 ): string | undefined {
   if (user.id === currentUserId) return "Você não pode desativar a si mesmo.";
-  if (!isStaffRole(user.roles?.[0])) {
-    return "Papel fora da equipe: o estado não pode ser alterado por aqui.";
-  }
+  if (!isStaffRole(user.roles?.[0])) return ROLE_OUTSIDE_STAFF_REASON;
   if (!actorIsOwner && isOwner(user.roles)) {
     return "Só o proprietário pode alterar outro proprietário.";
   }
