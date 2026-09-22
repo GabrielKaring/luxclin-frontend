@@ -7,6 +7,8 @@ const APPOINTMENTS_PATH = `/api/proxy/api/v1/clients/${IDS.client}/appointments`
 const PIXEL_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
+const PIXEL_PNG_BYTES = Buffer.from(PIXEL_PNG.split(",")[1], "base64");
+
 type PhotoType = "before" | "after";
 
 function photo(id: string, type: PhotoType) {
@@ -151,6 +153,61 @@ test("sem foto na página carregada e com atendimentos por buscar, a aba não de
     .soft(page.getByText("Nenhuma foto nos atendimentos carregados até aqui."))
     .toHaveCount(0);
   await expect.soft(loadOlderButton(page)).toHaveCount(0);
+});
+
+test("só a sessão que aceita foto oferece o envio pela aba, e ele vai para o prontuário daquela sessão", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.route(
+    (url) => url.pathname === TIMELINE_PATH,
+    async (route) => {
+      const response = await route.fetch();
+      const payload = (await response.json()) as { data: Record<string, unknown>[]; meta: Record<string, number> };
+      const othersDraft = {
+        ...entry(9, [photo("photo-before-9", "before")]),
+        procedure_name: "Drenagem Linfática",
+        professional_name: "Dr. Outro",
+        status: "draft",
+        can_add_photos: false,
+      };
+      await route.fulfill({
+        response,
+        json: { ...payload, data: [...payload.data, othersDraft], meta: { ...payload.meta, total: payload.meta.total + 1 } },
+      });
+    }
+  );
+  await page.goto(`/patients/${IDS.client}/records`);
+  await page.getByRole("tab", { name: "Antes & depois" }).click();
+
+  const draft = page.getByRole("heading", { name: "Microagulhamento" }).locator("..").locator("..");
+  await expect(draft.getByText("Nenhuma foto nesta sessão ainda.")).toBeVisible();
+  await expect.soft(page.getByRole("heading", { name: "Limpeza de Pele" })).toBeVisible();
+  await expect.soft(page.getByRole("heading", { name: "Drenagem Linfática" })).toBeVisible();
+  await expect
+    .soft(page.getByRole("button", { name: /^Adicionar fotos em / }))
+    .toHaveText(["Adicionar fotos"]);
+  await expect
+    .soft(page.getByRole("button", { name: /^Adicionar fotos em / }))
+    .toHaveAccessibleName("Adicionar fotos em Microagulhamento");
+
+  await page.getByRole("button", { name: "Adicionar fotos em Microagulhamento" }).click();
+  const drawer = page.getByRole("dialog", { name: "Fotos · Microagulhamento" });
+  await expect(drawer).toBeVisible();
+  const after = drawer.locator('div:has(> span:text-is("Fotos — Depois"))');
+  await after
+    .getByLabel("Arraste imagens ou clique para selecionar")
+    .setInputFiles({ name: "depois.png", mimeType: "image/png", buffer: PIXEL_PNG_BYTES });
+
+  const uploaded = page.waitForRequest((request) => request.method() === "POST" && request.url().includes("/photos"));
+  await after.getByRole("button", { name: /^Enviar/ }).click();
+  const request = await uploaded;
+
+  expect(new URL(request.url()).pathname).toBe(
+    `/api/proxy/api/v1/appointments/${IDS.appointmentDraft}/records/${IDS.recordDraft}/photos`,
+  );
+  await expect(page.getByText("Fotos enviadas.")).toBeVisible();
 });
 
 test("a aba financeira lista os atendimentos concluídos com valor e resume o total numa página única", async ({

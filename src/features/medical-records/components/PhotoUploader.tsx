@@ -72,7 +72,6 @@ export function PhotoUploader({
         },
       },
       {
-        // Remove apenas o lote enviado — preserva arquivos adicionados durante o upload.
         onSuccess: () => setFiles((current) => current.filter((file) => !batch.includes(file))),
         onError: (uploadError) => setError(uploadError.message),
         onSettled: () => {

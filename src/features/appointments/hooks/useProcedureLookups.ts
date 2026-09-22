@@ -6,7 +6,6 @@ import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalOption } from "@/shared/api/lookups";
 import type { Room } from "@/shared/types/room";
 
-/** Profissionais que executam o procedimento selecionado. */
 export function useProcedureProfessionals(procedureId?: string) {
   return useQuery<ProfessionalOption[]>({
     queryKey: ["procedures", procedureId, "professionals"],
@@ -20,7 +19,6 @@ export function useProcedureProfessionals(procedureId?: string) {
   });
 }
 
-/** Salas compatíveis com o procedimento selecionado (derivadas do equipamento exigido). */
 export function useProcedureRooms(procedureId?: string) {
   return useQuery<Room[]>({
     queryKey: ["procedures", procedureId, "rooms"],
@@ -34,7 +32,6 @@ export function useProcedureRooms(procedureId?: string) {
   });
 }
 
-/** Slots livres do dia para o par profissional+procedimento (ISO 8601). */
 export function useAvailability(procedureId?: string, professionalId?: string, date?: string) {
   return useQuery<string[]>({
     queryKey: [AVAILABILITY_KEY, procedureId, professionalId, date],

@@ -21,6 +21,7 @@ interface LuxStatCardProps {
   value: React.ReactNode;
   delta?: string;
   deltaDir?: "up" | "down";
+  lowerIsBetter?: boolean;
   sub?: string;
   action?: React.ReactNode;
 }
@@ -30,10 +31,12 @@ export function LuxStatCard({
   value,
   delta,
   deltaDir = "up",
+  lowerIsBetter = false,
   sub,
   action,
 }: Readonly<LuxStatCardProps>) {
-  const positive = deltaDir === "up";
+  const rising = deltaDir === "up";
+  const positive = rising !== lowerIsBetter;
   const isPlainValue = typeof value === "string" || typeof value === "number";
   return (
     <div className={STAT_CARD_FRAME}>
@@ -52,7 +55,7 @@ export function LuxStatCard({
               positive ? "bg-success-bg text-success-fg" : "bg-danger-bg text-danger-fg",
             )}
           >
-            {positive ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
+            {rising ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
             {delta}
           </span>
         </div>

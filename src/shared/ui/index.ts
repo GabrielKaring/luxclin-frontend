@@ -1,7 +1,3 @@
-// Barrel export do design system — SEMPRE importe de @/shared/ui
-// NUNCA importe diretamente de @/shared/ui/primitives/*
-
-// Primitivos base (shadcn/ui)
 export { Button, buttonVariants } from "./primitives/button";
 export type { ButtonProps } from "./primitives/button";
 export {
@@ -55,7 +51,6 @@ export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
 export { LuxSegmentedControl } from "./primitives/lux-segmented-control";
 export { Textarea } from "./primitives/textarea";
 
-// Primitivos Luxclin (Design System)
 export { LuxBadge } from "./primitives/lux-badge";
 export type { LuxBadgeVariant } from "./primitives/lux-badge";
 export { LuxStatCard } from "./primitives/lux-stat-card";
@@ -64,6 +59,8 @@ export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxTable, LuxTh, LuxTr, LuxTd } from "./primitives/lux-table";
 export { LuxToggle } from "./primitives/lux-toggle";
+export { LuxMeter } from "./primitives/lux-meter";
+export type { LuxMeterTone } from "./primitives/lux-meter";
 export { LuxPagination } from "./primitives/lux-pagination";
 export {
   LuxSkeleton,
@@ -85,7 +82,6 @@ export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
 
-// Componentes do Design System Luxclin
 export { LuxStatusBadge, statusLabel } from "./components/StatusBadge";
 export type { AppointmentStatus } from "./components/StatusBadge";
 export { LuxAppointmentCard, statusSwatchColors } from "./components/AppointmentCard";
@@ -97,11 +93,9 @@ export { ControlledSelect } from "./components/ControlledSelect";
 export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 
-// Componentes do sistema
 export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 
-// Layouts
 export { AppLayout } from "./layout/AppLayout";
 export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";

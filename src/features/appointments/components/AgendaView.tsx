@@ -12,25 +12,32 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { useProfessionalOptions } from "@/shared/api/lookups";
+import {
+  useEquipmentOptions,
+  useProfessionalOptions,
+  useRoomOptions,
+} from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview } from "../hooks/useAppointments";
 import { useAppointmentSelection } from "../hooks/useAppointmentSelection";
 import { useConfirmPresence } from "../hooks/useConfirmPresence";
-import { todayDate, weekDays } from "@/shared/lib/datetime";
-import { describeInReview, describePeriod, fullDate, weekLabel } from "../lib/labels";
+import { todayDate } from "@/shared/lib/datetime";
+import { describeInReview, describePeriod } from "../lib/labels";
+import { agendaPeriod, type AgendaRange } from "../lib/period";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
-import { AgendaToolbar, type AgendaRange } from "./AgendaToolbar";
-import { AgendaGrid } from "./AgendaGrid";
-import { AgendaWeekGrid } from "./AgendaWeekGrid";
+import { AgendaToolbar, type AgendaFilters } from "./AgendaToolbar";
+import { AgendaCalendar } from "./AgendaCalendar";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
 
+const NO_FILTERS: AgendaFilters = { professionalId: "", roomId: "", equipmentId: "" };
+
 interface AgendaViewProps {
   canManage: boolean;
+  canFilterResources?: boolean;
   canOpenMedicalRecord?: boolean;
   initialDate?: string;
   initialAppointmentId?: string;
@@ -38,6 +45,7 @@ interface AgendaViewProps {
 
 export function AgendaView({
   canManage,
+  canFilterResources = false,
   canOpenMedicalRecord,
   initialDate,
   initialAppointmentId,
@@ -45,22 +53,30 @@ export function AgendaView({
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
   const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
-  const [professionalId, setProfessionalId] = useState("");
+  const [filters, setFilters] = useState<AgendaFilters>(NO_FILTERS);
+  const { professionalId, roomId, equipmentId } = filters;
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
-  const days = useMemo(() => weekDays(date), [date]);
-  const lastDay = range === "week" ? days[days.length - 1] : date;
-  const firstDay = range === "week" ? days[0] : date;
+  const { data: rooms = [] } = useRoomOptions({ enabled: canFilterResources });
+  const { data: equipment = [] } = useEquipmentOptions({ enabled: canFilterResources });
+  const period = useMemo(() => agendaPeriod(range, date), [range, date]);
+  const { days } = period;
   const { data, isPending, isFetching, error, refetch } = useAgenda(
-    firstDay,
+    period.first,
     professionalId,
     undefined,
-    lastDay,
+    period.last,
   );
-  const appointments = useMemo(() => data ?? [], [data]);
+  const appointments = useMemo(
+    () =>
+      (data ?? []).filter(
+        (a) => (!roomId || a.room_id === roomId) && (!equipmentId || a.equipment_id === equipmentId),
+      ),
+    [data, roomId, equipmentId],
+  );
   const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }
@@ -71,8 +87,6 @@ export function AgendaView({
     select,
     close: closeDetails,
   } = useAppointmentSelection(appointments, Boolean(data), date, initialAppointmentId);
-
-  const periodLabel = range === "week" ? weekLabel(days) : fullDate(date);
 
   const columns = useMemo(
     () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
@@ -115,7 +129,7 @@ export function AgendaView({
     <div>
       <LuxPageHeader
         title="Agenda"
-        subtitle={data ? describePeriod(periodLabel, appointments.length) : periodLabel}
+        subtitle={data ? describePeriod(period.label, appointments.length) : period.label}
         actions={
           canManage && (
             <Button onClick={() => openCreate()}>
@@ -140,11 +154,15 @@ export function AgendaView({
           <AgendaToolbar
             date={date}
             onDateChange={setDate}
-            professionalId={professionalId}
-            onProfessionalChange={setProfessionalId}
-            professionals={professionals}
             range={range}
             onRangeChange={setRange}
+            showFilters={canManage}
+            showResourceFilters={canFilterResources}
+            filters={filters}
+            onFiltersChange={setFilters}
+            professionals={professionals}
+            rooms={rooms}
+            equipment={equipment}
           />
 
           {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}
@@ -161,24 +179,19 @@ export function AgendaView({
             />
           )}
 
-          {!isPending && data && range === "week" && (
-            <AgendaWeekGrid
+          {!isPending && data && (
+            <AgendaCalendar
+              range={range}
+              date={date}
               days={days}
               today={todayDate(timeZone)}
               appointments={appointments}
-              onSelectSlot={canManage ? openCreate : undefined}
-              onSelectAppointment={(appointment) => select(appointment.id)}
-              onConfirmPresence={canManage ? confirmPresence : undefined}
-              confirmingIds={confirmingIds}
-            />
-          )}
-
-          {!isPending && data && range === "day" && (
-            <AgendaGrid
-              date={date}
-              appointments={appointments}
               professionals={columns}
               onSelectSlot={canManage ? openCreate : undefined}
+              onSelectDay={(day) => {
+                setDate(day);
+                setRange("day");
+              }}
               onSelectAppointment={(appointment) => select(appointment.id)}
               onConfirmPresence={canManage ? confirmPresence : undefined}
               confirmingIds={confirmingIds}

@@ -19,6 +19,9 @@ import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientFinancialTab } from "./PatientFinancialTab";
 import { PatientMetrics } from "./PatientMetrics";
 import { PatientPhotosTab } from "./PatientPhotosTab";
+import { ClientAlertsPanel } from "./ClientAlertsPanel";
+import { ClinicalNotesTab } from "./ClinicalNotesTab";
+import { PatientDocumentsTab } from "./PatientDocumentsTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import {
@@ -105,7 +108,9 @@ export function MedicalRecordsView({
             Histórico
             {timeline && <span className="lux-num ml-1.5">{timeline.total}</span>}
           </TabsTrigger>
+          <TabsTrigger value="notes">Anotações clínicas</TabsTrigger>
           <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
+          <TabsTrigger value="documents">Documentos</TabsTrigger>
           <TabsTrigger value="financial">Financeiro</TabsTrigger>
           {canManageLgpd && (
             <TabsTrigger value="lgpd">
@@ -118,11 +123,22 @@ export function MedicalRecordsView({
         </TabsList>
 
         <TabsContent value="history" className="pt-5">
-          <PatientTimeline patientId={patientId} />
+          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr] xl:items-start">
+            <PatientTimeline patientId={patientId} />
+            <ClientAlertsPanel patientId={patientId} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="notes" className="pt-5">
+          <ClinicalNotesTab patientId={patientId} />
         </TabsContent>
 
         <TabsContent value="photos" className="pt-5">
           <PatientPhotosTab patientId={patientId} />
+        </TabsContent>
+
+        <TabsContent value="documents" className="pt-5">
+          <PatientDocumentsTab patientId={patientId} />
         </TabsContent>
 
         <TabsContent value="financial" className="pt-5">

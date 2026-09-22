@@ -1,11 +1,15 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
-import { Button, Card, LuxToggle } from "@/shared/ui";
-import type { Room } from "@/shared/types/room";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { Button, Card, LuxMeter, LuxToggle } from "@/shared/ui";
+import type { Room, RoomOccupancyEntry } from "@/shared/types/room";
+import { RoomStatusBadge } from "./RoomStatusBadge";
+import { maintenanceLabel, occupancyTone, inUseLabel } from "../lib/occupancy";
 
 interface RoomCardProps {
   room: Room;
+  occupancy: RoomOccupancyEntry | undefined;
   busy: boolean;
   onToggleActive: () => void;
   onEdit: () => void;
@@ -14,17 +18,38 @@ interface RoomCardProps {
 
 export function RoomCard({
   room,
+  occupancy,
   busy,
   onToggleActive,
   onEdit,
   onDelete,
 }: Readonly<RoomCardProps>) {
+  const timeZone = useClinicTimezone();
+  const inUse = occupancy?.in_use ?? null;
+  const maintenance = occupancy?.maintenance ?? null;
+
   return (
     <Card className="p-5 flex flex-col gap-3">
-      <h3 className="text-h2">{room.name}</h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-h2">{room.name}</h3>
+        <RoomStatusBadge occupancy={occupancy} />
+      </div>
       <p className="text-body-sm text-neutral-600">
         Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
       </p>
+
+      {inUse && <p className="text-body-sm text-neutral-700">{inUseLabel(inUse, timeZone)}</p>}
+      {maintenance && <p className="text-body-sm text-warning-fg">{maintenanceLabel(maintenance, timeZone)}</p>}
+
+      {occupancy && (
+        <LuxMeter
+          label="Ocupação hoje"
+          value={occupancy.rate}
+          tone={occupancyTone(occupancy.rate)}
+          emptyLabel="Fechada"
+        />
+      )}
+
       <div className="mt-auto flex items-center justify-between gap-2 pt-2">
         <div className="flex items-center gap-2">
           <LuxToggle

@@ -123,12 +123,6 @@ const CANCEL_MESSAGES: Record<string, string> = {
   FORBIDDEN: "Você não pode cancelar este agendamento.",
 };
 
-/**
- * O 422 do cancelamento é o caso em que o `code` sozinho não diz o motivo: ele
- * cobre tanto a janela de 24h (`details.starts_at`) quanto o status que não
- * aceita cancelamento (`details.status`). Só nesse código o texto vem do corpo;
- * nos demais, a mensagem é nossa.
- */
 function cancelErrorMessage(body: ApiErrorBody): string {
   if (body.code === "VALIDATION_ERROR") return parseApiError(body, CANCEL_FALLBACK);
 

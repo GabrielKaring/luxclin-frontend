@@ -2,10 +2,44 @@ import type { Appointment } from "./appointment";
 
 export type AppointmentStatusCounts = Record<Appointment["status"], number>;
 
+export interface DashboardComparison {
+  date: string;
+  total: number;
+  by_status: AppointmentStatusCounts;
+  delta: number;
+  delta_percent: number | null;
+}
+
+export interface RoomOccupancy {
+  id: string;
+  name: string;
+  rate: number | null;
+  busy_minutes: number;
+}
+
+export interface DashboardOccupancy {
+  rate: number | null;
+  busy_minutes: number;
+  available_minutes: number;
+  rooms: RoomOccupancy[];
+}
+
+export interface DashboardRevenue {
+  today: number;
+  previous: number;
+  delta_percent: number | null;
+}
+
 export interface DashboardToday {
   date: string;
   total: number;
   by_status: AppointmentStatusCounts;
+}
+
+export interface ClinicToday extends DashboardToday {
+  comparison: DashboardComparison | null;
+  occupancy: DashboardOccupancy | null;
+  revenue: DashboardRevenue | null;
 }
 
 export interface DashboardMonth {
@@ -37,7 +71,7 @@ export interface InactiveResource {
 }
 
 export interface ClinicDashboard {
-  today: DashboardToday;
+  today: ClinicToday;
   month: DashboardMonth;
   inactive_resources: InactiveResource[];
 }

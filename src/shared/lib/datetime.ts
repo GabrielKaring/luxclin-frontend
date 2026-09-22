@@ -188,3 +188,11 @@ export function weekdayLabel(date: string): string {
 export function dayOfMonth(date: string): string {
   return CALENDAR_DATE.test(date) ? date.split("-")[2] : date;
 }
+
+export function formatDateTimeIn(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: safeTimeZone(timeZone),
+  });
+}

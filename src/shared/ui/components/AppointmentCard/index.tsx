@@ -36,10 +36,6 @@ export const statusBorderColors: Record<AppointmentStatus, string> = {
   no_show:     "border-l-warning-fg",
 };
 
-/**
- * Agendamento que não vai acontecer: o conteúdo é atenuado, mas o marcador de status
- * fica legível — é ele que ainda identifica o agendamento na varredura visual.
- */
 export function isDimmedStatus(status: AppointmentStatus): boolean {
   return status === "cancelled" || status === "no_show";
 }

@@ -6,10 +6,6 @@ const MAX_CLINIC_SUGGESTIONS = 10;
 
 const suggestionKey = (name: string) => name.trim().toLocaleLowerCase("pt-BR");
 
-/**
- * Produtos já aplicados no paciente, do mais recente para o mais antigo.
- * Repetição é ignorada sem diferenciar caixa, preservando a grafia mais recente.
- */
 export function productSuggestions(
   entries: TimelineEntry[],
   limit = MAX_PATIENT_SUGGESTIONS

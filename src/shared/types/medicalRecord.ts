@@ -65,6 +65,7 @@ export interface TimelineEntry {
   skin_observations: string[];
   applied_products: string[];
   status: MedicalRecordStatus;
+  can_add_photos?: boolean;
   photos?: RecordPhoto[];
   addenda?: RecordAddendum[];
 }

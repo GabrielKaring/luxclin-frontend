@@ -2,7 +2,6 @@ import { Label } from "@/shared/ui";
 
 interface FormFieldProps {
   label: string;
-  /** id do controle associado. */
   htmlFor: string;
   error?: string;
   children: React.ReactNode;

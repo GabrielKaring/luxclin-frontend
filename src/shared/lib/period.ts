@@ -1,5 +1,3 @@
-/** Período de competência no formato `YYYY-MM`. */
-
 export function toPeriod(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, "0")}`;
 }

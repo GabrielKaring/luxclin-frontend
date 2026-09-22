@@ -19,7 +19,6 @@ interface ConflictState {
   suggestions: string[];
 }
 
-/** Pré-preenchimento ao clicar num slot livre da grade ou ao reagendar um faltoso. */
 export interface AppointmentPrefill {
   date?: string;
   time?: string;

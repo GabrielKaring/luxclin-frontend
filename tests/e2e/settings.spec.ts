@@ -59,7 +59,7 @@ test.describe("configurações — gestão de usuários", () => {
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
-    await page.goto("/settings");
+    await page.goto("/settings?section=team");
 
     // STAFF do stub: owner/admin/professional/receptionist.
     await expect(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
@@ -99,7 +99,7 @@ test.describe("configurações — gestão de usuários", () => {
       },
     );
 
-    await page.goto("/settings");
+    await page.goto("/settings?section=team");
 
     const table = page.getByRole("table", { name: "Usuários da clínica" });
     await expect(table.getByRole("columnheader")).toHaveText([
@@ -140,7 +140,7 @@ test.describe("configurações — gestão de usuários", () => {
       if (new URL(req.url()).pathname !== "/api/proxy/api/v1/users") return;
       payloads.push(req.postDataJSON() as Record<string, unknown>);
     });
-    await page.goto("/settings");
+    await page.goto("/settings?section=team");
 
     await page.getByRole("button", { name: "Convidar usuário" }).click();
 
@@ -163,7 +163,7 @@ test.describe("configurações — gestão de usuários", () => {
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
-    await page.goto("/settings");
+    await page.goto("/settings?section=team");
 
     await page.getByRole("button", { name: "Convidar usuário" }).click();
     const dialog = page.getByRole("dialog");
@@ -181,7 +181,7 @@ test.describe("configurações — gestão de usuários", () => {
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
-    await page.goto("/settings");
+    await page.goto("/settings?section=team");
 
     await page.getByRole("button", { name: "Convidar usuário" }).click();
     const dialog = page.getByRole("dialog");
@@ -1227,6 +1227,9 @@ async function expectGatedSettingsScreen(
   await expect
     .soft(page.getByRole("heading", { name: "Configurações", exact: true }))
     .toBeVisible();
+  await expect
+    .soft(page.getByRole("navigation", { name: "Seções das configurações" }))
+    .toHaveCount(0);
 
   await expect
     .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
@@ -1245,13 +1248,13 @@ async function expectGatedSettingsScreen(
 }
 
 test.describe("configurações — acesso por papel", () => {
-  test("profissional abre a tela só com a própria senha e ela não busca configurações nem usuários", async ({
+  test("profissional que pede a seção da clínica abre só a própria senha e não busca configurações nem usuários", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "professional" });
     const counts = await countGatedRequests(page);
-    await page.goto("/settings");
+    await page.goto("/settings?section=clinic");
 
     await expectGatedSettingsScreen(page, counts);
   });
@@ -1267,7 +1270,7 @@ test.describe("configurações — acesso por papel", () => {
     await expectGatedSettingsScreen(page, counts);
   });
 
-  test("dono vê a grade e a equipe, e as duas leituras saem — é o contraste que dá sentido ao zero", async ({
+  test("dono navega entre Clínica, Equipe, Notificações e Segurança pela URL, e as duas leituras saem", async ({
     page,
     context,
   }) => {
@@ -1275,22 +1278,44 @@ test.describe("configurações — acesso por papel", () => {
     const counts = await countGatedRequests(page);
     await page.goto("/settings");
 
+    const nav = page.getByRole("navigation", { name: "Seções das configurações" });
+    await expect(nav.getByRole("button")).toHaveText([
+      "Clínica",
+      "Equipe",
+      "Notificações",
+      "Segurança",
+    ]);
+    await expect
+      .soft(nav.getByRole("button", { name: "Clínica", exact: true }))
+      .toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("heading", { name: "Dias e horários de atendimento" }),
     ).toBeVisible();
-    await expect.soft(page.getByText("Gestão de usuários")).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
+    await expect.soft(page.getByText("Dados da clínica", { exact: true })).toBeVisible();
+    await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
+    await expect.soft(page.getByRole("heading", { name: "Trocar minha senha" })).toHaveCount(0);
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
-
-    // Quem administra a clínica não perde a própria conta de vista: a tela tem
-    // as duas coisas, uma acima da outra.
-    await expect.soft(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
     await expect.soft(page.getByText(SETTINGS_SUBTITLE)).toBeVisible();
-
-    // O mesmo contador que acusa zero no papel sem permissão registra as duas
-    // leituras aqui — sem isso, o zero poderia ser um seletor que nunca casa.
     await expect.poll(() => counts().settings).toBeGreaterThan(0);
+
+    await nav.getByRole("button", { name: "Equipe", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\?section=team$/);
+    await expect(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
+    await expect
+      .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
+      .toHaveCount(0);
     await expect.poll(() => counts().users).toBeGreaterThan(0);
+
+    await nav.getByRole("button", { name: "Segurança", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\?section=security$/);
+    await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+    await expect.soft(page.getByText("Sessões ativas", { exact: true })).toBeVisible();
+
+    await nav.getByRole("button", { name: "Clínica", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(
+      page.getByRole("heading", { name: "Dias e horários de atendimento" }),
+    ).toBeVisible();
   });
 
   test("sessão que o backend não reconhece termina no login em vez de liberar as seções", async ({
@@ -1383,9 +1408,10 @@ test.describe("configurações — acesso por papel", () => {
     }).toPass({ timeout: 15_000 });
 
     await expect.soft(readFailureTitle(page)).toHaveCount(0);
-    await expect.soft(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
+    await expect
+      .soft(page.getByRole("navigation", { name: "Seções das configurações" }))
+      .toBeVisible();
     await expect.poll(() => counts().settings).toBeGreaterThan(0);
-    await expect.poll(() => counts().users).toBeGreaterThan(0);
   });
 
   test("a troca de senha da recepcionista sai de /settings e termina no login, com a sessão apagada", async ({
@@ -1432,13 +1458,18 @@ test.describe("configurações — acesso por papel", () => {
   test("administrador tem o mesmo acesso do dono", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
     const counts = await countGatedRequests(page);
-    await page.goto("/settings");
+    await page.goto("/settings?section=team");
 
+    await expect(page.getByText("Gestão de usuários")).toBeVisible();
+    await expect
+      .soft(page.getByRole("navigation", { name: "Seções das configurações" }).getByRole("button"))
+      .toHaveCount(4);
+    await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Clínica", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Dias e horários de atendimento" }),
     ).toBeVisible();
-    await expect.soft(page.getByText("Gestão de usuários")).toBeVisible();
-    await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
 
     await expect.poll(() => counts().settings).toBeGreaterThan(0);
     await expect.poll(() => counts().users).toBeGreaterThan(0);

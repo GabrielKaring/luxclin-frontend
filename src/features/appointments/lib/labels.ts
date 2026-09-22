@@ -47,3 +47,12 @@ export function describeInReview(count: number, firstDate: string): string {
     ? `1 agendamento está em revisão, em ${when}.`
     : `${count} agendamentos estão em revisão. O primeiro é em ${when}.`;
 }
+
+export function monthLabel(date: string): string {
+  const label = new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

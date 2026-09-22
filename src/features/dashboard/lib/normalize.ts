@@ -2,6 +2,10 @@ import { toAppointmentStatus } from "@/shared/types/appointment";
 import type {
   AppointmentStatusCounts,
   ClinicDashboard,
+  DashboardComparison,
+  DashboardOccupancy,
+  DashboardRevenue,
+  RoomOccupancy,
   ClinicResourceType,
   InactiveResource,
   ProfessionalDashboard,
@@ -69,6 +73,73 @@ function normalizeInactiveResource(resource: unknown): InactiveResource {
   };
 }
 
+function optionalCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function normalizeComparison(comparison: unknown): DashboardComparison | null {
+  if (typeof comparison !== "object" || comparison === null) return null;
+
+  const data = comparison as Record<string, unknown>;
+  const total = optionalCount(data.total);
+  const delta = optionalCount(data.delta);
+
+  if (typeof data.date !== "string" || total === null || delta === null) return null;
+
+  return {
+    date: data.date,
+    total,
+    by_status: normalizeStatusCounts(data.by_status),
+    delta,
+    delta_percent: optionalCount(data.delta_percent),
+  };
+}
+
+function normalizeRoomOccupancy(room: unknown): RoomOccupancy | null {
+  if (typeof room !== "object" || room === null) return null;
+
+  const data = room as Record<string, unknown>;
+
+  if (typeof data.id !== "string" || typeof data.name !== "string") return null;
+
+  return {
+    id: data.id,
+    name: data.name,
+    rate: optionalCount(data.rate),
+    busy_minutes: optionalCount(data.busy_minutes) ?? 0,
+  };
+}
+
+function normalizeOccupancy(occupancy: unknown): DashboardOccupancy | null {
+  if (typeof occupancy !== "object" || occupancy === null) return null;
+
+  const data = occupancy as Record<string, unknown>;
+
+  return {
+    rate: optionalCount(data.rate),
+    busy_minutes: optionalCount(data.busy_minutes) ?? 0,
+    available_minutes: optionalCount(data.available_minutes) ?? 0,
+    rooms: Array.isArray(data.rooms)
+      ? data.rooms.map(normalizeRoomOccupancy).filter((room): room is RoomOccupancy => room !== null)
+      : [],
+  };
+}
+
+function normalizeRevenue(revenue: unknown): DashboardRevenue | null {
+  if (typeof revenue !== "object" || revenue === null) return null;
+
+  const data = revenue as Record<string, unknown>;
+  const today = optionalCount(data.today);
+
+  if (today === null) return null;
+
+  return {
+    today,
+    previous: optionalCount(data.previous) ?? 0,
+    delta_percent: optionalCount(data.delta_percent),
+  };
+}
+
 function normalizeToday(today: unknown): ClinicDashboard["today"] {
   const data = record(today, "os indicadores do dia");
 
@@ -76,6 +147,9 @@ function normalizeToday(today: unknown): ClinicDashboard["today"] {
     date: text(data.date, "a data do dia"),
     total: count(data.total, "o total do dia"),
     by_status: normalizeStatusCounts(data.by_status),
+    comparison: normalizeComparison(data.comparison),
+    occupancy: normalizeOccupancy(data.occupancy),
+    revenue: normalizeRevenue(data.revenue),
   };
 }
 

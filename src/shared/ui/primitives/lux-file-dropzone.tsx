@@ -14,12 +14,6 @@ interface LuxFileDropzoneProps {
   className?: string;
 }
 
-/**
- * Dropzone de arquivos: aceita clique, teclado e drag-and-drop.
- * O input fica visualmente escondido (sr-only) mas focável, para que a
- * seleção funcione por teclado; o anel de foco aparece no contêiner
- * via focus-within.
- */
 export function LuxFileDropzone({
   onFiles,
   accept,

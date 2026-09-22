@@ -85,7 +85,7 @@ test("a chave desativa e reativa o usuário da equipe reenviando nome e papel no
     },
   );
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   const chave = userSwitch(page, RECEPTIONIST.name);
   await expect(chave).toHaveAttribute("aria-checked", "true");
@@ -124,7 +124,7 @@ test("a chave fica travada com o motivo à vista no próprio ator, em papel fora
     },
   );
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   await expect(userSwitch(page, RECEPTIONIST.name)).toBeEnabled();
 
@@ -167,7 +167,7 @@ test("enquanto o perfil do ator não chega a coluna inteira fica travada e sem m
     },
   );
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   await expect(userSwitch(page, RECEPTIONIST.name)).toBeDisabled();
   await expect.soft(userSwitch(page, ADMIN.name)).toBeDisabled();
@@ -206,7 +206,7 @@ test("falha ao gravar mostra a mensagem da API e deixa a chave no estado anterio
     },
   );
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   const chave = userSwitch(page, RECEPTIONIST.name);
   await expect(chave).toHaveAttribute("aria-checked", "true");
@@ -236,7 +236,7 @@ test("o lápis abre a edição com os dados do usuário e grava o papel escolhid
     },
   );
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
   await editButton(page, RECEPTIONIST.name).click();
 
   const drawer = page.getByRole("dialog");
@@ -278,7 +278,7 @@ test("o drawer trava o papel do proprietário para o ator que não é dono e esc
     },
   );
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
   await editButton(page, OWNER.name).click();
 
   const drawer = page.getByRole("dialog");

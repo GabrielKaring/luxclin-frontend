@@ -3,14 +3,6 @@ import { HALF_HOUR_PATTERN, TIMEZONE_VALUES } from "@/shared/lib/clinic-schedule
 
 const timeField = z.string().regex(HALF_HOUR_PATTERN, "Selecione um horário válido");
 
-/**
- * Um dia da grade.
- *
- * O horário só é exigido no dia em que a clínica atende: o dia fechado guarda
- * `null` nos dois campos, e é assim que ele volta do backend. A comparação de
- * abertura e fechamento é lexicográfica porque `H:i` de largura fixa ordena
- * como texto.
- */
 const businessHourSchema = z
   .object({
     weekday: z.number().int().min(0).max(6),
@@ -59,3 +51,29 @@ export const clinicSettingsSchema = z.object({
 });
 
 export type ClinicSettingsSchema = z.infer<typeof clinicSettingsSchema>;
+
+const optionalText = (max: number) =>
+  z.string().max(max, `Use no máximo ${max} caracteres`).optional();
+
+export const clinicProfileSchema = z.object({
+  name: z.string().trim().min(2, "Informe o nome fantasia").max(255, "Use no máximo 255 caracteres"),
+  legal_name: optionalText(255),
+  document: optionalText(20),
+  email: z.string().email("E-mail inválido").max(255).or(z.literal("")),
+  phone: optionalText(20),
+  address: z.object({
+    zip_code: optionalText(10),
+    street: optionalText(255),
+    number: optionalText(20),
+    complement: optionalText(255),
+    district: optionalText(255),
+    city: optionalText(255),
+    state: z
+      .string()
+      .length(2, "Use a sigla de dois caracteres")
+      .or(z.literal(""))
+      .optional(),
+  }),
+});
+
+export type ClinicProfileSchema = z.infer<typeof clinicProfileSchema>;

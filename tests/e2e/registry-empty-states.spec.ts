@@ -155,7 +155,7 @@ test("usuários sem cadastro convidam a equipe, e a busca sem resultado cita o t
   const state = { empty: true };
   await emptyUntilReleased(page, USERS_PATH, state);
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   const invite = emptyState(page, "Nenhum usuário cadastrado");
   await expect(invite).toContainText(

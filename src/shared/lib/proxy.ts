@@ -11,10 +11,6 @@ import {
   SESSION_UNAVAILABLE_ROUTE,
 } from "@/shared/lib/routes";
 
-// ============================================================================
-// FUNÇÕES AUXILIARES
-// ============================================================================
-
 function shouldSkipMiddleware(pathname: string): boolean {
   return (
     pathname.startsWith("/_next") ||
@@ -22,10 +18,6 @@ function shouldSkipMiddleware(pathname: string): boolean {
     pathname.includes(".")
   );
 }
-
-// ============================================================================
-// HELPERS DE REDIRECT
-// ============================================================================
 
 function forward(request: NextRequest): NextResponse {
   const headers = new Headers(request.headers);
@@ -53,10 +45,6 @@ function redirectToSessionUnavailable(request: NextRequest): NextResponse {
   return NextResponse.redirect(new URL(destination, request.url));
 }
 
-// ============================================================================
-// SESSION CONTEXT — estado lido dos cookies uma única vez por request
-// ============================================================================
-
 interface SessionContext {
   accessToken: string | undefined;
   refreshToken: string | undefined;
@@ -75,10 +63,6 @@ function readSessionFromCookies(request: NextRequest): SessionContext {
     isPrivate: isPrivateRoute(pathname),
   };
 }
-
-// ============================================================================
-// CASO 1: Não autenticado (sem access_token)
-// ============================================================================
 
 async function handleUnauthenticated(
   request: NextRequest,
@@ -107,10 +91,6 @@ async function handleUnauthenticated(
   return forward(request);
 }
 
-// ============================================================================
-// CASO 2: Autenticado
-// ============================================================================
-
 function handleAuthenticated(
   request: NextRequest,
   session: SessionContext
@@ -121,11 +101,6 @@ function handleAuthenticated(
 
   return forward(request);
 }
-
-
-// ============================================================================
-// PROXY PRINCIPAL
-// ============================================================================
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;

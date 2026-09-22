@@ -24,12 +24,6 @@ export const ASSIGNABLE_ROLES: readonly AssignableRole[] = [
 
 export const STAFF_ROLES: readonly StaffRole[] = ["owner", ...ASSIGNABLE_ROLES];
 
-/**
- * Reduz o papel atual de um usuário ao papel de equipe equivalente, caindo no
- * padrão quando o valor não é reconhecido. Preserva `owner`: reenviar o papel
- * real numa atualização evita que desativar um owner o rebaixe (o `PUT` exige
- * `role`).
- */
 export function toStaffRole(role: string | undefined): StaffRole {
   return isStaffRole(role) ? role : "professional";
 }
@@ -66,11 +60,6 @@ export function isProfessionalOnly(roles: string[] | undefined): boolean {
   return (roles ?? []).includes("professional") && !hasSchedulingRole(roles);
 }
 
-/**
- * Espelha os papéis que recebem as permissões `medical-records.*` no backend.
- * A recepcionista não está entre eles: oferecer o prontuário a ela só produziria
- * um 403.
- */
 export const MEDICAL_RECORDS_ROLES: UserRole[] = ["owner", "admin", "professional"];
 
 export function hasMedicalRecordsRole(roles: string[] | undefined): boolean {

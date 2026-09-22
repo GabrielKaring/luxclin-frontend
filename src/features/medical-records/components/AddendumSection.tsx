@@ -12,7 +12,6 @@ interface AddendumSectionProps {
   addenda: MedicalRecord["addenda"];
 }
 
-/** Complementa um prontuário finalizado (imutável) com adendos. */
 export function AddendumSection({ recordId, addenda }: Readonly<AddendumSectionProps>) {
   const [notes, setNotes] = useState("");
   const addAddendum = useAddAddendum(recordId);

@@ -18,13 +18,6 @@ function normalize(value: string): string {
     .toLowerCase();
 }
 
-/**
- * Entrada de texto livre com sugestões filtradas pelo que já foi digitado.
- * O valor nunca é restrito à lista — as sugestões só encurtam a digitação.
- *
- * Escape não é tratado aqui: dentro de um drawer o Radix captura a tecla no
- * document antes de qualquer handler local, e fingir o contrário mentiria.
- */
 export function LuxSuggestInput({
   value,
   onValueChange,
@@ -52,7 +45,6 @@ export function LuxSuggestInput({
   }, [suggestions, value]);
 
   const visible = open && !disabled && matches.length > 0;
-  // As sugestões podem encolher enquanto a lista está aberta (refetch da query).
   const activeOption = activeIndex >= 0 && activeIndex < matches.length ? matches[activeIndex] : null;
 
   function choose(suggestion: string) {
@@ -73,7 +65,6 @@ export function LuxSuggestInput({
       setActiveIndex((current) => (current <= 0 ? matches.length - 1 : current - 1));
       return;
     }
-    // Enter sem sugestão destacada não é interceptado: o texto livre é do consumidor.
     if (event.key === "Enter") {
       if (visible && activeOption) {
         event.preventDefault();

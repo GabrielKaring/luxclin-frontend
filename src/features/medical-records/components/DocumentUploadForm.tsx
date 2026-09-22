@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FileUp, X } from "lucide-react";
+import { toast } from "sonner";
+import { useHydrated } from "@/shared/hooks/useHydrated";
+import { Button, Input, Label, LuxFileDropzone, NativeSelect } from "@/shared/ui";
+import { clientDocumentSchema, DOCUMENT_CATEGORIES, type ClientDocumentSchema } from "../schemas";
+import { useUploadClientDocument } from "../hooks/useClientDocuments";
+
+const ACCEPTED = ["application/pdf", "image/jpeg", "image/png"];
+const MAX_BYTES = 10 * 1024 * 1024;
+
+export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }>) {
+  const hydrated = useHydrated();
+  const upload = useUploadClientDocument(patientId);
+  const [file, setFile] = useState<File | null>(null);
+
+  const form = useForm<ClientDocumentSchema>({
+    resolver: zodResolver(clientDocumentSchema),
+    defaultValues: { category: "consent", name: "" },
+  });
+
+  function pick(files: File[]) {
+    const [candidate] = files;
+    if (!candidate) return;
+
+    if (!ACCEPTED.includes(candidate.type)) {
+      toast.warning("Envie um PDF, JPEG ou PNG.");
+      return;
+    }
+    if (candidate.size > MAX_BYTES) {
+      toast.warning("O arquivo passa de 10 MB.");
+      return;
+    }
+
+    setFile(candidate);
+  }
+
+  async function submit(values: ClientDocumentSchema) {
+    if (!file) return;
+
+    const sent = await upload
+      .mutateAsync({ file, category: values.category, name: values.name?.trim() || undefined })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!sent) return;
+
+    setFile(null);
+    form.reset({ category: values.category, name: "" });
+  }
+
+  const nameError = form.formState.errors.name?.message;
+
+  return (
+    <form method="post" noValidate onSubmit={form.handleSubmit(submit)} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="document-category">Categoria *</Label>
+          <NativeSelect id="document-category" {...form.register("category")}>
+            {DOCUMENT_CATEGORIES.map((category) => (
+              <option key={category.value} value={category.value}>
+                {category.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="document-name">Nome</Label>
+          <Input id="document-name" placeholder="Usa o nome do arquivo se vazio" {...form.register("name")} />
+          {nameError && <p className="text-body-sm text-danger-fg">{nameError}</p>}
+        </div>
+      </div>
+
+      {file ? (
+        <div className="flex items-center gap-2 rounded-md border border-neutral-200 px-3 py-2">
+          <FileUp className="size-4 shrink-0 text-neutral-500" />
+          <span className="min-w-0 flex-1 truncate text-body-sm text-neutral-800">{file.name}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Remover arquivo selecionado"
+            disabled={upload.isPending}
+            onClick={() => setFile(null)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      ) : (
+        <LuxFileDropzone
+          accept={ACCEPTED.join(",")}
+          disabled={!hydrated}
+          icon={<FileUp className="size-6" />}
+          label="Arraste o arquivo ou clique para selecionar (PDF, JPEG ou PNG, até 10 MB)"
+          onFiles={pick}
+        />
+      )}
+
+      <div className="flex justify-end">
+        <Button type="submit" disabled={!hydrated || !file || upload.isPending}>
+          {upload.isPending ? "Enviando..." : "Enviar documento"}
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -68,7 +68,6 @@ async function parseError(response: Response): Promise<never> {
     suggestions?: string[];
   };
 
-  // A detecção de conflito não depende da mensagem: usa o `conflict` do corpo.
   if (response.status === 409 && body.conflict) {
     throw new AppointmentConflictError(
       body.conflict,
@@ -99,7 +98,6 @@ export function useCreateAppointment() {
       queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Agendamento criado com sucesso!");
     },
-    // Conflitos (409) são tratados inline pelo formulário; demais erros viram toast.
     onError: (error: Error) => {
       if (!(error instanceof AppointmentConflictError)) toast.error(error.message);
     },

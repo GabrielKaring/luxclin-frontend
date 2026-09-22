@@ -8,6 +8,13 @@ import { PASSWORD_MESSAGES, passwordSchema } from "@/shared/lib/password";
 import {
   ADDENDUM_ON_CREATE,
   APPOINTMENTS,
+  AUTH_SESSIONS,
+  CLIENT_ALERTS,
+  CLIENT_DOCUMENTS,
+  CLIENT_NOTES,
+  DOCUMENT_CATEGORY_LABELS,
+  MAINTENANCE_WINDOWS,
+  ROOM_OCCUPANCY,
   APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
   AVAILABILITY,
@@ -291,6 +298,47 @@ const TIMEZONE_VALUES: readonly string[] = [
 
 function invalid(res: ServerResponse, details: Record<string, string[]>): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
+}
+
+type StubNote = {
+  id: string;
+  content: string;
+  author_id: string;
+  author_name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+function canEditNote(note: StubNote, role: Role | null): boolean {
+  if (!role) return false;
+
+  return note.author_id === USERS[role].id || role === "owner" || role === "admin";
+}
+
+function presentNote(note: StubNote, role: Role | null): Record<string, unknown> {
+  return {
+    id: note.id,
+    content: note.content,
+    author: { id: note.author_id, name: note.author_name },
+    can_edit: canEditNote(note, role),
+    created_at: note.created_at,
+    updated_at: note.updated_at,
+  };
+}
+
+function noteContent(body: unknown): string | Record<string, string[]> {
+  const content = (body as { content?: unknown } | undefined)?.content;
+  const trimmed = typeof content === "string" ? content.trim() : "";
+  if (!trimmed) return { content: ["Escreva a anotação."] };
+  if (trimmed.length > 5000) return { content: ["A anotação pode ter no máximo 5000 caracteres."] };
+
+  return trimmed;
+}
+
+function canAddPhotos(status: string, role: Role | null): boolean {
+  if (!role || status === "finalized") return false;
+
+  return role === "owner" || role === "admin";
 }
 
 function invalidProfessional(res: ServerResponse): void {
@@ -1009,11 +1057,45 @@ const routes: Record<string, Handler> = {
     ),
   ),
 
-  "GET /api/v1/rooms": ({ search }, res) => {
+  "GET /api/v1/rooms": guard(["owner", "admin"], ({ search }, res) => {
     const term = search.get("search")?.toLowerCase();
     const items = term ? ROOMS.filter((r) => r.name.toLowerCase().includes(term)) : ROOMS;
     return paginated(res, items);
-  },
+  }),
+  "GET /api/v1/rooms/occupancy": guard(["owner", "admin"], (_ctx, res) => ok(res, ROOM_OCCUPANCY)),
+
+  "GET /api/v1/maintenance-windows": guard(["owner", "admin"], ({ search }, res) =>
+    paginatedSlice(res, MAINTENANCE_WINDOWS, search, 15),
+  ),
+  "POST /api/v1/maintenance-windows": guard(
+    ["owner", "admin"],
+    requireFields(["maintainable_type", "maintainable_id", "starts_at", "ends_at"], ({ body }, res) => {
+      const sent = body as Record<string, string | null>;
+      const type = sent.maintainable_type;
+      if (type !== "room" && type !== "equipment") {
+        return invalid(res, { maintainable_type: ["Recurso inválido. Use room ou equipment."] });
+      }
+      const pool: readonly { id: string; name: string }[] = type === "room" ? ROOMS : EQUIPMENT;
+      const resource = pool.find((item) => item.id === sent.maintainable_id);
+      if (!resource) return notFound(res);
+
+      return ok(
+        res,
+        {
+          id: IDS.maintenanceCreated,
+          resource: { type, id: resource.id, name: resource.name },
+          starts_at: new Date(String(sent.starts_at)).toISOString(),
+          ends_at: new Date(String(sent.ends_at)).toISOString(),
+          notes: sent.notes ?? null,
+          created_at: new Date().toISOString(),
+        },
+        201,
+      );
+    }),
+  ),
+
+  "GET /api/v1/auth/sessions": authenticated((_ctx, res) => ok(res, AUTH_SESSIONS)),
+  "DELETE /api/v1/auth/sessions": authenticated((_ctx, res) => send(res, 204)),
   "POST /api/v1/rooms": guard(
     ["owner", "admin"],
     requireFields(["name", "capacity"], ({ body }, res) =>
@@ -1467,12 +1549,16 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
-    handler: ({ search }, res) => {
+    handler: ({ search, role }, res) => {
       const appointmentId = search.get("appointment_id");
       const items = appointmentId
         ? TIMELINE.filter((entry) => entry.appointment_id === appointmentId)
         : TIMELINE;
-      return paginatedSlice(res, items, search);
+      return paginatedSlice(
+        res,
+        items.map((entry) => ({ ...entry, can_add_photos: canAddPhotos(entry.status, role) })),
+        search,
+      );
     },
   },
 
@@ -1740,6 +1826,160 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
       return guard(PRIVACY_MANAGERS, (_inner, response) =>
         ok(response, { ...request, status: "completed" }),
       )(ctx, res);
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/maintenance-windows\/[^/]+$/,
+    handler: guard(["owner", "admin"], ({ path }, res) =>
+      MAINTENANCE_WINDOWS.some((window) => window.id === segment(path, -1))
+        ? send(res, 204)
+        : notFound(res),
+    ),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/auth\/sessions\/[^/]+$/,
+    handler: authenticated(({ path }, res) =>
+      AUTH_SESSIONS.some((session) => session.id === segment(path, -1))
+        ? send(res, 204)
+        : notFound(res),
+    ),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes$/,
+    handler: authenticated(({ path, role }, res) => {
+      const clientId = segment(path, -2);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+
+      return ok(
+        res,
+        clientId === IDS.client ? CLIENT_NOTES.map((note) => presentNote(note, role)) : [],
+      );
+    }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes$/,
+    handler: authenticated(({ path, role, body }, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(path, -2))) return notFound(res);
+
+      const content = noteContent(body);
+      if (typeof content !== "string") return invalid(res, content);
+
+      const now = new Date().toISOString();
+      const author = USERS[role as Role];
+      return ok(
+        res,
+        presentNote(
+          {
+            id: IDS.noteCreated,
+            content,
+            author_id: author.id,
+            author_name: author.name,
+            created_at: now,
+            updated_at: now,
+          },
+          role,
+        ),
+        201,
+      );
+    }),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes\/[^/]+$/,
+    handler: authenticated(({ path, role, body }, res) => {
+      const note = CLIENT_NOTES.find((item) => item.id === segment(path, -1));
+      if (!note || segment(path, -3) !== IDS.client) return notFound(res);
+      if (!canEditNote(note, role)) {
+        return fail(res, 403, "FORBIDDEN", "Só o autor ou a administração altera esta anotação.");
+      }
+
+      const content = noteContent(body);
+      if (typeof content !== "string") return invalid(res, content);
+
+      return ok(res, presentNote({ ...note, content, updated_at: new Date().toISOString() }, role));
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes\/[^/]+$/,
+    handler: authenticated(({ path, role }, res) => {
+      const note = CLIENT_NOTES.find((item) => item.id === segment(path, -1));
+      if (!note || segment(path, -3) !== IDS.client) return notFound(res);
+      if (!canEditNote(note, role)) {
+        return fail(res, 403, "FORBIDDEN", "Só o autor ou a administração altera esta anotação.");
+      }
+
+      return send(res, 204);
+    }),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/documents$/,
+    handler: authenticated(({ path }, res) => {
+      const clientId = segment(path, -2);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+
+      return ok(res, clientId === IDS.client ? CLIENT_DOCUMENTS : []);
+    }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/documents$/,
+    handler: authenticated(({ path, role, body }, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(path, -2))) return notFound(res);
+
+      const sent = (body ?? {}) as Record<string, string | undefined>;
+      const details: Record<string, string[]> = {};
+      if (!sent.file) details.file = ["Anexe o arquivo do documento."];
+      else if (!/\.(pdf|jpe?g|png)$/i.test(sent.file)) details.file = ["Envie um PDF, JPEG ou PNG."];
+      if (!sent.category) details.category = ["O campo category é obrigatório."];
+      else if (!DOCUMENT_CATEGORY_LABELS[sent.category]) {
+        details.category = ["Categoria inválida. Use consent, exam, prescription ou other."];
+      }
+      if (sent.name && sent.name.length > 255) details.name = ["O campo name não pode ter mais de 255 caracteres."];
+      if (Object.keys(details).length > 0) return invalid(res, details);
+
+      const file = String(sent.file);
+      const uploader = USERS[role as Role];
+      return ok(
+        res,
+        {
+          id: IDS.documentCreated,
+          name: sent.name || file,
+          category: sent.category,
+          category_label: DOCUMENT_CATEGORY_LABELS[String(sent.category)],
+          mime_type: /\.pdf$/i.test(file) ? "application/pdf" : "image/png",
+          size: 1024,
+          url: `http://localhost/storage/documents/${encodeURIComponent(file)}?signature=e2e`,
+          uploaded_by: { id: uploader.id, name: uploader.name },
+          created_at: new Date().toISOString(),
+        },
+        201,
+      );
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/documents\/[^/]+$/,
+    handler: authenticated(({ path }, res) =>
+      segment(path, -3) === IDS.client &&
+      CLIENT_DOCUMENTS.some((document) => document.id === segment(path, -1))
+        ? send(res, 204)
+        : notFound(res),
+    ),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/alerts$/,
+    handler: authenticated(({ path }, res) => {
+      const clientId = segment(path, -2);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+
+      return ok(res, clientId === IDS.client ? CLIENT_ALERTS : []);
     }),
   },
   {

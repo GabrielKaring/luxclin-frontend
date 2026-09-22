@@ -27,3 +27,18 @@ export const updateEquipmentSchema = createEquipmentSchema;
 
 export type CreateEquipmentSchema = z.infer<typeof createEquipmentSchema>;
 export type UpdateEquipmentSchema = z.infer<typeof updateEquipmentSchema>;
+
+export const maintenanceSchema = z
+  .object({
+    maintainable_type: z.enum(["room", "equipment"]),
+    maintainable_id: z.string().min(1, "Escolha o recurso"),
+    starts_at: z.string().min(1, "Informe o início"),
+    ends_at: z.string().min(1, "Informe o fim"),
+    notes: z.string().max(1000, "Use no máximo 1000 caracteres").optional(),
+  })
+  .refine((data) => !data.starts_at || !data.ends_at || data.ends_at > data.starts_at, {
+    path: ["ends_at"],
+    message: "O fim precisa ser depois do início",
+  });
+
+export type MaintenanceSchema = z.infer<typeof maintenanceSchema>;

@@ -79,8 +79,6 @@ export function AppointmentFormFields({
   const professionals = professionalsQuery.data;
   const rooms = roomsQuery.data;
 
-  // Trocar o procedimento revalida as seleções dependentes: o que ficou fora
-  // da nova lista é limpo; o que segue válido é preservado.
   useEffect(() => {
     if (professionals && professionalId && !professionals.some((p) => p.id === professionalId)) {
       setValue("professional_id", "");

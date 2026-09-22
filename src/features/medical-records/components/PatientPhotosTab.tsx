@@ -8,16 +8,16 @@ import {
   LuxEmptyState,
   LuxLoadFailed,
   LuxRetryButton,
-  LuxSignedImage,
 } from "@/shared/ui";
 import { calendarDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { formatDate } from "@/shared/lib/utils";
-import type { RecordPhoto, TimelineEntry } from "@/shared/types/medicalRecord";
+import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
-import { PHOTO_TYPE_LABELS, PHOTO_TYPES, photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
+import { PhotoSession } from "./PhotoSession";
+import { SessionPhotosDrawer } from "./SessionPhotosDrawer";
 
 export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>) {
   const {
@@ -32,6 +32,7 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
     fetchNextPage,
   } = usePatientTimeline(patientId);
   const [gallery, setGallery] = useState<TimelineEntry | null>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
   const timeZone = useClinicTimezone();
 
   if (isLoading) {
@@ -39,7 +40,10 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
   }
 
   const entries = data?.entries ?? [];
-  const sessions = entries.filter((entry) => (entry.photos ?? []).length > 0);
+  const sessions = entries.filter(
+    (entry) => (entry.photos ?? []).length > 0 || entry.can_add_photos === true,
+  );
+  const uploading = entries.find((entry) => entry.id === uploadingId);
 
   if (entries.length === 0 && error instanceof PatientNotFoundError) {
     return (
@@ -66,7 +70,7 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
       <LuxEmptyState
         icon={<ImageOff className="size-6" />}
         title="Nenhuma foto registrada ainda"
-        message="As fotos de antes e depois aparecem aqui assim que forem anexadas a um atendimento."
+        message="As fotos entram pela sessão do atendimento. Sessões com prontuário finalizado não aceitam fotos novas."
       />
     );
   }
@@ -88,6 +92,9 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
             entry={session}
             timeZone={timeZone}
             onOpen={() => setGallery(session)}
+            onAddPhotos={
+              session.can_add_photos ? () => setUploadingId(session.id) : undefined
+            }
           />
         ))
       )}
@@ -110,6 +117,14 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
         </div>
       )}
 
+      {uploading && (
+        <SessionPhotosDrawer
+          entry={uploading}
+          subtitle={`Atendimento de ${formatDate(calendarDate(uploading.date, timeZone))}`}
+          onClose={() => setUploadingId(null)}
+        />
+      )}
+
       {gallery && (
         <PhotoGalleryDialog
           open
@@ -119,69 +134,6 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
           photos={gallery.photos ?? []}
         />
       )}
-    </div>
-  );
-}
-
-function PhotoSession({
-  entry,
-  timeZone,
-  onOpen,
-}: Readonly<{ entry: TimelineEntry; timeZone?: string; onOpen: () => void }>) {
-  const photos = entry.photos ?? [];
-  const altTexts = photoAltTexts(photos);
-
-  return (
-    <section className="flex flex-col gap-2">
-      <header className="flex flex-wrap items-baseline gap-x-2">
-        <h3 className="text-body-sm font-medium text-neutral-800">
-          {entry.procedure_name ?? "Atendimento"}
-        </h3>
-        <span className="text-caption">{formatDate(calendarDate(entry.date, timeZone))}</span>
-      </header>
-
-      <div className="flex flex-wrap gap-4">
-        {PHOTO_TYPES.map((type) => (
-          <PhotoGroup
-            key={type}
-            label={PHOTO_TYPE_LABELS[type]}
-            photos={photos.filter((photo) => photo.type === type)}
-            altTexts={altTexts}
-            onOpen={onOpen}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function PhotoGroup({
-  label,
-  photos,
-  altTexts,
-  onOpen,
-}: Readonly<{
-  label: string;
-  photos: RecordPhoto[];
-  altTexts: Record<string, string>;
-  onOpen: () => void;
-}>) {
-  if (photos.length === 0) return null;
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <h4 className="text-caption font-medium">{label}</h4>
-      <div className="flex flex-wrap gap-2">
-        {photos.map((photo) => (
-          <LuxSignedImage
-            key={photo.id}
-            src={photo.thumbnail_url}
-            alt={altTexts[photo.id]}
-            className="size-20"
-            onClick={onOpen}
-          />
-        ))}
-      </div>
     </div>
   );
 }

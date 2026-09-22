@@ -12,17 +12,6 @@ interface LuxSignedImageProps {
   imageRef?: Ref<HTMLImageElement>;
 }
 
-/**
- * Imagem servida por URL assinada de storage — único ponto do projeto que faz
- * essa escolha para esse tipo de URL.
- *
- * Usa `<img>` cru em vez de `next/image` de propósito. O otimizador precisaria
- * de `remotePatterns` para o host do storage, que muda entre ambientes; e,
- * quando a versão otimizada não está mais em cache, ele refaz o fetch da URL
- * original — que a essa altura pode ter a assinatura vencida, servindo imagem
- * quebrada. Quando o backend já entrega a imagem em mais de uma resolução,
- * também não há ganho de redimensionamento a capturar.
- */
 export function LuxSignedImage({
   src,
   alt,

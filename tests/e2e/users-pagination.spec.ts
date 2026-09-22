@@ -79,7 +79,7 @@ test("a paginação numerada dos usuários troca de página mantendo as linhas a
     await fulfillJson(route, usersBody(["Ana Paula", "Bruno Melo"], { ...paged, page: 1 }));
   });
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   await expect(page.getByRole("cell", { name: "Ana Paula", exact: true })).toBeVisible();
   await expect.soft(page.getByText("Mostrando 1 a 2 de 5 usuários")).toBeVisible();
@@ -122,7 +122,7 @@ test("falha ao trocar de página nos usuários mostra o aviso sem deixar as linh
     await fulfillJson(route, usersBody(["Ana Paula", "Bruno Melo"], { ...paged, page: 1 }));
   });
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=team");
 
   await expect(page.getByRole("cell", { name: "Ana Paula", exact: true })).toBeVisible();
 

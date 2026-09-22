@@ -5,7 +5,7 @@ import { trackWrites } from "./fixtures/requests";
 import { EQUIPMENT, IDS, ROOMS } from "./stub/fixtures";
 
 test.describe("salas — lista", () => {
-  test("lista carrega a sala do stub com capacidade e status", async ({
+  test("lista carrega a sala do stub com capacidade, status, uso atual e os indicadores do dia", async ({
     page,
     context,
   }) => {
@@ -17,6 +17,21 @@ test.describe("salas — lista", () => {
     await expect(
       page.getByRole("switch", { name: "Sala ativa: Sala 1" }),
     ).toHaveAttribute("aria-checked", "true");
+
+    await expect.soft(page.getByText("Em uso", { exact: true })).toBeVisible();
+    await expect.soft(page.getByText("Maria Silva · Dra. Ana até 11:00")).toBeVisible();
+    await expect
+      .soft(page.getByRole("meter", { name: "Ocupação hoje" }))
+      .toHaveAttribute("aria-valuenow", "68");
+
+    const indicator = (label: string) =>
+      page.getByText(label, { exact: true }).first().locator("..");
+    await expect.soft(indicator("Salas disponíveis")).toHaveText("Salas disponíveis0 de 1agora");
+    await expect.soft(indicator("Ocupação hoje")).toHaveText("Ocupação hoje68%do expediente");
+    await expect.soft(indicator("Equipamentos ativos")).toHaveText("Equipamentos ativos1 de 1");
+    await expect
+      .soft(indicator("Manutenções previstas"))
+      .toHaveText("Manutenções previstas1próximos 30 dias");
   });
 
   test("erro ao carregar exibe a mensagem de falha", async ({

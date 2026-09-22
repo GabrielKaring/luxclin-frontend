@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { PROFESSIONAL_IN_REVIEW, REVIEW_TODAY } from "./stub/fixtures";
+import { APPOINTMENTS, IDS, PROFESSIONAL_IN_REVIEW, PROFESSIONALS, REVIEW_TODAY, atClinic } from "./stub/fixtures";
 
 const NOW = new Date(`${REVIEW_TODAY}T12:00:00Z`);
 
@@ -46,7 +46,7 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
   await expect(atTime(page, "10:00")).toHaveAccessibleName(/Elisa Aguardando/);
   expect.soft(calls.at(-1)).toEqual({ date: "2026-09-09", professionalId: null });
 
-  await page.getByRole("combobox").click();
+  await page.getByRole("combobox", { name: "Filtrar por profissional" }).click();
   await page.getByRole("option", { name: PROFESSIONAL_IN_REVIEW.name }).click();
 
   await expect(columnHeader(page, PROFESSIONAL_IN_REVIEW.name)).toBeVisible();
@@ -57,7 +57,7 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
     .poll(() => calls.at(-1))
     .toEqual({ date: "2026-09-09", professionalId: PROFESSIONAL_IN_REVIEW.id });
 
-  await page.getByRole("combobox").click();
+  await page.getByRole("combobox", { name: "Filtrar por profissional" }).click();
   await page.getByRole("option", { name: "Todos os profissionais" }).click();
 
   await expect(atTime(page, "09:00")).toHaveAccessibleName(/Ana Revisada/);
@@ -66,4 +66,94 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
   expect.soft(calls.filter((call) => call.date !== "2026-09-09")).toEqual([
     { date: REVIEW_TODAY, professionalId: null },
   ]);
+});
+
+test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a consulta", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(new Date("2026-09-07T12:00:00Z"));
+
+  const inRoom = {
+    ...APPOINTMENTS[0],
+    id: "filter-room",
+    starts_at: atClinic("2026-09-08", "09:00"),
+    ends_at: atClinic("2026-09-08", "10:00"),
+    equipment_id: IDS.equipment,
+    client: { id: IDS.client, name: "Paciente Laser" },
+  };
+  const elsewhere = {
+    ...APPOINTMENTS[0],
+    id: "filter-elsewhere",
+    starts_at: atClinic("2026-09-09", "09:00"),
+    ends_at: atClinic("2026-09-09", "10:00"),
+    room_id: "44444444-4444-4444-8444-444444444445",
+    room: { id: "44444444-4444-4444-8444-444444444445", name: "Sala 2" },
+    equipment_id: null,
+    client: { id: IDS.client, name: "Paciente Outra Sala" },
+  };
+  const queries: string[] = [];
+  await page.route(
+    (url) => url.pathname === "/api/proxy/api/v1/appointments",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      queries.push(new URL(route.request().url()).search);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: [inRoom, elsewhere] }),
+      });
+    },
+  );
+  await page.goto("/appointments");
+
+  const laser = page.getByRole("button", { name: /Paciente Laser/ });
+  const other = page.getByRole("button", { name: /Paciente Outra Sala/ });
+  await expect(laser).toBeVisible();
+  await expect(other).toBeVisible();
+  const before = [...queries];
+
+  await page.getByRole("combobox", { name: "Filtrar por sala" }).click();
+  await page.getByRole("option", { name: "Sala 1", exact: true }).click();
+
+  await expect(other).toHaveCount(0);
+  await expect.soft(laser).toBeVisible();
+  await expect.soft(page.getByText(/· 1 agendamento$/)).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Filtrar por sala" }).click();
+  await page.getByRole("option", { name: "Todas as salas", exact: true }).click();
+  await expect(other).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Filtrar por equipamento" }).click();
+  await page.getByRole("option", { name: "Laser CO2", exact: true }).click();
+
+  await expect(other).toHaveCount(0);
+  await expect.soft(laser).toBeVisible();
+  expect(queries).toEqual(before);
+});
+
+test("recepcionista filtra só por profissional e a agenda não busca salas nem equipamentos", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "receptionist" });
+  await page.clock.setFixedTime(new Date("2026-09-07T12:00:00Z"));
+
+  const lookups: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/proxy/api/v1/rooms" || pathname === "/api/proxy/api/v1/equipment/lookup") {
+      lookups.push(pathname);
+    }
+  });
+  await page.goto("/appointments");
+
+  await expect(page.getByRole("combobox", { name: "Filtrar por profissional" })).toBeVisible();
+  await expect.soft(page.getByRole("combobox", { name: "Filtrar por sala" })).toHaveCount(0);
+  await expect.soft(page.getByRole("combobox", { name: "Filtrar por equipamento" })).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Filtrar por profissional" }).click();
+  await expect(page.getByRole("option", { name: PROFESSIONALS[0].name, exact: true })).toBeVisible();
+  expect(lookups).toEqual([]);
 });

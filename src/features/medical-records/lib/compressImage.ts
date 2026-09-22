@@ -1,10 +1,3 @@
-/**
- * Comprime uma imagem no navegador antes do upload (limite de 1MB por foto).
- *
- * Redimensiona para caber em `maxDimension` px e reduz a qualidade JPEG de
- * forma iterativa até atingir o alvo de tamanho. Mantém o arquivo original
- * caso a compressão não seja suportada ou já esteja dentro do limite.
- */
 const MAX_BYTES = 1_000_000;
 const MAX_DIMENSION = 1600;
 
@@ -51,7 +44,6 @@ export async function compressImage(file: File): Promise<File> {
   } catch {
     return file;
   } finally {
-    // Libera o bitmap decodificado (evita picos de memória em lotes grandes).
     bitmap?.close();
   }
 }

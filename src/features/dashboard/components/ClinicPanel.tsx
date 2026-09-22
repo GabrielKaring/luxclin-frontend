@@ -16,6 +16,7 @@ import {
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
 import { failureMessage, isForbidden } from "../lib/errors";
 import { appointmentsLabel } from "../lib/header";
+import { occupancySub, occupancyValue, pendingDelta, totalDelta } from "../lib/indicators";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
@@ -90,6 +91,8 @@ export function ClinicPanel({
   }
 
   const { today: day, month } = data;
+  const agendamentos = totalDelta(day.comparison);
+  const pendentes = pendingDelta(day.by_status.scheduled, day.comparison);
 
   return (
     <div>
@@ -98,9 +101,25 @@ export function ClinicPanel({
       <div className="space-y-6">
         <ClinicInactiveResources resources={data.inactive_resources} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <LuxStatCard label="Agendamentos hoje" value={day.total} sub={formatDate(day.date)} />
-          <LuxStatCard label="Confirmados" value={day.by_status.confirmed} />
-          <LuxStatCard label="Cancelados" value={day.by_status.cancelled} />
+          <LuxStatCard
+            label="Agendamentos hoje"
+            value={day.total}
+            sub={formatDate(day.date)}
+            delta={agendamentos?.label}
+            deltaDir={agendamentos?.dir}
+          />
+          <LuxStatCard
+            label="Taxa de ocupação"
+            value={occupancyValue(day.occupancy)}
+            sub={occupancySub(day.occupancy)}
+          />
+          <LuxStatCard
+            label="Confirmações pendentes"
+            value={day.by_status.scheduled}
+            delta={pendentes?.label}
+            deltaDir={pendentes?.dir}
+            lowerIsBetter
+          />
           <LuxStatCard
             label="Procedimentos realizados"
             value={month.procedures_completed}

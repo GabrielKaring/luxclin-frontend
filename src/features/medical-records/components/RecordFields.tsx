@@ -37,7 +37,6 @@ export function RecordFields({
       setProductInput("");
       return;
     }
-    // O submit barraria em silêncio, sem campo onde exibir a mensagem.
     if (value.length > MAX_LIST_ITEM_LENGTH) {
       toast.error(`O nome do produto deve ter no máximo ${MAX_LIST_ITEM_LENGTH} caracteres.`);
       return;

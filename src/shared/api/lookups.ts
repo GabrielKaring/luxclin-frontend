@@ -38,9 +38,10 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
   });
 }
 
-export function useEquipmentOptions() {
+export function useEquipmentOptions({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery<LookupOption[]>({
     queryKey: ["equipment", "lookup"],
+    enabled,
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/equipment/lookup");
       if (!response.ok) throw new Error("Erro ao carregar equipamentos.");
@@ -62,9 +63,10 @@ export function useProcedureOptions() {
   });
 }
 
-export function useRoomOptions() {
+export function useRoomOptions({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery<Room[]>({
     queryKey: ["rooms", "all"],
+    enabled,
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/rooms?per_page=100");
       if (!response.ok) throw new Error("Erro ao carregar salas.");

@@ -61,13 +61,6 @@ async function redirectPendingOnboarding(response: Response): Promise<void> {
   window.location.href = ONBOARDING_ROUTE;
 }
 
-/**
- * Cliente HTTP com refresh token automático e transparente.
- * Use este cliente para todas as chamadas a rotas protegidas da API.
- *
- * @example
- * const data = await api("/api/proxy/api/v1/appointments").then(r => r.json());
- */
 export async function api(
   input: string,
   init?: RequestInit,

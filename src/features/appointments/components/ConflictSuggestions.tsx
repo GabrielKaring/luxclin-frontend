@@ -11,7 +11,6 @@ interface ConflictSuggestionsProps {
   onSelect: (iso: string) => void;
 }
 
-/** Banner de conflito de recurso com os próximos horários livres como botões. */
 export function ConflictSuggestions({
   message,
   suggestions,

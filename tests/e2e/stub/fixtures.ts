@@ -448,6 +448,16 @@ export const IDS = {
   portalPast: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
   portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
   portalCreated: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5",
+  maintenanceRoom: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+  maintenanceEquipment: "cccccccc-cccc-4ccc-8ccc-ccccccccccc2",
+  maintenanceCreated: "cccccccc-cccc-4ccc-8ccc-ccccccccccc3",
+  alertAllergy: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+  alertCaution: "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+  noteOwn: "ffffffff-ffff-4fff-8fff-fffffffffff1",
+  noteOther: "ffffffff-ffff-4fff-8fff-fffffffffff2",
+  noteCreated: "ffffffff-ffff-4fff-8fff-fffffffffff3",
+  documentConsent: "ffffffff-ffff-4fff-8fff-fffffffffff4",
+  documentCreated: "ffffffff-ffff-4fff-8fff-fffffffffff5",
 } as const;
 
 export const USERS: Record<Role, { id: string; name: string; email: string; roles: Role[] }> = {
@@ -808,6 +818,25 @@ export const CLINIC_BUSINESS_HOURS = [
 
 export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
+  name: "Clínica E2E",
+  legal_name: "Clínica E2E Ltda",
+  document: "12.345.678/0001-90",
+  email: "contato@clinica-e2e.app.br",
+  phone: "(48) 3333-0000",
+  address: {
+    zip_code: "88000-000",
+    street: "Rua das Flores",
+    number: "100",
+    complement: "Sala 2",
+    district: "Centro",
+    city: "Florianópolis",
+    state: "SC",
+  },
+  notifications: {
+    appointment_reminder: true,
+    appointment_confirmation: true,
+    schedule_review: false,
+  },
   timezone: "America/Sao_Paulo",
   uses_commission: true,
   opening_time: "08:00",
@@ -1745,10 +1774,149 @@ export const PROFESSIONAL_DASHBOARD = {
 };
 
 export const CLINIC_DASHBOARD = {
-  today: PROFESSIONAL_DASHBOARD.today,
+  today: {
+    ...PROFESSIONAL_DASHBOARD.today,
+    comparison: {
+      date: "2026-08-30",
+      total: 4,
+      by_status: {
+        pending: 3,
+        confirmed: 1,
+        in_progress: 0,
+        completed: 0,
+        cancelled: 0,
+        no_show: 0,
+      },
+      delta: 2,
+      delta_percent: 50,
+    },
+    occupancy: {
+      rate: 68,
+      busy_minutes: 408,
+      available_minutes: 600,
+      rooms: [{ id: IDS.room, name: "Sala 1", rate: 68, busy_minutes: 408 }],
+    },
+    revenue: { today: 1250.5, previous: 1000, delta_percent: 25 },
+  },
   month: PROFESSIONAL_DASHBOARD.month,
   inactive_resources: [
     { type: "room", id: IDS.room, name: "Sala 1" },
     { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
   ],
+};
+
+export const ROOM_OCCUPANCY = {
+  date: "2026-08-31",
+  rate: 68,
+  busy_minutes: 408,
+  available_minutes: 600,
+  maintenance_upcoming: 1,
+  rooms: [
+    {
+      id: IDS.room,
+      name: "Sala 1",
+      rate: 68,
+      busy_minutes: 408,
+      in_use: {
+        appointment_id: IDS.appointmentInProgress,
+        client_name: "Maria Silva",
+        professional_name: "Dra. Ana",
+        ends_at: "2026-08-31T15:00:00.000000Z",
+      },
+      maintenance: null,
+    },
+  ],
+};
+
+export const MAINTENANCE_WINDOWS = [
+  {
+    id: IDS.maintenanceRoom,
+    resource: { type: "room", id: IDS.room, name: "Sala 1" },
+    starts_at: "2030-05-25T12:00:00.000000Z",
+    ends_at: "2030-05-28T22:00:00.000000Z",
+    notes: "Pintura das paredes",
+    created_at: "2026-08-01T12:00:00.000000Z",
+  },
+  {
+    id: IDS.maintenanceEquipment,
+    resource: { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
+    starts_at: "2026-01-10T12:00:00.000000Z",
+    ends_at: "2026-01-12T22:00:00.000000Z",
+    notes: null,
+    created_at: "2026-01-01T12:00:00.000000Z",
+  },
+];
+
+export const CLIENT_ALERTS = [
+  {
+    id: IDS.alertAllergy,
+    type: "allergy",
+    label: "Alergia",
+    description: "Lidocaína",
+    created_at: "2026-08-01T12:00:00.000000Z",
+  },
+  {
+    id: IDS.alertCaution,
+    type: "caution",
+    label: "Atenção",
+    description: "Pele sensível a ácidos",
+    created_at: "2026-08-02T12:00:00.000000Z",
+  },
+];
+
+export const AUTH_SESSIONS = [
+  {
+    id: "5f1c0e2a9b7d4c3e8a6f1b2d0c9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
+    name: "Chrome no Linux",
+    current: true,
+    created_at: "2026-08-30T12:00:00.000000Z",
+    expires_at: "2026-09-29T12:00:00.000000Z",
+  },
+  {
+    id: "7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a5f1c0e2a9b7d4c3e8a6f1b2d0c9e8f",
+    name: "Safari no iPhone",
+    current: false,
+    created_at: "2026-08-20T12:00:00.000000Z",
+    expires_at: "2026-09-19T12:00:00.000000Z",
+  },
+];
+
+export const CLIENT_NOTES = [
+  {
+    id: IDS.noteOwn,
+    content: "Paciente relatou melhora da sensibilidade após a segunda sessão.",
+    author_id: IDS.userProfessional,
+    author_name: "Profissional E2E",
+    created_at: "2026-08-10T13:00:00.000000Z",
+    updated_at: "2026-08-10T13:00:00.000000Z",
+  },
+  {
+    id: IDS.noteOther,
+    content: "Evitar ácidos até a próxima avaliação.",
+    author_id: IDS.userAdmin,
+    author_name: "Admin E2E",
+    created_at: "2026-08-01T13:00:00.000000Z",
+    updated_at: "2026-08-02T09:00:00.000000Z",
+  },
+];
+
+export const CLIENT_DOCUMENTS = [
+  {
+    id: IDS.documentConsent,
+    name: "Termo de consentimento assinado",
+    category: "consent",
+    category_label: "Termo de consentimento",
+    mime_type: "application/pdf",
+    size: 245760,
+    url: "http://localhost/storage/documents/termo.pdf?signature=e2e",
+    uploaded_by: { id: IDS.userAdmin, name: "Admin E2E" },
+    created_at: "2026-08-05T13:00:00.000000Z",
+  },
+];
+
+export const DOCUMENT_CATEGORY_LABELS: Record<string, string> = {
+  consent: "Termo de consentimento",
+  exam: "Exame",
+  prescription: "Receita",
+  other: "Outro",
 };

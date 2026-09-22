@@ -41,7 +41,6 @@ export function RoomFormDrawer({ room, onClose }: Readonly<Props>) {
       }
       onClose();
     } catch {
-      // Error already handled by mutation onError/toast; keeps drawer open on failure.
     }
   }
 

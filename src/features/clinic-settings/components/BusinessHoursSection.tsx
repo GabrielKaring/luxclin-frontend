@@ -70,7 +70,6 @@ export function BusinessHoursSection() {
       setFlagged(saved.flagged_for_review ?? []);
       toast.success("Dias de atendimento atualizados.");
     } catch (err) {
-      // 422 vira mensagem por campo, sem toast genérico engolindo a validação.
       if (err instanceof ClinicSettingsUpdateError) {
         const entries = Object.entries(parseFieldErrors(err.body));
         const onScreen = entries.filter(([field]) => RENDERED_FIELD.test(field));

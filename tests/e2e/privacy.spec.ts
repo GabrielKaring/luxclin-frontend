@@ -39,7 +39,7 @@ test.describe("LGPD — painel admin", () => {
     ).toBeVisible();
   });
 
-  test("profissional (sem papel privilegiado) só tem a aba Histórico, sem a de LGPD", async ({
+  test("profissional (sem papel privilegiado) tem as abas clínicas, sem a de LGPD", async ({
     page,
     context,
   }) => {
@@ -49,7 +49,13 @@ test.describe("LGPD — painel admin", () => {
     await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
     await expect
       .soft(page.getByRole("tab"))
-      .toHaveText([/Histórico\s*3/, "Antes & depois", "Financeiro"]);
+      .toHaveText([
+        /Histórico\s*3/,
+        "Anotações clínicas",
+        "Antes & depois",
+        "Documentos",
+        "Financeiro",
+      ]);
     await expect.soft(page.getByRole("tab", { name: /LGPD/ })).toHaveCount(0);
     await expect.soft(
       page.getByRole("heading", { name: "Solicitações LGPD" }),

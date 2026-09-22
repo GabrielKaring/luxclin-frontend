@@ -2,35 +2,49 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEquipmentOptions } from "@/shared/api/lookups";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, LuxPageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 import { useRooms } from "../hooks/useRooms";
 import { useEquipment } from "../hooks/useEquipment";
+import { useRoomOccupancy } from "../hooks/useRoomOccupancy";
+import { RoomsIndicators } from "./RoomsIndicators";
 import { RoomsPanel } from "./RoomsPanel";
 import { EquipmentPanel } from "./EquipmentPanel";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
+import { MaintenancePanel } from "./MaintenancePanel";
+import { MaintenanceFormDrawer } from "./MaintenanceFormDrawer";
 
 const ROOMS_TAB = "rooms";
 const EQUIPMENT_TAB = "equipment";
+const MAINTENANCE_TAB = "maintenance";
+const TABS = [ROOMS_TAB, EQUIPMENT_TAB, MAINTENANCE_TAB] as const;
+type RoomsTab = (typeof TABS)[number];
+
+const CREATE_LABEL: Record<RoomsTab, string> = {
+  rooms: "Nova sala",
+  equipment: "Novo equipamento",
+  maintenance: "Agendar manutenção",
+};
 
 export function RoomsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const hydrated = useHydrated();
   const [creating, setCreating] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
 
-  const tab = searchParams.get("tab") === EQUIPMENT_TAB ? EQUIPMENT_TAB : ROOMS_TAB;
-  const onEquipment = tab === EQUIPMENT_TAB;
+  const tab = TABS.find((candidate) => candidate === searchParams.get("tab")) ?? ROOMS_TAB;
 
   const rooms = useRooms();
   const equipment = useEquipment();
+  const occupancy = useRoomOccupancy();
+  const activeEquipment = useEquipmentOptions();
 
   function handleTabChange(value: string) {
     setCreating(false);
-    router.replace(value === EQUIPMENT_TAB ? `/rooms?tab=${EQUIPMENT_TAB}` : "/rooms", {
-      scroll: false,
-    });
+    router.replace(value === ROOMS_TAB ? "/rooms" : `/rooms?tab=${value}`, { scroll: false });
   }
 
   return (
@@ -39,13 +53,29 @@ export function RoomsView() {
         title="Salas e equipamentos"
         subtitle={subtitle(rooms.data?.meta.total, equipment.data?.meta.total)}
         actions={
-          <Button disabled={!hydrated} onClick={() => setCreating(true)}>
-            {onEquipment ? "Novo equipamento" : "Nova sala"}
-          </Button>
+          <>
+            {tab !== MAINTENANCE_TAB && (
+              <Button variant="outline" disabled={!hydrated} onClick={() => setScheduling(true)}>
+                Agendar manutenção
+              </Button>
+            )}
+            <Button
+              disabled={!hydrated}
+              onClick={() => (tab === MAINTENANCE_TAB ? setScheduling(true) : setCreating(true))}
+            >
+              {CREATE_LABEL[tab]}
+            </Button>
+          </>
         }
       />
 
-      <Tabs value={tab} onValueChange={handleTabChange}>
+      <RoomsIndicators
+        occupancy={occupancy.data}
+        activeEquipment={activeEquipment.data?.length}
+        totalEquipment={equipment.data?.meta.total}
+      />
+
+      <Tabs value={tab} onValueChange={handleTabChange} className="mt-6">
         <TabsList aria-label="Salas e equipamentos">
           <TabsTrigger value={ROOMS_TAB}>
             Salas
@@ -55,6 +85,7 @@ export function RoomsView() {
             Equipamentos
             {equipment.data && <span className="lux-num ml-1.5">{equipment.data.meta.total}</span>}
           </TabsTrigger>
+          <TabsTrigger value={MAINTENANCE_TAB}>Manutenções</TabsTrigger>
         </TabsList>
 
         <TabsContent value={ROOMS_TAB} className="pt-6">
@@ -63,10 +94,16 @@ export function RoomsView() {
         <TabsContent value={EQUIPMENT_TAB} className="pt-6">
           <EquipmentPanel onCreate={() => setCreating(true)} />
         </TabsContent>
+        <TabsContent value={MAINTENANCE_TAB} className="pt-6">
+          <MaintenancePanel onCreate={() => setScheduling(true)} />
+        </TabsContent>
       </Tabs>
 
-      {creating && !onEquipment && <RoomFormDrawer onClose={() => setCreating(false)} />}
-      {creating && onEquipment && <EquipmentFormDrawer onClose={() => setCreating(false)} />}
+      {creating && tab === ROOMS_TAB && <RoomFormDrawer onClose={() => setCreating(false)} />}
+      {creating && tab === EQUIPMENT_TAB && (
+        <EquipmentFormDrawer onClose={() => setCreating(false)} />
+      )}
+      {scheduling && <MaintenanceFormDrawer onClose={() => setScheduling(false)} />}
     </div>
   );
 }

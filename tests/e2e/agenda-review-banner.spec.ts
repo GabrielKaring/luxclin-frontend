@@ -110,7 +110,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
 
     await expect(banner(page)).toContainText("2 agendamentos");
 
-    await page.getByRole("combobox").click();
+    await page.getByRole("combobox").first().click();
     await page.getByRole("option", { name: PROFESSIONAL_IN_REVIEW.name }).click();
 
     // Só a devolução de 21/09 é dele: texto no singular, com a data dela.

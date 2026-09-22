@@ -66,7 +66,6 @@ export function ClosePeriodAction({ period, totals }: Readonly<ClosePeriodAction
       await close.mutateAsync(period);
       setConfirming(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 

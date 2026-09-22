@@ -92,7 +92,6 @@ export function AppointmentDetailsDrawer({
       await cancel.mutateAsync({ id: appointment.id, reason });
       onOpenChange(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -102,7 +101,6 @@ export function AppointmentDetailsDrawer({
       await checkIn.mutateAsync(appointment.id);
       onOpenChange(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -111,7 +109,6 @@ export function AppointmentDetailsDrawer({
     try {
       await confirm.mutateAsync(appointment.id);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -124,7 +121,6 @@ export function AppointmentDetailsDrawer({
       setMarkingNoShow(false);
       onOpenChange(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 

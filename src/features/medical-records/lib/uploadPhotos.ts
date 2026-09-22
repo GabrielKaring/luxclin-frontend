@@ -12,14 +12,6 @@ interface UploadArgs {
   onProgress?: (percent: number) => void;
 }
 
-/**
- * Comprime e envia as fotos via multipart através do proxy BFF.
- * Usa XMLHttpRequest para reportar o progresso real de upload.
- * O token é injetado pelo proxy; nunca acessamos o storage diretamente.
- *
- * Em 401 (token expirado), renova a sessão e reenvia uma vez — reaproveitando
- * o mesmo refresh transparente do `api()`.
- */
 export async function uploadPhotos({
   appointmentId,
   recordId,
@@ -43,7 +35,6 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.withCredentials = true;
-    // Lotes de até 10 fotos de ~1MB: 2 minutos cobrem conexões lentas.
     xhr.timeout = 120_000;
 
     xhr.upload.onprogress = (event) => {
@@ -58,7 +49,6 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
         return;
       }
 
-      // Token expirado: renova a sessão e reenvia uma única vez.
       if (xhr.status === 401 && retry) {
         refreshSession()
           .then(() => send(url, form, onProgress, false))
