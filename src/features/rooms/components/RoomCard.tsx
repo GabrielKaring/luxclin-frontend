@@ -2,6 +2,7 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { cn } from "@/shared/lib/utils";
 import { Button, Card, LuxMeter, LuxToggle } from "@/shared/ui";
 import type { Room, RoomOccupancyEntry } from "@/shared/types/room";
 import { RoomStatusBadge } from "./RoomStatusBadge";
@@ -27,6 +28,16 @@ export function RoomCard({
   const timeZone = useClinicTimezone();
   const inUse = occupancy?.in_use ?? null;
   const maintenance = occupancy?.maintenance ?? null;
+  const situation = situationOf();
+
+  function situationOf() {
+    if (maintenance) {
+      return { text: maintenanceLabel(maintenance, timeZone), className: "text-warning-fg" };
+    }
+    if (inUse) return { text: inUseLabel(inUse, timeZone), className: "text-neutral-700" };
+
+    return { text: "Nenhum atendimento agora", className: "text-neutral-500" };
+  }
 
   return (
     <Card className="p-5 flex flex-col gap-3">
@@ -38,17 +49,19 @@ export function RoomCard({
         Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
       </p>
 
-      {inUse && <p className="text-body-sm text-neutral-700">{inUseLabel(inUse, timeZone)}</p>}
-      {maintenance && <p className="text-body-sm text-warning-fg">{maintenanceLabel(maintenance, timeZone)}</p>}
+      <p
+        title={situation.text}
+        className={cn("truncate text-body-sm", situation.className)}
+      >
+        {situation.text}
+      </p>
 
-      {occupancy && (
-        <LuxMeter
-          label="Ocupação hoje"
-          value={occupancy.rate}
-          tone={occupancyTone(occupancy.rate)}
-          emptyLabel="Fechada"
-        />
-      )}
+      <LuxMeter
+        label="Ocupação hoje"
+        value={occupancy?.rate ?? null}
+        tone={occupancyTone(occupancy?.rate ?? null)}
+        emptyLabel={occupancy ? "Fechada" : "—"}
+      />
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-2">
         <div className="flex items-center gap-2">
