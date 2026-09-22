@@ -53,7 +53,6 @@ export function UserRow({
             variant="ghost"
             size="icon"
             aria-label={`Editar ${user.name}`}
-            title={roleOutsideStaff ? ROLE_OUTSIDE_STAFF_REASON : undefined}
             disabled={busy || roleOutsideStaff}
             onClick={onEdit}
           >

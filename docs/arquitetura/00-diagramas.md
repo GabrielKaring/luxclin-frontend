@@ -29,7 +29,6 @@ graph TB
         sapi["api/<br/>client.ts (api()) · server.ts<br/>parseApiError · parseFieldErrors · lookups"]
         sui["ui/<br/>primitives (shadcn) · components · layout"]
         slib["lib/ (session, cn)"]
-        sstore["stores/ (Zustand)"]
         sprov["providers/"]
         stypes["types/"]
     end
@@ -43,7 +42,7 @@ graph TB
     classDef bot fill:#dcfce7,stroke:#16a34a,color:#14532d
     class priv,pub,cli,apiroutes top
     class f,fint mid
-    class sapi,sui,slib,sstore,sprov,stypes bot
+    class sapi,sui,slib,sprov,stypes bot
 ```
 
 **Regras obrigatórias**

@@ -7,9 +7,9 @@ O projeto divide "estado" em duas categorias com donos diferentes:
 | Categoria | Exemplos | Dono |
 |-----------|----------|------|
 | **Dados do servidor** | pacientes, agendamentos, comissões | **TanStack Query** |
-| **Estado de UI** | sidebar aberta, tema, drawer visível | `useState` local, ou **Zustand** em `src/shared/stores/` quando o estado é compartilhado |
+| **Estado de UI** | sidebar aberta, tema, drawer visível | `useState` local; estado compartilhado pede um store em `src/shared/stores/`, pasta que hoje não existe (ver abaixo) |
 
-A regra é absoluta: **dado de servidor nunca entra em store Zustand**. Dados do servidor têm
+A regra é absoluta: **dado de servidor nunca entra em store de UI**. Dados do servidor têm
 ciclo de vida próprio (cache, revalidação, invalidação, estados de loading/erro) que o TanStack
 Query resolve de fábrica; replicar isso num store manual produz uma segunda fonte da verdade que
 sempre acaba dessincronizada.
@@ -71,13 +71,14 @@ A exceção: quando o backend reusa um mesmo `code` para razões distintas, quem
 `details`. Para esses casos existe o `parseApiError` de `shared/api`; `useCloseCommissionsPeriod` é
 o precedente.
 
-## Zustand — só o que o servidor não conhece
+## Store de UI — só o que o servidor não conhece
 
 Store é para estado que pertence exclusivamente à interface (nenhum backend sabe se a sidebar
 está recolhida) **e** que mais de uma parte distante da árvore precisa ler. Enquanto o estado é de
 uma tela só, ele mora em `useState` — é o caso do intervalo da agenda em `AgendaView`. Por isso
 **hoje o projeto não tem nenhum store**: `src/shared/stores/` foi removida quando o último ficou
-sem consumidor. Ao criar o primeiro, arquivo `kebab-case` com sufixo `-store`, acessado por hook.
+sem consumidor, e o `zustand` saiu das dependências junto. Ao criar o primeiro, reinstale o pacote
+e use arquivo `kebab-case` com sufixo `-store`, acessado por hook.
 Se você está prestes a colocar uma lista vinda da API num store, pare: isso é uma query.
 
 ## Server Components como padrão

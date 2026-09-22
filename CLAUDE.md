@@ -4,7 +4,7 @@ Next.js 15 SaaS de gestão de clínicas. App Router com padrão BFF: toda chamad
 `/api/proxy/[...path]`, que injeta o token da sessão no servidor.
 
 Stack: Next.js 15 (App Router), React 19, TypeScript strict, Tailwind CSS v4, Radix/shadcn em
-`src/shared/ui/primitives/`, TanStack Query v5, React Hook Form + Zod, Zustand, Playwright.
+`src/shared/ui/primitives/`, TanStack Query v5, React Hook Form + Zod, Playwright.
 
 ## Comandos
 
@@ -32,7 +32,7 @@ corrigida.
 |---|---|
 | Camadas e fronteiras de import | [01-fsd.md](docs/arquitetura/01-fsd.md) |
 | Proxy BFF e cliente `api()` | [02-bff-proxy-api.md](docs/arquitetura/02-bff-proxy-api.md) |
-| TanStack Query, Zustand, promoção de hook | [03-dados-estado.md](docs/arquitetura/03-dados-estado.md) |
+| TanStack Query, estado de UI, promoção de hook | [03-dados-estado.md](docs/arquitetura/03-dados-estado.md) |
 | Formulários | [04-formularios.md](docs/arquitetura/04-formularios.md) |
 | Sessão, cookies e refresh | [05-autenticacao-sessao.md](docs/arquitetura/05-autenticacao-sessao.md) |
 | Tokens, primitivas, gráficos, AppShell | [06-design-system.md](docs/arquitetura/06-design-system.md) |
@@ -71,15 +71,14 @@ feature? Extraia para `shared/`. Componente de feature tem no máximo 220 linhas
 src/
 ├── app/        # rotas e route handlers: (private), (public), (client), api/
 ├── features/   # uma pasta por domínio: components/ hooks/ actions/ schemas/
-└── shared/     # api/ hooks/ lib/ providers/ stores/ types/ ui/
+└── shared/     # api/ hooks/ lib/ providers/ types/ ui/
 ```
 
 **Props sempre `Readonly<>`** — `}: Readonly<LuxStatCardProps>) {`, inclusive em feature. Props são
 dado do pai; a anotação transforma mutação acidental em erro de compilação.
 
 **Nomes de arquivo e pasta em inglês.** Componentes `PascalCase.tsx`, hooks `useAlgo.ts`, utilitários
-e tipos em camelCase, pastas `kebab-case`, stores `kebab-case` com sufixo `-store`, schemas em
-`schemas/index.ts`.
+e tipos em camelCase, pastas `kebab-case`, schemas em `schemas/index.ts`.
 
 **Nunca use `fetch`.** Toda chamada autenticada vai pelo cliente `api()`, que trata 401 e refresh:
 

@@ -10,7 +10,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 | 0 | [Diagramas de arquitetura](00-diagramas.md) | Camada visual: camadas FSD, sessão, fluxo de dados, CI e cobertura E2E |
 | 1 | [Feature-Sliced Design](01-fsd.md) | Camadas `app`/`features`/`shared` e fronteiras de import |
 | 2 | [BFF proxy e cliente `api()`](02-bff-proxy-api.md) | Token server-side e refresh transparente |
-| 3 | [Dados e estado](03-dados-estado.md) | TanStack Query para dados do servidor; Zustand só para UI |
+| 3 | [Dados e estado](03-dados-estado.md) | TanStack Query para dados do servidor; store só para estado de UI |
 | 4 | [Formulários](04-formularios.md) | React Hook Form + Zod por feature |
 | 5 | [Autenticação e sessão](05-autenticacao-sessao.md) | Cookies httpOnly e proteção de rotas no middleware |
 | 6 | [Design System Luxclin](06-design-system.md) | Tokens Tailwind v4, primitivas Lux* e o barrel `@/shared/ui` |
@@ -26,7 +26,7 @@ ser atualizada.
 
 - **Next.js 15** (App Router) + **React 19**, TypeScript em modo `strict`
 - **Tailwind CSS v4** com design tokens em `src/app/globals.css`
-- **TanStack Query v5** (dados do servidor) e **Zustand** (estado de UI)
+- **TanStack Query v5** (dados do servidor); estado de UI em `useState`, sem store hoje
 - **React Hook Form + Zod** (formulários)
 - **Radix UI / shadcn/ui** como base das primitivas (`src/shared/ui/primitives/`)
 - **Playwright** (testes E2E, com stub HTTP no lugar do backend)
