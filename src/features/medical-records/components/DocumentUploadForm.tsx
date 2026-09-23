@@ -11,7 +11,7 @@ import { clientDocumentSchema, DOCUMENT_CATEGORIES, type ClientDocumentSchema } 
 import { useUploadClientDocument } from "../hooks/useClientDocuments";
 
 const ACCEPTED = ["application/pdf", "image/jpeg", "image/png"];
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 7812 * 1024;
 
 export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }>) {
   const hydrated = useHydrated();
@@ -32,7 +32,7 @@ export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }
       return;
     }
     if (candidate.size > MAX_BYTES) {
-      toast.warning("O arquivo passa de 10 MB.");
+      toast.warning("O arquivo passa de 8 MB.");
       return;
     }
 
@@ -96,7 +96,7 @@ export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }
           accept={ACCEPTED.join(",")}
           disabled={!hydrated}
           icon={<FileUp className="size-6" />}
-          label="Arraste o arquivo ou clique para selecionar (PDF, JPEG ou PNG, até 10 MB)"
+          label="Arraste o arquivo ou clique para selecionar (PDF, JPEG ou PNG, até 8 MB)"
           onFiles={pick}
         />
       )}

@@ -26,9 +26,9 @@ test("documento recusado na seleção não habilita o envio e o aceito sobe em m
       file: {
         name: "exame-grande.pdf",
         mimeType: "application/pdf",
-        buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+        buffer: Buffer.alloc(7812 * 1024 + 1),
       },
-      warning: "O arquivo passa de 10 MB.",
+      warning: "O arquivo passa de 8 MB.",
     },
   ];
   for (const { file, warning } of rejected) {
