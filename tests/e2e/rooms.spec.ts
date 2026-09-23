@@ -24,10 +24,10 @@ test.describe("salas — lista", () => {
       .soft(
         page
           .getByRole("heading", { name: "Sala 1", exact: true })
-          .locator("xpath=ancestor::div[.//*[@role='meter']][1]")
+          .locator("xpath=ancestor::div[.//*[@role='switch']][1]")
           .getByRole("meter", { name: "Ocupação hoje" }),
       )
-      .toHaveAttribute("aria-valuenow", "68");
+      .toHaveAttribute("value", "68");
 
     const indicator = (label: string) =>
       page.getByText(label, { exact: true }).first().locator("..");
@@ -39,7 +39,7 @@ test.describe("salas — lista", () => {
       .toHaveText("Manutenções previstas1próximos 30 dias");
   });
 
-  test("cada card mostra uma linha de situação, com a manutenção acima do uso e traço sem dado de ocupação, e sempre o medidor", async ({
+  test("cada card mostra uma linha de situação, com a manutenção acima do uso e traço sem dado de ocupação no lugar do medidor", async ({
     page,
     context,
   }) => {
@@ -94,7 +94,7 @@ test.describe("salas — lista", () => {
     const card = (name: string) =>
       page
         .getByRole("heading", { name, exact: true })
-        .locator("xpath=ancestor::div[.//*[@role='meter']][1]");
+        .locator("xpath=ancestor::div[.//*[@role='switch']][1]");
 
     const maintenance = card("Sala 1").getByText(/^Em manutenção · previsão de retorno/);
     await expect(maintenance).toBeVisible();
@@ -104,12 +104,12 @@ test.describe("salas — lista", () => {
     await expect.soft(card("Sala Livre").getByText("Nenhum atendimento agora", { exact: true })).toBeVisible();
     await expect
       .soft(card("Sala Livre").getByRole("meter", { name: "Ocupação hoje" }))
-      .toHaveAttribute("aria-valuenow", "0");
+      .toHaveAttribute("value", "0");
 
     const unknown = card("Sala Sem Dado");
     await expect.soft(unknown.getByText("Nenhum atendimento agora", { exact: true })).toHaveCount(0);
     await expect.soft(unknown.getByTitle("—", { exact: true })).toHaveText("—");
-    await expect.soft(unknown.getByRole("meter", { name: "Ocupação hoje" })).not.toHaveAttribute("aria-valuenow");
+    await expect.soft(unknown.getByRole("meter")).toHaveCount(0);
     await expect.soft(unknown.getByText("—", { exact: true })).toHaveCount(2);
   });
 

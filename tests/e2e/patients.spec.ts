@@ -47,10 +47,6 @@ function gate(): { held: Promise<void>; release: () => void } {
   return { held, release: () => release() };
 }
 
-async function settleSearchDebounce(page: import("@playwright/test").Page): Promise<void> {
-  await page.waitForTimeout(400);
-}
-
 async function routeClientList(
   page: import("@playwright/test").Page,
   respond: (pageNumber: number) => unknown,
@@ -105,7 +101,11 @@ test.describe("clientes — lista", () => {
     expect(listColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(listColor).toMatch(/^rgba?\(/);
 
-    await page.getByRole("cell", { name: "000.000.000-00" }).click({ force: true });
+    const cpfCell = page.getByRole("cell", { name: "000.000.000-00" });
+    await expect(cpfCell).toBeVisible();
+    const box = await cpfCell.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
 
     await expect(page).toHaveURL(new RegExp(`/patients/${IDS.client}$`));
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
@@ -244,7 +244,6 @@ test.describe("clientes — lista", () => {
     const paginacao = page.getByRole("navigation", { name: "Paginação" });
 
     await expect(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
-    await settleSearchDebounce(page);
     await expect.soft(page.getByRole("link", { name: "Paciente 1", exact: true })).toBeVisible();
     await expect
       .soft(paginacao.getByRole("button", { name: "Página 1" }))
@@ -301,7 +300,6 @@ test.describe("clientes — lista", () => {
 
     const paginacao = page.getByRole("navigation", { name: "Paginação" });
     await expect(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
-    await settleSearchDebounce(page);
 
     await paginacao.getByRole("button", { name: "Página 2" }).click();
 
@@ -429,7 +427,6 @@ test.describe("clientes — perfil", () => {
       .toBeVisible();
     await expect.soft(page.getByRole("link", { name: "Voltar para pacientes" })).toBeVisible();
 
-    await page.waitForTimeout(1_500);
     expect(calls, "requisições ao perfil do paciente").toBe(1);
   });
 

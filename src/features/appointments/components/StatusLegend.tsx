@@ -17,10 +17,9 @@ const STATUSES: AppointmentStatus[] = [
 
 export function StatusLegend() {
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label="Legenda dos status da agenda"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption"
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-caption"
     >
       {STATUSES.map((status) => (
         <span key={status} className="inline-flex items-center gap-1.5">
@@ -32,6 +31,6 @@ export function StatusLegend() {
         </span>
       ))}
       <LuxReviewMarker />
-    </div>
+    </fieldset>
   );
 }

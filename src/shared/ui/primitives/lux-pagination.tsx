@@ -13,13 +13,15 @@ interface LuxPaginationProps {
   onPageChange: (page: number) => void;
 }
 
-type PageItem = number | "gap";
+type PageItem = number | `gap-${number}`;
 
 function pageItems(page: number, lastPage: number): PageItem[] {
   const shown = new Set([1, lastPage, page - 1, page, page + 1]);
   const pages = [...shown].filter((n) => n >= 1 && n <= lastPage).sort((a, b) => a - b);
 
-  return pages.flatMap((n, index) => (index > 0 && n - pages[index - 1] > 1 ? ["gap" as const, n] : [n]));
+  return pages.flatMap((n, index): PageItem[] =>
+    index > 0 && n - pages[index - 1] > 1 ? [`gap-${n}`, n] : [n],
+  );
 }
 
 export function LuxPagination({
@@ -53,9 +55,9 @@ export function LuxPagination({
             <ChevronLeft />
           </Button>
 
-          {pageItems(page, lastPage).map((item, index) =>
-            item === "gap" ? (
-              <span key={`gap-${index}`} aria-hidden className="px-1 text-neutral-400">
+          {pageItems(page, lastPage).map((item) =>
+            typeof item === "string" ? (
+              <span key={item} aria-hidden className="px-1 text-neutral-400">
                 …
               </span>
             ) : (

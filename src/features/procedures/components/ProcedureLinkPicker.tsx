@@ -26,7 +26,7 @@ export function ProcedureLinkPicker({
     ? linked.filter((item) => !options.some((option) => option.id === item.id))
     : [];
   const visible = catalogLoaded ? [...options, ...retired] : linked;
-  const retiredIds = retired.map((item) => item.id);
+  const retiredIds = new Set(retired.map((item) => item.id));
 
   function toggle(id: string, checked: boolean) {
     onToggle(checked ? [...selected, id] : selected.filter((current) => current !== id));
@@ -47,7 +47,7 @@ export function ProcedureLinkPicker({
               />
               <span className="text-body-sm">
                 {option.name}
-                {retiredIds.includes(option.id) && (
+                {retiredIds.has(option.id) && (
                   <span className="text-neutral-600"> (fora do catálogo)</span>
                 )}
               </span>

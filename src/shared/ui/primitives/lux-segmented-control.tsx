@@ -22,7 +22,7 @@ export function LuxSegmentedControl<TValue extends string>({
   onValueChange,
 }: Readonly<LuxSegmentedControlProps<TValue>>) {
   return (
-    <div role="group" aria-label={label} className={PILL_LIST}>
+    <fieldset aria-label={label} className={cn(PILL_LIST, "min-w-0")}>
       {options.map((option) => {
         const selected = option.value === value;
 
@@ -43,6 +43,6 @@ export function LuxSegmentedControl<TValue extends string>({
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }

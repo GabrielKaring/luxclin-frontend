@@ -169,7 +169,7 @@ export function weekDays(date: string, length = 7): string[] {
 }
 
 export function weekdayOf(date: string): number {
-  if (!CALENDAR_DATE.test(date)) return NaN;
+  if (!CALENDAR_DATE.test(date)) return Number.NaN;
 
   const [year, month, day] = date.split("-").map(Number);
 

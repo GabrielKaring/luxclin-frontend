@@ -67,7 +67,7 @@ function toForm(data: ClinicSettings): ClinicProfileSchema {
   };
 }
 
-const orNull = (value: string | undefined) => (value ? value : null);
+const orNull = (value: string | undefined) => value || null;
 
 export function ClinicProfileSection() {
   const hydrated = useHydrated();

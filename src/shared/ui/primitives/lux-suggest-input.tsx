@@ -124,8 +124,10 @@ export function LuxSuggestInput({
               "cursor-pointer px-3 py-1.5 text-caption hover:bg-primary-50",
               index === activeIndex && "bg-primary-50"
             )}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => choose(suggestion)}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              choose(suggestion);
+            }}
           >
             {suggestion}
           </li>

@@ -36,14 +36,10 @@ export function LuxMeter({
           {percent === null ? emptyLabel : `${percent}%`}
         </span>
       </div>
-      <div
-        role="meter"
-        aria-label={label}
-        aria-valuenow={percent ?? undefined}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200"
-      >
+      {percent !== null && (
+        <meter className="sr-only" aria-label={label} min={0} max={100} value={percent} />
+      )}
+      <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
         <div
           className={cn("h-full rounded-full transition-all", tones[tone])}
           style={{ width: `${percent ?? 0}%` }}
