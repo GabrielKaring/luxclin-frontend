@@ -26,7 +26,7 @@ export function NavLink({ item, count }: Readonly<NavLinkProps>) {
       )}
     >
       {active && (
-        <span className="absolute -left-2.5 top-2 bottom-2 w-[3px] rounded-r bg-primary-600" />
+        <span className="absolute -left-2.5 top-2 bottom-2 w-0.75 rounded-r bg-primary-600" />
       )}
       <Icon className="size-4.5 shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>

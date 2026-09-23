@@ -55,9 +55,11 @@ async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
 const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
 
-// Assinatura visual do marcador de revisão: o token do badge de alerta. Serve
-// para provar a ausência — inclusive de um espaço reservado sem rótulo.
-const markerIn = (appointment: Locator) => appointment.locator("[class*='bg-warning-bg']");
+const markerIn = (appointment: Locator) =>
+  appointment.getByText("Em revisão", { exact: true }).locator("..");
+
+const reasonBanner = (details: Locator) =>
+  details.getByText("Motivo da revisão", { exact: true }).locator("../..");
 
 // "Em revisão" também aparece na legenda e nos cards, que continuam no DOM sob o
 // overlay do Sheet — daí o escopo pelo drawer.
@@ -129,7 +131,7 @@ test.describe("marcador de revisão na agenda", () => {
 
     const label = inReview.getByText("Em revisão");
     await expect.soft(label).toBeVisible();
-    await expect.soft(label).not.toHaveClass(/sr-only/);
+    expect.soft((await label.boundingBox())?.width ?? 0).toBeGreaterThan(1);
 
     await expect.soft(markerIn(awaiting)).toHaveCount(0);
     await expect.soft(awaiting).not.toHaveAccessibleName(/Em revisão/);
@@ -174,7 +176,7 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
     const details = drawer(page, "Ana Revisada");
     await expect(details).toBeVisible();
 
-    const banner = markerIn(details);
+    const banner = reasonBanner(details);
     await expect(banner).toBeVisible();
     await expect.soft(banner).toContainText("Motivo da revisão");
 
@@ -206,7 +208,7 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
     const details = drawer(page, "Bruno Aguardando");
     await expect(details).toBeVisible();
 
-    await expect.soft(markerIn(details)).toHaveCount(0);
+    await expect.soft(reasonBanner(details)).toHaveCount(0);
     await expect.soft(details.getByText("Em revisão")).toHaveCount(0);
     await expect.soft(details.getByText(/revisão/i)).toHaveCount(0);
 

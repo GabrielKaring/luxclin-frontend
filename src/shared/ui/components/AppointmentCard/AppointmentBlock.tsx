@@ -28,7 +28,7 @@ export function LuxAppointmentBlock({
   return (
     <div
       className={cn(
-        "relative rounded border border-l-[3px] bg-white",
+        "relative rounded border border-l-3 bg-white",
         "transition-colors hover:bg-neutral-50",
         dimmed ? "border-neutral-100" : "border-neutral-200",
         statusBorderColors[status],

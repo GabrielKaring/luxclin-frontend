@@ -32,7 +32,8 @@ const spanInDays = (call: AgendaCall) =>
 const scanCalls = (calls: AgendaCall[]) => calls.filter((call) => spanInDays(call) > GRID_WINDOW_DAYS);
 const dayCalls = (calls: AgendaCall[]) => calls.filter((call) => spanInDays(call) <= GRID_WINDOW_DAYS);
 
-const banner = (page: Page) => page.locator("div[class*='bg-warning-bg']");
+const banner = (page: Page) =>
+  page.getByText("Agendamentos precisam de revisão", { exact: true }).locator("../..");
 
 const goToDate = (page: Page) => page.getByRole("button", { name: "Ir para a data" });
 
@@ -44,7 +45,8 @@ const dateLabel = (page: Page) =>
 const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
 
-const markerIn = (appointment: Locator) => appointment.locator("[class*='bg-warning-bg']");
+const markerIn = (appointment: Locator) =>
+  appointment.getByText("Em revisão", { exact: true }).locator("..");
 
 const drawer = (page: Page, patient: string) =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: patient, exact: true }) });

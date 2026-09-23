@@ -83,7 +83,7 @@ export function LuxAppointmentCard({
   return (
     <div
       className={cn(
-        "flex gap-3 rounded-md border border-l-[3px] bg-white p-3 px-4",
+        "flex gap-3 rounded-md border border-l-3 bg-white p-3 px-4",
         "transition-colors",
         interactive && "hover:bg-neutral-50",
         dim ? "border-neutral-100" : "border-neutral-200",

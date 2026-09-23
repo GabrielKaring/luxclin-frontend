@@ -45,31 +45,41 @@ interface SaveAlertInput {
   description: string;
 }
 
+const SAVE_FAILED = "Não foi possível salvar o alerta.";
+
+async function saveAlert(
+  patientId: string,
+  { id, type, description }: SaveAlertInput,
+): Promise<ClientAlert> {
+  const response = await api(alertsPath(patientId, id), {
+    method: id ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type, description }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    const fields = response.status === 422 ? parseFieldErrors(error) : {};
+    throw new ClientAlertError(
+      parseApiError(error, SAVE_FAILED),
+      Object.fromEntries(
+        ALERT_FIELDS.filter((field) => fields[field]).map((field) => [field, fields[field]]),
+      ),
+    );
+  }
+
+  const payload = (await response.json()) as { data: ClientAlert };
+
+  return payload.data;
+}
+
 export function useSaveClientAlert(patientId: string) {
   const queryClient = useQueryClient();
 
   return useMutation<ClientAlert, ClientAlertError, SaveAlertInput>({
-    mutationFn: async ({ id, type, description }) => {
-      const response = await api(alertsPath(patientId, id), {
-        method: id ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, description }),
-      });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        const fields = response.status === 422 ? parseFieldErrors(error) : {};
-        throw new ClientAlertError(
-          parseApiError(error, "Não foi possível salvar o alerta."),
-          Object.fromEntries(
-            ALERT_FIELDS.filter((field) => fields[field]).map((field) => [field, fields[field]]),
-          ),
-        );
-      }
-
-      const payload = (await response.json()) as { data: ClientAlert };
-
-      return payload.data;
-    },
+    mutationFn: (input) =>
+      saveAlert(patientId, input).catch((error: unknown) => {
+        throw error instanceof ClientAlertError ? error : new ClientAlertError(SAVE_FAILED, {});
+      }),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: [ALERTS_KEY, patientId] });
       toast.success(id ? "Alerta atualizado." : "Alerta adicionado.");

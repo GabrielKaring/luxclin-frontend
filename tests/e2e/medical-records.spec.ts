@@ -501,11 +501,11 @@ function skinChip(page: Page, option: string): Locator {
 }
 
 async function expectChipMarked(page: Page, option: string): Promise<void> {
-  await expect(skinChip(page, option).locator("span")).toHaveClass(/bg-primary-50/);
+  await expect(skinChip(page, option)).toHaveAttribute("aria-pressed", "true");
 }
 
 async function expectChipUnmarked(page: Page, option: string): Promise<void> {
-  await expect(skinChip(page, option).locator("span")).toHaveClass(/bg-neutral-100/);
+  await expect(skinChip(page, option)).toHaveAttribute("aria-pressed", "false");
 }
 
 async function gotoDraftAppointment(page: Page): Promise<void> {

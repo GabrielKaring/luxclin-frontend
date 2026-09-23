@@ -27,8 +27,8 @@ const atTime = (page: Page, time: string) =>
 
 const columnHeader = (page: Page, name: string) =>
   page
-    .locator("div.font-semibold")
-    .filter({ hasText: new RegExp(`^${name.replace(/\./g, "\\.")}$`) });
+    .locator("xpath=//div[not(ancestor::button)]")
+    .filter({ hasText: new RegExp(`^${name.replace(/\./g, "\\.")}$`), visible: true });
 
 test("selecionar um profissional e voltar para todos troca o conjunto exibido na agenda", async ({
   page,

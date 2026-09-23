@@ -48,11 +48,11 @@
   /* ===== Avatar · sequência de cor por nome ===== */
   --color-avatar-1: var(--color-primary-600);
   --color-avatar-2: var(--color-accent-600);
-  --color-avatar-3: var(--color-info-border);
-  --color-avatar-4: var(--color-warning-border);
+  --color-avatar-3: #3F66BD;
+  --color-avatar-4: #8F5E00;
   --color-avatar-5: #7A5AE0;
-  --color-avatar-6: #0AA39E;
-  --color-avatar-7: var(--color-danger-border);
+  --color-avatar-6: #087F7B;
+  --color-avatar-7: #B54A62;
   --color-avatar-8: #8A6E2F;
 
   /* ===== Aliases shadcn (necessários para os componentes shadcn) ===== */

@@ -30,7 +30,7 @@ export function ClinicPanelSkeleton({
           <LuxSkeleton className="mb-3 h-6 w-52" />
           <div className="flex flex-col gap-2">
             {ROWS.map((row) => (
-              <LuxSkeleton key={row} className="h-[74px]" />
+              <LuxSkeleton key={row} className="h-18.5" />
             ))}
           </div>
         </div>

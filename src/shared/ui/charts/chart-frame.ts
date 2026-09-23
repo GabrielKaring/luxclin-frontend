@@ -1,1 +1,1 @@
-export const CHART_FRAME = "h-[280px]";
+export const CHART_FRAME = "h-70";

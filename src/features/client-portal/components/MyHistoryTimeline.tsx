@@ -22,7 +22,7 @@ function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointmen
     <li className="group relative flex gap-4 pb-6 last:pb-0">
       <span
         aria-hidden
-        className="absolute top-4 bottom-0 left-[7px] w-px bg-neutral-200 group-last:hidden"
+        className="absolute top-4 bottom-0 left-1.75 w-px bg-neutral-200 group-last:hidden"
       />
       <span
         aria-hidden

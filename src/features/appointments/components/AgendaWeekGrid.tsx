@@ -72,13 +72,14 @@ export function AgendaWeekGrid({
     <>
       <div className={cn(CARD_FRAME, "hidden overflow-x-auto lg:block")}>
         <div
-          className="grid min-w-[720px]"
+          className="grid min-w-180"
           style={{ gridTemplateColumns: `72px repeat(${days.length}, minmax(0, 1fr))` }}
         >
           <div className="sticky left-0 z-10 border-b border-neutral-200 bg-neutral-50" />
           {days.map((day) => (
             <div
               key={day}
+              aria-current={day === today ? "date" : undefined}
               className={cn(
                 "border-b border-l border-neutral-200 px-3 py-2 text-center",
                 day === today ? "bg-primary-50" : "bg-neutral-50",

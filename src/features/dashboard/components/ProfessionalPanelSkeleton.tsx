@@ -18,7 +18,7 @@ export function ProfessionalPanelSkeleton() {
           <div className="flex flex-col gap-2">
             <LuxSkeleton className="h-4 w-16" />
             {ROWS.map((row) => (
-              <LuxSkeleton key={row} className="h-[74px]" />
+              <LuxSkeleton key={row} className="h-18.5" />
             ))}
           </div>
         </div>

@@ -36,8 +36,8 @@ async function serveAgenda(page: Page): Promise<void> {
 
 const rowCell = (page: Page, hour: string): Locator =>
   page
-    .locator("div.text-caption")
-    .filter({ hasText: new RegExp(`^${hour}$`) })
+    .locator("xpath=//div[not(*)][not(ancestor::button)]")
+    .filter({ hasText: new RegExp(`^${hour}$`), visible: true })
     .locator("xpath=following-sibling::*[1]");
 
 const mobileCard = (page: Page): Locator =>

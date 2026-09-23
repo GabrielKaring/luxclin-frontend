@@ -74,7 +74,7 @@ test.describe("salas e equipamentos — abas", () => {
     const navLabel = page
       .getByRole("complementary")
       .getByRole("link", { name: "Salas e equipamentos", exact: true })
-      .locator("span.truncate");
+      .getByText("Salas e equipamentos", { exact: true });
 
     await expect(navLabel).toHaveText("Salas e equipamentos");
 

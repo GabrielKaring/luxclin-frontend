@@ -42,7 +42,7 @@ const periodLabel = (page: Page): Locator =>
     .locator("xpath=following-sibling::p[1]");
 
 const columnHeader = (page: Page, weekday: string): Locator =>
-  page.locator("div[class*='text-center']").filter({ hasText: new RegExp(`^${weekday}\\d{2}$`) });
+  page.locator("div").filter({ hasText: new RegExp(`^${weekday}\\d{2}$`), visible: true });
 
 const slotAt = (page: Page, day: string, hour: string): Locator =>
   page.getByRole("button", { name: `Criar agendamento em ${day} às ${hour}` });
@@ -63,8 +63,8 @@ test.describe("domingo na agenda da semana", () => {
     );
     await expect.soft(columnHeader(page, "Dom")).toHaveText("Dom13");
     await expect.soft(slotAt(page, SUNDAY, "08:00")).toBeVisible();
-    await expect.soft(columnHeader(page, "Dom")).toHaveClass(/bg-primary-50/);
-    await expect.soft(columnHeader(page, "Seg")).toHaveClass(/bg-neutral-50/);
+    await expect.soft(columnHeader(page, "Dom")).toHaveAttribute("aria-current", "date");
+    await expect.soft(columnHeader(page, "Seg")).not.toHaveAttribute("aria-current");
     expect.soft(gridCalls(calls).at(-1), "semana pedida ao backend").toEqual({
       date: "2026-09-07",
       to: SUNDAY,

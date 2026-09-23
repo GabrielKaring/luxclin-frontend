@@ -42,7 +42,8 @@ async function serveAgenda(
   );
 }
 
-const hourLabels = (page: Page): Locator => page.locator("div.text-right.text-caption");
+const hourLabels = (page: Page): Locator =>
+  page.locator("xpath=//div[not(*)][not(ancestor::button)]").filter({ hasText: /^\d{2}:00$/, visible: true });
 
 async function openDay(page: Page, date: string): Promise<void> {
   await page.goto(`/appointments?date=${date}`);

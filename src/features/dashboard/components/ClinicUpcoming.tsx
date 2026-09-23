@@ -58,7 +58,7 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
         <output className="flex flex-col gap-2">
           <span className="sr-only">Carregando atendimentos</span>
           {ROWS.map((row) => (
-            <LuxSkeleton key={row} className="h-[74px]" />
+            <LuxSkeleton key={row} className="h-18.5" />
           ))}
         </output>
       )}

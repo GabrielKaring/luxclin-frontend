@@ -66,6 +66,7 @@ export function RecordFields({
             <button
               key={option}
               type="button"
+              aria-pressed={observations.includes(option)}
               className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               disabled={disabled}
               onClick={() => toggleObservation(option)}

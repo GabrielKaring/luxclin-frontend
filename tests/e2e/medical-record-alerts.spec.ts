@@ -101,12 +101,12 @@ test("alerta existente é corrigido no lugar e só sai depois da confirmação",
   ]);
 });
 
-test("422 do servidor aparece no campo da descrição sem toast, e erro sem detalhe vira toast com o formulário aberto", async ({
+test("422 do servidor aparece no campo da descrição sem toast, e erro sem detalhe ou falha de rede vira toast com o formulário aberto", async ({
   page,
   context,
 }) => {
   await seedAuth(context, { role: "admin" });
-  const responses = [
+  const responses: ({ status: number; body: unknown } | "abort")[] = [
     {
       status: 422,
       body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
@@ -114,6 +114,7 @@ test("422 do servidor aparece no campo da descrição sem toast, e erro sem deta
       }),
     },
     { status: 500, body: apiError("INTERNAL_ERROR", "Falha ao registrar o alerta.") },
+    "abort",
   ];
   await page.route(
     (url) => url.pathname === alertsPath(IDS.client),
@@ -121,6 +122,7 @@ test("422 do servidor aparece no campo da descrição sem toast, e erro sem deta
       if (route.request().method() !== "POST") return route.fallback();
       const next = responses.shift();
       if (!next) return route.fallback();
+      if (next === "abort") return route.abort("failed");
       await route.fulfill({
         status: next.status,
         contentType: "application/json",
@@ -140,6 +142,11 @@ test("422 do servidor aparece no campo da descrição sem toast, e erro sem deta
 
   await page.getByRole("button", { name: "Adicionar alerta" }).click();
   await expect(page.getByText("Falha ao registrar o alerta.")).toBeVisible();
+  await expect.soft(description).toHaveValue("Lidocaína");
+  await expect.soft(page.getByText("Alerta adicionado.")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Adicionar alerta" }).click();
+  await expect(page.getByText("Não foi possível salvar o alerta.")).toBeVisible();
   await expect.soft(description).toHaveValue("Lidocaína");
   await expect.soft(page.getByText("Alerta adicionado.")).toHaveCount(0);
 });

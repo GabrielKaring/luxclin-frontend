@@ -61,7 +61,7 @@ export function AgendaGrid({
     <>
       <div className={cn(CARD_FRAME, "hidden overflow-x-auto lg:block")}>
         <div
-          className="grid min-w-[720px]"
+          className="grid min-w-180"
           style={{ gridTemplateColumns: `72px repeat(${professionals.length}, minmax(0, 1fr))` }}
         >
           <div className="sticky left-0 z-10 border-b border-neutral-200 bg-neutral-50" />

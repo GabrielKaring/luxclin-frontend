@@ -46,7 +46,7 @@ export function AgendaMonthGrid({
 
   return (
     <div className={cn(CARD_FRAME, "overflow-x-auto")}>
-      <div className="grid min-w-[720px] grid-cols-7">
+      <div className="grid min-w-180 grid-cols-7">
         {days.slice(0, 7).map((day) => (
           <div
             key={day}
@@ -73,11 +73,12 @@ export function AgendaMonthGrid({
               <button
                 type="button"
                 aria-label={`Ver o dia ${fullDate(day)}`}
+                aria-current={day === today ? "date" : undefined}
                 onClick={() => onSelectDay(day)}
                 className={cn(
                   "lux-num flex size-7 items-center justify-center rounded-full text-body-sm hover:bg-neutral-100",
-                  day === today && "bg-primary-600 text-white hover:bg-primary-700",
-                  day !== today && (outside ? "text-neutral-400" : "text-neutral-800"),
+                  day === today && "bg-primary-600 text-white hover:bg-primary-800",
+                  day !== today && (outside ? "text-neutral-600" : "text-neutral-800"),
                 )}
               >
                 {dayOfMonth(day)}
@@ -105,7 +106,7 @@ export function AgendaMonthGrid({
                 <button
                   type="button"
                   onClick={() => onSelectDay(day)}
-                  className="px-1 text-body-sm text-primary-700 hover:underline"
+                  className="px-1 text-body-sm text-primary-600 hover:underline"
                 >
                   +{hidden} {hidden === 1 ? "agendamento" : "agendamentos"}
                 </button>
