@@ -24,10 +24,6 @@ const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas e equipamentos"] as const
 const PRIVILEGED: Role[] = ["admin", "owner"];
 const NON_PRIVILEGED: Role[] = ["receptionist", "professional"];
 
-// ---------------------------------------------------------------------------
-// Itens restritos à gestão
-// ---------------------------------------------------------------------------
-
 test.describe("itens restritos à gestão", () => {
   for (const role of PRIVILEGED) {
     for (const label of MANAGEMENT_ONLY_ITEMS) {
@@ -49,10 +45,6 @@ test.describe("itens restritos à gestão", () => {
     }
   }
 });
-
-// ---------------------------------------------------------------------------
-// Grupo que perdeu todos os itens não é renderizado
-// ---------------------------------------------------------------------------
 
 test.describe("grupos sem item visível", () => {
   test("recepcionista não recebe o cabeçalho GESTÃO órfão", async ({ page, context }) => {
@@ -80,10 +72,6 @@ test.describe("grupos sem item visível", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Configurações: a conta é de todo mundo, a clínica é da gestão
-// ---------------------------------------------------------------------------
-
 test.describe("item de configurações", () => {
   for (const role of NON_PRIVILEGED) {
     test(`${role} chega em configurações pelo menu e cai na própria conta`, async ({
@@ -98,16 +86,10 @@ test.describe("item de configurações", () => {
       await navItem(page, "Configurações").click();
 
       await expect(page).toHaveURL(/\/settings$/);
-      // O link não pode levar a uma tela que só recusa: quem não administra a
-      // clínica vai lá justamente para trocar a própria senha.
       await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
     });
   }
 });
-
-// ---------------------------------------------------------------------------
-// Financeiro: rótulo e alcance
-// ---------------------------------------------------------------------------
 
 test.describe("item de comissões", () => {
   for (const role of ["admin", "owner", "professional"] as Role[]) {
@@ -181,10 +163,6 @@ test.describe("item de equipamentos", () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// A gestão não perde nada com o recorte
-// ---------------------------------------------------------------------------
 
 const FULL_MENU = [
   "Dashboard",

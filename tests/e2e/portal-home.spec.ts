@@ -60,10 +60,6 @@ function card(page: Page) {
   return page.getByRole("article").filter({ hasText: "Próximo agendamento" });
 }
 
-// ---------------------------------------------------------------------------
-// Home — o próximo agendamento em destaque
-// ---------------------------------------------------------------------------
-
 test.describe("home do portal do cliente", () => {
   test("o destaque traz procedimento, horário, duração, profissional e status, com o atalho de agendar", async ({
     page,
@@ -83,14 +79,12 @@ test.describe("home do portal do cliente", () => {
     await expect.soft(destaque).toContainText("30 min");
     await expect.soft(destaque).toContainText("Dra. E2E");
     await expect.soft(destaque).toContainText("Agendado");
-    // O agendamento mais distante fica fora do destaque.
     await expect.soft(destaque).not.toContainText("Limpeza de Pele");
 
     const agendar = page.getByRole("link", { name: "Agendar outro procedimento" });
     await expect.soft(agendar).toBeVisible();
     await expect.soft(agendar).toHaveAttribute("href", BOOKING_HREF);
 
-    // Preço é assunto do caixa da clínica, não desta tela.
     const conteudo = page.getByRole("main");
     await expect.soft(conteudo).not.toContainText("R$");
     await expect.soft(conteudo).not.toContainText("80,00");
@@ -214,7 +208,6 @@ test.describe("home do portal do cliente", () => {
     await expect.soft(destaque).toContainText("às 13:30");
     await expect.soft(destaque).toContainText("Procedimento");
     await expect.soft(destaque).toContainText("Confirmado");
-    // Sem dado não se inventa rótulo vazio nem duração de zero minuto.
     await expect.soft(destaque).not.toContainText("min");
     await expect.soft(destaque).not.toContainText("Dra.");
   });
@@ -245,7 +238,6 @@ test.describe("home do portal do cliente", () => {
     await expect.soft(agendar).toBeVisible();
     await expect.soft(agendar).toHaveAttribute("href", BOOKING_HREF);
 
-    // Cliente novo, sem nenhum agendamento na conta: mesma tela, mesmo atalho.
     await mockProxy(page, { [LIST_ROUTE]: { body: listPage([]) } });
     await page.reload();
 
@@ -271,12 +263,9 @@ test.describe("home do portal do cliente", () => {
     ).toBeVisible();
     await expect.soft(page.getByText("Verifique a conexão e tente de novo.")).toBeVisible();
     await expect.soft(card(page)).toHaveCount(0);
-    // Erro não é ausência: dizer "você não tem agendamentos" faria o cliente
-    // achar que perdeu a marcação e ligar para a clínica.
     await expect.soft(page.getByText("Você não tem agendamentos marcados")).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
 
-    // Sem uma saída dali o cliente só teria a recarga da página inteira.
     await mockProxy(page, {
       [LIST_ROUTE]: {
         body: listPage([
@@ -294,10 +283,6 @@ test.describe("home do portal do cliente", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Duração no vocabulário do cliente
-// ---------------------------------------------------------------------------
-
 test.describe("duração exibida no destaque", () => {
   test("minutos abaixo de uma hora, horas cheias e horas quebradas, e ausência quando não há duração", async () => {
     expect.soft(formatDuration(30)).toBe("30 min");
@@ -308,15 +293,10 @@ test.describe("duração exibida no destaque", () => {
     expect.soft(formatDuration(120)).toBe("2h");
     expect.soft(formatDuration(145)).toBe("2h25");
 
-    // Sem duração não há linha para exibir — nem "0 min".
     expect.soft(formatDuration(null)).toBeNull();
     expect.soft(formatDuration(0)).toBeNull();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Navegação do portal — mobile-first
-// ---------------------------------------------------------------------------
 
 test.describe("navegação do portal", () => {
   test("a barra oferece só os destinos do cliente e marca o que está aberto", async ({
@@ -336,7 +316,6 @@ test.describe("navegação do portal", () => {
     await expect.soft(consultas).toHaveAttribute("href", "/portal/appointments");
     await expect.soft(inicio).toHaveAttribute("aria-current", "page");
     await expect.soft(privacidade).not.toHaveAttribute("aria-current", "page");
-    // Agenda, financeiro e prontuário são da clínica, não do cliente.
     for (const interno of ["Agenda", "Financeiro", "Prontuários", "Configurações"]) {
       await expect
         .soft(nav.getByRole("link", { name: interno, exact: true }), interno)
@@ -381,10 +360,8 @@ test.describe("navegação do portal", () => {
     const mobileNav = (await nav.boundingBox())!;
     const mobileMain = (await main.boundingBox())!;
 
-    // Ao alcance do polegar: a barra encosta na base da janela, abaixo do conteúdo.
     expect.soft(Math.abs(mobileNav.y + mobileNav.height - 844)).toBeLessThanOrEqual(1);
     expect.soft(mobileNav.y).toBeGreaterThan(mobileMain.y);
-    // E o conteúdo não termina embaixo da barra.
     expect.soft(mobileMain.y + mobileMain.height).toBeLessThanOrEqual(mobileNav.y);
 
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -392,7 +369,6 @@ test.describe("navegação do portal", () => {
     const wideNav = (await nav.boundingBox())!;
     const wideMain = (await main.boundingBox())!;
 
-    // Com espaço de sobra a barra deixa de disputar o rodapé com o polegar.
     expect.soft(wideNav.y + wideNav.height).toBeLessThanOrEqual(wideMain.y);
     expect(wideNav.y + wideNav.height).toBeLessThan(800);
   });

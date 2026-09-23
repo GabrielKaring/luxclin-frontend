@@ -56,3 +56,19 @@ export const clientDocumentSchema = z.object({
 });
 
 export type ClientDocumentSchema = z.infer<typeof clientDocumentSchema>;
+
+export const CLIENT_ALERT_TYPES = [
+  { value: "allergy", label: "Alergia" },
+  { value: "caution", label: "Atenção" },
+] as const;
+
+export const clientAlertSchema = z.object({
+  type: z.enum(["allergy", "caution"]),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Descreva o alerta")
+    .max(255, "Use no máximo 255 caracteres"),
+});
+
+export type ClientAlertSchema = z.infer<typeof clientAlertSchema>;

@@ -66,10 +66,6 @@ function refreshToken(context: BrowserContext): Promise<APIResponse> {
   return context.request.post("/api/auth/refresh-token");
 }
 
-// ---------------------------------------------------------------------------
-// Route handler — os quatro desfechos e o cookie que cada um mexe
-// ---------------------------------------------------------------------------
-
 test.describe("POST /api/auth/refresh-token", () => {
   test("sem cookie de refresh recusa a renovação e apaga os dois cookies", async ({
     context,
@@ -209,7 +205,6 @@ test.describe("POST /api/auth/refresh-token", () => {
     expect.soft(response.status()).toBe(502);
     expect.soft(await response.json()).toEqual({ error: "Resposta de autenticação inválida." });
     expect.soft(setCookieHeaders(response)).toHaveLength(0);
-    // Nem sessão renovada nem sessão perdida: o jar sai daqui como entrou.
     expect(await cookieJar(context)).toMatchObject({
       [ACCESS_COOKIE]: seeded.access,
       [REFRESH_COOKIE]: seeded.refresh,
@@ -231,7 +226,6 @@ test.describe("POST /api/auth/refresh-token", () => {
     expect
       .soft(await response.json())
       .toEqual({ error: "Resposta de autenticação inválida." });
-    // Contrato quebrado do backend não derruba a sessão do usuário.
     expect.soft(setCookieHeaders(response)).toHaveLength(0);
     expect(await cookieJar(context)).toMatchObject({
       [ACCESS_COOKIE]: seeded.access,
@@ -250,7 +244,6 @@ test.describe("POST /api/auth/refresh-token", () => {
     const response = await refreshToken(context);
 
     expect.soft(response.status()).toBe(200);
-    // Os tokens existem só como cookie httpOnly: o corpo não os carrega.
     expect.soft(await response.json()).toEqual({ ok: true });
 
     for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) {
@@ -262,7 +255,6 @@ test.describe("POST /api/auth/refresh-token", () => {
       expect.soft(header).toMatch(new RegExp(`Max-Age=${SEVEN_DAYS_IN_SECONDS}`, "i"));
     }
 
-    // O navegador ficou com os tokens novos, não com o access token velho.
     expect(await cookieJar(context)).toMatchObject({
       [ACCESS_COOKIE]: accessTokenFor("professional"),
       [REFRESH_COOKIE]: refreshTokenFor("professional"),
@@ -353,10 +345,6 @@ test.describe("POST /api/auth/refresh-token", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Desempacotamento do payload do backend
-// ---------------------------------------------------------------------------
-
 test.describe("payload de refresh do backend", () => {
   test("os dois tokens no envelope, na raiz ou com data nulo renovam a sessão", async ({
     context,
@@ -373,7 +361,6 @@ test.describe("payload de refresh do backend", () => {
 
       expect.soft(response.status(), shape).toBe(200);
       expect.soft(await response.json(), shape).toEqual({ ok: true });
-      // A sessão renovada aparece no jar de cookies, nunca no corpo.
       expect.soft(await cookieJar(context), shape).toMatchObject({
         [ACCESS_COOKIE]: accessTokenFor("admin"),
         [REFRESH_COOKIE]: refreshTokenFor("admin"),
@@ -403,15 +390,10 @@ test.describe("payload de refresh do backend", () => {
       expect
         .soft(await response.json(), shape)
         .toEqual({ error: "Resposta de autenticação inválida." });
-      // Nem 500 nem cookie apagado: o refresh token segue disponível.
       expect.soft((await cookieJar(context))[REFRESH_COOKIE], shape).toBe(refresh);
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// Middleware — renovação transparente na navegação
-// ---------------------------------------------------------------------------
 
 test.describe("middleware — renovação de sessão em rota privada", () => {
   test("access token ausente com refresh válido renova a sessão sem passar pelo login", async ({
@@ -423,7 +405,6 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
     await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    // O layout server-side já busca o perfil com o access token recém-gravado.
     await expect(page.getByText("Admin E2E")).toBeVisible();
 
     const jar = await cookieJar(context);
@@ -452,13 +433,10 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
 
     await page.goto("/dashboard");
 
-    // O usuário não perdeu a sessão: pedir a senha dele por causa de um blip do
-    // servidor cobra dele um problema que não é dele.
     await expect(page).toHaveURL(`${baseURL}/session-unavailable?next=%2Fdashboard`);
     await expect(page.getByRole("button", { name: "Entrar", exact: true })).toHaveCount(0);
     const jar = await cookieJar(context);
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
-    // Quando o backend voltar, a próxima navegação renova sozinha.
     expect(jar[REFRESH_COOKIE]).toBe(refresh);
   });
 
@@ -472,8 +450,6 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
 
     await page.goto("/dashboard");
 
-    // 2xx sem os dois tokens é contrato quebrado do backend, não sessão revogada:
-    // deslogar aqui puniria o usuário por um defeito que o deploy seguinte conserta.
     await expect(page).toHaveURL(`${baseURL}/session-unavailable?next=%2Fdashboard`);
     await expect(page.getByRole("button", { name: "Entrar", exact: true })).toHaveCount(0);
     const jar = await cookieJar(context);
@@ -485,7 +461,6 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
     page,
     context,
   }) => {
-    // Sem cookie algum a rota privada não tem o que renovar.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login$/);
 
@@ -499,15 +474,8 @@ test.describe("middleware — renovação de sessão em rota privada", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Cliente api() — 401 no browser dispara o refresh; o desfecho do refresh decide
-// se o usuário vai para o login
-// ---------------------------------------------------------------------------
-
 test.describe("api() no browser diante de sessão não renovável", () => {
-  /** Falha temporária da renovação: o aviso convida a tentar de novo, não a entrar de novo. */
   const RENEWAL_FAILED_NOTICE = /não foi possível renovar sua sessão.*tente novamente/i;
-  /** O aviso que só cabe quando a sessão morreu de verdade — e que manda para o login. */
   const SESSION_EXPIRED_NOTICE = /sess[ãa]o expirada/i;
 
   // O desfecho só existe se o 401 realmente virou uma chamada ao route handler de
@@ -555,12 +523,10 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     await page.getByLabel("Capacidade *").fill("3");
     await page.getByRole("button", { name: "Criar sala" }).click();
 
-    // O usuário é avisado da falha temporária em vez de ser jogado no login.
     await expect(page.getByText(RENEWAL_FAILED_NOTICE)).toBeVisible();
     await expect.soft(page.getByText(SESSION_EXPIRED_NOTICE)).toHaveCount(0);
     await expect(page).toHaveURL(/\/rooms$/);
     await expect(page.getByText("Sala criada com sucesso.")).toHaveCount(0);
-    // Repetir a requisição com a mesma sessão só gastaria outro 401.
     expect.soft(attempts).toHaveLength(1);
     expect.soft(refreshCalls).toEqual([`${baseURL}/api/auth/refresh-token`]);
     expect((await cookieJar(context))[REFRESH_COOKIE]).toBe(refresh);
@@ -571,8 +537,6 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     context,
     baseURL,
   }) => {
-    // Renovação que volta 2xx sem os tokens: defeito de contrato do backend. Se ele
-    // custasse a sessão, um deploy torto do backend derrubaria todo mundo do sistema.
     const refreshCalls = trackRefreshCalls(page);
     const refresh = refreshTokenWithShape("data-array");
     await seedCookies(context, { access: accessTokenFor("admin"), refresh });
@@ -598,16 +562,11 @@ test.describe("api() no browser diante de sessão não renovável", () => {
 
     await expect(page.getByText(RENEWAL_FAILED_NOTICE)).toBeVisible();
     await expect.soft(page.getByText(SESSION_EXPIRED_NOTICE)).toHaveCount(0);
-    // O usuário permanece na rota, e o que ele digitou continua na tela para ele
-    // reenviar quando o backend voltar ao contrato.
     await expect(page).toHaveURL(/\/rooms$/);
     await expect.soft(page.getByLabel("Nome *")).toHaveValue("Sala 2");
     await expect.soft(page.getByText("Sala criada com sucesso.")).toHaveCount(0);
-    // Sem sessão nova, repetir a requisição só gastaria outro 401.
     expect.soft(attempts).toHaveLength(1);
     expect.soft(refreshCalls).toEqual([`${baseURL}/api/auth/refresh-token`]);
-    // A sessão continua inteira: quando o backend voltar ao contrato, a próxima
-    // renovação funciona sem passar pelo login.
     expect(await cookieJar(context)).toMatchObject({
       [ACCESS_COOKIE]: accessTokenFor("admin"),
       [REFRESH_COOKIE]: refresh,
@@ -649,7 +608,6 @@ test.describe("api() no browser diante de sessão não renovável", () => {
     // preso numa área que ele não consegue mais usar.
     await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
     await expect.soft(page.getByLabel(/e-mail/i)).toBeVisible();
-    // Nem a moldura da área privada: cair no dashboard seria o desfecho errado.
     await expect.soft(page.getByRole("complementary")).toHaveCount(0);
     expect.soft(attempts).toHaveLength(1);
     expect.soft(refreshCalls).toEqual([`${baseURL}/api/auth/refresh-token`]);

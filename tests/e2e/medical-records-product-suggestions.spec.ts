@@ -3,10 +3,6 @@ import { seedAuth } from "./fixtures/auth";
 import { exactText } from "./fixtures/text";
 import { IDS } from "./stub/fixtures";
 
-// Sugestões de produto no formulário do prontuário: o campo "Produtos
-// aplicados" oferece os produtos já usados em sessões anteriores do mesmo
-// paciente, sem restringir a entrada à lista.
-
 const FRESH_APPOINTMENT = IDS.appointmentInProgress;
 const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 
@@ -59,7 +55,6 @@ function makeEntry(input: EntryInput): TimelineFixture {
   return entry;
 }
 
-/** Serve a linha do tempo do paciente com as entradas informadas. */
 async function stubTimeline(page: Page, entries: TimelineFixture[]): Promise<void> {
   await page.route(
     (url) => url.pathname === TIMELINE_URL_PATH,
@@ -122,7 +117,6 @@ function removeProductButton(page: Page, name: string): Locator {
   return dialog(page).getByRole("button", { name: `Remover ${name}`, exact: true });
 }
 
-/** Abre a tela do atendimento e espera o histórico carregado. */
 async function gotoRecords(page: Page, appointment: string, entryCount: number): Promise<void> {
   await page.goto(recordsUrl(appointment));
   await expect(
@@ -135,7 +129,6 @@ async function openDrawer(page: Page): Promise<void> {
   await expect(dialog(page)).toBeVisible();
 }
 
-/** Cenário padrão: três sessões anteriores com produtos, atendimento atual sem prontuário. */
 const HISTORY = [
   makeEntry({ date: "2026-07-20", products: ["Ácido hialurônico", "Vitamina C"] }),
   makeEntry({ date: "2026-07-10", products: ["Protetor solar"] }),
@@ -147,10 +140,6 @@ async function openFreshDrawerWithHistory(page: Page): Promise<void> {
   await gotoRecords(page, FRESH_APPOINTMENT, HISTORY.length);
   await openDrawer(page);
 }
-
-// ---------------------------------------------------------------------------
-// Origem das sugestões (histórico do paciente)
-// ---------------------------------------------------------------------------
 
 test.describe("produtos aplicados — sugestões do histórico", () => {
   test("digitar no campo mostra os produtos usados em sessões anteriores", async ({
@@ -317,10 +306,6 @@ test.describe("produtos aplicados — sugestões do histórico", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Escolher uma sugestão preenche o campo (não adiciona sozinho)
-// ---------------------------------------------------------------------------
-
 test.describe("produtos aplicados — escolher uma sugestão", () => {
   test("clicar na sugestão preenche o campo com o produto", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
@@ -392,10 +377,6 @@ test.describe("produtos aplicados — escolher uma sugestão", () => {
     await expect(productChip(page, "Vitamina C")).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Navegação por teclado
-// ---------------------------------------------------------------------------
 
 test.describe("produtos aplicados — teclado nas sugestões", () => {
   test("seta para baixo destaca a primeira sugestão", async ({ page, context }) => {
@@ -478,7 +459,6 @@ test.describe("produtos aplicados — teclado nas sugestões", () => {
     await productField(page).press("ArrowDown");
     await expect(suggestion(page, "Vitamina K")).toHaveAttribute("aria-selected", "true");
 
-    // O termo passa a casar com uma única sugestão: o índice antigo some.
     await productField(page).pressSequentially(" c");
     await expect(suggestions(page)).toHaveCount(1);
 
@@ -509,10 +489,6 @@ test.describe("produtos aplicados — teclado nas sugestões", () => {
     await expect(suggestions(page).nth(0)).toHaveAttribute("aria-selected", "false");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Entrada livre continua valendo
-// ---------------------------------------------------------------------------
 
 test.describe("produtos aplicados — entrada livre", () => {
   test("produto fora das sugestões é adicionado com Enter", async ({ page, context }) => {
@@ -610,10 +586,6 @@ test.describe("produtos aplicados — entrada livre", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Remover um produto já adicionado
-// ---------------------------------------------------------------------------
-
 test.describe("produtos aplicados — remover da lista", () => {
   const ADDED = ["Vitamina C", "Niacinamida", "Protetor solar"];
 
@@ -695,7 +667,6 @@ test.describe("produtos aplicados — remover da lista", () => {
     await openFreshDrawerWithHistory(page);
     await addProducts(page);
 
-    // Focar o campo abre a lista; Tab deve fechá-la e seguir a ordem de tabulação.
     await productField(page).focus();
     await productField(page).press("Tab");
     await expect(addProductButton(page)).toBeFocused();
@@ -732,10 +703,6 @@ test.describe("produtos aplicados — remover da lista", () => {
     ]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Limite de tamanho do nome do produto (255, espelha o backend)
-// ---------------------------------------------------------------------------
 
 test.describe("produtos aplicados — limite de tamanho do produto", () => {
   const MAX_LENGTH = 255;
@@ -800,10 +767,6 @@ test.describe("produtos aplicados — limite de tamanho do produto", () => {
     expect((payloads[0] as { applied_products: string[] }).applied_products).toEqual([]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Prontuário finalizado e acessibilidade do campo
-// ---------------------------------------------------------------------------
 
 test.describe("produtos aplicados — prontuário finalizado", () => {
   async function openFinalizedWithHistory(page: Page): Promise<void> {

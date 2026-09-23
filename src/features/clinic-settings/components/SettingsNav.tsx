@@ -1,12 +1,11 @@
 "use client";
 
-import { Bell, Building2, ShieldCheck, Users } from "lucide-react";
+import { Building2, ShieldCheck, Users } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 export const SETTINGS_SECTIONS = [
   { id: "clinic", label: "Clínica", icon: Building2 },
   { id: "team", label: "Equipe", icon: Users },
-  { id: "notifications", label: "Notificações", icon: Bell },
   { id: "security", label: "Segurança", icon: ShieldCheck },
 ] as const;
 

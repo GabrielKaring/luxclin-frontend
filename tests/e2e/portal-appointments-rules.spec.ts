@@ -39,10 +39,6 @@ function appointment(overrides: Partial<PortalAppointment> = {}): PortalAppointm
   };
 }
 
-// ---------------------------------------------------------------------------
-// Tradução do status vindo da API
-// ---------------------------------------------------------------------------
-
 test.describe("status da API no vocabulário da tela", () => {
   test("pending vira scheduled, os demais passam direto e o desconhecido não fica sem rótulo", async () => {
     expect.soft(toAppointmentStatus("pending")).toBe("scheduled");
@@ -51,16 +47,11 @@ test.describe("status da API no vocabulário da tela", () => {
       expect.soft(toAppointmentStatus(status), status).toBe(status);
     }
 
-    // Uma grade nova no backend não pode deixar o agendamento sem status.
     for (const unknown of ["rescheduled", "", "PENDING", "no-show"]) {
       expect.soft(toAppointmentStatus(unknown), unknown).toBe("scheduled");
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// Normalização do payload
-// ---------------------------------------------------------------------------
 
 test.describe("agendamento vindo da API", () => {
   test("payload completo mantém horário, preço e relações, com o status traduzido", async () => {
@@ -121,10 +112,6 @@ test.describe("agendamento vindo da API", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Janela de cancelamento
-// ---------------------------------------------------------------------------
-
 test.describe("quando o cliente pode cancelar sozinho", () => {
   test("a janela é de 24h e o limite exato ainda vale", async () => {
     expect.soft(CANCEL_WINDOW_HOURS).toBe(24);
@@ -164,10 +151,6 @@ test.describe("quando o cliente pode cancelar sozinho", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Próximo agendamento em destaque
-// ---------------------------------------------------------------------------
-
 test.describe("próximo agendamento do cliente", () => {
   test("é o mais próximo ainda de pé, mesmo com a lista fora de ordem", async () => {
     const distante = appointment({ id: "distante", starts_at: hoursFromNow(120) });
@@ -193,7 +176,6 @@ test.describe("próximo agendamento do cliente", () => {
     const valido = appointment({ id: "valido", starts_at: hoursFromNow(30) });
 
     expect.soft(nextAppointment([cancelado, atendido, valido], NOW)?.id).toBe("valido");
-    // Sem nada de pé no futuro, a home não tem o que destacar.
     expect.soft(nextAppointment([cancelado, atendido], NOW)).toBeUndefined();
     expect.soft(nextAppointment([], NOW)).toBeUndefined();
   });
@@ -213,18 +195,14 @@ test.describe("próximo agendamento do cliente", () => {
       ends_at: hoursFromNow(-2),
     });
 
-    // Quem está na maca é o agendamento do cliente agora; empurrar o destaque
-    // para o próximo tira da tela justamente o que ele está vivendo.
     expect.soft(nextAppointment([daquiAPouco, emCurso], NOW)?.id).toBe("emCurso");
     expect.soft(isStanding(emCurso)).toBe(true);
     expect.soft(hasNotEnded(emCurso, NOW)).toBe(true);
 
-    // Terminado sem alguém ter fechado o status não volta a ser o próximo.
     expect.soft(hasNotEnded(terminado, NOW)).toBe(false);
     expect.soft(nextAppointment([terminado], NOW)).toBeUndefined();
     expect.soft(nextAppointment([terminado, daquiAPouco], NOW)?.id).toBe("daquiAPouco");
 
-    // Sem horário de fim o corte é o próprio início.
     const semFim = (hours: number) =>
       appointment({ starts_at: hoursFromNow(hours), ends_at: null });
     expect.soft(hasNotEnded(semFim(1), NOW)).toBe(true);

@@ -46,7 +46,6 @@ test.describe("link de convite inválido", () => {
   test("token presente mas e-mail ausente também bloqueia o form", async ({
     page,
   }) => {
-    // A guarda exige AMBOS: `if (!token || !email)`.
     await page.goto(`/set-password?token=${INVITE_TOKEN}`);
 
     await expect(
@@ -64,7 +63,6 @@ test.describe("link de convite inválido", () => {
     await expect(page.getByLabel("Nova senha")).toBeVisible();
     await expect(page.getByLabel("Confirmar senha")).toBeVisible();
 
-    // As regras aparecem antes de errar, e o campo de senha as anuncia.
     const dica = page.getByText(
       "Ao menos 8 caracteres, com letra maiúscula, minúscula, número e símbolo.",
     );
@@ -76,10 +74,6 @@ test.describe("link de convite inválido", () => {
     await expect.soft(dica).toHaveAttribute("id", "password-hint");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Validação client-side (RHF + Zod)
-// ---------------------------------------------------------------------------
 
 test.describe("form de ativação — validação client-side", () => {
   test("cada regra que falta na senha é recusada com o seu próprio motivo", async ({
@@ -117,7 +111,6 @@ test.describe("form de ativação — validação client-side", () => {
       await expect.soft(page).toHaveURL(/\/set-password/);
     }
 
-    // Satisfazendo todas as regras, o form deixa de reclamar e conclui.
     await senha.fill(SENHA_VALIDA);
     await confirmacao.fill(SENHA_VALIDA);
     for (const texto of ERROS_DA_POLITICA) {
@@ -157,7 +150,6 @@ test.describe("form de ativação — validação client-side", () => {
     await page.getByRole("button", { name: "Ativar conta" }).click();
 
     await expect(page.getByText("As senhas não coincidem.")).toBeVisible();
-    // A senha em si cumpre a política => nenhum erro dela deve aparecer.
     for (const texto of ERROS_DA_POLITICA) {
       await expect.soft(page.getByText(texto)).toHaveCount(0);
     }
@@ -176,10 +168,6 @@ test.describe("form de ativação — validação client-side", () => {
     await expect.soft(page.getByText("As senhas não coincidem.")).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Ativação com sucesso — POST no stub, toast e redirect para /login
-// ---------------------------------------------------------------------------
 
 test.describe("ativação com sucesso", () => {
   test("senha válida ativa a conta e leva para a tela de login", async ({
@@ -227,10 +215,6 @@ test.describe("ativação com sucesso", () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Recusa do backend — override client-side
-// ---------------------------------------------------------------------------
 
 test.describe("ativação recusada pelo backend", () => {
   test("token expirado exibe a mensagem do erro e mantém o usuário na tela", async ({

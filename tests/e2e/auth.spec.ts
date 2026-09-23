@@ -1,19 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 
-/*
- * Expectativas derivadas do CONTRATO:
- *  - schema Zod em src/features/auth/schemas/index.ts (mensagens pt-BR);
- *  - server action em src/features/auth/actions/index.ts (destino por papel,
- *    mensagem de credencial inválida);
- *  - middleware em src/shared/lib/proxy.ts (gating por presença de sessão);
- *  - stub em tests/e2e/stub (credenciais e perfis por papel).
- */
-
-// ---------------------------------------------------------------------------
-// Login com sucesso — server action fala com o stub e redireciona por papel
-// ---------------------------------------------------------------------------
-
 test.describe("login com sucesso", () => {
   test("admin autentica e é redirecionado para /dashboard", async ({
     page,
@@ -24,7 +11,6 @@ test.describe("login com sucesso", () => {
     await page.getByLabel("Senha").fill("password");
     await page.getByRole("button", { name: "Entrar" }).click();
 
-    // isClientRole(admin) === false via stub -> destino /dashboard.
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
@@ -35,7 +21,6 @@ test.describe("login com sucesso", () => {
     await page.getByLabel("Senha").fill("password");
     await page.getByRole("button", { name: "Entrar" }).click();
 
-    // isClientRole(client) === true via stub -> destino /portal.
     await expect(page).toHaveURL(/\/portal$/);
   });
 
@@ -106,11 +91,6 @@ test.describe("login inválido", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Validação client-side do form de login (RHF + Zod)
-// Mensagens derivadas do contrato em src/features/auth/schemas/index.ts.
-// ---------------------------------------------------------------------------
-
 test.describe("form de login — validação client-side", () => {
   test("submeter vazio exibe erro obrigatório por campo em pt-BR", async ({
     page,
@@ -136,7 +116,6 @@ test.describe("form de login — validação client-side", () => {
     await page.getByRole("button", { name: "Entrar" }).click();
 
     await expect(page.getByText("E-mail inválido")).toBeVisible();
-    // Senha é válida (>= 8) => o erro de senha não deve aparecer.
     await expect(
       page.getByText("A senha deve ter no mínimo 8 caracteres"),
     ).toHaveCount(0);
@@ -154,18 +133,12 @@ test.describe("form de login — validação client-side", () => {
     await expect(
       page.getByText("A senha deve ter no mínimo 8 caracteres"),
     ).toBeVisible();
-    // E-mail é válido => o erro de e-mail não deve aparecer.
     await expect(page.getByText("E-mail inválido")).toHaveCount(0);
   });
 });
 
-// ---------------------------------------------------------------------------
-// Gating de rotas pelo middleware (+ layout server-side renderiza o usuário)
-// ---------------------------------------------------------------------------
-
 test.describe("middleware — proteção de rotas", () => {
   test("rota privada sem sessão redireciona para /login", async ({ page }) => {
-    // Sem cookies: handleUnauthenticated -> redirectToLogin.
     await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/login$/);
@@ -179,8 +152,6 @@ test.describe("middleware — proteção de rotas", () => {
 
     await page.goto("/dashboard");
 
-    // O layout server-side (PrivateLayout) busca `me` no stub via serverApi e
-    // renderiza o nome do usuário na Sidebar (USERS.admin.name no stub).
     await expect(page.getByText("Admin E2E")).toBeVisible();
   });
 
@@ -190,15 +161,12 @@ test.describe("middleware — proteção de rotas", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
 
-    // handleAuthenticated + isAuthRoute -> redirect para /dashboard.
     await page.goto("/login");
 
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 });
 
-
-// Logout — via UI do portal do cliente (form action={signOutAction}).
 
 test.describe("logout", () => {
   test("cliente sai pela UI do portal e volta para /login", async ({
@@ -208,19 +176,11 @@ test.describe("logout", () => {
     await seedAuth(context, { role: "client" });
     await page.goto("/portal");
 
-    // signOutAction limpa os cookies no stub/servidor e redireciona para /login.
     await page.getByRole("button", { name: "Sair" }).click();
 
     await expect(page).toHaveURL(/\/login$/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Logout na área privada — ação no rodapé da sidebar do shell autenticado.
-// Contrato: a ação de sair está disponível e acessível pelo nome "Sair", o
-// clique encerra a sessão no servidor (revoga o token e apaga os cookies) e
-// devolve o usuário ao /login.
-// ---------------------------------------------------------------------------
 
 const STUB_URL = `http://localhost:${process.env.STUB_PORT ?? 8788}`;
 
@@ -259,7 +219,6 @@ test.describe("logout na área privada", () => {
     await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/login$/);
 
-    // Sem sessão, o middleware barra a rota privada de novo.
     await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/login$/);
@@ -304,7 +263,6 @@ test.describe("logout na área privada", () => {
     await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/login$/);
 
-    // POST /api/v1/auth/logout chegou ao backend autenticado como o usuário.
     expect(await ownerLogouts()).toBe(before + 1);
   });
 });

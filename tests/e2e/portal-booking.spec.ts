@@ -107,10 +107,6 @@ async function chooseDate(page: Page, date: string): Promise<void> {
   await page.getByLabel("Data").fill(date);
 }
 
-// ---------------------------------------------------------------------------
-// Os três passos, de ponta a ponta
-// ---------------------------------------------------------------------------
-
 test.describe("agendamento online em três passos", () => {
   test("escolher procedimento, dia e horário conclui o agendamento com o profissional do horário", async ({
     page,
@@ -205,10 +201,6 @@ test.describe("agendamento online em três passos", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Escolha do dia
-// ---------------------------------------------------------------------------
-
 test.describe("escolha do dia e do horário", () => {
   test("dia sem grade mostra que não há horário livre em vez de falha de carregamento", async ({
     page,
@@ -280,10 +272,6 @@ test.describe("escolha do dia e do horário", () => {
     await expect.soft(page.getByText(SLOTS_FAILED_TITLE)).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Horário tomado entre a consulta e a confirmação
-// ---------------------------------------------------------------------------
 
 test.describe("horário recusado na confirmação", () => {
   test("horário tomado devolve ao passo do horário, avisa em toast e consulta a grade de novo", async ({
@@ -479,10 +467,6 @@ test.describe("horário recusado na confirmação", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Navegação entre os passos
-// ---------------------------------------------------------------------------
-
 test.describe("voltar dentro do fluxo", () => {
   test("voltar desce um passo por vez e, no primeiro, sai do agendamento para o portal", async ({
     page,
@@ -499,7 +483,6 @@ test.describe("voltar dentro do fluxo", () => {
 
     await page.getByRole("button", { name: BACK_LABEL }).click();
 
-    // Do resumo volta para a grade, com o dia já escolhido preservado.
     await expect(stepAnnouncement(page)).toHaveText("Passo 2 de 3: Data e horário");
     await expect.soft(page.getByLabel("Data")).toHaveValue(PORTAL_AVAILABILITY_DATE);
     await expect.soft(page.getByRole("button", { name: CONFIRM_LABEL })).toHaveCount(0);
@@ -509,7 +492,6 @@ test.describe("voltar dentro do fluxo", () => {
     await expect(stepAnnouncement(page)).toHaveText("Passo 1 de 3: Procedimento");
     await expect(procedureOptions(page)).toHaveCount(2);
 
-    // Trocar de procedimento consulta a grade do procedimento novo.
     await procedureOptions(page).last().click();
 
     await expect(stepAnnouncement(page)).toHaveText("Passo 2 de 3: Data e horário");
@@ -524,10 +506,6 @@ test.describe("voltar dentro do fluxo", () => {
     await expect(page.getByRole("heading", { name: "Olá!" })).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Catálogo sem procedimento agendável
-// ---------------------------------------------------------------------------
 
 test.describe("catálogo de procedimentos", () => {
   test("sem procedimento agendável a tela manda ligar para a clínica, e falha ao carregar não vira lista vazia", async ({
@@ -555,12 +533,9 @@ test.describe("catálogo de procedimentos", () => {
 
     await expect(page.getByText("Não foi possível carregar os procedimentos")).toBeVisible();
     await expect.soft(page.getByText("Verifique a conexão e tente de novo.")).toBeVisible();
-    // Falha de carregamento não pode se passar por "a clínica não agenda online".
     await expect.soft(page.getByText(NO_PROCEDURES_TITLE)).toHaveCount(0);
     await expect.soft(procedureOptions(page)).toHaveCount(0);
 
-    // O primeiro passo sem saída travaria o agendamento inteiro: quem falhou
-    // aqui não tem lista para clicar nem passo anterior para voltar.
     await mockProxy(page, bookingHandlers());
     await page.getByRole("button", { name: RETRY_LABEL }).click();
 
@@ -571,10 +546,6 @@ test.describe("catálogo de procedimentos", () => {
     await expect.soft(stepAnnouncement(page)).toHaveText("Passo 1 de 3: Procedimento");
   });
 });
-
-// ---------------------------------------------------------------------------
-// No celular, e sem o financeiro da clínica
-// ---------------------------------------------------------------------------
 
 test.describe("agendamento no celular", () => {
   test("o fluxo cabe na tela do celular, anuncia o passo atual e não expõe comissão", async ({
@@ -588,10 +559,8 @@ test.describe("agendamento no celular", () => {
     const main = page.getByRole("main");
     const passos = page.getByRole("list", { name: "Passos do agendamento" });
 
-    // Um passo marcado por vez, e o marcado é o que o anúncio diz.
     await expect(passos.locator('[aria-current="step"]')).toHaveText("Procedimento");
     await expect.soft(stepAnnouncement(page)).toHaveText("Passo 1 de 3: Procedimento");
-    // O preço do procedimento é do cliente; a comissão do profissional não.
     await expect.soft(main).toContainText(/R\$\s*150,00/);
     await expect.soft(main).not.toContainText(/[Cc]omissão/);
 
@@ -601,7 +570,6 @@ test.describe("agendamento no celular", () => {
     await expect(slotButtons(page)).toHaveCount(3);
     await expect(passos.locator('[aria-current="step"]')).toHaveText("Data e horário");
 
-    // Grade de horário no polegar: nada transborda a largura, e o alvo é tocável.
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth
     );

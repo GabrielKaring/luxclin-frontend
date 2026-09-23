@@ -10,11 +10,6 @@ import {
 } from "./stub/fixtures";
 import { moneyRows, totalRow } from "./fixtures/table";
 
-// O extrato lista as comissões do mês corrente em páginas fixas do servidor.
-// Os valores chegam do backend como string decimal: a tela precisa exibi-los em
-// BRL ou, quando ilegíveis, recusar a linha inteira — um "R$ 0,00" inventado
-// seria indistinguível de uma comissão legítima de zero.
-
 const EXTRACT_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 
@@ -45,7 +40,6 @@ const retryButton = (page: Page): Locator =>
 const loadFailedHeading = (page: Page): Locator =>
   page.getByRole("heading", { name: "Não foi possível carregar", exact: true });
 
-/** Query string de cada busca do extrato feita pelo browser, na ordem. */
 function trackRequests(page: Page): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -88,7 +82,6 @@ test("cada comissão traz data, procedimento, valor cobrado, comissão pactuada 
   await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
-  // Percentual pactuado, monetários vindos como string ("150.00" → R$ 150,00).
   await expect
     .soft(rowOf(page, "Limpeza de pele profunda").getByRole("cell"))
     .toHaveText([
@@ -99,7 +92,6 @@ test("cada comissão traz data, procedimento, valor cobrado, comissão pactuada 
       "30%",
       "R$ 45,00",
     ]);
-  // Comissão pactuada em valor fixo aparece em BRL, não como percentual.
   await expect
     .soft(rowOf(page, "Aplicação de toxina botulínica").getByRole("cell"))
     .toHaveText([
@@ -158,7 +150,6 @@ test("a coluna Profissional aparece para a gestão e não para o profissional", 
   await expect
     .soft(totalRow(page).getByRole("cell"))
     .toHaveText([OWN_PAGE_CHARGED, "", OWN_PAGE_CREDITED]);
-  // Extrato de página única: nada de navegação, só a contagem do que está à vista.
   await expect.soft(pagination(page)).toHaveCount(0);
   await expect
     .soft(page.getByText(`Mostrando 1 a ${OWN_COMMISSIONS.length} de ${OWN_COMMISSIONS.length} comissões`))
@@ -200,7 +191,6 @@ test("a navegação de páginas anuncia a posição e pede a página sem tamanho
   ).toBeVisible();
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 
-  // O tamanho da página é do servidor: a tela pede só qual página quer.
   expect(calls.filter((params) => params.get("per_page") !== null)).toEqual([]);
   expect(calls.map((params) => params.get("page")).slice(0, 2)).toEqual(["1", "2"]);
 });
@@ -317,7 +307,6 @@ test("período ilegível no resumo leva o extrato ao erro em vez de rotular o m�
     await expect.soft(page.getByText("Invalid Date"), label).toHaveCount(0);
     await expect.soft(page.getByText("NaN"), label).toHaveCount(0);
     await expect.soft(moneyRows(page), label).toHaveCount(0);
-    // A tela continua de pé: o seletor de período segue no mês consultado.
     await expect.soft(page.getByRole("combobox", { name: "Mês" }), label).toHaveText("agosto");
   }
 });
@@ -345,7 +334,6 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   await expect.soft(exportButton(page)).toHaveCount(0);
   await expect.soft(closeButton(page)).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
-  // Permissão negada não muda sozinha: insistir na chamada só faria barulho.
   await flushPendingRetries(page);
   expect.soft(calls, "falha de permissão").toHaveLength(1);
 
@@ -354,11 +342,8 @@ test("cada falha tem sua mensagem e só a falha do servidor é tentada de novo",
   await page.goto(EXTRACT_URL);
 
   await expect(loadFailedHeading(page)).toBeVisible();
-  // Nenhuma peça do extrato sobrevive à leitura recusada — zero ali seria lido
-  // como comissão de R$ 0,00.
   await expect.soft(page.getByText("Total de comissões", { exact: true })).toHaveCount(0);
   await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
-  // Payload ilegível também não se conserta sozinho.
   await flushPendingRetries(page);
   expect.soft(calls, "payload ilegível").toHaveLength(1);
 
@@ -438,7 +423,6 @@ test("tentar novamente refaz a busca do mesmo período depois de falha do servid
   await retryButton(page).click();
 
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
-  // O período consultado é o mês corrente e sobrevive à nova tentativa.
   expect(calls.map((params) => params.get("period"))).toEqual(["2026-04", "2026-04", "2026-04"]);
   expect(calls.at(-1)?.get("page")).toBe("1");
 });

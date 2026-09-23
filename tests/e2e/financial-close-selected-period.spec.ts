@@ -3,13 +3,6 @@ import { seedAuth } from "./fixtures/auth";
 import { COMMISSION_PAGE_SIZE, PRIOR_PERIOD_COMMISSIONS } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
-// O fechamento é do mês que está em tela, não do mês em que se está. Como a
-// tela abre no mês corrente, um fechamento que ignorasse o seletor pareceria
-// certo o tempo todo — e pagaria o mês errado assim que alguém voltasse um mês
-// para acertar um período anterior. Operação irreversível: o período que vai no
-// pedido, o que a confirmação promete e o que o aviso de sucesso relata têm que
-// ser o mesmo mês.
-
 const FINANCIAL_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
@@ -44,7 +37,6 @@ const previousMonth = (page: Page): Locator => page.getByRole("button", { name: 
 
 const nextMonth = (page: Page): Locator => page.getByRole("button", { name: "Próximo mês" });
 
-/** Requisições do browser por caminho, na ordem em que saíram. */
 function trackRequests(page: Page): { path: string; period: string | null; body: string | null }[] {
   const calls: { path: string; period: string | null; body: string | null }[] = [];
   page.on("request", (request) => {
@@ -96,8 +88,6 @@ test("fechar um mês anterior fecha o mês escolhido no seletor, e não o mês c
 
   await closeButton(page).click();
 
-  // Quem confirma lê o mês e o valor do período que escolheu: a confirmação do
-  // mês corrente aqui seria um aval dado para outro fechamento.
   await expect(dialog(page)).toBeVisible();
   await expect.soft(dialog(page)).toContainText(JULY_LABEL);
   await expect.soft(dialog(page)).toContainText(JULY_TOTAL);
@@ -109,14 +99,12 @@ test("fechar um mês anterior fecha o mês escolhido no seletor, e não o mês c
   const sent = calls.find((call) => call.path === CLOSE_PATH);
   expect.soft(sent?.body, "corpo do fechamento").toBe(JSON.stringify({ period: JULY }));
 
-  // O relato do sucesso é do que foi fechado agora, em julho.
   await expect(toasts(page).first()).toContainText(JULY_TOTAL);
   await expect.soft(toasts(page).first()).toContainText(/\b1 comissão\b/);
   await expect.soft(toasts(page).first()).toContainText(/\b1 profissional\b/);
   await expect.soft(toasts(page).first()).not.toContainText(AUGUST_TOTAL);
   await expect(dialog(page)).toHaveCount(0);
 
-  // Os números do mês fechado são relidos, sem sair da tela nem trocar o mês.
   await expect
     .poll(() => countOf(calls, COMMISSIONS_PATH, JULY), { message: "novas buscas do extrato" })
     .toBeGreaterThan(extractBefore);
@@ -145,8 +133,6 @@ test("fechar um mês anterior não fecha o mês corrente junto", async ({ page, 
 
   await nextMonth(page).click();
 
-  // Agosto não entrou no pedido, então continua em aberto e continua fechável:
-  // dá-lo por pago esconderia comissão que ninguém mandou fechar.
   await expect(monthSelect(page)).toHaveText("agosto");
   await expect(statCard(page, "Total de comissões")).toContainText(AUGUST_TOTAL);
   await expect.soft(statCard(page, "Estado do período")).toContainText("Em aberto");
@@ -155,7 +141,6 @@ test("fechar um mês anterior não fecha o mês corrente junto", async ({ page, 
     .soft(page.getByText(/comissões pagas não podem ser alteradas/i))
     .toHaveCount(0);
 
-  // Um único fechamento saiu da tela, e foi o de julho.
   const closings = calls.filter((call) => call.path === CLOSE_PATH);
   expect.soft(closings.map((call) => call.body), "fechamentos enviados").toEqual([
     JSON.stringify({ period: JULY }),

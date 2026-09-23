@@ -91,8 +91,6 @@ test("período em aberto e período pago se distinguem pelo selo, com a data do 
   await expect.soft(paid).toHaveClass(/bg-success-bg/);
   await expect.soft(state.getByText("Em aberto", { exact: true })).toHaveCount(0);
 
-  // Período pago sem o momento do fechamento: o selo diz que está pago e não
-  // inventa uma data — "31/12/1969" seria pior que a ausência do dado.
   await page.route(isCommissionsRequest, async (route) => {
     const params = new URL(route.request().url()).searchParams;
     await route.fulfill({

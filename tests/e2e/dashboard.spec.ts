@@ -61,10 +61,6 @@ test.describe("dashboard", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Shell privado — sidebar, identidade e navegação
-// ---------------------------------------------------------------------------
-
 test.describe("shell privado", () => {
   test("a sidebar exibe os grupos e o usuário da sessão, e o cabeçalho não oferece busca", async ({
     page,
@@ -81,7 +77,6 @@ test.describe("shell privado", () => {
     await expect(sidebar.getByText("GESTÃO", { exact: true })).toBeVisible();
     await expect(sidebar.getByText("AJUSTES", { exact: true })).toBeVisible();
 
-    // Rodapé do usuário: nome + rótulo do papel (USERS.owner no stub).
     await expect(sidebar.getByText("Owner E2E")).toBeVisible();
 
     const header = page.getByRole("banner");
@@ -113,10 +108,6 @@ test.describe("shell privado", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Separação de área: cliente não entra na área de gestão
-// ---------------------------------------------------------------------------
 
 test.describe("gating por papel", () => {
   test("usuário com papel `client` é redirecionado do dashboard para o portal", async ({

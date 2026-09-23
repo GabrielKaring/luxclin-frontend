@@ -17,7 +17,6 @@ const PASSWORD_TOO_SHORT = "O campo senha deve ter ao menos 8 caracteres.";
 const VALID_CPF = "52998224725";
 const VALID_PHONE = "11987654321";
 
-// Requisições de gravação de passo que saíram do navegador, com o corpo enviado.
 function stepRequests(page: Page): () => { path: string; body: string }[] {
   const calls: { path: string; body: string }[] = [];
   page.on("request", (request) => {
@@ -48,7 +47,6 @@ test("quem ainda não definiu a senha entra no primeiro passo do cadastro", asyn
   await expect.soft(page.getByText("Passo 1 de 4")).toBeVisible();
   await expect.soft(page.getByLabel("Senha", { exact: true })).toBeVisible();
   await expect.soft(page.getByLabel("Confirmar senha")).toBeVisible();
-  // O passo seguinte não fica desenhado por baixo: um passo por vez.
   await expect.soft(page.getByLabel("CPF")).toHaveCount(0);
 });
 
@@ -65,7 +63,6 @@ test("o dono retomado em outro passo aterrissa nele, não no começo do cadastro
   await expect.soft(page.getByLabel("Nome completo")).toBeVisible();
   await expect.soft(page.getByLabel("CPF")).toBeVisible();
   await expect.soft(page.getByLabel("Telefone")).toBeVisible();
-  // Refazer a senha já gravada seria pedir de novo o que o dono acabou de dar.
   await expect.soft(page.locator("input[type=password]")).toHaveCount(0);
   await expect.soft(page.getByRole("heading", { name: PASSWORD_TITLE })).toHaveCount(0);
 });
@@ -107,7 +104,6 @@ test("gravar a senha leva ao passo seguinte e recarregar a página mantém o ava
     },
   ]);
 
-  // A retomada é o ponto: quem volta depois não refaz o que já gravou.
   await page.reload();
 
   await expect(page.getByRole("heading", { name: PROFILE_TITLE, level: 2 })).toBeVisible();
@@ -125,7 +121,6 @@ test("gravar os dados pessoais envia o CPF só com dígitos e adianta o cadastro
   await page.goto("/onboarding");
   await fillProfile(page, { name: "Maria Silva", cpf: VALID_CPF, phone: VALID_PHONE });
 
-  // A máscara é da tela; o que sai para o servidor são os dígitos.
   await expect.soft(page.getByLabel("CPF")).toHaveValue("529.982.247-25");
   await expect.soft(page.getByLabel("Telefone")).toHaveValue("(11) 98765-4321");
 
@@ -236,7 +231,6 @@ test("recusa do servidor por um campo da tela aparece junto do campo", async ({
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page.getByText("Este CPF já está em uso.")).toBeVisible();
-  // Mensagem no campo não vira também aviso genérico no topo, nem avança o passo.
   await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
   await expect.soft(page.getByText("Passo 2 de 4")).toBeVisible();
   await expect.soft(page.getByRole("button", { name: "Continuar" })).toBeEnabled();
@@ -280,8 +274,6 @@ test("recusa que não cabe em nenhum campo da tela vira aviso, e não some", asy
 
   await page.getByRole("button", { name: "Continuar" }).click();
 
-  // O 422 aponta para um campo que este formulário não desenha: sem o aviso, a
-  // recusa sumiria e o dono ficaria tentando de novo sem saber o motivo.
   await expect(page.getByText("A clínica informada já tem um responsável.")).toBeVisible();
   await expect.soft(page.getByText("Passo 2 de 4")).toBeVisible();
   await expect.soft(page.getByLabel("CPF")).toHaveValue("529.982.247-25");

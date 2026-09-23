@@ -92,11 +92,8 @@ test("as duas fatias aparecem separadas e somam o total do período", async ({ p
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText("R$ 280,00");
   await expect.soft(statCard(page, PAID_LABEL)).not.toContainText("R$ 280,00");
   await expect.soft(statCard(page, OPEN_LABEL)).not.toContainText("R$ 295,00");
-  // Cada fatia diz que é parte do total, senão os três números se leem como
-  // três cobranças somáveis entre si.
   await expect.soft(statCard(page, PAID_LABEL)).toContainText("parte do total do período");
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText("restante do total do período");
-  // O resto do consolidado continua de pé ao lado das fatias novas.
   await expect.soft(statCard(page, GROSS_LABEL)).toContainText(GROSS);
   await expect.soft(statCard(page, NET_LABEL)).toContainText(AUGUST_NET);
   await expect.soft(page.getByText(/NaN|Invalid Date|undefined/)).toHaveCount(0);
@@ -112,7 +109,6 @@ test("período sem nenhum fechamento mostra tudo em aberto e nada pago", async (
   await expect(statCard(page, TOTAL_LABEL)).toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, PAID_LABEL)).toContainText(ZERO);
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText(AUGUST_COMMISSIONS);
-  // Zero pago não some da tela: sem o card, o gestor leria o total como pago.
   await expect.soft(statCard(page, PAID_LABEL)).toBeVisible();
   await expect.soft(statCard(page, PAID_LABEL)).not.toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, NET_LABEL)).toContainText(AUGUST_NET);
@@ -130,8 +126,6 @@ test("período inteiro fechado mostra tudo pago e nada em aberto", async ({ page
   await expect.soft(statCard(page, PAID_LABEL)).toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText(ZERO);
   await expect.soft(statCard(page, OPEN_LABEL)).toBeVisible();
-  // O rótulo do card zerado descreve o que sobrou do total: com zero ele lê
-  // "nada restante", não promete um valor a receber que não existe.
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText("restante do total do período");
   await expect.soft(statCard(page, OPEN_LABEL)).not.toContainText(AUGUST_COMMISSIONS);
   await expect.soft(page.getByText(/NaN|Invalid Date/)).toHaveCount(0);
@@ -180,7 +174,6 @@ test("clínica sem comissão vê só o faturamento, sem as fatias nem o resultad
   await openPanel(page, context, { fault: "clinic-without-commission" });
 
   await expect(statCard(page, GROSS_LABEL)).toContainText(GROSS);
-  // Comissão desligada: nenhum número derivado de comissão na tela do mês.
   await expect.soft(page.getByText(PAID_LABEL, { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText(OPEN_LABEL, { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText(TOTAL_LABEL, { exact: true })).toHaveCount(0);
@@ -239,12 +232,10 @@ test("fatia ilegível ou ausente recusa o consolidado inteiro em vez de exibir z
 
     const label = JSON.stringify(payload, (_key, value) => (value === undefined ? "ausente" : value));
     await expect.soft(summaryFailedHeading(page), label).toBeVisible();
-    // Zero seria indistinguível de "nada foi pago no período".
     await expect.soft(page.getByText(PAID_LABEL, { exact: true }), label).toHaveCount(0);
     await expect.soft(page.getByText(OPEN_LABEL, { exact: true }), label).toHaveCount(0);
     await expect.soft(page.getByText(GROSS_LABEL, { exact: true }), label).toHaveCount(0);
     await expect.soft(page.getByText(/NaN|Invalid Date/), label).toHaveCount(0);
-    // A falha do consolidado não leva o extrato junto.
     await expect.soft(moneyRows(page), label).toHaveCount(COMMISSION_PAGE_SIZE);
   }
 });
@@ -280,7 +271,6 @@ test("as fatias acompanham o filtro por profissional sem herdar as da clínica",
   await expect(statCard(page, TOTAL_LABEL)).toContainText("R$ 295,00");
   await expect.soft(statCard(page, PAID_LABEL)).toContainText("R$ 120,00");
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText("R$ 175,00");
-  // Fatia da clínica sob o rótulo do profissional inventaria dívida que não é dele.
   await expect.soft(statCard(page, PAID_LABEL)).not.toContainText("R$ 200,00");
   await expect.soft(statCard(page, OPEN_LABEL)).not.toContainText("R$ 375,00");
 });

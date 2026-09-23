@@ -58,13 +58,11 @@ test("o dono retomado no cadastro da clínica vê o CNPJ formatado, e sem campo 
   await expect(page.getByRole("heading", { name: CLINIC_TITLE, level: 2 })).toBeVisible();
   await expect.soft(page.getByText("Passo 3 de 4")).toBeVisible();
   await expect.soft(page.getByText(CNPJ_SHOWN)).toBeVisible();
-  // Nem cru, nem escondido num campo: o CNPJ não é do dono para mudar aqui.
   await expect.soft(page.getByText(CNPJ_DIGITS)).toHaveCount(0);
   const editable = await page
     .locator("input")
     .evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value));
   expect.soft(editable.filter((value) => digitsOf(value).includes(CNPJ_DIGITS))).toEqual([]);
-  // Os dados pessoais já gravados não voltam a ser pedidos.
   await expect.soft(page.getByLabel("CPF")).toHaveCount(0);
   await expect.soft(page.getByLabel("Razão social")).toBeVisible();
 });
@@ -104,8 +102,6 @@ test("documento que não tem forma de CNPJ aparece como veio, e o passo segue ut
 
   await page.goto("/onboarding");
 
-  // Mascarar o que não é CNPJ inventaria um documento; exibir cru deixa o dono
-  // ver que o cadastro da compra veio incompleto.
   await expect(page.getByText("12345", { exact: true })).toBeVisible();
 
   await fillClinic(page);
@@ -131,7 +127,6 @@ test("clínica sem CNPJ no cadastro abre o passo inteiro, sem bloco vazio", asyn
   await expect(page.getByRole("heading", { name: CLINIC_TITLE, level: 2 })).toBeVisible();
   await expect.soft(page.getByText("CNPJ")).toHaveCount(0);
 
-  // A ausência do CNPJ não trava o passo: o dono ainda consegue concluí-lo.
   await fillClinic(page);
   await page.getByRole("button", { name: "Continuar" }).click();
 
@@ -149,7 +144,6 @@ test("gravar a clínica leva às preferências e recarregar mantém o avanço", 
   await page.goto("/onboarding");
   await fillClinic(page);
 
-  // A máscara é da tela; o CEP entra só com dígitos e sai formatado.
   await expect.soft(page.getByLabel("CEP")).toHaveValue("80010-000");
   await expect.soft(page.getByLabel("Telefone")).toHaveValue("(41) 98822-4455");
 
@@ -169,7 +163,6 @@ test("gravar a clínica leva às preferências e recarregar mantém o avanço", 
     city: CLINIC.city,
     state: CLINIC.state,
   });
-  // Mascarado ou não, o que o servidor precisa receber são estes dígitos.
   expect.soft(digitsOf(call?.payload.zip_code)).toBe(CLINIC.zip_code);
   expect.soft(digitsOf(call?.payload.phone)).toBe(CLINIC.phone);
 
@@ -197,7 +190,6 @@ test("endereço incompleto e CEP fora do formato não chegam a ser enviados", as
   await expect.soft(page.getByText("Bairro é obrigatório")).toBeVisible();
   await expect.soft(page.getByText("Cidade é obrigatória")).toBeVisible();
   await expect.soft(page.getByText("Selecione o estado")).toBeVisible();
-  // Complemento é o único opcional do endereço: em branco não vira erro.
   await expect.soft(page.getByText("Complemento muito longo")).toHaveCount(0);
 
   await fillClinic(page, { zip_code: "8001", complement: "" });
@@ -230,7 +222,6 @@ test("recusa do servidor no CEP aparece junto do campo, sem adiantar o passo", a
   await expect(page.getByText("O CEP informado não existe.")).toBeVisible();
   await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
   await expect.soft(page.getByText("Passo 3 de 4")).toBeVisible();
-  // O que o dono já digitou continua na tela para ser corrigido.
   await expect.soft(page.getByLabel("Cidade")).toHaveValue(CLINIC.city);
   await expect.soft(page.getByRole("button", { name: "Continuar" })).toBeEnabled();
 });

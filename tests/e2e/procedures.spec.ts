@@ -134,7 +134,6 @@ test.describe("procedimentos — cadastro", () => {
     await page.getByLabel("Preço (R$) *").fill("200");
     await page.getByRole("button", { name: "Criar procedimento" }).click();
 
-    // POST /procedures -> 201 no stub -> useCreateProcedure.onSuccess -> toast.
     await expect(
       page.getByText("Procedimento criado com sucesso."),
     ).toBeVisible();
@@ -198,7 +197,6 @@ test.describe("procedimentos — validação do formulário", () => {
       .soft(page.getByText("Duração mínima é 15 minutos"))
       .toHaveCount(0);
 
-    // Nenhuma tentativa de criação saiu enquanto a validação reprovava.
     expect(writes).toEqual([]);
     await expect(page.getByRole("dialog")).toBeVisible();
   });
@@ -268,7 +266,6 @@ test.describe("procedimentos — validação do formulário", () => {
       .toHaveText("Descrição deve ter no máximo 1000 caracteres");
     expect(writes).toEqual([]);
 
-    // No limite exato os dois textos passam.
     await page.getByLabel("Nome *").fill("a".repeat(255));
     await page.getByLabel("Descrição").fill("b".repeat(1000));
     await page.getByRole("button", { name: "Criar procedimento" }).click();

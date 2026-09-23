@@ -44,7 +44,6 @@ function json(body: unknown) {
   return { status: 200, contentType: "application/json", body: JSON.stringify(body) };
 }
 
-/** Trigger de um ControlledSelect, pelo texto exato do placeholder. */
 function selectTrigger(page: Page, placeholder: string) {
   return page
     .getByRole("dialog")
@@ -52,10 +51,6 @@ function selectTrigger(page: Page, placeholder: string) {
     .filter({ hasText: new RegExp(`^${placeholder}$`) });
 }
 
-/**
- * Abre o drawer de criação e escolhe o trio que define os horários livres
- * (procedimento + profissional + data), deixando aberta a lista de horários.
- */
 async function openSlotList(page: Page) {
   await page.getByRole("button", { name: "Novo agendamento" }).click();
   await selectTrigger(page, "Selecione o procedimento").click();
@@ -135,8 +130,6 @@ test.describe("configurações — efeito da grade salva na agenda", () => {
     await page.getByRole("link", { name: "Agenda" }).click();
     await page.getByRole("button", { name: "Dia", exact: true }).click();
 
-    // A agenda foi relida: o bloco exibido é o da resposta nova, não o que
-    // estava em cache desde a primeira visita.
     await expect(page.getByRole("button", { name: /11:00.*Paciente Da Tarde/ })).toBeVisible();
     await expect
       .soft(page.getByRole("button", { name: /Paciente Da Manhã/ }))

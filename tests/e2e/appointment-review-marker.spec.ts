@@ -93,12 +93,10 @@ test.describe("marcador de revisão na agenda", () => {
     await expect.soft(inReview).toHaveAccessibleName(/Ana Revisada/);
     await expect.soft(markerIn(inReview)).toBeVisible();
 
-    // Sem revisão não há indicador nem espaço reservado ao lado do horário.
     await expect.soft(awaiting).toHaveAccessibleName(/Bruno Aguardando/);
     await expect.soft(awaiting).not.toHaveAccessibleName(/Em revisão/);
     await expect.soft(markerIn(awaiting)).toHaveCount(0);
 
-    // A legenda da agenda explica a marca.
     const legend = page.getByRole("group", { name: "Legenda dos status da agenda" });
     await expect.soft(legend.getByText("Em revisão")).toBeVisible();
 
@@ -129,7 +127,6 @@ test.describe("marcador de revisão na agenda", () => {
     await expect.soft(inReview.getByText("Agendado")).toBeVisible();
     await expect.soft(awaiting.getByText("Agendado")).toBeVisible();
 
-    // Na lista o rótulo é legível, não apenas acessível.
     const label = inReview.getByText("Em revisão");
     await expect.soft(label).toBeVisible();
     await expect.soft(label).not.toHaveClass(/sr-only/);
@@ -181,7 +178,6 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
     await expect(banner).toBeVisible();
     await expect.soft(banner).toContainText("Motivo da revisão");
 
-    // A frase da API, palavra por palavra: nada de resumo, reordenação ou "...".
     const message = details.getByText(LONG_REASON, { exact: true });
     await expect.soft(message).toBeVisible();
 
@@ -191,10 +187,8 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
     );
     expect.soft(clipped, "a frase do motivo está visualmente cortada").toBe(false);
 
-    // O banner só informa: resolver a revisão não é feito daqui.
     await expect.soft(banner.getByRole("button")).toHaveCount(0);
 
-    // A extração da linha de detalhe não mexeu nos quatro campos do drawer.
     await expect.soft(detailValue(details, "Horário")).toHaveText("09:00 – 10:00");
     await expect.soft(detailValue(details, "Procedimento")).toHaveText("Limpeza de Pele");
     await expect.soft(detailValue(details, "Profissional")).toHaveText("Dra. E2E");
@@ -216,7 +210,6 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
     await expect.soft(details.getByText("Em revisão")).toHaveCount(0);
     await expect.soft(details.getByText(/revisão/i)).toHaveCount(0);
 
-    // O detalhe segue completo, com "—" onde a API não expandiu o relacionamento.
     await expect.soft(details.getByText("Agendado")).toBeVisible();
     await expect.soft(detailValue(details, "Horário")).toHaveText("10:00");
     await expect.soft(detailValue(details, "Procedimento")).toHaveText("—");

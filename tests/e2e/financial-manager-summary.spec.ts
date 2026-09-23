@@ -9,12 +9,6 @@ import {
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
-// O consolidado da clínica é uma leitura à parte do extrato: vem de outra rota,
-// só a gestão tem permissão para ele e ele responde ao mesmo período escolhido
-// na tela. Por isso as duas leituras precisam falhar de forma independente — um
-// resumo indisponível que levasse o extrato junto (ou vice-versa) esconderia
-// dados que o usuário tem direito de ver.
-
 const FINANCIAL_URL = "/financial";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
 
@@ -46,7 +40,6 @@ const previousMonth = (page: Page): Locator => page.getByRole("button", { name: 
 
 const isSummaryRequest = (url: URL): boolean => url.pathname === SUMMARY_PATH;
 
-/** Query string de cada busca do consolidado feita pelo browser, na ordem. */
 function trackSummaryRequests(page: Page): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -56,7 +49,6 @@ function trackSummaryRequests(page: Page): URLSearchParams[] {
   return calls;
 }
 
-/** Adianta os temporizadores da página para qualquer nova tentativa agendada disparar. */
 async function flushPendingRetries(page: Page): Promise<void> {
   await page.clock.runFor(30_000);
   await page.evaluate(() => undefined);
@@ -76,15 +68,10 @@ test("o gestor vê faturamento, comissões e resultado do período consultado", 
   await expect(statCard(page, "Faturamento bruto")).toContainText(GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).toContainText(AUGUST_NET);
-  // O consolidado diz de que mês ele fala: números financeiros sem rótulo de
-  // período são indistinguíveis dos de qualquer outro mês.
   await expect.soft(page.getByText(/Consolidado de agosto de 2026/)).toBeVisible();
   await expect.soft(page.getByText(/NaN|Invalid Date/)).toHaveCount(0);
-  // O consolidado descreve o mesmo mês que o extrato: o período vai na consulta.
   expect.soft(calls.map((params) => params.get("period"))).toEqual(["2026-08"]);
 
-  // Um seletor por tela: dois relógios discordantes seriam indistinguíveis de um
-  // consolidado que não acompanha o extrato.
   await expect.soft(monthSelect(page)).toHaveCount(1);
   await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
@@ -105,10 +92,8 @@ test("trocar o mês recalcula o consolidado junto com o extrato", async ({ page,
   await expect.soft(statCard(page, "Resultado líquido")).toContainText(JULY_NET);
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
   await expect.soft(page.getByText(/Consolidado de julho de 2026/)).toBeVisible();
-  // Nada do mês anterior pode sobreviver sob o rótulo do mês novo.
   await expect.soft(statCard(page, "Comissões do período")).not.toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).not.toContainText(AUGUST_NET);
-  // O extrato acompanha a mesma escolha de período.
   await expect.soft(moneyRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
   await expect
     .soft(page.getByRole("cell", { name: "Drenagem linfática", exact: true }))
@@ -152,7 +137,6 @@ test("consolidado indisponível avisa em separado e deixa o extrato de pé", asy
   await expect
     .soft(page.getByText("Os números do período não puderam ser lidos.", { exact: false }))
     .toBeVisible();
-  // A falha é do consolidado: nem os KPIs zerados, nem o aviso do extrato.
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
   await expect.soft(extractFailedHeading(page)).toHaveCount(0);
   await expect
@@ -164,7 +148,6 @@ test("consolidado indisponível avisa em separado e deixa o extrato de pé", asy
   await expect
     .soft(page.getByRole("cell", { name: "Limpeza de pele profunda", exact: true }))
     .toBeVisible();
-  // O extrato continua consultável: o seletor de período segue na tela.
   await expect.soft(monthSelect(page)).toHaveText("agosto");
 });
 
@@ -190,13 +173,11 @@ test("consolidado negado por permissão desaparece sem afetar o extrato", async 
   await expect(summarySection(page)).toHaveCount(0);
   await expect.soft(summaryFailedHeading(page)).toHaveCount(0);
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
-  // O extrato é outra permissão: negar o consolidado não fecha o módulo.
   await expect
     .soft(page.getByRole("heading", { name: "Você não tem acesso ao módulo financeiro" }))
     .toHaveCount(0);
   await expect.soft(statCard(page, "Total de comissões")).toContainText(AUGUST_COMMISSIONS);
 
-  // Permissão negada não muda sozinha: insistir na chamada só faria barulho.
   await flushPendingRetries(page);
   expect.soft(calls).toHaveLength(1);
 });
@@ -238,7 +219,6 @@ test("número ilegível no consolidado é recusado em vez de virar zero", async 
     // Zero seria indistinguível de uma clínica que faturou nada no mês.
     await expect.soft(page.getByText("Faturamento bruto", { exact: true }), label).toHaveCount(0);
     await expect.soft(page.getByText(/NaN|Invalid Date/), label).toHaveCount(0);
-    // A falha do consolidado não contamina o extrato.
     await expect.soft(moneyRows(page), label).toHaveCount(COMMISSION_PAGE_SIZE);
     await expect.soft(extractFailedHeading(page), label).toHaveCount(0);
   }

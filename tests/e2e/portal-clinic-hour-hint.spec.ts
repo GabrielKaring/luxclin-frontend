@@ -10,14 +10,6 @@ import {
 } from "./stub/fixtures";
 
 /**
- * O portal mostra sempre o relógio da clínica — o compromisso é presencial. O
- * que estas specs cobrem é a outra metade: dizer de quem é o relógio, e dizer
- * só quando isso muda alguma coisa.
- *
- * O critério é o VALOR na tela, não o nome do fuso: dois identificadores
- * diferentes que exibem o mesmo texto não têm ambiguidade a desfazer, e sem
- * fuso utilizável da clínica não há "horário da clínica" a alegar.
- *
  * O dispositivo destes testes está em `America/Sao_Paulo` (UTC-3) e a clínica
  * do stub em `America/Manaus` (UTC-4): uma hora de diferença, sem virada de
  * dia — é o recorte em que a hora diverge e a data não.
@@ -97,7 +89,6 @@ async function openPortal(page: Page, context: BrowserContext, fault?: Fault): P
   await page.clock.setFixedTime(NOW);
 }
 
-/** Responde às duas consultas do aviso de repetição pelo `scope` que cada uma pede. */
 function historyByScope(byScope: {
   upcoming?: StubbedAppointment[];
   past?: StubbedAppointment[];
@@ -121,7 +112,6 @@ function bookingHandlers(overrides: Parameters<typeof mockProxy>[1] = {}) {
   };
 }
 
-/** Chega ao passo de confirmação pelo primeiro procedimento do catálogo. */
 async function goToConfirmStep(page: Page, slotTime: string): Promise<void> {
   await page
     .getByRole("main")
@@ -175,10 +165,6 @@ async function openCancelDialog(page: Page, startsAt: string): Promise<void> {
   await page.getByRole("button", { name: CANCEL_LABEL }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 }
-
-// ---------------------------------------------------------------------------
-// Hora divergente entre clínica e dispositivo: a tela diz de quem é o relógio
-// ---------------------------------------------------------------------------
 
 test.describe("horário que o dispositivo mostraria diferente", () => {
   test("o resumo da confirmação atribui o horário à clínica", async ({ page, context }) => {
@@ -271,7 +257,6 @@ test.describe("horário que o dispositivo mostraria diferente", () => {
     await page.getByRole("tab", { name: "Anteriores" }).click();
 
     await expect(items(page)).toHaveCount(1);
-    // O que já passou também é lido como hora de porta de clínica.
     await expect(items(page).first()).toContainText(`01 de jul. às 11:00 ${HINT}`);
   });
 
@@ -284,10 +269,6 @@ test.describe("horário que o dispositivo mostraria diferente", () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Espaçamento da frase do cancelamento, com e sem o rótulo intercalado
-// ---------------------------------------------------------------------------
 
 test.describe("frase do cancelamento sem emenda visível", () => {
   test("com o rótulo, a frase não tem espaço dobrado nem palavra colada", async ({
@@ -320,10 +301,6 @@ test.describe("frase do cancelamento sem emenda visível", () => {
     expect(text).not.toMatch(/\s\s/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Nada a desambiguar: fuso equivalente por valor, ausente ou recusado
-// ---------------------------------------------------------------------------
 
 test.describe("portal sem divergência para anunciar", () => {
   test("fuso diferente do dispositivo que exibe o mesmo horário não é rotulado", async ({
@@ -359,7 +336,6 @@ test.describe("portal sem divergência para anunciar", () => {
     await page.goto(APPOINTMENTS_URL);
 
     await expect(items(page)).toHaveCount(1);
-    // Sem fuso da clínica a data cai no dispositivo: não há relógio da clínica a alegar.
     await expect(items(page).first()).toContainText(AFTERNOON_ON_DEVICE);
     await expect(items(page).first()).not.toContainText(HINT);
   });
@@ -380,10 +356,6 @@ test.describe("portal sem divergência para anunciar", () => {
     await expect(items(page).first()).not.toContainText(HINT);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Último atendimento: o aviso só mostra a data, então só a data decide
-// ---------------------------------------------------------------------------
 
 test.describe("aviso de último atendimento", () => {
   test("é rotulado quando o dispositivo mostraria outro dia", async ({ page, context }) => {
@@ -436,10 +408,6 @@ test.describe("aviso de último atendimento", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Telas fora do escopo do rótulo
-// ---------------------------------------------------------------------------
-
 test.describe("telas que não recebem o rótulo", () => {
   test("a grade de horários oferece a hora crua, sem rótulo em cada botão", async ({
     page,
@@ -458,8 +426,6 @@ test.describe("telas que não recebem o rótulo", () => {
     await page.getByLabel("Data").fill(PORTAL_AVAILABILITY_DATE);
 
     const slot = page.getByRole("button", { name: "08:00 com Dra. E2E" });
-    // Repetir o rótulo em cada botão da grade seria ruído; o passo inteiro é
-    // da clínica, e quem confirma lê o resumo logo depois.
     await expect(slot).toHaveText("08:00");
     await expect(page.getByRole("main")).not.toContainText(HINT);
   });
@@ -484,10 +450,6 @@ test.describe("telas que não recebem o rótulo", () => {
     await expect(page.getByRole("main")).not.toContainText(HINT);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Tela estreita: o rótulo alonga a linha da data e ela não pode ser cortada
-// ---------------------------------------------------------------------------
 
 /**
  * Duas larguras porque só uma delas tem dente. Em 360px a linha com rótulo

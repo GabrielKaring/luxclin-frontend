@@ -330,7 +330,6 @@ test.describe("salas — validação do formulário", () => {
     expect(writes).toEqual([]);
     await expect(page.getByRole("dialog")).toBeVisible();
 
-    // Corrigido, o mesmo botão salva: a reprovação não deixou o submit morto.
     await capacity.fill("2");
     await page.getByRole("button", { name: "Criar sala" }).click();
 
@@ -356,7 +355,6 @@ test.describe("salas — validação do formulário", () => {
     );
     expect(writes).toEqual([]);
 
-    // O limite exato passa.
     await page.getByLabel("Nome *").fill("a".repeat(255));
     await page.getByRole("button", { name: "Criar sala" }).click();
 
@@ -376,7 +374,6 @@ test.describe("salas — validação do formulário", () => {
     await expect(
       page.getByRole("heading", { name: "Editar sala" }),
     ).toBeVisible();
-    // O drawer abre preenchido com a sala existente.
     await expect(page.getByLabel("Capacidade *")).toHaveValue("2");
 
     await page.getByLabel("Capacidade *").fill("0");

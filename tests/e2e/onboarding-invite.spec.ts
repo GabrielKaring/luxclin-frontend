@@ -4,7 +4,6 @@ import { apiError, blockProxy, mockProxy } from "./fixtures/proxy-mock";
 import { RATE_LIMITED_EMAIL, inviteToken } from "./stub/fixtures";
 
 
-// Quem tem o cadastro pendente e ainda não definiu senha cai no primeiro passo.
 const RESUME_TITLE = "Defina sua senha";
 const REFUSED_TITLE = "Este link não vale mais";
 const EXCHANGE_FAILED_TITLE = "Não foi possível abrir seu convite";
@@ -159,7 +158,6 @@ test("link recusado leva ao pedido de novo convite, com validação em pt-BR e c
   await page.getByRole("button", { name: "Enviar novo link" }).click();
 
   await expect(page.getByText("E-mail inválido")).toBeVisible();
-  // Reprovado no schema, nada saiu para o servidor.
   expect(payloads()).toHaveLength(0);
 
   await page.getByLabel("E-mail").fill("dona@clinica.dev");
@@ -167,7 +165,6 @@ test("link recusado leva ao pedido de novo convite, com validação em pt-BR e c
 
   await expect(page.getByRole("heading", { name: RESEND_DONE_TITLE })).toBeVisible();
   await expect.soft(page.getByText(RESEND_DONE_MESSAGE)).toBeVisible();
-  // A confirmação não devolve o e-mail digitado nem diz se ele tem cadastro.
   await expect.soft(page.getByText("dona@clinica.dev")).toHaveCount(0);
   expect(payloads()).toEqual([JSON.stringify({ email: "dona@clinica.dev" })]);
 });
@@ -229,6 +226,5 @@ test("cada recusa do pedido de novo link tem seu próprio aviso, e nenhuma confi
   await expect(
     page.getByText("Não foi possível falar com o servidor. Verifique a conexão."),
   ).toBeVisible();
-  // O formulário continua de pé para a próxima tentativa.
   await expect.soft(page.getByLabel("E-mail")).toHaveValue("dona@clinica.dev");
 });

@@ -50,13 +50,10 @@ export async function mockProxy(page: Page, handlers: ProxyHandlers): Promise<vo
   });
 }
 
-// Bloqueia todo I/O ao BFF (telas que não devem chamar a rede ao carregar).
 export async function blockProxy(page: Page): Promise<void> {
   await page.route(PROXY_GLOB, (route) => route.abort("failed"));
 }
 
-// Helper para o formato de erro padronizado do backend do luxclin
-// ({"error": true, "code": ..., "message": ..., "details": ...}).
 export function apiError(
   code: string,
   message: string,

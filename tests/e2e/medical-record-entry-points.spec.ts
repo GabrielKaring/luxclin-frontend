@@ -24,7 +24,6 @@ const APPOINTMENT = {
   created_at: "2026-08-01T12:00:00",
 };
 
-/** Fixa a listagem da agenda do dia, independente do papel do usuário. */
 async function stubAgenda(page: Page, appointment: Record<string, unknown>): Promise<void> {
   await page.route(
     (url) => url.pathname === "/api/proxy/api/v1/appointments",
@@ -48,7 +47,6 @@ const detailsDrawer = (page: Page): Locator =>
 const recordButton = (page: Page): Locator =>
   detailsDrawer(page).getByRole("link", { name: "Prontuário" });
 
-/** Abre o drawer de detalhes do agendamento com um status e um papel dados. */
 async function openDetails(
   page: Page,
   context: BrowserContext,
@@ -63,10 +61,6 @@ async function openDetails(
   await agendaBlock(page).click();
   await expect(detailsDrawer(page)).toBeVisible();
 }
-
-// ---------------------------------------------------------------------------
-// Status que liberam a entrada pelo agendamento
-// ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — status", () => {
   for (const [label, status] of [
@@ -93,10 +87,6 @@ test.describe("entrada pelo agendamento — status", () => {
     });
   }
 });
-
-// ---------------------------------------------------------------------------
-// Papéis com permissão de prontuário
-// ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — papel do usuário", () => {
   for (const role of ["owner", "admin"] as const) {
@@ -181,7 +171,6 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect.soft(agendaBlock(page)).toHaveCount(0);
     await expect.soft(detailsDrawer(page)).toHaveCount(0);
     await expect.soft(recordButton(page)).toHaveCount(0);
-    // Nem por URL: a rota do prontuário responde o mesmo com o perfil recusado.
     await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
     await expect(
       page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
@@ -201,10 +190,6 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect.soft(agendaBlock(page)).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Destino da navegação
-// ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — navegação", () => {
   test("o botão leva ao prontuário do paciente identificando apenas o agendamento", async ({
@@ -248,10 +233,6 @@ test.describe("entrada pelo agendamento — navegação", () => {
     await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
   });
 });
-
-// ---------------------------------------------------------------------------
-// O rodapé do drawer nos status não editáveis
-// ---------------------------------------------------------------------------
 
 test.describe("rodapé do drawer num agendamento já não editável", () => {
   test("oferece Fechar ao lado do Prontuário", async ({ page, context }) => {
@@ -304,10 +285,6 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// O rodapé de um agendamento ainda acionável não regrediu
-// ---------------------------------------------------------------------------
-
 test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
   test("continua oferecendo Editar", async ({ page, context }) => {
     await openDetails(page, context, { status: "confirmed" });
@@ -339,10 +316,6 @@ test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
     ).toBeHidden();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Menu lateral
-// ---------------------------------------------------------------------------
 
 const sidebar = (page: Page): Locator => page.getByRole("navigation");
 
@@ -390,10 +363,6 @@ test.describe("menu lateral", () => {
     await expect(sidebar(page).getByRole("link", { name: "Prontuário" })).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// A ação dentro da tela de prontuário depende só do agendamento na URL
-// ---------------------------------------------------------------------------
 
 test.describe("ação de prontuário dentro da tela", () => {
   test.beforeEach(async ({ context }) => {

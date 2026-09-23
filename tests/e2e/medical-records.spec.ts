@@ -31,10 +31,6 @@ async function openDrawer(page: Page): Promise<void> {
   await expect(drawer(page)).toBeVisible();
 }
 
-// ---------------------------------------------------------------------------
-// Linha do tempo
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — linha do tempo", () => {
   test("histórico lista um atendimento por registro clínico do paciente", async ({
     page,
@@ -173,10 +169,6 @@ test.describe("prontuário — identificação do paciente", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Comparação de sessões (consome a mesma timeline)
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — comparação de sessões", () => {
   // Stub: Limpeza de Pele (01/07, com fotos antes e depois) é a mais antiga do
   // par; Microagulhamento (15/07) não tem foto alguma.
@@ -230,10 +222,6 @@ test.describe("prontuário — comparação de sessões", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// A ação de registrar prontuário depende só do atendimento na URL
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — disponibilidade da ação", () => {
   test("com um atendimento na URL a ação abre o formulário do prontuário", async ({
     page,
@@ -259,14 +247,9 @@ test.describe("prontuário — disponibilidade da ação", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// O servidor é quem barra o prontuário de um atendimento em estado inválido
-// ---------------------------------------------------------------------------
-
 const RECORD_STATE_REFUSAL =
   "O prontuário só pode ser criado com o atendimento em andamento ou concluído.";
 
-/** Responde ao POST de criação do prontuário; o resto vai para o stub. */
 async function stubRecordCreation(page: Page, response: StubResponse): Promise<void> {
   await page.route(
     (url) => url.pathname === CREATE_PATH,
@@ -408,10 +391,6 @@ test.describe("prontuário — atendimento em estado que não aceita registro", 
   });
 });
 
-// ---------------------------------------------------------------------------
-// Criação -> finalização (atendimento sem prontuário na timeline)
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — criação e finalização", () => {
   test("preencher e salvar cria o rascunho e exibe o toast de sucesso", async ({
     page,
@@ -424,9 +403,7 @@ test.describe("prontuário — criação e finalização", () => {
     await page.getByLabel("Evolução clínica *").fill("Sessão inicial de limpeza de pele.");
     await page.getByRole("button", { name: "Salvar prontuário" }).click();
 
-    // POST /appointments/:id/records -> 201 (draft) -> toast.
     await expect(page.getByText("Prontuário salvo.")).toBeVisible();
-    // Rascunho salvo habilita a finalização e bloqueia os campos.
     await expect(page.getByRole("button", { name: "Finalizar" })).toBeVisible();
   });
 
@@ -444,7 +421,6 @@ test.describe("prontuário — criação e finalização", () => {
 
     await finalizeWithConfirmation(page);
 
-    // POST /records/:id/finalize -> toast "Prontuário finalizado."
     await expect(page.getByText("Prontuário finalizado.")).toBeVisible();
   });
 
@@ -462,10 +438,6 @@ test.describe("prontuário — criação e finalização", () => {
     await expect(page.getByText("Prontuário salvo.")).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Edição de um rascunho já existente (reidratação, PUT e finalização)
-// ---------------------------------------------------------------------------
 
 const DRAFT_RECORD_PATH = `/api/proxy/api/v1/records/${IDS.recordDraft}`;
 const FINALIZE_PATH = `${DRAFT_RECORD_PATH}/finalize`;
@@ -506,17 +478,14 @@ function confirmDialog(page: Page): Locator {
   return page.getByRole("dialog", { name: "Finalizar prontuário" });
 }
 
-/** Botão do rodapé do drawer que pede a finalização. */
 function finalizeButton(page: Page): Locator {
   return drawer(page).getByRole("button", { name: "Finalizar", exact: true });
 }
 
-/** Botão que confirma a finalização, dentro da caixa de confirmação. */
 function confirmButton(page: Page): Locator {
   return confirmDialog(page).getByRole("button", { name: "Finalizar prontuário" });
 }
 
-/** Pede a finalização e confirma, como o usuário faz na tela. */
 async function finalizeWithConfirmation(page: Page): Promise<void> {
   await finalizeButton(page).click();
   await expect(confirmDialog(page)).toBeVisible();
@@ -539,7 +508,6 @@ async function expectChipUnmarked(page: Page, option: string): Promise<void> {
   await expect(skinChip(page, option).locator("span")).toHaveClass(/bg-neutral-100/);
 }
 
-/** Abre a tela do atendimento cujo prontuário já está em rascunho no servidor. */
 async function gotoDraftAppointment(page: Page): Promise<void> {
   await page.goto(recordsUrl(IDS.appointmentDraft));
 
@@ -548,7 +516,6 @@ async function gotoDraftAppointment(page: Page): Promise<void> {
 
 type StubResponse = { status: number; body: unknown };
 
-/** Substitui apenas o PUT do rascunho; o resto continua indo para o stub. */
 async function stubDraftUpdate(page: Page, response: StubResponse): Promise<void> {
   await page.route(
     (url) => url.pathname === DRAFT_RECORD_PATH,
@@ -632,7 +599,6 @@ test.describe("prontuário — edição do rascunho existente", () => {
 
     await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
     expect(callsTo(calls, "PUT", DRAFT_RECORD_PATH)).toHaveLength(1);
-    // Rascunho existente é atualizado, nunca recriado.
     expect(callsTo(calls, "POST", `/api/proxy/api/v1/appointments/${IDS.appointmentDraft}/records`)).toHaveLength(0);
   });
 
@@ -752,10 +718,6 @@ test.describe("prontuário — edição do rascunho existente", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Finalização de um rascunho existente: persiste antes de tornar imutável
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — finalização do rascunho existente", () => {
   test("finalizar persiste a observação de pele recém-marcada antes de finalizar", async ({
     page,
@@ -845,7 +807,6 @@ test.describe("prontuário — finalização do rascunho existente", () => {
     await expect(page.getByText("Erro interno.")).toBeVisible();
     expect(callsTo(calls, "POST", FINALIZE_PATH)).toHaveLength(0);
     await expect(page.getByText("Prontuário finalizado.")).toHaveCount(0);
-    // Desistir da confirmação devolve o prontuário como estava, sem perder o texto.
     await confirmDialog(page).getByRole("button", { name: "Cancelar" }).click();
     await expect(drawer(page)).toBeVisible();
     await expect(notesField(page)).toHaveValue("Evolução que o servidor recusou.");
@@ -869,16 +830,11 @@ test.describe("prontuário — finalização do rascunho existente", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Confirmação antes de finalizar: a finalização é irreversível
-// ---------------------------------------------------------------------------
-
 const FINALIZED_RESPONSE = {
   status: 200,
   body: { data: { id: IDS.recordDraft, status: "finalized" } },
 };
 
-/** Responde ao POST de finalização; o resto continua indo para o stub. */
 async function stubFinalizeResponse(
   page: Page,
   respond: () => StubResponse,
@@ -899,7 +855,6 @@ async function stubFinalizeResponse(
   );
 }
 
-/** Abre o rascunho existente e pede a finalização, sem confirmar ainda. */
 async function requestFinalize(page: Page): Promise<void> {
   await gotoDraftAppointment(page);
   await openDrawer(page);
@@ -1187,10 +1142,6 @@ test.describe("prontuário — confirmação antes de finalizar", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Prontuário recém-criado: segue editável e não é sobrescrito pelo refetch
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — rascunho recém-criado", () => {
   const createdEntry = {
     id: IDS.recordCreated,
@@ -1297,10 +1248,6 @@ test.describe("prontuário — rascunho recém-criado", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Prontuário finalizado: imutável no formulário
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — finalizado em somente leitura", () => {
   const FINALIZED_NOTES = "Sessão inicial de limpeza de pele. Extração de comedões na zona T.";
   const FINALIZED_PRODUCT = "Ácido salicílico";
@@ -1406,15 +1353,10 @@ test.describe("prontuário — finalizado em somente leitura", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Produtos aplicados: lista sem duplicatas dentro da sessão
-// ---------------------------------------------------------------------------
-
 function productField(page: Page): Locator {
   return drawer(page).getByLabel("Produtos aplicados");
 }
 
-/** Digita o produto e confirma com Enter, como o usuário faz na tela. */
 async function typeProduct(page: Page, value: string): Promise<void> {
   await productField(page).fill(value);
   await productField(page).press("Enter");
@@ -1430,7 +1372,6 @@ function productChip(page: Page, value: string): Locator {
   return drawer(page).locator("span").filter({ hasText: exactText(value) });
 }
 
-/** Salva o rascunho e devolve os produtos que foram enviados ao servidor. */
 async function saveAndReadProducts(page: Page, calls: ProxyCall[]): Promise<unknown> {
   await drawer(page).getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Prontuário atualizado.")).toBeVisible();
@@ -1544,10 +1485,6 @@ test.describe("prontuário — produtos aplicados", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Evolução clínica: limite de 10.000 caracteres (espelha o backend)
-// ---------------------------------------------------------------------------
-
 const NOTES_MAX = 10_000;
 const TOO_LONG_NOTES = "a".repeat(NOTES_MAX + 1);
 const MAX_LENGTH_NOTES = "a".repeat(NOTES_MAX);
@@ -1651,10 +1588,6 @@ test.describe("prontuário — limite da evolução clínica", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Prontuário finalizado -> adendo (atendimento com registro na timeline)
-// ---------------------------------------------------------------------------
-
 const ADDENDA_PATH = `/api/proxy/api/v1/records/${IDS.record}/addenda`;
 
 type AddendumPayload = {
@@ -1664,7 +1597,6 @@ type AddendumPayload = {
   author_name?: string | null;
 };
 
-/** Serve a timeline do stub trocando os adendos do prontuário finalizado. */
 async function stubFinalizedAddenda(
   page: Page,
   addendaFor: () => AddendumPayload[],
@@ -1692,7 +1624,6 @@ function addendumItems(page: Page): Locator {
   return drawer(page).getByRole("listitem");
 }
 
-/** Abre o prontuário finalizado que tem adendos na timeline. */
 async function openFinalizedRecord(page: Page): Promise<void> {
   await page.goto(recordsUrl(IDS.appointment));
   await openDrawer(page);
@@ -1717,7 +1648,6 @@ test.describe("prontuário — adendo", () => {
     await page.getByLabel("Adendos").fill("Paciente orientada a retornar em 30 dias.");
     await page.getByRole("button", { name: "Adicionar adendo" }).click();
 
-    // POST /records/:id/addenda -> toast "Adendo adicionado."
     await expect(page.getByText("Adendo adicionado.")).toBeVisible();
   });
 

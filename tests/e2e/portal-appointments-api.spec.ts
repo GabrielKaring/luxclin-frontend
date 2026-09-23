@@ -49,22 +49,16 @@ function cancelAsClient(request: APIRequestContext, appointmentId: string): Prom
   });
 }
 
-// ---------------------------------------------------------------------------
-// Listagem — recorte por scope e formato do paginador
-// ---------------------------------------------------------------------------
-
 test.describe("lista de agendamentos do cliente", () => {
   test("cada recorte traz os agendamentos do lado certo do agora, na ordem que a tela usa", async ({
     request,
   }) => {
     const upcoming = await asClient(request, `${LIST_URL}?scope=upcoming`);
     expect(upcoming.status()).toBe(200);
-    // O que ainda vai acontecer, do mais próximo para o mais distante.
     expect.soft(await idsOf(upcoming)).toEqual([IDS.portalSoon, IDS.portalUpcoming]);
 
     const past = await asClient(request, `${LIST_URL}?scope=past`);
     expect.soft(past.status()).toBe(200);
-    // O histórico começa pelo atendimento mais recente.
     expect.soft(await idsOf(past)).toEqual([IDS.portalPast, IDS.portalCancelled]);
 
     const all = await asClient(request, LIST_URL);
@@ -101,7 +95,6 @@ test.describe("lista de agendamentos do cliente", () => {
       procedure: { id: IDS.procedure, name: "Limpeza de Pele" },
       professional: { id: IDS.professional, name: "Dra. E2E" },
     });
-    // Sala, equipamento, observação interna e prontuário não são do cliente.
     for (const forbidden of ["room", "equipment", "notes", "review_reason", "client"]) {
       expect.soft(appointment, forbidden).not.toHaveProperty(forbidden);
     }
@@ -131,7 +124,6 @@ test.describe("lista de agendamentos do cliente", () => {
       IDS.portalCancelled,
     ]);
 
-    // Página além da última não é erro: é uma fatia vazia.
     const beyond = (await (
       await asClient(request, `${LIST_URL}?per_page=2&page=3`)
     ).json()) as StubPage;
@@ -139,10 +131,6 @@ test.describe("lista de agendamentos do cliente", () => {
     expect.soft(beyond.data.total).toBe(4);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Listagem — recorte por status
-// ---------------------------------------------------------------------------
 
 test.describe("filtro por status na lista", () => {
   test("cada status traz só os agendamentos naquele estado", async ({ request }) => {
@@ -188,10 +176,6 @@ test.describe("filtro por status na lista", () => {
     expect.soft(body.data.last_page).toBe(1);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Listagem — recorte por procedimento
-// ---------------------------------------------------------------------------
 
 test.describe("filtro por procedimento na lista", () => {
   test("procedure_id devolve só os agendamentos daquele procedimento", async ({ request }) => {
@@ -285,10 +269,6 @@ test.describe("filtro por procedimento na lista", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Listagem — parâmetros recusados
-// ---------------------------------------------------------------------------
-
 test.describe("parâmetros inválidos na lista", () => {
   test("todo status do enum do backend é aceito", async ({ request }) => {
     for (const status of [
@@ -348,10 +328,6 @@ test.describe("parâmetros inválidos na lista", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Gating — a rota é do cliente, e só dele
-// ---------------------------------------------------------------------------
-
 test.describe("acesso à área do cliente", () => {
   test("sem token a lista e o cancelamento respondem não autenticado", async ({ request }) => {
     const list = await request.get(LIST_URL);
@@ -377,10 +353,6 @@ test.describe("acesso à área do cliente", () => {
     });
   }
 });
-
-// ---------------------------------------------------------------------------
-// Cancelamento
-// ---------------------------------------------------------------------------
 
 test.describe("cancelamento pelo cliente", () => {
   test("agendamento aberto com mais de 24h volta cancelado e sem as relações", async ({

@@ -85,13 +85,10 @@ test.describe("renovação indisponível durante a navegação", () => {
 
     await page.goto("/financial?period=2026-08");
 
-    // Quem tem refresh token válido e só encontrou o servidor fora do ar não perdeu
-    // a sessão — mandá-lo digitar a senha cobra dele um defeito de infraestrutura.
     await expect(title(page)).toBeVisible();
     await expect(page).toHaveURL(unavailableUrl(baseURL, "/financial?period=2026-08"));
     await expect.soft(signIn(page)).toHaveCount(0);
     expect.soft(visited(), "navegações até o aviso").not.toContain("/login");
-    // O lugar onde a pessoa estava trabalhando sobrevive à falha, com a query.
     await expect
       .soft(retryLink(page))
       .toHaveAttribute("href", "/financial?period=2026-08");
@@ -101,7 +98,6 @@ test.describe("renovação indisponível durante a navegação", () => {
     // a próxima tentativa não teria com o que renovar quando o backend voltar.
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
     expect.soft(jar[REFRESH_COOKIE]).toBe(refresh);
-    // O freio de renovação não é plantado aqui: ele frearia a tentativa da pessoa.
     expect(jar).not.toHaveProperty(RETRY_COOKIE);
   });
 
@@ -140,8 +136,6 @@ test.describe("renovação indisponível durante a navegação", () => {
     context,
     baseURL,
   }) => {
-    // O servidor não respondeu — nem para dizer que a sessão acabou. Nenhuma dessas
-    // falhas é informação sobre o refresh token, então nenhuma justifica pedir senha.
     const unavailable = [
       refreshTokenWithStatus(500),
       refreshTokenWithStatus(502),
@@ -173,9 +167,6 @@ test.describe("renovação indisponível durante a navegação", () => {
     context,
     baseURL,
   }) => {
-    // 2xx sem os dois tokens é contrato quebrado do backend, não sessão revogada: o
-    // servidor não disse que a sessão acabou, ele respondeu o que não dá para usar.
-    // Deslogar aqui cobraria do usuário um defeito que o deploy seguinte conserta.
     const malformed = [
       refreshTokenWithShape("only-access"),
       refreshTokenWithShape("only-refresh"),
@@ -199,9 +190,6 @@ test.describe("renovação indisponível durante a navegação", () => {
       expect.soft(jar[REFRESH_COOKIE], refresh).toBe(refresh);
     }
 
-    // O corpo ilegível é o mais distante de "sessão revogada" e o que mais parece um
-    // erro: a pessoa tem de ver o aviso renderizado, com o caminho de volta, e não a
-    // tela de senha nem uma tela de erro do framework.
     await context.clearCookies();
     await seedCookies(context, { refresh: refreshTokenWithShape("unreadable-body") });
     const visited = documentPaths(page);
@@ -218,9 +206,6 @@ test.describe("renovação indisponível durante a navegação", () => {
     page,
     context,
   }) => {
-    // O contraste que dá sentido ao aviso: aqui o backend respondeu que a sessão não
-    // vale mais, e continuar oferecendo "tentar novamente" seria oferecer o que não
-    // existe. Vale pelos dois caminhos.
     const visited = documentPaths(page);
     await seedCookies(context, { refresh: REVOKED_REFRESH_TOKEN });
 
@@ -295,9 +280,6 @@ test.describe("troca de rota pelo router com a renovação indisponível", () =>
     request,
     baseURL,
   }) => {
-    // Quem chegou ao aviso clicando num link do menu tem de conseguir sair dele pelo
-    // mesmo botão de quem chegou por carga direta: se a tentativa não sai do browser,
-    // o botão fica inerte e a pessoa não tem caminho de volta nem com o backend de pé.
     const stalled = refreshTokenWithStatus(503);
     await seedCookies(context, { access: accessTokenFor("admin"), refresh: stalled });
 
@@ -324,7 +306,6 @@ test.describe("troca de rota pelo router com a renovação indisponível", () =>
     await expect(title(page)).toBeVisible();
     const documentsBeforeRetry = documents.length;
 
-    // O backend voltou: a mesma sessão agora renova.
     const refresh = taggedRefreshToken("admin", `rsc-retry-${test.info().testId}`);
     await context.clearCookies({ name: REFRESH_COOKIE });
     await seedCookies(context, { refresh });
@@ -339,7 +320,6 @@ test.describe("troca de rota pelo router com a renovação indisponível", () =>
       })
       .toBe(1);
     await expect.soft(page).toHaveURL(`${baseURL}/appointments`);
-    // A rota pedida chega renderizada, e não como payload de RSC servido como documento.
     await expect(page.getByRole("button", { name: "Novo agendamento" })).toBeVisible();
     await expect.soft(page.getByRole("complementary").getByText("Admin E2E")).toBeVisible();
     expect.soft(page.url()).not.toContain("_rsc");

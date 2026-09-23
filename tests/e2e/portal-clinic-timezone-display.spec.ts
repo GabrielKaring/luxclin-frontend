@@ -120,10 +120,6 @@ function card(page: Page) {
   return page.getByRole("article").filter({ hasText: "Próximo agendamento" });
 }
 
-// ---------------------------------------------------------------------------
-// Virada de dia — dispositivo à frente da clínica
-// ---------------------------------------------------------------------------
-
 test.describe("data do agendamento com o dispositivo à frente da clínica", () => {
   test.use({ timezoneId: DEVICE_AHEAD });
 
@@ -141,7 +137,6 @@ test.describe("data do agendamento com o dispositivo à frente da clínica", () 
 
     await expect(items(page)).toHaveCount(1);
     await expect(items(page).first()).toContainText(LATE_NIGHT_AT_CLINIC);
-    // O dia do dispositivo é outro: se ele vazar, o cliente vem no dia errado.
     await expect.soft(items(page).first()).not.toContainText(LATE_NIGHT_ON_TOKYO);
   });
 
@@ -158,7 +153,6 @@ test.describe("data do agendamento com o dispositivo à frente da clínica", () 
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    // É o texto que o cliente lê antes de confirmar algo irreversível.
     await expect(dialog).toContainText(LATE_NIGHT_AT_CLINIC);
     await expect.soft(dialog).not.toContainText(LATE_NIGHT_ON_TOKYO);
   });
@@ -194,10 +188,6 @@ test.describe("data do agendamento com o dispositivo à frente da clínica", () 
     await expect.soft(entries(page).first()).not.toContainText(PAST_LATE_NIGHT_ON_TOKYO);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Virada de dia — dispositivo atrás da clínica
-// ---------------------------------------------------------------------------
 
 test.describe("data do agendamento com o dispositivo atrás da clínica", () => {
   test.use({ timezoneId: DEVICE_BEHIND });
@@ -238,10 +228,6 @@ test.describe("data do agendamento com o dispositivo atrás da clínica", () => 
   });
 });
 
-// ---------------------------------------------------------------------------
-// Aviso de procedimento repetido
-// ---------------------------------------------------------------------------
-
 /** 21:30 de sábado em Manaus; 10:30 de domingo em Tóquio. */
 const BOOKED_LATE_NIGHT = "2026-08-30T01:30:00Z";
 
@@ -272,7 +258,6 @@ function bookingHandlers(overrides: Parameters<typeof mockProxy>[1] = {}) {
   };
 }
 
-/** Chega ao passo de confirmação pelo primeiro procedimento do catálogo. */
 async function goToConfirmStep(page: Page): Promise<void> {
   await page
     .getByRole("main")
@@ -353,10 +338,6 @@ test.describe("avisos de procedimento repetido no fuso da clínica", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Passo do horário — rótulo acessível e texto visível no mesmo fuso
-// ---------------------------------------------------------------------------
-
 test.describe("grade de horários no fuso da clínica", () => {
   test.use({ timezoneId: DEVICE_AHEAD });
 
@@ -378,15 +359,10 @@ test.describe("grade de horários no fuso da clínica", () => {
 
     const slot = page.getByRole("button", { name: "21:30 com Dra. E2E" });
     await expect(slot).toBeVisible();
-    // Quem usa leitor de tela e quem lê a tela precisam ouvir/ver o mesmo horário.
     await expect(slot).toHaveText("21:30");
     await expect.soft(page.getByRole("button", { name: /^10:30 com/ })).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Degradação: sem fuso utilizável, a tela fica de pé no fuso do dispositivo
-// ---------------------------------------------------------------------------
 
 /**
  * Dois faults, porque são dois os caminhos que sobram sem fuso da clínica: o
@@ -421,8 +397,6 @@ test.describe("portal sem fuso utilizável da clínica", () => {
 
       await expect(page.getByRole("heading", { name: "Meus agendamentos" })).toBeVisible();
       await expect(items(page)).toHaveCount(1);
-      // Sem fuso utilizável a data cai no dispositivo — é o pior fuso possível,
-      // mas continua sendo uma data na tela, e não uma tela em branco.
       await expect(items(page).first()).toContainText(LATE_NIGHT_ON_TOKYO);
       expect(errors, "erro não tratado no browser").toEqual([]);
     });
@@ -457,7 +431,6 @@ test.describe("portal sem fuso utilizável da clínica", () => {
       .first()
       .click();
     await page.getByLabel("Data").fill(PORTAL_AVAILABILITY_DATE);
-    // A grade também formata: com o fuso recusado, o horário sai no dispositivo.
     await page.getByRole("button", { name: "10:30 com Dra. E2E" }).click();
 
     await expect(page.getByText(/Você já tem um agendamento de/)).toHaveText(

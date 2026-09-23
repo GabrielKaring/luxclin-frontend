@@ -49,10 +49,6 @@ const ROSTER = {
   meta: { current_page: 1, last_page: 1, per_page: 15, total: 5 },
 };
 
-// ---------------------------------------------------------------------------
-// Gestão de usuários — lista carrega a equipe do stub
-// ---------------------------------------------------------------------------
-
 test.describe("configurações — gestão de usuários", () => {
   test("lista renderiza os usuários da equipe com papel e status", async ({
     page,
@@ -61,11 +57,9 @@ test.describe("configurações — gestão de usuários", () => {
     await seedAuth(context, { role: "owner" });
     await page.goto("/settings?section=team");
 
-    // STAFF do stub: owner/admin/professional/receptionist.
     await expect(page.getByRole("cell", { name: "Owner E2E", exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "admin@luxclin.app.br" })).toBeVisible();
 
-    // getRoleLabel(roles[0]) -> ROLE_LABELS: professional => "Profissional".
     await expect(page.getByRole("cell", { name: "Profissional", exact: true })).toBeVisible();
 
     // receptionist tem pending_activation=true no stub -> StatusBadge.
@@ -171,7 +165,6 @@ test.describe("configurações — gestão de usuários", () => {
     await dialog.getByLabel("E-mail").fill("naoenviado@luxclin.app.br");
     await page.getByRole("button", { name: "Enviar convite" }).click();
 
-    // createUserSchema: name.min(2) -> "Nome deve ter ao menos 2 caracteres".
     await expect(page.getByText("Nome deve ter ao menos 2 caracteres")).toBeVisible();
     await expect(page.getByText("Convite enviado com sucesso.")).toHaveCount(0);
   });
@@ -188,7 +181,6 @@ test.describe("configurações — gestão de usuários", () => {
     await dialog.getByLabel("Nome").fill("Duplicado E2E");
     await dialog.getByLabel("E-mail").fill("duplicado@luxclin.app.br");
 
-    // Override só do POST: 422 com details -> parseApiError pega a 1ª mensagem.
     await mockProxy(page, {
       "POST api/v1/users": {
         status: 422,
@@ -277,11 +269,9 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await expect.soft(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
     await expect.soft(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
     await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
-    // Dia fechado: sem janela no payload, o select fica em branco e desabilitado.
     await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
     await expect.soft(page.getByLabel("Abertura de Domingo")).toBeDisabled();
 
-    // Abrir um dia fechado e reduzir a janela de outro.
     await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
     await page.getByLabel("Abertura de Domingo").selectOption("09:00");
     await page.getByLabel("Fechamento de Domingo").selectOption("13:00");
@@ -349,13 +339,11 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await page.getByRole("checkbox", { name: "Sexta-feira", exact: true }).click();
     await expect(page.getByLabel("Abertura de Sexta-feira")).toBeDisabled();
     await expect(page.getByLabel("Fechamento de Sexta-feira")).toBeDisabled();
-    // Os outros dias seguem editáveis.
     await expect(page.getByLabel("Abertura de Quinta-feira")).toBeEnabled();
 
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
-    // O horário do dia desmarcado é ignorado no envio.
     expect((sent as PutBody | null)?.business_hours?.[5]).toEqual({
       weekday: 5,
       is_open: false,
@@ -370,7 +358,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await expect.soft(page.getByLabel("Abertura de Sexta-feira")).toBeDisabled();
     await expect.soft(page.getByLabel("Abertura de Sexta-feira")).toHaveValue("");
     await expect.soft(page.getByLabel("Fechamento de Sexta-feira")).toHaveValue("");
-    // Os demais dias continuam como estavam.
     await expect.soft(page.getByLabel("Fechamento de Quinta-feira")).toHaveValue("18:00");
   });
 
@@ -403,7 +390,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
 
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
-    // A mensagem cai no campo que a originou — fechamento de quarta.
     await expect(
       fieldBox(page, "Fechamento de Quarta-feira").getByText(backendMessage),
     ).toBeVisible();
@@ -414,7 +400,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
       .soft(fieldBox(page, "Fechamento de Terça-feira").getByText(backendMessage))
       .toHaveCount(0);
 
-    // Nada de toast genérico engolindo a validação por campo.
     await expect.soft(page.getByText("Os dados informados são inválidos.")).toHaveCount(0);
     await expect
       .soft(page.getByText("Erro ao salvar as configurações da clínica."))
@@ -453,7 +438,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
     const gridError = page.getByText(backendMessage, { exact: true });
     await expect(gridError).toBeVisible();
 
-    // "Acima da grade": antes do cabeçalho de colunas e da primeira linha.
     const errorBox = await gridError.boundingBox();
     const headerBox = await page.getByText("Dia", { exact: true }).boundingBox();
     const firstRowBox = await page
@@ -471,9 +455,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
   }) => {
     await seedAuth(context, { role: "owner" });
 
-    // Duas respostas 422 em sequência no mesmo formulário: a primeira aponta uma
-    // chave que a grade não desenha, a segunda nem detalha o que falhou. Em
-    // nenhuma das duas o clique em Salvar pode ficar sem retorno na tela.
     const weekdayMessage = "O dia da semana informado não existe.";
     let attempt = 0;
 
@@ -505,7 +486,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     await expect(page.getByText(weekdayMessage)).toBeVisible();
-    // A mensagem é do dia inteiro, não de um dos dois horários da terça.
     await expect
       .soft(fieldBox(page, "Abertura de Terça-feira").getByText(weekdayMessage))
       .toHaveCount(0);
@@ -606,7 +586,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
 
-    // O PUT leva só o fuso e a grade — a janela única não volta pro backend.
     expect(Object.keys((sent as PutBody | null) ?? {}).sort()).toEqual([
       "business_hours",
       "timezone",
@@ -619,7 +598,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
   }) => {
     await seedAuth(context, { role: "owner" });
 
-    // Contrato antigo, sem `business_hours`: a tela não pode quebrar.
     await page.route(SETTINGS_ROUTE, async (route) => {
       if (route.request().method() !== "GET") return route.continue();
       await route.fulfill(
@@ -650,7 +628,6 @@ test.describe("configurações — dias e horários de atendimento", () => {
     ).toBeVisible();
     await expect.soft(page.getByText("Dias de atendimento atualizados.")).toHaveCount(0);
 
-    // Reabrir um dia sem escolher horário também é barrado, campo a campo.
     await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(
@@ -682,10 +659,6 @@ function copyButton(page: import("@playwright/test").Page, label: string) {
   });
 }
 
-/**
- * Estado do alternador "atende ou não atende" dos sete dias — o invariante da
- * cópia: ela leva horário, nunca abre nem fecha dia.
- */
 async function openFlags(page: import("@playwright/test").Page) {
   const flags: Record<string, boolean> = {};
 
@@ -710,8 +683,6 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
 
     const flagsBefore = await openFlags(page);
 
-    // Texto visível único para as sete linhas (separador en dash), com o nome
-    // acessível dizendo de qual dia se copia.
     await expect
       .soft(copyButton(page, "Segunda-feira"))
       .toHaveText("Copiar para seg–sex");
@@ -720,19 +691,16 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await page.getByLabel("Fechamento de Segunda-feira").selectOption("19:00");
     await copyButton(page, "Segunda-feira").click();
 
-    // Terça a sexta recebem a janela da segunda…
     for (const label of BUSINESS_DAY_LABELS) {
       await expect.soft(page.getByLabel(`Abertura de ${label}`)).toHaveValue("07:00");
       await expect.soft(page.getByLabel(`Fechamento de ${label}`)).toHaveValue("19:00");
     }
 
-    // …e o que está fora de seg–sex não é alvo.
     await expect.soft(page.getByLabel("Abertura de Sábado")).toHaveValue("08:00");
     await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
     await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
     await expect.soft(page.getByLabel("Fechamento de Domingo")).toHaveValue("");
 
-    // Nenhum alternador mudou: sábado meio-período e domingo fechado seguem iguais.
     expect(await openFlags(page)).toEqual(flagsBefore);
 
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
@@ -767,10 +735,8 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
       await expect.soft(page.getByLabel(`Fechamento de ${label}`)).toHaveValue("12:00");
     }
 
-    // A origem não é alterada pela própria cópia.
     await expect.soft(page.getByLabel("Abertura de Sábado")).toHaveValue("08:00");
     await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
-    // Domingo não é alvo e continua fechado e sem janela.
     await expect.soft(page.getByLabel("Abertura de Domingo")).toHaveValue("");
     expect(await openFlags(page)).toEqual(flagsBefore);
 
@@ -851,16 +817,13 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await expect(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("08:00");
 
     await expect(copyButton(page, "Domingo")).toBeDisabled();
-    // Um dia com os dois horários pode copiar.
     await expect.soft(copyButton(page, "Segunda-feira")).toBeEnabled();
 
     await page.getByRole("checkbox", { name: "Domingo", exact: true }).click();
     await expect(page.getByLabel("Abertura de Domingo")).toBeEnabled();
-    // Aberto, mas ainda sem horário escolhido.
     await expect(copyButton(page, "Domingo")).toBeDisabled();
 
     await page.getByLabel("Abertura de Domingo").selectOption("09:00");
-    // Só metade da janela ainda não copia.
     await expect(copyButton(page, "Domingo")).toBeDisabled();
 
     await page.getByLabel("Fechamento de Domingo").selectOption("13:00");
@@ -888,10 +851,8 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await expect.soft(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
     await expect(copyButton(page, "Segunda-feira")).toBeDisabled();
 
-    // A terça (aberta) segue podendo copiar: o bloqueio é do dia fechado, não da grade.
     await expect.soft(copyButton(page, "Terça-feira")).toBeEnabled();
 
-    // Reabrir devolve a cópia, e ela leva o horário lembrado.
     await page.getByRole("checkbox", { name: "Segunda-feira", exact: true }).click();
     await expect(copyButton(page, "Segunda-feira")).toBeEnabled();
 
@@ -923,10 +884,8 @@ test.describe("configurações — copiar horário para os dias úteis", () => {
     await expect
       .soft(page.getByLabel("Fechamento de Segunda-feira"))
       .toHaveAccessibleName("Fechamento de Segunda-feira");
-    // O rótulo repetido em sete linhas não torna o campo ambíguo.
     await expect.soft(page.getByLabel("Abertura de Sábado")).toHaveCount(1);
 
-    // E a cópia de horário segue utilizável no mobile.
     await copyButton(page, "Sábado").click();
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("12:00");
   });
@@ -986,7 +945,6 @@ async function stageSaves(
 const REVIEW_TITLE = "Agendamentos precisam de revisão";
 const SAVE_ERROR_TOAST = "Erro ao salvar as configurações da clínica.";
 
-/** O aviso inteiro — título, contagem e botão de dispensar no mesmo bloco. */
 function reviewBanner(page: import("@playwright/test").Page) {
   return page.getByText(REVIEW_TITLE, { exact: true }).locator("xpath=../..");
 }
@@ -997,7 +955,6 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     context,
   }) => {
     await seedAuth(context, { role: "owner" });
-    // Duas alterações de natureza diferente, uma em cada salvamento.
     const puts = await stageSaves(page, [
       [
         { weekday: 5, count: 4 },
@@ -1008,10 +965,8 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await page.goto("/settings");
     await expect(page.getByLabel("Fechamento de Segunda-feira")).toHaveValue("18:00");
 
-    // Antes de salvar não há aviso nenhum.
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
 
-    // Primeiro gatilho: um dia deixa de ser atendido.
     await page.getByRole("checkbox", { name: "Sexta-feira", exact: true }).click();
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
@@ -1022,8 +977,6 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
       .soft(banner)
       .toContainText("voltaram para pendente");
 
-    // O texto fala do efeito e não afirma o que mudou na grade — nada de
-    // "ao fechar a sexta", que viraria mentira no gatilho de janela estreitada.
     const closedDayText = (await banner.innerText()).toLowerCase();
     expect.soft(closedDayText).not.toContain("fech");
     expect.soft(closedDayText).not.toContain("estreit");
@@ -1037,17 +990,14 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     expect.soft(bannerBox!.y).toBeGreaterThan((await lastRow.boundingBox())!.y);
     expect.soft(bannerBox!.y).toBeLessThan((await saveButton.boundingBox())!.y);
 
-    // Segundo gatilho: dia segue aberto, só a janela encolhe.
     await page.getByLabel("Fechamento de Segunda-feira").selectOption("12:00");
     await saveButton.click();
 
-    // Mesmo aviso, mesma forma: só a contagem por dia muda.
     await expect(banner).toContainText("Segunda-feira: 3");
     await expect(banner).not.toContainText("Sexta-feira: 4");
     await expect.soft(banner).toContainText("voltaram para pendente");
     expect.soft((await banner.innerText()).toLowerCase()).not.toContain("estreit");
 
-    // A posição relativa ao botão não depende da largura da tela.
     await page.setViewportSize({ width: 639, height: 900 });
     await expect(banner).toBeVisible();
     expect((await banner.boundingBox())!.y).toBeLessThan(
@@ -1070,7 +1020,6 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await expect(page.getByText("Dias de atendimento atualizados.")).toBeVisible();
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
 
-    // Contrato antigo, sem o campo na resposta: também não inventa aviso.
     await page.getByLabel("Fechamento de Segunda-feira").selectOption("17:00");
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect.poll(() => puts()).toBe(2);
@@ -1132,7 +1081,6 @@ test.describe("configurações — agendamentos marcados para revisão ao salvar
     await expect(page.getByText(SAVE_ERROR_TOAST)).toBeVisible();
     await expect(banner).toContainText("Domingo: 4");
 
-    // Sucesso sem nada marcado é o único caminho que apaga o aviso.
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
     expect(puts()).toBe(3);
@@ -1211,8 +1159,6 @@ async function expectGatedSettingsScreen(
   page: import("@playwright/test").Page,
   counts: () => GatedCounts,
 ) {
-  // A tela mostra o que se aplica ao perfil: quem não administra a clínica abre
-  // direto na própria senha, sem um bloco anunciando o que não pode ver.
   await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
   await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
   await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toHaveCount(0);
@@ -1270,7 +1216,7 @@ test.describe("configurações — acesso por papel", () => {
     await expectGatedSettingsScreen(page, counts);
   });
 
-  test("dono navega entre Clínica, Equipe, Notificações e Segurança pela URL, e as duas leituras saem", async ({
+  test("dono navega entre Clínica, Equipe e Segurança pela URL, e as duas leituras saem", async ({
     page,
     context,
   }) => {
@@ -1279,12 +1225,7 @@ test.describe("configurações — acesso por papel", () => {
     await page.goto("/settings");
 
     const nav = page.getByRole("navigation", { name: "Seções das configurações" });
-    await expect(nav.getByRole("button")).toHaveText([
-      "Clínica",
-      "Equipe",
-      "Notificações",
-      "Segurança",
-    ]);
+    await expect(nav.getByRole("button")).toHaveText(["Clínica", "Equipe", "Segurança"]);
     await expect
       .soft(nav.getByRole("button", { name: "Clínica", exact: true }))
       .toHaveAttribute("aria-current", "page");
@@ -1346,7 +1287,6 @@ test.describe("configurações — acesso por papel", () => {
     expect.soft(counts().settings).toBe(0);
     expect.soft(counts().users).toBe(0);
 
-    // A sessão foi encerrada, não só a tela trocada.
     const names = (await context.cookies()).map((cookie) => cookie.name);
     expect.soft(names).not.toContain("access_token");
     expect(names).not.toContain("refresh_token");
@@ -1375,8 +1315,6 @@ test.describe("configurações — acesso por papel", () => {
     page,
     context,
   }) => {
-    // O papel é de dono, mas o /me está fora do ar: a tela não sabe o que
-    // liberar. Dizer "sem permissão" aqui seria mentir sobre o acesso da pessoa.
     await seedAuth(context, { role: "owner", fault: "me-unavailable" });
     const counts = await countGatedRequests(page);
     await page.goto("/settings");
@@ -1395,8 +1333,6 @@ test.describe("configurações — acesso por papel", () => {
     expect.soft(counts().settings).toBe(0);
     expect(counts().users).toBe(0);
 
-    // Oferecer recarregar só é honesto se a recarga com o perfil de volta liberar a
-    // tela — e é o próprio botão do aviso que tem de fazer isso, não um F5 do teste.
     await switchAuth(context, { role: "owner" });
     // O clique é reenviado enquanto a tela não vem: recarregar depende do
     // JavaScript ligado ao botão, e um clique anterior à hidratação se perde.
@@ -1463,7 +1399,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect(page.getByText("Gestão de usuários")).toBeVisible();
     await expect
       .soft(page.getByRole("navigation", { name: "Seções das configurações" }).getByRole("button"))
-      .toHaveCount(4);
+      .toHaveCount(3);
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
 
     await page.getByRole("button", { name: "Clínica", exact: true }).click();

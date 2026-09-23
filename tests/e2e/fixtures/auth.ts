@@ -42,8 +42,6 @@ export async function switchAuth(
 }
 
 /**
- * Sessão de um dono com o cadastro pendente, parado no passo informado.
- *
  * A `tag` isola o avanço deste teste no stub compartilhado — use um valor
  * exclusivo por caso, senão dois testes disputam o mesmo passo. `document` é o
  * CNPJ que o `/me` devolve para a clínica; `null` reproduz o payload sem ele.

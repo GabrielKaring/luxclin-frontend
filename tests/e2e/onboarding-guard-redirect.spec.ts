@@ -2,13 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { seedAuth, seedOnboardingAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 
-/**
- * O backend recusa rota de negócio enquanto o cadastro da clínica não termina,
- * com 403 + `code: ONBOARDING_INCOMPLETE`. Quem descobre isso já dentro do app
- * precisa ser devolvido ao cadastro — e o 403 comum, que continua sendo falta
- * de permissão, não pode ser arrastado junto por essa mesma porta.
- */
-
 const AGENDA_PATH = "/api/proxy/api/v1/appointments";
 const ONBOARDING_INCOMPLETE = {
   error: true,
@@ -109,8 +102,6 @@ test("cadastro pendente descoberto dentro do app devolve o dono ao onboarding", 
 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: "Sua clínica" })).toBeVisible();
-  // Cadastro pela metade não é falta de permissão: dizer "sem acesso" mandaria
-  // o dono procurar um administrador que não tem o que resolver.
   await expect.soft(accessDenied(page)).toHaveCount(0);
   await expect
     .soft(

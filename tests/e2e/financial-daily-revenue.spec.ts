@@ -10,13 +10,6 @@ import {
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
-// O faturamento por dia é uma leitura à parte do consolidado e do extrato: o
-// backend devolve o mês inteiro, com o dia parado presente valendo zero — nunca
-// lacuna, nunca lista vazia. Por isso o mês inteiro zerado precisa ser
-// apresentado como ausência de faturamento, e não como um gráfico rasteiro
-// indistinguível de erro de leitura. E por ser leitura própria, ela tem de
-// falhar sozinha: nem o resumo, nem o fechamento, nem o extrato caem com ela.
-
 const FINANCIAL_URL = "/financial";
 const REVENUE_DAILY_PATH = "/api/proxy/api/v1/financial/revenue-daily";
 const PROFESSIONALS_PATH = "/api/proxy/api/v1/professionals";
@@ -67,7 +60,6 @@ const professionalFilter = (page: Page): Locator =>
 
 const isRevenueDaily = (url: URL): boolean => url.pathname === REVENUE_DAILY_PATH;
 
-/** Query string de cada busca do gráfico feita pelo browser, na ordem. */
 function trackRequests(page: Page): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -77,7 +69,6 @@ function trackRequests(page: Page): URLSearchParams[] {
   return calls;
 }
 
-/** Adianta os temporizadores da página para qualquer nova tentativa disparar. */
 async function flushPendingRetries(page: Page): Promise<void> {
   await page.clock.runFor(30_000);
   await page.evaluate(() => undefined);
@@ -100,7 +91,6 @@ async function drawnPoints(page: Page): Promise<Point[]> {
   }));
 }
 
-/** Rótulos do eixo horizontal, na ordem desenhada. */
 async function axisDays(page: Page): Promise<string[]> {
   await expect(axisTicks(page).first()).toBeAttached();
 
@@ -139,7 +129,6 @@ async function openPanel(
   await page.goto(FINANCIAL_URL);
 }
 
-/** Lista de profissionais servida ao browser, para o filtro do painel. */
 async function serveProfessionals(page: Page, people: readonly unknown[]): Promise<void> {
   await page.route(
     (url) => url.pathname === PROFESSIONALS_PATH,
@@ -174,7 +163,6 @@ test("cada dia do mês consultado é um ponto, e o dia sem atendimento vale zero
   expect
     .soft(february.map((point) => point.x))
     .toEqual([...february.map((point) => point.x)].sort((left, right) => left - right));
-  // O eixo cobre o mês inteiro, sem inventar dia que fevereiro não tem.
   const februaryAxis = await axisDays(page);
   expect.soft(februaryAxis.at(0)).toBe("01");
   expect.soft(februaryAxis.at(-1)).toBe("28");
@@ -186,7 +174,6 @@ test("cada dia do mês consultado é um ponto, e o dia sem atendimento vale zero
   expect.soft(february[1].y, "dia 02, sem atendimento").toBe(base);
   expect.soft(february[2].y, "dia 03, com atendimento").toBeLessThan(base);
 
-  // E o valor do dia parado é zero de verdade, dito por extenso no tooltip.
   await hoverDay(page, 2);
   await expect(tooltip(page)).toContainText("02 de fevereiro");
   await expect.soft(tooltip(page)).toContainText("R$ 0,00");
@@ -195,7 +182,6 @@ test("cada dia do mês consultado é um ponto, e o dia sem atendimento vale zero
   await expect(tooltip(page)).toContainText("03 de fevereiro");
   await expect.soft(tooltip(page)).toContainText("R$ 150,00");
 
-  // Mês de 31 dias: a série acompanha o tamanho do mês consultado.
   await selectMonth(page, "janeiro");
   await expect(async () => {
     expect(await drawnPoints(page)).toHaveLength(31);
@@ -219,15 +205,11 @@ test("mês inteiro sem faturamento explica a ausência em vez de desenhar linha 
       page.getByText("Nenhum atendimento gerou faturamento em agosto de 2026.", { exact: true }),
     )
     .toBeVisible();
-  // Série zerada não é falha de leitura, e uma linha colada no eixo não
-  // explicaria nada a quem olha.
   await expect.soft(surface(page)).toHaveCount(0);
   await expect.soft(chartFailed(page)).toHaveCount(0);
   await expect.soft(retryButton(page)).toHaveCount(0);
-  // A seção continua dizendo de que mês ela fala.
   await expect.soft(chartTitle(page)).toBeVisible();
   await expect.soft(page.getByText(CHART_SUBTITLE, { exact: true })).toBeVisible();
-  // O resto do painel não depende do gráfico.
   await expect(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
@@ -249,8 +231,6 @@ test("o gráfico acompanha o filtro por profissional, e o vazio filtrado fala de
     .getByRole("option", { name: PROFESSIONAL_WITHOUT_COMMISSIONS.name, exact: true })
     .click();
 
-  // Profissional que não faturou no mês: o vazio precisa dizer que a ausência é
-  // dele, não da clínica inteira.
   await expect(emptyTitle(page)).toBeVisible();
   await expect
     .soft(page.getByText("Este profissional não faturou em agosto de 2026.", { exact: true }))
@@ -300,12 +280,9 @@ test("falha na carga do gráfico avisa só ali, e tentar novamente refaz a busca
   await expect
     .soft(chart(page).getByText("O restante do painel continua disponível."))
     .toBeVisible();
-  // O erro é do bloco: o aviso e a ação moram dentro da própria seção.
   await expect.soft(chart(page).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   await expect.soft(surface(page)).toHaveCount(0);
 
-  // O resto do painel fica de pé: os cinco números do resumo, o estado do
-  // período com o fechamento à mão, e as linhas do extrato.
   const kpis: [string, string][] = [
     ["Faturamento bruto", CLINIC_GROSS],
     ["Comissões do período", "R$ 575,00"],
@@ -326,8 +303,6 @@ test("falha na carga do gráfico avisa só ali, e tentar novamente refaz a busca
 
   await expect(surface(page)).toBeVisible();
   await expect.soft(chartFailed(page)).toHaveCount(0);
-  // A nova tentativa é do período que está na tela, e não do mês corrente por
-  // acaso: o período consultado sobrevive à falha.
   expect(calls.map((params) => params.get("period"))).toEqual(["2026-08", "2026-08", "2026-08"]);
 });
 
@@ -343,8 +318,6 @@ test("sem permissão de relatório o gráfico não chega à tela, e não insiste
 
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.poll(() => calls.length).toBe(1);
-  // Permissão negada o painel já anuncia uma vez: repetir aqui daria dois
-  // diagnósticos para a mesma causa, e um retry que nunca vai passar.
   await expect(chartTitle(page)).toHaveCount(0);
   await expect.soft(page.getByText(CHART_SUBTITLE)).toHaveCount(0);
   await expect.soft(chartFailed(page)).toHaveCount(0);
@@ -388,13 +361,9 @@ test("série ilegível recusa o gráfico sem oferecer nova tentativa", async ({ 
 
     const label = JSON.stringify(payload);
     await expect.soft(chartFailed(page), label).toBeVisible();
-    // Dado que não deu para ler não volta a dar por insistência.
     await expect.soft(retryButton(page), label).toHaveCount(0);
-    // O aviso tem de dizer em que leitura o dado falhou — o extrato é outro
-    // bloco, e outra rota.
     await expect.soft(chart(page).getByText(/no faturamento por dia\./), label).toBeVisible();
     await expect.soft(page.getByText(/no extrato de comissões/), label).toHaveCount(0);
-    // Zero inventado seria indistinguível de um dia parado de verdade.
     await expect.soft(surface(page), label).toHaveCount(0);
     await expect.soft(emptyTitle(page), label).toHaveCount(0);
     await expect.soft(statCard(page, "Faturamento bruto"), label).toContainText(CLINIC_GROSS);
@@ -423,8 +392,6 @@ test("no mês corrente a linha para em hoje, e o mês encerrado é desenhado int
   await expect(tooltip(page)).toContainText("18 de agosto");
   await expect.soft(tooltip(page)).toContainText("R$ 480,00");
 
-  // Dia futuro não tem valor a mostrar: um tooltip oco insinuaria faturamento
-  // já apurado para depois de hoje.
   await hoverDay(page, 25);
   await expect(tooltip(page)).toHaveText("");
 
@@ -447,7 +414,6 @@ test("o faturamento por dia é da gestão, e sobrevive à clínica sem comissão
   const calls = trackRequests(page);
   await openPanel(page, context, { fault: "clinic-without-commission" });
 
-  // Desligar a comissão não desliga o dinheiro que entrou.
   await expect(chartTitle(page)).toBeVisible();
   await expect(surface(page)).toBeVisible();
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
@@ -457,7 +423,6 @@ test("o faturamento por dia é da gestão, e sobrevive à clínica sem comissão
   await page.goto(FINANCIAL_URL);
 
   await expect(monthSelect(page)).toBeVisible();
-  // O consolidado da clínica é da gestão, e o faturamento do mês é consolidado.
   await expect(chartTitle(page)).toHaveCount(0);
   await expect.soft(surface(page)).toHaveCount(0);
   expect.soft(calls.filter((params) => params.get("period") === "2026-08")).toHaveLength(1);

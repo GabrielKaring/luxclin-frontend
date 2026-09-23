@@ -8,14 +8,6 @@ import {
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
-// Desligar a comissão não desliga o dinheiro: a clínica continua faturando, e a
-// gestão continua com o que consultar por período. O que a chave interrompe é a
-// geração de comissão nova — o que já foi registrado continua consultável no mês
-// dele, para a gestão e para o profissional, sem fechamento a fazer. Só o mês
-// que o backend disse não ter comissão nenhuma é apresentado como vazio: nem o
-// carregamento nem a falha podem afirmar ausência. O nome do módulo acompanha o
-// modo, no menu, no cabeçalho e na aba.
-
 const FINANCIAL_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
@@ -54,7 +46,6 @@ async function pickOption(select: Locator, option: string): Promise<void> {
   await select.page().getByRole("option", { name: option, exact: true }).click();
 }
 
-/** Consultas de comissões e de consolidado feitas pelo browser, na ordem. */
 function trackFinancialRequests(page: Page): { commissions: string[]; summary: string[] } {
   const calls = { commissions: [] as string[], summary: [] as string[] };
   page.on("request", (request) => {
@@ -65,7 +56,6 @@ function trackFinancialRequests(page: Page): { commissions: string[]; summary: s
   return calls;
 }
 
-/** Peças que só fazem sentido quando o mês tem comissão registrada. */
 async function expectNoCommissionPieces(page: Page): Promise<void> {
   await expect.soft(page.getByText("Comissões do período", { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText("Resultado líquido", { exact: true })).toHaveCount(0);
@@ -128,7 +118,6 @@ test("sem comissão, o gestor vê só o faturamento do mês que não gerou comis
 
   await page.goto(FINANCIAL_URL);
 
-  // O módulo deixa de se chamar Comissões quando não se trabalha com comissão.
   await expect(page.getByRole("heading", { name: "Financeiro", exact: true })).toBeVisible();
   await expect.soft(page).toHaveTitle("Financeiro · Luxclin");
   await expect.soft(page.getByText(REVENUE_SUBTITLE)).toBeVisible();
@@ -136,12 +125,10 @@ test("sem comissão, o gestor vê só o faturamento do mês que não gerou comis
   await expect(statCard(page, "Faturamento bruto")).toContainText(GROSS);
   await expect.soft(page.getByText(/Faturamento de agosto de 2026/)).toBeVisible();
   await expect.soft(page.getByText(/NaN|Invalid Date/)).toHaveCount(0);
-  // O gestor tem número para ver: o aviso de ausência é do profissional.
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
   await expect.soft(page.getByText(CONSULT_ONLY)).toHaveCount(0);
   await expectNoCommissionPieces(page);
 
-  // O mês sem comissão só é declarado vazio porque o backend foi consultado.
   await expect(monthSelect(page)).toHaveText("agosto");
   expect.soft(calls.summary, "consultas do consolidado").toEqual(["2026-08"]);
   expect.soft(calls.commissions, "consultas de comissões").toEqual(["2026-08"]);
@@ -160,7 +147,6 @@ test("sem comissão, o gestor alcança o extrato e os números dos meses que ger
 
   await previousMonth(page).click();
 
-  // Julho ficou com comissão em aberto: os números são do período, não do modo.
   await expect(monthSelect(page)).toHaveText("julho");
   await expect(moneyRows(page)).toHaveCount(PRIOR_PERIOD_COMMISSIONS.length);
   await expect
@@ -173,13 +159,11 @@ test("sem comissão, o gestor alcança o extrato e os números dos meses que ger
   await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 60,00");
   await expect.soft(statCard(page, "Estado do período")).toContainText("Em aberto");
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
-  // Comissão que não é mais gerada não se fecha: só se consulta.
   await expect.soft(page.getByText(CONSULT_ONLY)).toBeVisible();
   await expect.soft(closePeriod(page)).toHaveCount(0);
 
   await previousMonth(page).click();
 
-  // Junho já tinha sido fechado antes: nada a consultar sobre fechamento.
   await expect(monthSelect(page)).toHaveText("junho");
   await expect(moneyRows(page)).toHaveCount(COMMISSION_OFF_PAID_COMMISSIONS.length);
   await expect
@@ -225,13 +209,11 @@ test("sem comissão, o profissional recebe a ausência do mês que consultou e o
     .soft(page.getByRole("heading", { name: "Financeiro", exact: true, level: 1 }))
     .toBeVisible();
 
-  // O faturamento da clínica é leitura de gestão: prometê-lo aqui seria falso.
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText("Resumo da clínica", { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText(REVENUE_SUBTITLE)).toHaveCount(0);
   await expectNoCommissionPieces(page);
 
-  // O que ele alcança depende do mês, então o seletor precisa estar ali.
   await previousMonth(page).click();
 
   await expect(monthSelect(page)).toHaveText("julho");
@@ -242,12 +224,10 @@ test("sem comissão, o profissional recebe a ausência do mês que consultou e o
   await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 60,00");
   await expect.soft(statCard(page, "Total de comissões")).toContainText("julho de 2026");
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
-  // Extrato próprio: a coluna do profissional só existe na visão de gestão.
   await expect.soft(page.getByRole("columnheader", { name: "Profissional" })).toHaveCount(0);
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
   await expect.soft(closePeriod(page)).toHaveCount(0);
 
-  // A ausência é do mês consultado, e o texto tem que dizer qual é.
   await pickOption(monthSelect(page), "maio");
 
   await expect(page.getByRole("heading", { name: CLINIC_WITHOUT_COMMISSION })).toBeVisible();
@@ -280,7 +260,6 @@ test("extrato ilegível não vira ausência de comissão para o profissional", a
   await page.goto(FINANCIAL_URL);
   await expect(monthSelect(page)).toBeVisible();
 
-  // Enquanto a resposta não chega, a tela não sabe se o mês teve comissão.
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
   await expect.soft(retry(page)).toHaveCount(0);
 
@@ -289,7 +268,6 @@ test("extrato ilegível não vira ausência de comissão para o profissional", a
   await expect(page.getByRole("heading", { name: "Não foi possível carregar" })).toBeVisible();
   await expect.soft(page.getByText(EXTRACT_UNREADABLE)).toBeVisible();
   await expect.soft(retry(page)).toBeVisible();
-  // Falhar não é o backend dizer que não houve comissão.
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
   await expect.soft(page.getByText(PERIOD_WITHOUT_COMMISSION)).toHaveCount(0);
 
@@ -322,11 +300,9 @@ test("extrato ilegível não vira ausência de comissão nem derruba o faturamen
 
   await expect(page.getByText(EXTRACT_UNREADABLE)).toBeVisible();
   await expect.soft(retry(page)).toBeVisible();
-  // O faturamento não depende do extrato: falhar num não pode apagar o outro.
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
   await expect.soft(page.getByText(PERIOD_WITHOUT_COMMISSION)).toHaveCount(0);
-  // Sem saber se o mês teve comissão, não se promete consulta nem fechamento.
   await expect.soft(page.getByText(CONSULT_ONLY)).toHaveCount(0);
   await expect.soft(closePeriod(page)).toHaveCount(0);
 
@@ -367,7 +343,6 @@ test("sem comissão, o financeiro some do menu de quem não é gestão", async (
   await expect(navItem(page, "Pacientes")).toBeVisible();
   await expect.soft(sidebar(page).getByText("Comissões")).toHaveCount(0);
   await expect.soft(sidebar(page).getByText("Financeiro")).toHaveCount(0);
-  // Comissões era o único item de GESTÃO do profissional: sem ele, nem o rótulo.
   await expect.soft(sidebar(page).getByText("GESTÃO", { exact: true })).toHaveCount(0);
   await expect.soft(sidebar(page).getByText("OPERAÇÃO", { exact: true })).toBeVisible();
 
@@ -424,7 +399,6 @@ test("perfil ilegível usa o nome neutro do módulo, sem chutar o modo da clíni
   await navItem(page, "Comissões").click();
 
   await expect(page).toHaveURL(/\/financial$/);
-  // Sem saber o modo, nem "Comissões" nem a promessa de faturamento.
   await expect(page.getByRole("heading", { name: "Financeiro", exact: true })).toBeVisible();
   await expect.soft(page).toHaveTitle("Financeiro · Luxclin");
   await expect
@@ -454,7 +428,6 @@ test("recepcionista não alcança a visão de gestão em nenhum dos dois modos",
 
   await page.goto(FINANCIAL_URL);
 
-  // Sem bloqueio antes da tela: a rota abre e a negativa vem do backend.
   await expect(page).toHaveURL(/\/financial$/);
   await expect(page.getByRole("heading", { name: "Comissões", exact: true })).toBeVisible();
   await expect(
@@ -476,8 +449,6 @@ test("recepcionista não alcança a visão de gestão em nenhum dos dois modos",
   calls.commissions.length = 0;
   await page.goto(FINANCIAL_URL);
 
-  // Desligar a comissão não abre o faturamento para quem não é gestão: quem
-  // barra é a negativa do backend no extrato, não o modo da clínica.
   await expect(page.getByRole("heading", { name: "Financeiro", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Você não tem acesso ao módulo financeiro" }),

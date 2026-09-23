@@ -9,5 +9,6 @@ export interface ClientDocument {
   size: number;
   url: string;
   uploaded_by: { id: string; name: string } | null;
+  can_delete: boolean;
   created_at: string;
 }

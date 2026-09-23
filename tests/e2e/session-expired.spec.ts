@@ -90,7 +90,6 @@ test.describe("GET /api/auth/session-expired", () => {
     const response = await passThrough(context, "/financial");
 
     expect.soft(response.status()).toBe(307);
-    // Sessão encerrada ignora o destino pedido.
     expect.soft(response.headers()["location"]).toBe(`${baseURL}/login`);
 
     const jar = await cookieJar(context);
@@ -111,7 +110,6 @@ test.describe("GET /api/auth/session-expired", () => {
 
     expect.soft(response.status()).toBe(307);
     expect.soft(response.headers()["location"]).toBe(`${baseURL}/login`);
-    // O freio é anterior à renovação: o backend não foi consultado nesta passada.
     expect.soft(await refreshCallsWith(request, refresh)).toBe(0);
 
     const jar = await cookieJar(context);
@@ -137,7 +135,6 @@ test.describe("GET /api/auth/session-expired", () => {
 
     expect.soft(response.status()).toBe(307);
     expect.soft(response.headers()["location"]).toBe(`${baseURL}/financial`);
-    // Sem marcador no jar, renovar é o caminho normal.
     expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
 
     const marker = setCookieFor(response, RETRY_COOKIE);
@@ -150,8 +147,6 @@ test.describe("GET /api/auth/session-expired", () => {
     expect.soft(setCookieFor(response, REFRESH_COOKIE)).toMatch(/HttpOnly/i);
 
     const jar = await cookieJar(context);
-    // A sessão renovada substituiu o access token velho, e o marcador ficou de pé
-    // para frear a passada seguinte.
     expect.soft(jar[ACCESS_COOKIE]).toBe(accessTokenFor("professional"));
     expect.soft(jar[REFRESH_COOKIE]).toBe(refresh);
     expect(jar[RETRY_COOKIE]).toBe("1");
@@ -180,19 +175,14 @@ test.describe("GET /api/auth/session-expired", () => {
       const response = await passThrough(context, "/appointments");
 
       expect.soft(response.status(), refresh).toBe(307);
-      // O destino pedido sobrevive na tela do aviso, para a nova tentativa devolver
-      // a pessoa onde ela estava.
       expect
         .soft(response.headers()["location"], refresh)
         .toBe(unavailableUrl(baseURL, "/appointments"));
 
-      // Preservar a sessão inclui preservar o freio: a resposta não pode mexer no
-      // marcador — nem plantar, nem apagar um que já estivesse no jar.
       expect.soft(setCookieFor(response, RETRY_COOKIE), refresh).toBeUndefined();
 
       const jar = await cookieJar(context);
       expect.soft(jar, refresh).not.toHaveProperty(ACCESS_COOKIE);
-      // Quando o backend voltar, a próxima passada ainda tem com o que renovar.
       expect.soft(jar[REFRESH_COOKIE], refresh).toBe(refresh);
     }
   });
@@ -201,8 +191,6 @@ test.describe("GET /api/auth/session-expired", () => {
     context,
     baseURL,
   }) => {
-    // 2xx sem os dois tokens é contrato quebrado do backend, não sessão revogada:
-    // ele não disse que a sessão acabou, respondeu o que não dá para usar.
     const malformed = [
       refreshTokenWithShape("only-access"),
       refreshTokenWithShape("only-refresh"),
@@ -220,12 +208,10 @@ test.describe("GET /api/auth/session-expired", () => {
       expect
         .soft(response.headers()["location"], refresh)
         .toBe(unavailableUrl(baseURL, "/settings"));
-      // Preservar a sessão inclui preservar o freio: nem plantar, nem apagar.
       expect.soft(setCookieFor(response, RETRY_COOKIE), refresh).toBeUndefined();
 
       const jar = await cookieJar(context);
       expect.soft(jar, refresh).not.toHaveProperty(ACCESS_COOKIE);
-      // Quando o backend voltar ao contrato, a próxima passada renova sozinha.
       expect.soft(jar[REFRESH_COOKIE], refresh).toBe(refresh);
     }
   });
@@ -305,7 +291,6 @@ test.describe("GET /api/auth/session-expired", () => {
     const refresh = taggedRefreshToken("admin", `cycle-${test.info().testId}`);
     await seedCookies(context, { access: accessTokenFor("admin"), refresh });
 
-    // Primeira passada: renova e volta para a rota privada.
     const first = await passThrough(context, "/dashboard");
     expect.soft(first.headers()["location"]).toBe(`${baseURL}/dashboard`);
     expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
@@ -316,7 +301,6 @@ test.describe("GET /api/auth/session-expired", () => {
 
     expect.soft(second.status()).toBe(307);
     expect.soft(second.headers()["location"]).toBe(`${baseURL}/login`);
-    // O freio fechou o ciclo: uma renovação nas duas passadas, não uma por passada.
     expect.soft(await refreshCallsWith(request, refresh)).toBe(1);
 
     // Terceira passada dentro da janela do marcador: ele sobreviveu à passada que
@@ -345,7 +329,6 @@ test.describe("origem da requisição", () => {
     const response = await passThrough(context, "/financial", "cross-site");
 
     expect.soft(response.status()).toBe(307);
-    // Nem o destino pedido: quem chega de fora para no login.
     expect.soft(response.headers()["location"]).toBe(`${baseURL}/login`);
     // A propriedade inteira do guard: o backend não foi consultado. Se esta contagem
     // não for zero, um terceiro rotaciona a sessão da vítima por link.
@@ -357,7 +340,6 @@ test.describe("origem da requisição", () => {
     const jar = await cookieJar(context);
     expect.soft(jar).not.toHaveProperty(ACCESS_COOKIE);
     expect.soft(jar).not.toHaveProperty(RETRY_COOKIE);
-    // A sessão não é encerrada: a navegação seguinte, já da própria origem, renova.
     expect(jar[REFRESH_COOKIE]).toBe(refresh);
   });
 
@@ -443,7 +425,6 @@ test.describe("destino do redirect de sessão renovada", () => {
       const location = response.headers()["location"];
 
       expect.soft(location, `next=${next} (${why})`).toBe(`${baseURL}${expected}`);
-      // Nem o valor mais criativo pode tirar o usuário da origem do app.
       expect.soft(new URL(location).origin, `next=${next} (${why})`).toBe(baseURL);
     }
   });

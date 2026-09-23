@@ -104,7 +104,6 @@ async function openDrawer(page: Page): Promise<void> {
   await expect(dialog(page)).toBeVisible();
 }
 
-/** Serve a linha do tempo do stub trocando as fotos do prontuário em rascunho. */
 async function stubDraftPhotos(
   page: Page,
   photosFor: () => SavedPhoto[],
@@ -166,7 +165,6 @@ async function failUpload(page: Page, message: string): Promise<void> {
   });
 }
 
-/** Abre o prontuário em rascunho, que ainda aceita novos envios de foto. */
 async function openDraftRecord(page: Page): Promise<void> {
   await page.goto(recordsUrl(IDS.appointmentDraft));
   await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
@@ -174,16 +172,11 @@ async function openDraftRecord(page: Page): Promise<void> {
   await expect(photoSection(page, "Antes")).toBeVisible();
 }
 
-/** Abre o prontuário finalizado, imutável. */
 async function openFinalizedRecord(page: Page, appointment: string = IDS.appointment): Promise<void> {
   await page.goto(recordsUrl(appointment));
   await openDrawer(page);
   await expect(page.getByText("Prontuário finalizado — somente leitura.")).toBeVisible();
 }
-
-// ---------------------------------------------------------------------------
-// Fotos já gravadas no prontuário
-// ---------------------------------------------------------------------------
 
 test.describe("prontuário — fotos já registradas", () => {
   test("bloco Antes lista uma miniatura por foto gravada do tipo antes", async ({
@@ -317,10 +310,6 @@ test.describe("prontuário — fotos já registradas", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Envio de fotos bem-sucedido
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário — envio de fotos", () => {
   test("envio concluído confirma o sucesso ao profissional", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
@@ -352,7 +341,6 @@ test.describe("prontuário — envio de fotos", () => {
     await sendButton(page, "Antes").click();
 
     await expect.soft(photoSection(page, "Antes").getByRole("img", { name: "Foto antes 1" })).toBeVisible();
-    // A primeira foto tira o prontuário do estado "sem nenhuma foto".
     await expect.soft(noPhotosNotice(page)).toHaveCount(0);
     await expect.soft(emptyNoticesIn(page, "Depois")).toHaveText(TYPE_EMPTY_NOTICE.Depois);
     expect(await page.evaluate(() => "__e2eSamePage" in window)).toBe(true);
@@ -383,10 +371,6 @@ test.describe("prontuário — envio de fotos", () => {
     await expect(sendButton(page, "Depois")).toHaveText(/Enviar 1 foto\(s\)/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Falha no envio: lote atômico, erro na própria interface
-// ---------------------------------------------------------------------------
 
 test.describe("prontuário — falha no envio de fotos", () => {
   test("mensagem devolvida pela API aparece na própria interface", async ({
@@ -528,10 +512,6 @@ test.describe("prontuário — falha no envio de fotos", () => {
     await expect(sendButton(page, "Antes")).toHaveText(/Enviar novamente 1 foto\(s\)/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Formatos aceitos: a recusa acontece na seleção, antes de qualquer envio
-// ---------------------------------------------------------------------------
 
 type ProxyCall = { method: string; path: string };
 

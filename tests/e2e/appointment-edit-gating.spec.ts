@@ -48,13 +48,10 @@ const editButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Editar", exact: true });
 
 type Scenario = {
-  /** Instante fixo do relógio do navegador (ISO em UTC). */
   now?: string;
-  /** Sobrescreve campos do agendamento de referência. */
   appointment?: Record<string, unknown>;
 };
 
-/** Abre o drawer de detalhes do agendamento na agenda do dia. */
 async function openDetails(page: Page, scenario: Scenario = {}): Promise<void> {
   await page.clock.setFixedTime(new Date(scenario.now ?? BEFORE_START));
   await stubAgenda(page, [{ ...APPOINTMENT, ...(scenario.appointment ?? {}) }]);
@@ -64,7 +61,6 @@ async function openDetails(page: Page, scenario: Scenario = {}): Promise<void> {
   await expect(detailsDrawer(page)).toBeVisible();
 }
 
-/** Sessão com um papel do stub (o token codifica o papel para o GET /me). */
 async function openDetailsAs(
   page: Page,
   context: BrowserContext,
@@ -75,7 +71,6 @@ async function openDetailsAs(
   await openDetails(page, scenario);
 }
 
-/** Abre a agenda do dia sem interagir com nenhum agendamento. */
 async function openAgenda(page: Page, scenario: Scenario = {}): Promise<void> {
   await page.clock.setFixedTime(new Date(scenario.now ?? BEFORE_START));
   await stubAgenda(page, [{ ...APPOINTMENT, ...(scenario.appointment ?? {}) }]);
@@ -103,14 +98,12 @@ const newAppointmentButton = (page: Page): Locator =>
 const freeSlots = (page: Page): Locator =>
   page.getByRole("button", { name: "Criar agendamento neste horário" });
 
-/** Célula livre da linha de uma hora específica (coluna única do stub). */
 const freeSlotAt = (page: Page, hour: string): Locator =>
   page.getByText(hour, { exact: true }).locator("xpath=following-sibling::button[1]");
 
 const createDrawer = (page: Page): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Novo agendamento" }) });
 
-/** Sessão que o backend não identifica: nem cookie de renovação para salvá-la. */
 async function seedUnidentifiedSession(context: BrowserContext): Promise<void> {
   await context.addCookies([
     { name: "access_token", value: "e2e.desconhecido", domain: "localhost", path: "/" },
@@ -146,10 +139,6 @@ async function openAgendaWithForbiddenProfile(
   await agendaLink.click();
 }
 
-// ---------------------------------------------------------------------------
-// Quem pode editar
-// ---------------------------------------------------------------------------
-
 test.describe("papel do usuário", () => {
   for (const role of ["admin", "owner", "receptionist"] as const) {
     test(`${role} vê o botão Editar num agendamento futuro e aberto`, async ({ page, context }) => {
@@ -168,10 +157,6 @@ test.describe("papel do usuário", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Perfil sem papel conhecido: a agenda não abre, nem para ler nem para escrever
-// ---------------------------------------------------------------------------
-
 test.describe("perfil recusado por permissão no meio da navegação", () => {
   test("a agenda não abre a grade nem oferece escrita quando as permissões não puderam ser lidas", async ({
     page,
@@ -182,12 +167,9 @@ test.describe("perfil recusado por permissão no meio da navegação", () => {
     await expect(
       page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
     ).toBeVisible();
-    // Nada da agenda da clínica: mostrar paciente, procedimento e horário com as
-    // permissões ilegíveis é expor dado sem autorização verificada.
     await expect.soft(agendaBlock(page)).toHaveCount(0);
     await expect.soft(page.getByText("Limpeza de Pele")).toHaveCount(0);
     await expect.soft(detailsDrawer(page)).toHaveCount(0);
-    // E nenhuma porta de escrita, que só renderia um 403 em toast.
     await expect.soft(newAppointmentButton(page)).toHaveCount(0);
     await expect.soft(freeSlots(page)).toHaveCount(0);
     await expect.soft(editButton(page)).toHaveCount(0);
@@ -203,17 +185,11 @@ test.describe("sessão que o backend não identifica", () => {
 
     await page.goto("/appointments");
 
-    // Sessão sem dono não rende agenda em modo leitura: sem refresh token não há o
-    // que renovar, e o desfecho é refazer o login.
     await expect(page).toHaveURL(/\/login$/);
     await expect.soft(agendaBlock(page)).toHaveCount(0);
     await expect.soft(newAppointmentButton(page)).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Status do agendamento
-// ---------------------------------------------------------------------------
 
 test.describe("status do agendamento", () => {
   test.beforeEach(async ({ context }) => {
@@ -255,10 +231,6 @@ test.describe("status do agendamento", () => {
     ).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Horário de início
-// ---------------------------------------------------------------------------
 
 test.describe("agendamento que já começou", () => {
   test.beforeEach(async ({ context }) => {
@@ -318,10 +290,6 @@ test.describe("agendamento que já começou", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Criação de agendamento — gateada pelo mesmo papel
-// ---------------------------------------------------------------------------
-
 test.describe("criação de agendamento", () => {
   for (const role of ["admin", "owner", "receptionist"] as const) {
     test(`${role} vê o botão Novo agendamento no cabeçalho da agenda`, async ({
@@ -345,10 +313,6 @@ test.describe("criação de agendamento", () => {
   }
 
 });
-
-// ---------------------------------------------------------------------------
-// Criação a partir da grade continua funcionando para quem pode criar
-// ---------------------------------------------------------------------------
 
 test.describe("criação a partir da célula livre (recepção)", () => {
   test.beforeEach(async ({ page, context }) => {
@@ -397,10 +361,6 @@ test.describe("criação a partir da célula livre (recepção)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Leitura da agenda negada pela API (403)
-// ---------------------------------------------------------------------------
-
 const AGENDA_PATH = "/api/proxy/api/v1/appointments";
 
 const accessDeniedTitle = (page: Page): Locator =>
@@ -416,7 +376,6 @@ async function loadAgendaFromApi(page: Page, context: BrowserContext, role: Role
   await page.goto("/appointments");
 }
 
-/** Conta as requisições de listagem da agenda disparadas pelo navegador. */
 test.describe("agenda negada pela API", () => {
   test("exibe o aviso de falta de permissão", async ({ page, context }) => {
     await loadAgendaFromApi(page, context, "professional");
@@ -517,7 +476,6 @@ test.describe("agenda negada pela API", () => {
     await loadAgendaFromApi(page, context, "professional");
     await expect(accessDeniedTitle(page)).toBeVisible();
 
-    // Falta de acesso não pode ser lida como "não há nada agendado hoje".
     await expect(page.getByText("Sem agendamentos")).toHaveCount(0);
   });
 

@@ -99,10 +99,6 @@ function recordPasswordChanges(page: Page): Record<string, unknown>[] {
   return sent;
 }
 
-// ---------------------------------------------------------------------------
-// O telefone que a clínica tem hoje
-// ---------------------------------------------------------------------------
-
 test.describe("telefone do cliente", () => {
   test("a tela abre com o número atual e o telefone digitado ganha máscara antes de sair no PATCH", async ({
     page,
@@ -129,7 +125,6 @@ test.describe("telefone do cliente", () => {
     await expect.soft(page.getByRole("main").getByText(USERS.client.name)).toBeVisible();
     await expect.soft(page.getByRole("main").getByText(USERS.client.email)).toBeVisible();
 
-    // Ver o número atual é o que permite decidir: manter, trocar ou apagar.
     await expect(phoneField(page)).toHaveValue(PORTAL_PROFILE.phone);
     await expect.soft(page.locator("#phone-hint")).toHaveText(HINT_WITH_PHONE);
     await expect.soft(phoneField(page)).toHaveAttribute("aria-describedby", "phone-hint");
@@ -147,7 +142,6 @@ test.describe("telefone do cliente", () => {
 
     await expect(page.getByText("Telefone atualizado.")).toBeVisible();
     await expect.soft(saveButton(page)).toBeEnabled();
-    // O que o backend recebe é o número mascarado, nunca os dígitos crus.
     expect(saves).toEqual([{ phone: "(11) 98888-7777" }]);
   });
 
@@ -201,7 +195,6 @@ test.describe("telefone do cliente", () => {
     await expect
       .soft(phoneField(page))
       .toHaveAttribute("aria-describedby", "phone-hint phone-error");
-    // Número pela metade não é contato: o schema barra antes de chegar ao servidor.
     expect.soft(saves).toEqual([]);
 
     await phoneField(page).fill("21977776666");
@@ -212,10 +205,6 @@ test.describe("telefone do cliente", () => {
     expect(saves).toEqual([{ phone: "(21) 97777-6666" }]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Sem conhecer o número atual, não há formulário
-// ---------------------------------------------------------------------------
 
 test.describe("a leitura do telefone falha", () => {
   test("o formulário não aparece enquanto o número atual for desconhecido, e volta ao tentar de novo", async ({
@@ -243,8 +232,6 @@ test.describe("a leitura do telefone falha", () => {
     await page.goto(PROFILE_URL);
 
     await expect(page.getByRole("main").getByRole("alert")).toHaveText(READ_ERROR_MESSAGE);
-    // Um formulário em branco aqui seria um botão para apagar o telefone sem
-    // que o cliente jamais tenha visto o número.
     await expect(phoneField(page)).toHaveCount(0);
     await expect.soft(saveButton(page)).toHaveCount(0);
     expect.soft(saves).toEqual([]);
@@ -255,10 +242,6 @@ test.describe("a leitura do telefone falha", () => {
     await expect.soft(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Recusas do servidor ao salvar
-// ---------------------------------------------------------------------------
 
 test.describe("o servidor recusa o telefone", () => {
   test("a recusa de validação aparece no campo, não numa faixa solta na tela", async ({
@@ -282,8 +265,6 @@ test.describe("o servidor recusa o telefone", () => {
 
     await expect(fieldError(page)).toHaveText("O campo phone não pode ter mais de 20 caracteres.");
     await expect.soft(phoneField(page)).toHaveAttribute("aria-invalid", "true");
-    // Uma única mensagem: a do campo. Repetir numa faixa geral deixaria o
-    // cliente procurando dois problemas onde só há um.
     await expect.soft(page.getByRole("main").getByRole("alert")).toHaveCount(1);
     await expect.soft(page.getByText("Telefone atualizado.")).toHaveCount(0);
     await expect.soft(saveButton(page)).toBeEnabled();
@@ -304,7 +285,6 @@ test.describe("o servidor recusa o telefone", () => {
     await saveButton(page).click();
 
     await expect(page.getByRole("main").getByRole("alert")).toHaveText(FALLBACK_MESSAGE);
-    // Sem `details`, culpar o campo mandaria o cliente corrigir um número certo.
     await expect.soft(fieldError(page)).toHaveCount(0);
     await expect.soft(phoneField(page)).toHaveValue("(11) 98888-7777");
     await expect.soft(saveButton(page)).toBeEnabled();
@@ -339,10 +319,6 @@ test.describe("o servidor recusa o telefone", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Trocar a própria senha pelo portal
-// ---------------------------------------------------------------------------
-
 test.describe("troca de senha do cliente", () => {
   test("a troca manda as três senhas e termina no login, com a sessão apagada", async ({
     page,
@@ -364,7 +340,6 @@ test.describe("troca de senha do cliente", () => {
     await changePasswordButton(page).click();
 
     await expect(page).toHaveURL(/\/login$/);
-    // O sintoma proibido: a sessão morta virar erro na cara do cliente.
     await expect.soft(page).not.toHaveURL(/session-unavailable/);
     await expect.soft(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
 
@@ -404,7 +379,6 @@ test.describe("troca de senha do cliente", () => {
       "A senha atual está incorreta."
     );
     await expect.soft(currentPasswordField(page)).toHaveAttribute("aria-invalid", "true");
-    // Culpar a senha nova mandaria o cliente trocar o que estava certo.
     await expect.soft(page.locator("#new-password-error")).toHaveCount(0);
     await expect.soft(page).toHaveURL(/\/portal\/profile$/);
     await expect.soft(changePasswordButton(page)).toBeEnabled();
@@ -438,7 +412,6 @@ test.describe("troca de senha do cliente", () => {
       "A nova senha precisa ser diferente da atual."
     );
     await expect.soft(newPasswordField(page)).toHaveAttribute("aria-invalid", "true");
-    // Trocar uma senha por ela mesma derrubaria todas as sessões à toa.
     expect.soft(sent).toEqual([]);
     await expect.soft(page).toHaveURL(/\/portal\/profile$/);
 
@@ -449,10 +422,6 @@ test.describe("troca de senha do cliente", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Como se chega ao perfil, e o que ele não mostra
-// ---------------------------------------------------------------------------
 
 test.describe("acesso ao perfil pelo portal", () => {
   test("o nome no cabeçalho leva ao perfil, que não expõe financeiro nem prontuário", async ({
@@ -481,8 +450,6 @@ test.describe("acesso ao perfil pelo portal", () => {
     await expect.soft(main).not.toContainText(/prontuário/i);
     await expect.soft(main).not.toContainText(/comissão/i);
     await expect.soft(main).not.toContainText(/pagamento/i);
-    // Só o e-mail continua fora do alcance do cliente; mandá-lo procurar a
-    // clínica para trocar a senha viraria mentira agora que a tela troca.
     await expect.soft(main).toContainText("Para trocar seu e-mail, fale com a clínica.");
     await expect.soft(main).not.toContainText(/sua senha, fale com a clínica/i);
     await expect.soft(page.getByLabel("E-mail")).toHaveCount(0);

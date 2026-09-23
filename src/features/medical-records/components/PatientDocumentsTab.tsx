@@ -93,15 +93,17 @@ export function PatientDocumentsTab({ patientId }: Readonly<{ patientId: string 
                       <ExternalLink className="size-4" />
                     </a>
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Excluir ${document.name}`}
-                    className="text-danger-fg hover:text-danger-fg"
-                    onClick={() => setDeleteTarget(document)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                  {document.can_delete && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Excluir ${document.name}`}
+                      className="text-danger-fg hover:text-danger-fg"
+                      onClick={() => setDeleteTarget(document)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )}
                 </li>
               );
             })}

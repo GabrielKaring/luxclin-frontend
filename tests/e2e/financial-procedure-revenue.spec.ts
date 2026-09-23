@@ -13,15 +13,6 @@ import {
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
-// O faturamento por procedimento é a distribuição da receita do período: o
-// backend manda a lista inteira, já ordenada da maior para a menor, e sem linha
-// de agrupamento — quem corta nos cinco maiores e soma a cauda em "Outros" é a
-// tela. Duas coisas dependem disso e não são óbvias: a categoria do eixo é o id
-// do procedimento, porque nome de procedimento não é único (o excluído do
-// catálogo segue no histórico ao lado do recriado), e período sem atendimento
-// concluído chega como lista vazia, não como lista zerada. Como toda leitura
-// própria do painel, ela também tem de falhar sozinha.
-
 const FINANCIAL_URL = "/financial";
 const BY_PROCEDURE_PATH = "/api/proxy/api/v1/financial/revenue-by-procedure";
 const PROFESSIONALS_PATH = "/api/proxy/api/v1/professionals";
@@ -81,7 +72,6 @@ const professionalFilter = (page: Page): Locator =>
 
 const isByProcedure = (url: URL): boolean => url.pathname === BY_PROCEDURE_PATH;
 
-/** Query string de cada busca do gráfico feita pelo browser, na ordem. */
 function trackRequests(page: Page): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -91,7 +81,6 @@ function trackRequests(page: Page): URLSearchParams[] {
   return calls;
 }
 
-/** Adianta os temporizadores da página para qualquer nova tentativa disparar. */
 async function flushPendingRetries(page: Page): Promise<void> {
   await page.clock.runFor(30_000);
   await page.evaluate(() => undefined);
@@ -99,7 +88,6 @@ async function flushPendingRetries(page: Page): Promise<void> {
 
 type Rect = { y: number; width: number };
 
-/** Retângulos desenhados, na ordem em que a tela os montou. */
 async function drawnBars(page: Page): Promise<Rect[]> {
   await expect(bars(page).first()).toBeAttached();
 
@@ -169,7 +157,6 @@ async function openPanel(
   await page.goto(FINANCIAL_URL);
 }
 
-/** Lista de profissionais servida ao browser, para o filtro do painel. */
 async function serveProfessionals(page: Page, people: readonly unknown[]): Promise<void> {
   await page.route(
     (url) => url.pathname === PROFESSIONALS_PATH,
@@ -182,7 +169,6 @@ async function serveProfessionals(page: Page, people: readonly unknown[]): Promi
   );
 }
 
-/** Serve a coleção que o teste escolher, no lugar da do stub. */
 async function serveRows(page: Page, rows: () => readonly unknown[]): Promise<void> {
   await page.route(isByProcedure, (route) =>
     route.fulfill({
@@ -206,7 +192,6 @@ test("acima do corte a tela mostra os cinco maiores e agrupa a cauda, na ordem q
 
   await expect(chartTitle(page)).toBeVisible();
   await expect.soft(page.getByText(CHART_SUBTITLE, { exact: true })).toBeVisible();
-  // A distribuição não substitui a série do mês: as duas leituras convivem.
   await expect.soft(dailyChart(page).locator(".recharts-surface")).toBeVisible();
 
   // Sete procedimentos no mês: cinco barras próprias mais uma de agrupamento.
@@ -215,14 +200,10 @@ test("acima do corte a tela mostra os cinco maiores e agrupa a cauda, na ordem q
   expect
     .soft(await axisLabels(page))
     .toEqual([...top.map((row) => squeeze(row.name)), OTHERS]);
-  // O sexto e o sétimo procedimentos foram para dentro do agrupamento: o nome
-  // deles não aparece no eixo.
   for (const row of PROCEDURE_REVENUE_TAIL) {
     await expect.soft(chart(page).getByText(row.name), row.name).toHaveCount(0);
   }
 
-  // A ordem do backend é preservada: a barra mais longa fica no topo, e cada
-  // barra seguinte é mais curta que a anterior.
   const drawn = await drawnBars(page);
   expect
     .soft(drawn.map((bar) => bar.y))
@@ -239,13 +220,10 @@ test("acima do corte a tela mostra os cinco maiores e agrupa a cauda, na ordem q
   await expect(tooltip(page)).toContainText(PROCEDURE_REVENUE[0].name);
   await expect.soft(tooltip(page)).toContainText(brl(PROCEDURE_REVENUE[0].revenue));
 
-  // "Outros" vale a soma da cauda, não o maior dela nem a primeira linha
-  // descartada: é a única forma de o gráfico continuar somando o faturamento.
   const tail = PROCEDURE_REVENUE_TAIL.reduce((sum, row) => sum + row.revenue, 0);
   await hoverBar(page, 5);
   await expect(tooltip(page)).toContainText(OTHERS);
   await expect.soft(tooltip(page)).toContainText(brl(tail));
-  // E a distribuição fecha com o faturamento do período.
   const shown = PROCEDURE_REVENUE.slice(0, 5).reduce((sum, row) => sum + row.revenue, 0) + tail;
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(brl(shown));
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
@@ -312,16 +290,12 @@ test("dois procedimentos com o mesmo nome desenham duas barras distinguíveis, c
   const [live, , deleted] = PROCEDURE_REVENUE_SAME_NAME;
   const labels = await axisLabels(page);
   expect.soft(labels).toEqual(PROCEDURE_REVENUE_SAME_NAME.map((row) => squeeze(labelOf(row))));
-  // As duas posições do nome repetido têm de ser legíveis uma contra a outra: a
-  // do procedimento excluído do catálogo leva a marca, a do que ainda existe
-  // não, e nenhum rótulo do eixo se repete.
   expect
     .soft(labels.filter((label) => label.includes("(excluído)")))
     .toEqual([squeeze(labelOf(deleted))]);
   expect.soft(labels).toContain(squeeze(live.name));
   expect.soft(new Set(labels).size).toBe(labels.length);
 
-  // Cada barra guarda o seu próprio valor: nem soma das duas, nem uma só.
   const drawn = await drawnBars(page);
   expect.soft(drawn[0].width).toBeGreaterThan(drawn[1].width);
   expect.soft(drawn[1].width).toBeGreaterThan(drawn[2].width);
@@ -332,7 +306,6 @@ test("dois procedimentos com o mesmo nome desenham duas barras distinguíveis, c
     await expect.soft(tooltip(page), `${row.name} #${index}`).toContainText(brl(row.revenue));
   }
 
-  // E o vivo não é apresentado como excluído por vizinhança com o homônimo.
   await hoverBar(page, 0);
   await expect(tooltip(page)).not.toContainText("(excluído)");
 
@@ -355,14 +328,9 @@ test("a marca de excluído sai só quando o backend manda o campo em true", asyn
 
   const plain = [...PROCEDURE_REVENUE.slice(0, 5).map((row) => squeeze(row.name)), OTHERS];
 
-  // Procedimento que continua no catálogo não ganha decoração nenhuma: a marca
-  // é de excluído, não de desativado nem de "veio do backend".
   await expect(bars(page)).toHaveCount(6);
   expect.soft(await axisLabels(page)).toEqual(plain);
 
-  // Campo ausente degrada para "não excluído", em vez de recusar a leitura: ao
-  // contrário do id e do nome, a marca só decora o rótulo, e faltar ela não
-  // pode custar o gráfico inteiro.
   patch = (rows) =>
     rows.map((row) => {
       delete row.is_deleted;
@@ -377,8 +345,6 @@ test("a marca de excluído sai só quando o backend manda o campo em true", asyn
   await expect.soft(emptyTitle(page)).toHaveCount(0);
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
 
-  // Valor que não é booleano também degrada para "não excluído": marcar a barra
-  // por qualquer coisa que pareça verdadeira inventaria exclusão que não houve.
   for (const value of ["true", "false", 1, 0, null]) {
     const label = JSON.stringify(value);
     patch = (rows) => rows.map((row, index) => (index === 0 ? { ...row, is_deleted: value } : row));
@@ -420,7 +386,6 @@ test("o agrupamento da cauda não herda a marca das linhas excluídas que ele so
   await hoverBar(page, 5);
   await expect(tooltip(page)).toContainText(OTHERS);
   await expect.soft(tooltip(page)).not.toContainText("(excluído)");
-  // O agrupamento continua valendo a soma da cauda: a marca não muda o valor.
   await expect.soft(tooltip(page)).toContainText(brl(tail));
 });
 
@@ -434,14 +399,11 @@ test("período sem atendimento concluído explica a ausência em vez de desenhar
   await expect
     .soft(page.getByText("Nenhum atendimento foi concluído em agosto de 2026.", { exact: true }))
     .toBeVisible();
-  // Lista vazia é ausência de movimento, não falha de leitura.
   await expect.soft(bars(page)).toHaveCount(0);
   await expect.soft(chartFailed(page)).toHaveCount(0);
   await expect.soft(chart(page).getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
-  // A seção continua dizendo de que mês ela fala.
   await expect.soft(chartTitle(page)).toBeVisible();
   await expect.soft(page.getByText(CHART_SUBTITLE, { exact: true })).toBeVisible();
-  // O resto do painel não depende deste gráfico — nem o gráfico vizinho.
   await expect.soft(dailyChart(page).locator(".recharts-surface")).toBeVisible();
   await expect(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
@@ -462,8 +424,6 @@ test("o gráfico acompanha o filtro por profissional, e o vazio filtrado fala de
   await professionalFilter(page).click();
   await page.getByRole("option", { name: FIRST.name, exact: true }).click();
 
-  // A distribuição passa a ser a do profissional: menos procedimentos, e sem
-  // cauda para agrupar.
   const own = revenueByProcedureFor("2026-08", FIRST.id);
   await expect(bars(page)).toHaveCount(own.length);
   expect.soft(await axisLabels(page)).toEqual(own.map((row) => squeeze(row.name)));
@@ -478,8 +438,6 @@ test("o gráfico acompanha o filtro por profissional, e o vazio filtrado fala de
     .getByRole("option", { name: PROFESSIONAL_WITHOUT_COMMISSIONS.name, exact: true })
     .click();
 
-  // Profissional que não atendeu no mês: o vazio precisa dizer que a ausência é
-  // dele, e não da clínica inteira.
   await expect(emptyTitle(page)).toBeVisible();
   await expect
     .soft(
@@ -519,13 +477,10 @@ test("falha na carga avisa só nesta seção, e tentar novamente refaz a busca d
   await expect
     .soft(chart(page).getByText("O restante do painel continua disponível."))
     .toBeVisible();
-  // O erro é do bloco: o aviso e a ação moram dentro da própria seção, e são a
-  // única oferta de nova tentativa na tela.
   await expect.soft(chart(page).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   await expect.soft(retryButton(page)).toHaveCount(1);
   await expect.soft(bars(page)).toHaveCount(0);
 
-  // O gráfico vizinho lê outra rota, e não cai com esta.
   await expect.soft(dailyChart(page).locator(".recharts-surface")).toBeVisible();
   await expect
     .soft(dailyChart(page).getByRole("button", { name: "Tentar novamente" }))
@@ -534,7 +489,6 @@ test("falha na carga avisa só nesta seção, e tentar novamente refaz a busca d
     .soft(page.getByRole("heading", { name: "Não foi possível carregar o faturamento por dia" }))
     .toHaveCount(0);
 
-  // E o resto do painel fica de pé: o resumo, o fechamento e o extrato.
   const kpis: [string, string][] = [
     ["Faturamento bruto", CLINIC_GROSS],
     ["Comissões do período", "R$ 575,00"],
@@ -552,8 +506,6 @@ test("falha na carga avisa só nesta seção, e tentar novamente refaz a busca d
 
   await expect(bars(page)).toHaveCount(6);
   await expect.soft(chartFailed(page)).toHaveCount(0);
-  // A nova tentativa é do período que está na tela, não do mês corrente por
-  // acaso: o período consultado sobrevive à falha.
   expect(calls.map((params) => params.get("period"))).toEqual(["2026-08", "2026-08", "2026-08"]);
 });
 
@@ -595,8 +547,6 @@ test("excesso de requisições anuncia a espera em minutos e não gasta uma segu
 test("a queda do gráfico vizinho não leva a distribuição com ela", async ({ page, context }) => {
   await openPanel(page, context, { fault: "revenue-daily-unavailable" });
 
-  // Os dois gráficos convivem na mesma faixa e leem rotas diferentes: o que
-  // caiu avisa e oferece nova tentativa, o outro desenha normalmente.
   await expect(
     dailyChart(page).getByRole("heading", {
       name: "Não foi possível carregar o faturamento por dia",
@@ -624,7 +574,6 @@ test("sem permissão de relatório a seção não chega à tela, e não insiste"
   await page.goto(FINANCIAL_URL);
 
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
-  // Permissão negada não vira aviso próprio nem botão que nunca vai passar.
   await expect(chartTitle(page)).toHaveCount(0);
   await expect.soft(page.getByText(CHART_SUBTITLE)).toHaveCount(0);
   await expect.soft(chartFailed(page)).toHaveCount(0);
@@ -671,17 +620,12 @@ test("coleção ilegível recusa o gráfico sem oferecer nova tentativa", async 
     await page.goto(FINANCIAL_URL);
 
     await expect.soft(chartFailed(page), label).toBeVisible();
-    // Dado que não deu para ler não volta a dar por insistência.
     await expect.soft(retryButton(page), label).toHaveCount(0);
-    // O aviso diz em que leitura o dado falhou: o faturamento por dia é outra
-    // rota, e o extrato é outro bloco.
     await expect
       .soft(chart(page).getByText(/no faturamento por procedimento\./), label)
       .toBeVisible();
     await expect.soft(page.getByText(/no faturamento por dia\./), label).toHaveCount(0);
     await expect.soft(page.getByText(/no extrato de comissões/), label).toHaveCount(0);
-    // Descartar a linha ilegível e desenhar o resto encolheria a distribuição
-    // sem avisar.
     await expect.soft(bars(page), label).toHaveCount(0);
     await expect.soft(emptyTitle(page), label).toHaveCount(0);
     await expect.soft(statCard(page, "Faturamento bruto"), label).toContainText(CLINIC_GROSS);
@@ -692,7 +636,6 @@ test("a distribuição é da gestão, e sobrevive à clínica sem comissão", as
   const calls = trackRequests(page);
   await openPanel(page, context, { fault: "clinic-without-commission" });
 
-  // Desligar a comissão não desliga o dinheiro que entrou.
   await expect(chartTitle(page)).toBeVisible();
   await expect(bars(page)).toHaveCount(6);
   await expect.soft(dailyChart(page).locator(".recharts-surface")).toBeVisible();
@@ -703,7 +646,6 @@ test("a distribuição é da gestão, e sobrevive à clínica sem comissão", as
   await page.goto(FINANCIAL_URL);
 
   await expect(monthSelect(page)).toBeVisible();
-  // A distribuição da clínica é consolidado, e consolidado é da gestão.
   await expect(chartTitle(page)).toHaveCount(0);
   await expect.soft(bars(page)).toHaveCount(0);
   await expect.soft(page.getByText(CHART_SUBTITLE)).toHaveCount(0);

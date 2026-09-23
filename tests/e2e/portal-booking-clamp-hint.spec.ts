@@ -2,15 +2,6 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { PORTAL_AVAILABILITY } from "./stub/fixtures";
 
-/**
- * Duas correções de fuso convivem no mesmo passo de agendamento: a data vencida
- * do seletor volta para o hoje da clínica, e o resumo diz de quem é o relógio.
- * Elas operam sobre valores diferentes — o dia `YYYY-MM-DD` do campo e o
- * instante do horário escolhido — e o que estas specs guardam é que continuam
- * sem se cruzar: o dia corrigido no campo não vaza para o texto rotulado, e o
- * rótulo sai igual tenha a correção disparado ou não.
- */
-
 const BOOKING_URL = "/portal/booking";
 
 /** Dispositivo dez horas atrás da clínica (`America/Manaus`, UTC-4). */
@@ -84,10 +75,6 @@ async function goToConfirmStep(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: CONFIRM_LABEL })).toBeVisible();
 }
 
-// ---------------------------------------------------------------------------
-// O dia corrigido no campo não entra no texto que o rótulo qualifica
-// ---------------------------------------------------------------------------
-
 test.describe("resumo da confirmação depois da data vencida ser corrigida", () => {
   test("o rótulo qualifica o dia do horário escolhido, não o dia corrigido no campo", async ({
     page,
@@ -108,10 +95,6 @@ test.describe("resumo da confirmação depois da data vencida ser corrigida", ()
     await expect(page.getByRole("main")).not.toContainText(CORRECTED_DAY_AS_TEXT);
   });
 });
-
-// ---------------------------------------------------------------------------
-// O rótulo é o mesmo com e sem a correção — ela não é entrada dele
-// ---------------------------------------------------------------------------
 
 test.describe("rótulo do horário da clínica em relação à correção da data", () => {
   test("sai igual quando a correção da data vencida disparou", async ({ page, context }) => {

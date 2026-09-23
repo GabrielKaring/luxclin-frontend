@@ -66,11 +66,11 @@ test("documento recusado na seleção não habilita o envio e o aceito sobe em m
   await expect.soft(send).toBeDisabled();
 });
 
-test("documento listado abre pela URL assinada e é excluído depois da confirmação", async ({
+test("lixeira aparece só no documento que o profissional enviou, e o próprio é excluído depois da confirmação", async ({
   page,
   context,
 }) => {
-  await seedAuth(context, { role: "admin" });
+  await seedAuth(context, { role: "professional" });
   const deletes: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "DELETE") deletes.push(new URL(request.url()).pathname);
@@ -78,20 +78,23 @@ test("documento listado abre pela URL assinada e é excluído depois da confirma
   await page.goto(`/patients/${IDS.client}/records`);
   await page.getByRole("tab", { name: "Documentos" }).click();
 
-  const [document] = CLIENT_DOCUMENTS;
-  const item = page.getByRole("tabpanel").getByRole("listitem");
-  await expect(item).toHaveCount(1);
-  await expect.soft(item).toContainText(document.category_label);
+  const [other, own] = CLIENT_DOCUMENTS;
+  const items = page.getByRole("tabpanel").getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  const otherItem = items.filter({ hasText: other.name });
+  const ownItem = items.filter({ hasText: own.name });
+  await expect.soft(otherItem).toContainText(other.category_label);
   await expect
-    .soft(item.getByRole("link", { name: `Abrir ${document.name}` }))
-    .toHaveAttribute("href", document.url);
+    .soft(otherItem.getByRole("link", { name: `Abrir ${other.name}` }))
+    .toHaveAttribute("href", other.url);
+  await expect.soft(otherItem.getByRole("button", { name: `Excluir ${other.name}` })).toHaveCount(0);
 
-  await item.getByRole("button", { name: `Excluir ${document.name}` }).click();
+  await ownItem.getByRole("button", { name: `Excluir ${own.name}` }).click();
   const confirm = page.getByRole("dialog", { name: "Excluir documento" });
-  await expect(confirm).toContainText(document.name);
+  await expect(confirm).toContainText(own.name);
   expect(deletes).toEqual([]);
 
   await confirm.getByRole("button", { name: "Excluir", exact: true }).click();
   await expect(page.getByText("Documento excluído.")).toBeVisible();
-  expect(deletes).toEqual([`${DOCUMENTS_PATH}/${document.id}`]);
+  expect(deletes).toEqual([`${DOCUMENTS_PATH}/${own.id}`]);
 });

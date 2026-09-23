@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { ClinicProfileSection } from "@/features/clinic-settings/components/ClinicProfileSection";
 import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
-import { NotificationsSection } from "@/features/clinic-settings/components/NotificationsSection";
 import { SettingsSections } from "@/features/clinic-settings/components/SettingsSections";
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
@@ -42,7 +41,6 @@ const clinicSections = {
       <UsersTable />
     </section>
   ),
-  notifications: <NotificationsSection />,
 };
 
 function renderContent(result: SessionResult) {

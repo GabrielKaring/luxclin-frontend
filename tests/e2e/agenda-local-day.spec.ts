@@ -26,7 +26,6 @@ function appointment(id: string, day: string, hour: string, patient: string) {
 /**
  * Recorta a lista pelo `date` pedido — o stub de backend devolve o dia inteiro
  * ignorando o parâmetro, e é justamente o parâmetro que este arquivo verifica.
- * Devolve o histórico de datas pedidas, na ordem.
  */
 async function stubAgendaByDay(
   page: Page,
@@ -96,8 +95,6 @@ test.describe("dia da agenda no fuso da clínica", () => {
     await expect.soft(atTime(page, "09:00")).toHaveCount(0);
     expect.soft(requested.at(-1)).toBe("2026-08-15");
 
-    // Ainda às 23:30 na clínica, "Hoje" é 14/08 — o dia volta do cache, sem nova
-    // ida à API.
     await today(page).click();
     await expect(dateLabel(page)).toHaveText("Sexta-feira, 14 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
@@ -129,8 +126,6 @@ test.describe("dia da agenda no fuso da clínica", () => {
     await previousDay(page).click();
     await expect(dateLabel(page)).toHaveText("Domingo, 30 de agosto · nenhum agendamento");
 
-    // Cada dia visitado foi pedido ao backend com a própria data — sem repetir a
-    // do dia anterior nem pedir uma data que a toolbar nunca mostrou.
     expect.soft([...new Set(requested)].sort()).toEqual([
       "2026-08-30",
       "2026-08-31",

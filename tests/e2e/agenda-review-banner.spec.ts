@@ -85,7 +85,6 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
 
     await goToDate(page).click();
 
-    // A agenda passa a mostrar 09/09 e pede aquele dia ao backend.
     await expect(dateLabel(page)).toHaveText("Semana de 07 a 13 de setembro · 4 agendamentos");
     await expect(atTime(page, "09:00")).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
@@ -94,7 +93,6 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
       professionalId: null,
     });
 
-    // O agendamento da data se distingue do vizinho que não foi devolvido.
     const returned = atTime(page, "09:00");
     const untouched = atTime(page, "10:00");
     await expect.soft(returned).toHaveAccessibleName(/Ana Revisada/);
@@ -113,7 +111,6 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     await page.getByRole("combobox").first().click();
     await page.getByRole("option", { name: PROFESSIONAL_IN_REVIEW.name }).click();
 
-    // Só a devolução de 21/09 é dele: texto no singular, com a data dela.
     await expect(banner(page)).toContainText("1 agendamento está em revisão, em 21/09.");
     await expect.soft(banner(page)).not.toContainText("09/09");
 
@@ -183,7 +180,6 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
       .soft(completedDetails.getByText(REVIEW_REASONS.completed, { exact: true }))
       .toBeVisible();
 
-    // Passar pelos dois dias não mexeu na conta do aviso.
     await page.keyboard.press("Escape");
     await expect(banner(page).first()).toContainText(
       "2 agendamentos estão em revisão. O primeiro é em 09/09.",
@@ -207,7 +203,6 @@ test.describe("agenda sem nenhuma devolução em revisão", () => {
       /Paciente E2E/,
     );
 
-    // A varredura aconteceu e voltou sem nada — não é consulta que faltou.
     expect.soft(scanCalls(calls)).toEqual([
       { date: "2026-08-03", to: "2026-08-31", professionalId: null },
     ]);

@@ -119,10 +119,6 @@ async function connectors(entry: Locator): Promise<number> {
   return found;
 }
 
-// ---------------------------------------------------------------------------
-// A linha do tempo — o que ela mostra
-// ---------------------------------------------------------------------------
-
 test.describe("linha do tempo do cliente", () => {
   test("cada entrada traz a data por extenso, o procedimento e quem atendeu", async ({
     page,
@@ -158,7 +154,6 @@ test.describe("linha do tempo do cliente", () => {
 
     await expect(entries(page)).toHaveCount(1);
 
-    // Recortar só pelo tempo traria cancelado e falta junto do que foi feito.
     const leituras = calls.filter((call) => call.url.includes("portal/appointments"));
     expect(leituras.length).toBeGreaterThan(0);
     for (const call of leituras) {
@@ -166,13 +161,11 @@ test.describe("linha do tempo do cliente", () => {
       expect.soft(params(call.url).get("status"), call.url).toBe("completed");
     }
 
-    // O prontuário é da clínica: a tela não pode nem pedir o histórico clínico.
     for (const call of calls) {
       expect.soft(call.url, call.url).not.toMatch(/timeline|medical-record|clinical/i);
     }
 
     const conteudo = page.getByRole("main");
-    // O payload traz preço; a tela do cliente não é extrato do caixa.
     await expect.soft(conteudo).not.toContainText("R$");
     await expect.soft(conteudo).not.toContainText("150,00");
     await expect.soft(conteudo).not.toContainText("150.00");
@@ -241,7 +234,6 @@ test.describe("linha do tempo do cliente", () => {
     await page.goto(HISTORY_URL);
 
     await expect(entries(page)).toHaveCount(2);
-    // Do mais recente para o mais antigo, como a lista chega da API.
     await expect.soft(entries(page).nth(0)).toContainText("Peeling Facial");
     await expect.soft(entries(page).nth(1)).toContainText("Drenagem Linfática");
     await expect.soft(entries(page).nth(1)).toContainText("Dr. Bruno");
@@ -255,7 +247,6 @@ test.describe("linha do tempo do cliente", () => {
       await expect.soft(page.getByRole("main"), fora).not.toContainText(fora);
     }
 
-    // O traço liga uma entrada à seguinte e para na última.
     expect.soft(await connectors(entries(page).nth(0))).toBe(1);
     expect.soft(await connectors(entries(page).nth(1))).toBe(0);
   });
@@ -306,7 +297,6 @@ test.describe("linha do tempo do cliente", () => {
     await expect(entries(page)).toHaveCount(2);
     await expect.soft(entries(page).nth(0)).toContainText("Peeling Facial");
     await expect.soft(entries(page).nth(1)).toContainText("Drenagem Linfática");
-    // Última página: nada mais a buscar.
     await expect.soft(page.getByRole("button", { name: LOAD_MORE_LABEL })).toHaveCount(0);
 
     // A segunda página sem o filtro traria cancelado e falta no meio do histórico.
@@ -318,10 +308,6 @@ test.describe("linha do tempo do cliente", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// Ausência e falha
-// ---------------------------------------------------------------------------
 
 test.describe("histórico sem atendimento e com falha", () => {
   test("quem ainda não foi atendido vê o convite a esperar, não um erro", async ({
@@ -336,7 +322,6 @@ test.describe("histórico sem atendimento e com falha", () => {
     await expect
       .soft(page.getByText("Depois do seu primeiro procedimento, ele aparece aqui."))
       .toBeVisible();
-    // Vazio não é falha: oferecer "tentar novamente" sugeriria que algo quebrou.
     await expect.soft(page.getByRole("button", { name: RETRY_LABEL })).toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: LOAD_MORE_LABEL })).toHaveCount(0);
     await expect.soft(entries(page)).toHaveCount(0);
@@ -371,7 +356,6 @@ test.describe("histórico sem atendimento e com falha", () => {
     await page.goto(HISTORY_URL);
 
     await expect(page.getByText("Não foi possível carregar seu histórico")).toBeVisible();
-    // Falha não é ausência: dizer que nada foi feito apagaria o passado do cliente.
     await expect
       .soft(page.getByText("Você ainda não tem atendimentos realizados"))
       .toHaveCount(0);
@@ -443,8 +427,6 @@ test.describe("histórico sem atendimento e com falha", () => {
 
     await expect(page.getByText("Não foi possível atualizar o histórico.")).toHaveCount(0);
     await expect(page.getByRole("button", { name: LOAD_MORE_LABEL })).toBeVisible();
-    // A tentativa relê o que falhou; avançar a página aqui empilharia dados
-    // sobre uma lista que não conseguiu ser atualizada.
     const doRetry = calls.slice(antesDoRetry).filter((call) => call.method === "GET");
     expect(doRetry.length).toBeGreaterThan(0);
     for (const call of doRetry) {
@@ -459,10 +441,6 @@ test.describe("histórico sem atendimento e com falha", () => {
     await expect.soft(entries(page).nth(1)).toContainText("Drenagem Linfática");
   });
 });
-
-// ---------------------------------------------------------------------------
-// O destino na barra do portal
-// ---------------------------------------------------------------------------
 
 test.describe("histórico na navegação do portal", () => {
   test("o destino aponta a rota, acende só nela e não se confunde com Consultas", async ({
@@ -480,7 +458,6 @@ test.describe("histórico na navegação do portal", () => {
 
     await expect(nav.getByRole("link")).toHaveCount(4);
     await expect.soft(historico).toHaveAttribute("href", "/portal/history");
-    // As duas rotas mostram passado; só a que está aberta pode estar acesa.
     await expect.soft(consultas).toHaveAttribute("aria-current", "page");
     await expect.soft(historico).not.toHaveAttribute("aria-current", "page");
 
@@ -512,12 +489,10 @@ test.describe("histórico na navegação do portal", () => {
         const link = nav.getByRole("link", { name: label });
         const box = (await link.boundingBox())!;
 
-        // Nenhum destino pode ficar fora da tela do celular.
         expect.soft(box.x, label).toBeGreaterThanOrEqual(0);
         expect.soft(box.x + box.width, label).toBeLessThanOrEqual(width + 1);
         larguras.push(box.width);
 
-        // Rótulo cortado por reticências deixa o destino ilegível.
         const rotulo = link.locator("span").filter({ hasText: label }).last();
         const cortado = await rotulo.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
         expect.soft(cortado, label).toBe(false);

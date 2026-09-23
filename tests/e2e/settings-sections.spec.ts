@@ -85,36 +85,21 @@ test.describe("configurações — dados da clínica", () => {
   });
 });
 
-test.describe("configurações — notificações", () => {
-  test("ligar a revisão da agenda salva as três preferências junto com a grade atual", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "admin" });
-    const sent = trackSettingsPuts(page);
-    await page.goto("/settings?section=notifications");
+test("navegação sem notificações, e o endereço antigo dessa seção abre a seção da clínica", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.goto("/settings?section=notifications");
 
-    const reminder = page.getByRole("switch", { name: "Lembrete de agendamento", exact: true });
-    const review = page.getByRole("switch", { name: "Revisão da agenda", exact: true });
-    await expect(reminder).toHaveAttribute("aria-checked", "true");
-    await expect.soft(review).toHaveAttribute("aria-checked", "false");
-
-    await review.click();
-
-    await expect(page.getByText("Preferência de notificação salva.")).toBeVisible();
-    await expect.soft(review).toHaveAttribute("aria-checked", "true");
-    expect(sent).toEqual([
-      {
-        timezone: CLINIC_SETTINGS.timezone,
-        business_hours: CLINIC_SETTINGS.business_hours,
-        notifications: {
-          appointment_reminder: true,
-          appointment_confirmation: true,
-          schedule_review: true,
-        },
-      },
-    ]);
-  });
+  const nav = page.getByRole("navigation", { name: "Seções das configurações" });
+  await expect(nav.getByRole("button")).toHaveText(["Clínica", "Equipe", "Segurança"]);
+  await expect(nav.getByRole("button", { name: "Clínica", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect.soft(page.getByRole("heading", { name: "Dias e horários de atendimento" })).toBeVisible();
+  await expect.soft(page.getByRole("switch", { name: "Revisão da agenda", exact: true })).toHaveCount(0);
 });
 
 test.describe("configurações — sessões ativas", () => {

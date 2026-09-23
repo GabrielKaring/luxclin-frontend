@@ -59,7 +59,6 @@ const monthSelect = (page: Page): Locator => page.getByRole("combobox", { name: 
 
 type Call = { path: string; params: URLSearchParams; body: string | null };
 
-/** Cada busca do painel feita pelo browser, na ordem em que saiu. */
 function trackRequests(page: Page): Call[] {
   const calls: Call[] = [];
   page.on("request", (request) => {
@@ -139,22 +138,17 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
 
   await filterBy(page, FIRST.name);
 
-  // O resumo diz de quem ele fala: os mesmos números sob o rótulo da clínica
-  // seriam lidos como o consolidado inteiro.
   await expect(professionalHeading(page, FIRST.name)).toBeVisible();
   await expect
     .soft(page.getByText(/somando apenas os atendimentos deste profissional/))
     .toBeVisible();
   await expect.soft(clinicHeading(page)).toHaveCount(0);
   await expect.soft(page.getByText(/somando todos os profissionais/)).toHaveCount(0);
-  // Faturamento, comissões e resultado são recortados juntos: um faturamento da
-  // clínica ao lado da comissão de um profissional inventa um lucro que não há.
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(FIRST_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(FIRST_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).toContainText(FIRST_NET);
   await expect.soft(statCard(page, "Faturamento bruto")).not.toContainText(CLINIC_GROSS);
 
-  // O extrato acompanha o mesmo recorte, na mesma tela.
   await expect(moneyRows(page)).toHaveCount(2);
   await expect.soft(cell(page, "Limpeza de pele profunda")).toBeVisible();
   await expect.soft(cell(page, "Peeling de diamante")).toBeVisible();
@@ -176,7 +170,6 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
   await expect.soft(statCard(page, "Comissões do período")).toContainText(CLINIC_COMMISSIONS);
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(cell(page, "Aplicação de toxina botulínica")).toBeVisible();
-  // Sem recorte, nenhuma consulta continua pedindo o profissional de antes.
   expect.soft(
     calls.slice(beforeClearing).filter((call) => call.params.get("professional_id")),
     "buscas recortadas depois de limpar o filtro",
@@ -197,7 +190,6 @@ test("o filtro recorta o consolidado do outro profissional sem misturar com o pr
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(SECOND_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(SECOND_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).toContainText(SECOND_NET);
-  // Nada do consolidado da clínica pode sobreviver sob o rótulo do profissional.
   await expect.soft(page.getByText(CLINIC_COMMISSIONS, { exact: true })).toHaveCount(0);
   await expect.soft(page.getByText(CLINIC_NET, { exact: true })).toHaveCount(0);
 
@@ -221,11 +213,8 @@ test("o fechamento do período continua sendo da clínica com o filtro aplicado"
   await filterBy(page, FIRST.name);
   await expect(professionalHeading(page, FIRST.name)).toBeVisible();
 
-  // Fechado ou em aberto é fato do período na clínica: derivar do recorte faria
-  // um período pago parecer aberto por causa do profissional escolhido.
   await expect.soft(statCard(page, "Estado do período")).toContainText("Em aberto");
   await expect.soft(statCard(page, "Estado do período")).toContainText("Clínica inteira");
-  // O corpo da tela avisa que o recorte aplicado não limita o fechamento.
   await expect.soft(page.getByText(/vale para toda a clínica/i).first()).toBeVisible();
 
   await closeButton(page).click();
@@ -241,7 +230,6 @@ test("o fechamento do período continua sendo da clínica com o filtro aplicado"
   await dialog(page).getByRole("button", { name: "Fechar período", exact: true }).click();
 
   await expect(page.locator("[data-sonner-toast]").first()).toContainText(CLINIC_COMMISSIONS);
-  // O filtro é da tela, não do fechamento: ele não pode viajar no envio.
   const sent = lastOf(calls, CLOSE_PATH);
   expect.soft(sent?.body, "corpo do fechamento").toBe(JSON.stringify({ period: "2026-08" }));
 });
@@ -270,7 +258,6 @@ test("período fechado segue pago no extrato de um profissional sem comissão ne
     .toBeVisible();
   await expect.soft(moneyRows(page)).toHaveCount(0);
   await expect.soft(page.getByText(/NaN|Invalid Date/)).toHaveCount(0);
-  // O período pago não passa a oferecer fechamento por causa do recorte.
   await expect.soft(closeButton(page)).toHaveCount(0);
   await expect.soft(page.getByText(/comissões pagas não podem ser alteradas/i)).toBeVisible();
 });
@@ -373,14 +360,11 @@ test("o profissional não vê o filtro e a tela dele não consulta a lista de pr
   await expect(moneyRows(page)).toHaveCount(OWN_COMMISSIONS.length);
   await expect(professionalFilter(page)).toHaveCount(0);
   await expect.soft(page.getByText("Todos os profissionais")).toHaveCount(0);
-  // O período continua escolhível: some o filtro, não a tela.
   await expect.soft(monthSelect(page)).toHaveText("agosto");
-  // Sem filtro na tela, o recorte também não pode partir por baixo dela.
   expect.soft(
     calls.filter((call) => call.path === COMMISSIONS_PATH && call.params.get("professional_id")),
     "extrato recortado sem filtro na tela",
   ).toEqual([]);
-  // A lista de profissionais é da gestão: pedi-la já é vazamento de dado.
   expect.soft(countOf(calls, PROFESSIONALS_PATH), "consultas à lista de profissionais").toBe(0);
 });
 
@@ -402,8 +386,6 @@ test("profissional que sai da lista limpa o recorte em vez de deixar o painel fi
   list = [SECOND, PROFESSIONAL_WITHOUT_COMMISSIONS];
   await refreshOnReturn(page);
 
-  // O painel não pode continuar recortado por alguém que não está mais no filtro:
-  // o resumo e o extrato ficariam menores sem nada em tela explicando por quê.
   await expect(clinicHeading(page)).toBeVisible();
   await expect(professionalHeading(page, FIRST.name)).toHaveCount(0);
   await expect.soft(professionalFilter(page)).toHaveText("Todos os profissionais");
@@ -419,10 +401,8 @@ test("lista de profissionais indisponível esconde o filtro e mantém o painel d
   await serveProfessionals(page, () => null);
   await openPanel(page, context);
 
-  // Um filtro sem nome nenhum para escolher não é filtro: some da tela.
   await expect(clinicHeading(page)).toBeVisible();
   await expect(professionalFilter(page)).toHaveCount(0);
-  // O resto do painel não vai junto: os números da clínica continuam legíveis.
   await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
   await expect.soft(statCard(page, "Comissões do período")).toContainText(CLINIC_COMMISSIONS);
   await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
@@ -454,8 +434,6 @@ test("resumo indisponível sob filtro avisa que é o do profissional e não derr
 
   await filterBy(page, FIRST.name);
 
-  // Quem lê o aviso precisa saber que recorte falhou: "resumo da clínica" aqui
-  // faria procurar problema no consolidado inteiro.
   await expect(
     page.getByRole("heading", {
       name: "Não foi possível carregar o resumo do profissional",
@@ -465,9 +443,7 @@ test("resumo indisponível sob filtro avisa que é o do profissional e não derr
   await expect
     .soft(page.getByRole("heading", { name: "Não foi possível carregar o resumo da clínica" }))
     .toHaveCount(0);
-  // Nada de números zerados no lugar do consolidado que não foi lido.
   await expect.soft(page.getByText("Faturamento bruto", { exact: true })).toHaveCount(0);
-  // O extrato é outra leitura: continua de pé, e recortado.
   await expect(moneyRows(page)).toHaveCount(2);
   await expect.soft(statCard(page, "Total de comissões")).toContainText(FIRST_COMMISSIONS);
   await expect.soft(cell(page, "Aplicação de toxina botulínica")).toHaveCount(0);

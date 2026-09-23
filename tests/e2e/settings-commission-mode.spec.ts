@@ -2,12 +2,6 @@ import { expect, test, type Locator, type Page, type Request } from "@playwright
 import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 
-// A clínica escolhe se o atendimento concluído gera comissão, e a escolha vale
-// para o que vier depois: o que já foi registrado não é tocado. Como o mesmo
-// endpoint carrega a grade de funcionamento, salvar só a chave não pode mexer
-// nos horários nem colocar agendamento nenhum em revisão — o payload vai
-// completo, com a grade idêntica à que o servidor entregou.
-
 const SETTINGS_URL = "/settings";
 const SETTINGS_PATH = "/api/proxy/api/v1/clinic/settings";
 
@@ -25,7 +19,6 @@ const dialog = (page: Page): Locator => page.getByRole("dialog");
 const modeButton = (page: Page, label: string): Locator =>
   page.getByRole("button", { name: label, exact: true }).and(page.locator("main button"));
 
-/** Escritas disparadas pelo browser em qualquer rota do BFF, na ordem. */
 function trackWrites(page: Page): { method: string; path: string }[] {
   const writes: { method: string; path: string }[] = [];
   page.on("request", (request) => {
@@ -37,7 +30,6 @@ function trackWrites(page: Page): { method: string; path: string }[] {
   return writes;
 }
 
-/** Corpo do GET que serviu a configuração à tela. */
 async function servedSettings(page: Page): Promise<Record<string, unknown>> {
   const response = await page.waitForResponse(
     (res) => isSettings(new URL(res.url())) && res.request().method() === "GET",
@@ -73,7 +65,6 @@ test("o gestor desliga a comissão pela confirmação, e desistir no meio não e
       dialog(page).getByText("Os atendimentos concluídos a partir de agora deixam de gerar comissão."),
     )
     .toBeVisible();
-  // O que já foi registrado não é apagado, e o diálogo precisa dizer isso.
   await expect
     .soft(
       dialog(page).getByText(
@@ -105,12 +96,10 @@ test("o gestor desliga a comissão pela confirmação, e desistir no meio não e
   expect.soft(payload.timezone, "fuso enviado").toBe(settings.timezone);
   expect.soft(payload.business_hours, "grade enviada").toEqual(settings.business_hours);
 
-  // Nenhuma outra escrita: mexer na chave não toca em comissão registrada.
   expect
     .soft(writes, "escritas do salvamento")
     .toEqual([{ method: "PUT", path: SETTINGS_PATH }]);
 
-  // A tela reflete o novo modo e a grade continua onde estava.
   await expect(page.getByText(WITHOUT_COMMISSION, { exact: true })).toBeVisible();
   await expect.soft(modeButton(page, TURN_ON)).toBeVisible();
   await expect.soft(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
@@ -191,7 +180,6 @@ test("falha ao salvar avisa e deixa o modo como estava", async ({ page, context 
 
   await page.keyboard.press("Escape");
 
-  // Nada de estado otimista: o que a tela mostra é o que o backend guardou.
   await expect(page.getByText(WITH_COMMISSION, { exact: true })).toBeVisible();
   await expect.soft(page.getByText(WITHOUT_COMMISSION, { exact: true })).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_OFF)).toBeEnabled();
@@ -223,7 +211,6 @@ test("configuração ilegível avisa a falha em vez de oferecer uma troca às ce
     .locator("..");
   await expect(failure).toBeVisible();
   await expect.soft(failure.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
-  // Sem saber o estado atual, o botão diria a ação errada.
   await expect.soft(modeButton(page, TURN_OFF)).toHaveCount(0);
   await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
   await expect.soft(page.getByText(WITH_COMMISSION, { exact: true })).toHaveCount(0);

@@ -3,7 +3,6 @@ import { seedAuth } from "./fixtures/auth";
 
 
 const INVITE_TITLE = "Abra o link que enviamos por e-mail";
-// Quem tem o cadastro pendente e ainda não definiu senha cai no primeiro passo.
 const RESUME_TITLE = "Defina sua senha";
 const INVITE_MESSAGE =
   "O cadastro da clínica começa pelo convite enviado para o e-mail da compra. Sem esse link, não há por onde continuar aqui.";
@@ -65,17 +64,14 @@ test("onboarding pendente segura o dono no cadastro em vez de abrir o app", asyn
 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: RESUME_TITLE })).toBeVisible();
-  // Nada do app privado vaza junto: nem o shell, nem o conteúdo do dashboard.
   await expect.soft(page.getByRole("complementary")).toHaveCount(0);
   await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
 
-  // Outra rota privada tem o mesmo desfecho — o desvio é do layout, não da tela.
   await page.goto("/appointments");
 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: RESUME_TITLE })).toBeVisible();
 
-  // E o onboarding não devolve de volta para a rota privada: sem laço.
   await page.reload();
 
   await expect(page).toHaveURL(/\/onboarding$/);
@@ -114,11 +110,8 @@ test("sem convite na URL, o perfil indisponível avisa e reoferece a tela limpa"
   await expect(
     page.getByRole("heading", { name: "Não foi possível verificar seu cadastro" }),
   ).toBeVisible();
-  // Sem perfil não dá para dizer se o cadastro está pendente: nem a orientação
-  // do convite nem o dashboard podem tomar o lugar do aviso.
   await expect.soft(page.getByRole("heading", { name: INVITE_TITLE })).toHaveCount(0);
   await expect.soft(page).toHaveURL(/\/onboarding$/);
-  // A nova tentativa não inventa um convite que nunca esteve no endereço.
   await expect
     .soft(page.getByRole("link", { name: "Tentar novamente" }))
     .toHaveAttribute("href", "/onboarding");

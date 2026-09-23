@@ -8,10 +8,6 @@ import {
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
-// O extrato abre no mês corrente e o seletor de período só olha para trás:
-// comissão de mês que ainda não aconteceu não existe. Trocar o mês é uma nova
-// consulta na mesma tela — recarregar a página perderia o estado do extrato.
-
 const EXTRACT_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
 
@@ -28,7 +24,6 @@ const nextMonth = (page: Page): Locator => page.getByRole("button", { name: "Pr�
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
 
-/** Query string de cada busca do extrato feita pelo browser, na ordem. */
 function trackRequests(page: Page): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -87,7 +82,6 @@ test("a tela abre no mês corrente e trocar de mês refaz a busca sem recarregar
   await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 60,00");
   await expect.soft(statCard(page, "Total de comissões")).toContainText("julho de 2026");
   await expect.soft(statCard(page, "Atendimentos com comissão")).toContainText("1");
-  // Mês novo, página 1: manter a página 2 mostraria um extrato vazio.
   expect.soft(calls.map((params) => [params.get("period"), params.get("page")])).toEqual([
     ["2026-07", "1"],
   ]);
@@ -135,9 +129,6 @@ test("trocar o mês limpa a tabela e avisa que está carregando antes da respost
   await previousMonth(page).click();
   await expect(monthSelect(page)).toHaveText("julho");
 
-  // Enquanto o extrato de julho não chega, nada de agosto pode continuar em
-  // tela: valores financeiros de um mês sob o rótulo de outro são indistinguíveis
-  // dos valores certos.
   await expect.soft(page.getByText("Carregando as comissões")).toBeVisible();
   await expect.soft(moneyRows(page)).toHaveCount(0);
   await expect
@@ -168,8 +159,6 @@ test("trocar de página mantém as linhas do mesmo mês em tela até a próxima 
 
   await page.getByRole("button", { name: "Próxima página", exact: true }).click();
 
-  // Mesmo mês: a página em tela continua legível e coerente com o rótulo, sem
-  // piscar entre uma página e a outra.
   await expect.soft(page.getByText(FIRST_PAGE_LABEL)).toBeVisible();
   await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect
@@ -219,6 +208,5 @@ test("o seletor de período não deixa passar do mês corrente", async ({ page, 
   await expect.soft(yearSelect(page)).toHaveText("2026");
   await expect.soft(nextMonth(page)).toBeDisabled();
   await expect.soft(statCard(page, "Total de comissões")).toContainText("agosto de 2026");
-  // Nenhuma busca de um mês futuro: o recorte acontece antes da consulta.
   expect.soft(calls.map((params) => params.get("period"))).not.toContain("2026-12");
 });

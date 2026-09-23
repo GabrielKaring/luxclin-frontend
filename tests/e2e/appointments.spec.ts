@@ -4,7 +4,6 @@ import { blockProxy, mockProxy } from "./fixtures/proxy-mock";
 import { atClinic, IDS } from "./stub/fixtures";
 
 
-// Trigger de um ControlledSelect, localizado pelo texto exato do placeholder.
 function selectTrigger(page: Page, placeholder: string) {
   return page
     .getByRole("dialog")
@@ -12,8 +11,6 @@ function selectTrigger(page: Page, placeholder: string) {
     .filter({ hasText: new RegExp(`^${placeholder}$`) });
 }
 
-// Abre o drawer e preenche todos os campos obrigatórios do form (sem submeter).
-// A ordem respeita o encadeamento: procedimento habilita profissional/sala/horário.
 async function openAndFillForm(page: Page, date = "2026-08-03"): Promise<void> {
   await page.getByRole("button", { name: "Novo agendamento" }).click();
 
@@ -35,10 +32,6 @@ async function openAndFillForm(page: Page, date = "2026-08-03"): Promise<void> {
   await page.getByLabel("Horário *").click();
   await page.getByRole("option", { name: "10:00" }).click();
 }
-
-// ---------------------------------------------------------------------------
-// Grade da agenda — renderiza o agendamento existente do stub para admin
-// ---------------------------------------------------------------------------
 
 // Dia do agendamento canônico do stub. A agenda abre no dia de hoje e pede ao
 // backend só esse dia, então o relógio precisa cair sobre o dado.
@@ -73,8 +66,6 @@ function detailValue(page: Page, label: string) {
 const existingBlock = (page: Page) =>
   page.getByRole("button", { name: /09:00.*Paciente E2E/ });
 
-// Override client-side apenas do GET da agenda; os demais lookups continuam
-// resolvendo pelo stub.
 async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
   await page.route(
     (url) => url.pathname === "/api/proxy/api/v1/appointments",
@@ -167,10 +158,6 @@ test.describe("detalhes do agendamento existente", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Encadeamento no drawer de criação (procedimento → profissionais/salas/slots)
-// ---------------------------------------------------------------------------
-
 test.describe("drawer de criação — encadeamento por procedimento", () => {
   test("escolher procedimento carrega os profissionais do procedimento", async ({
     page,
@@ -183,7 +170,6 @@ test.describe("drawer de criação — encadeamento por procedimento", () => {
     await selectTrigger(page, "Selecione o procedimento").click();
     await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
 
-    // GET /procedures/:id/professionals -> PROFESSIONALS (Dra. E2E).
     await selectTrigger(page, "Selecione o profissional").click();
     await expect(page.getByRole("option", { name: "Dra. E2E" })).toBeVisible();
   });
@@ -199,7 +185,6 @@ test.describe("drawer de criação — encadeamento por procedimento", () => {
     await selectTrigger(page, "Selecione o procedimento").click();
     await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
 
-    // GET /procedures/:id/rooms -> ROOMS (Sala 1).
     await selectTrigger(page, "Selecione a sala").click();
     await expect(page.getByRole("option", { name: "Sala 1" })).toBeVisible();
   });
@@ -218,15 +203,10 @@ test.describe("drawer de criação — encadeamento por procedimento", () => {
     await page.getByRole("option", { name: "Dra. E2E" }).click();
     await page.getByLabel("Data *").fill("2026-08-03");
 
-    // GET /appointments/availability -> AVAILABILITY (09:00/10:00/11:00).
     await page.getByLabel("Horário *").click();
     await expect(page.getByRole("option", { name: "10:00" })).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Criação com sucesso — POST bate no stub (201) e dispara o toast de sucesso
-// ---------------------------------------------------------------------------
 
 test.describe("criação de agendamento", () => {
   test("form preenchido e submetido exibe o toast de sucesso", async ({
@@ -243,11 +223,8 @@ test.describe("criação de agendamento", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Conflito 409 — tratamento inline por recurso (sem toast genérico)
 // Override client-side só do POST; os lookups (GET) já resolveram pelo stub
 // antes de instalar o mockProxy, então o form é preenchido normalmente.
-// ---------------------------------------------------------------------------
 
 test.describe("criação com conflito 409", () => {
   const conflict = {
@@ -267,7 +244,6 @@ test.describe("criação com conflito 409", () => {
     await mockProxy(page, { "POST api/v1/appointments": conflict });
     await page.getByRole("button", { name: "Confirmar agendamento" }).click();
 
-    // conflictLabel("room") = "Sala já ocupada neste horário" no banner inline.
     await expect(page.getByText("Sala já ocupada neste horário")).toBeVisible();
   });
 
@@ -308,7 +284,6 @@ async function stubConflictOnCreate(page: Page): Promise<void> {
   );
 }
 
-// Preenche o form numa data diferente da sugerida, submete e obtém o 409.
 async function reachConflict(page: Page): Promise<void> {
   await openAndFillForm(page, "2026-08-04");
   await stubConflictOnCreate(page);
@@ -354,7 +329,6 @@ test.describe("aplicar horário sugerido após conflito", () => {
 
     await page.goto("/appointments");
     await reachConflict(page);
-    // Antes de aplicar, só houve consulta para a data preenchida (04).
     expect(availabilityUrls.some((u) => u.includes("date=2026-08-03"))).toBe(false);
 
     await page.getByRole("button", { name: "Selecionar horário 10:00" }).click();
@@ -375,10 +349,7 @@ test.describe("aplicar horário sugerido após conflito", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Prefill pela grade: clicar num slot livre abre o drawer já preenchido.
 // Relógio fixo porque a agenda abre no dia corrente.
-// ---------------------------------------------------------------------------
 
 const TODAY = "2026-08-03";
 
@@ -409,7 +380,6 @@ test.describe("prefill a partir da grade", () => {
 
     await freeSlotAt(page, "11:00").click();
 
-    // Sem procedimento ainda, o campo de horário é input livre.
     await expect(page.getByLabel("Horário *")).toHaveValue("11:00");
   });
 
@@ -441,12 +411,9 @@ test.describe("prefill a partir da grade", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Troca de procedimento: revalida profissional e sala já escolhidos.
 // O stub tem um único procedimento, então o encadeamento de dois procedimentos
 // é fornecido por override client-side (instalado ANTES do goto, pois a lista
 // de procedimentos é buscada no carregamento da agenda).
-// ---------------------------------------------------------------------------
 
 const PROC_A = "22222222-2222-4222-8222-222222222222";
 const PROC_B = "22222222-2222-4222-8222-2222222222b2";
@@ -494,7 +461,6 @@ async function stubTwoProcedures(page: Page, chain: Record<string, Chain>): Prom
   );
 }
 
-// Abre o drawer e escolhe procedimento A + profissional e sala dele.
 async function pickProcedureAWithResources(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Novo agendamento" }).click();
 
@@ -628,11 +594,6 @@ test.describe("lookups do drawer carregados com a agenda", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Corpo do POST de criação — contrato do backend (client_id identifica o
-// paciente; o horário vai em UTC a partir da data + hora escolhidas no fuso da clínica).
-// ---------------------------------------------------------------------------
-
 test.describe("payload da criação", () => {
   const created = {
     id: IDS.appointment,
@@ -648,7 +609,6 @@ test.describe("payload da criação", () => {
     created_at: "2026-08-01T12:00:00",
   };
 
-  // Intercepta só o POST da criação, guardando o corpo enviado.
   async function captureCreate(page: Page): Promise<Record<string, unknown>[]> {
     const bodies: Record<string, unknown>[] = [];
     await page.route(

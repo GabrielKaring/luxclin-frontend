@@ -69,10 +69,6 @@ async function routeClientList(
   );
 }
 
-// ---------------------------------------------------------------------------
-// Lista + filtros
-// ---------------------------------------------------------------------------
-
 test.describe("clientes — lista", () => {
   test("lista carrega os clientes do stub (ativo e inativo)", async ({
     page,
@@ -86,7 +82,6 @@ test.describe("clientes — lista", () => {
     ).toBeVisible();
     await expect(page.getByText("Paciente E2E", { exact: true })).toBeVisible();
     await expect(page.getByText("Paciente Inativo E2E")).toBeVisible();
-    // O inativo exibe o badge "Inativo".
     await expect(page.getByText("Inativo", { exact: true })).toBeVisible();
 
     await expect(page.getByText("Mostrando 1 a 2 de 2 pacientes")).toBeVisible();
@@ -334,17 +329,11 @@ test.describe("clientes — lista", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Perfil do cliente
-// ---------------------------------------------------------------------------
-
 test.describe("clientes — perfil", () => {
   test("abrir um cliente carrega o perfil com as abas", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
-    // Navega direto ao perfil (rota /patients/[id]); GET /clients/:id no stub.
     await page.goto(`/patients/${IDS.client}`);
 
-    // ClientProfile: GET /clients/:id (stub devolve CLIENTS[0]).
     await expect(page.getByRole("heading", { name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByRole("tab")).toHaveText([/^Dados cadastrais$/, /^Agendamentos/]);
   });
@@ -481,10 +470,6 @@ test.describe("clientes — perfil", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Cadastro de cliente
-// ---------------------------------------------------------------------------
-
 test.describe("clientes — cadastro", () => {
   async function fillClientForm(page: import("@playwright/test").Page): Promise<void> {
     await page.getByRole("button", { name: "Novo paciente" }).first().click();
@@ -506,7 +491,6 @@ test.describe("clientes — cadastro", () => {
     await fillClientForm(page);
     await page.getByRole("button", { name: "Cadastrar paciente" }).click();
 
-    // POST /clients -> 201 no stub -> useCreateClient.onSuccess -> toast.
     await expect(page.getByText("Paciente cadastrado com sucesso.")).toBeVisible();
   });
 
@@ -526,7 +510,6 @@ test.describe("clientes — cadastro", () => {
     await page.getByRole("option", { name: "Feminino" }).click();
     await page.getByRole("button", { name: "Cadastrar paciente" }).click();
 
-    // clientSchema.cpf.refine(isValidCpf) -> mensagem de dígito verificador.
     await expect(page.getByText("CPF inválido (dígito verificador)")).toBeVisible();
     await expect(page.getByText("Paciente cadastrado com sucesso.")).toHaveCount(0);
   });
@@ -540,7 +523,6 @@ test.describe("clientes — cadastro", () => {
 
     await fillClientForm(page);
 
-    // Override só do POST: extractError trata code RESOURCE_CONFLICT.
     await mockProxy(page, {
       "POST api/v1/clients": {
         status: 409,

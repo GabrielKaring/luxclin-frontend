@@ -2,12 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { seedOnboardingAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 
-/**
- * Último passo do cadastro do dono: fuso, janela de funcionamento e comissão.
- * Gravar aqui encerra o cadastro — daí em diante o dono é um usuário comum da
- * clínica, e é essa passagem para dentro do sistema que estes casos vigiam.
- */
-
 const PREFERENCES_TITLE = "Preferências";
 const DONE = "Concluir cadastro";
 
@@ -20,7 +14,6 @@ function stepRequests(page: Page): () => Record<string, unknown>[] {
   return () => calls;
 }
 
-// Caminho percorrido pelo navegador, para saber por onde o dono passou.
 function visitedPaths(page: Page): () => string[] {
   const paths: string[] = [];
   page.on("framenavigated", (frame) => {
@@ -44,14 +37,11 @@ test("o dono retomado nas preferências encontra o fuso pronto e os horários po
 
   await expect(page.getByRole("heading", { name: PREFERENCES_TITLE, level: 2 })).toBeVisible();
   await expect.soft(page.getByText("Passo 4 de 4")).toBeVisible();
-  // O fuso da maioria das clínicas já vem escolhido; o horário, não — supor um
-  // horário de funcionamento seria inventar dado da clínica.
   await expect.soft(page.getByLabel("Fuso horário")).toHaveText("Brasília (UTC-3)");
   await expect.soft(page.getByLabel("Abre às")).toHaveText("Selecione");
   await expect.soft(page.getByLabel("Fecha às")).toHaveText("Selecione");
   await expect.soft(page.getByLabel("A clínica trabalha com comissão")).not.toBeChecked();
   await expect.soft(page.getByRole("button", { name: DONE })).toBeEnabled();
-  // O passo anterior não fica desenhado por baixo.
   await expect.soft(page.getByLabel("Razão social")).toHaveCount(0);
 
   // A grade é de meia em meia hora: nada entre 08:00 e 08:30 para escolher.
@@ -76,7 +66,6 @@ test("concluir o cadastro entrega o dono no painel já autenticado, sem passar p
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: /, Owner$/, level: 1 })).toBeVisible();
-  // Autenticado como o dono da clínica, sem uma segunda identificação no meio.
   await expect.soft(page.getByRole("complementary").getByText("Owner E2E")).toBeVisible();
   expect.soft(visited()).not.toContain("/login");
   expect.soft(sent()).toEqual([
@@ -88,7 +77,6 @@ test("concluir o cadastro entrega o dono no painel já autenticado, sem passar p
     },
   ]);
 
-  // Com o cadastro fechado, voltar ao endereço do cadastro não o reabre.
   await page.goto("/onboarding");
 
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -114,7 +102,6 @@ test("horário em branco e fechamento antes da abertura barram a conclusão", as
 
   await expect(page.getByText("O horário de abertura deve ser anterior ao de fechamento")).toBeVisible();
 
-  // Fechar no mesmo horário em que abre não é uma janela de funcionamento.
   await pickTime(page, "Fecha às", "18:00");
   await page.getByRole("button", { name: DONE }).click();
 
@@ -152,8 +139,6 @@ test("recusa do servidor aparece no campo quando há um, e como aviso quando nã
   await page.getByLabel("A clínica trabalha com comissão").click();
   await page.getByRole("button", { name: DONE }).click();
 
-  // A marcação de comissão não desenha erro: sem o aviso, a recusa sumiria e o
-  // dono ficaria clicando em concluir sem saber por que o cadastro não fecha.
   await expect(page.getByText("O plano contratado não inclui comissionamento.")).toBeVisible();
   await expect.soft(page.getByText("Passo 4 de 4")).toBeVisible();
 
