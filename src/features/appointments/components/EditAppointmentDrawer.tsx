@@ -104,7 +104,7 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
     <LuxDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Editar Agendamento"
+      title="Editar agendamento"
       subtitle={appointment.patient_name ?? "Altere os dados do agendamento"}
       footer={
         <>

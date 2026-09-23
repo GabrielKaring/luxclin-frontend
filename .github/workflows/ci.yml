@@ -6,15 +6,30 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 # Uma PR que recebe vários pushes cancela os runs anteriores.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Os três primeiros jobs (lint+typecheck, build de produção e build do stub)
+  # repetiam checkout, setup-node e `npm ci` — três vezes o mesmo preâmbulo para
+  # rodar coisas que cabem em sequência. Fundidos, pagam o setup uma vez só.
+  #
+  # Os dois builds continuam sendo dois passos porque assam `NEXT_PUBLIC_API_URL`
+  # diferente no bundle: um aponta para a API real, outro para o stub. O de
+  # produção vem primeiro para falhar cedo; o do stub é o que vira artifact.
+  #
+  # O nome deste job é o contexto exigido pela proteção da `develop`. Mudar o
+  # nome sem atualizar a proteção deixa a PR presa esperando um check que
+  # ninguém reporta.
   quality:
-    name: Lint + Typecheck
+    name: Lint, Typecheck e Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -34,45 +49,13 @@ jobs:
       - name: Run TypeScript
         run: npm run typecheck
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
       # Build com a configuração de produção (sem o stub) — garante que o
-      # bundle compila com as variáveis reais, independente do job de E2E.
-      - name: Build
+      # bundle compila com as variáveis reais, independente do E2E.
+      - name: Build (produção)
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
           NEXT_PUBLIC_APP_URL: http://localhost:3000
-
-  build-e2e:
-    name: Build (E2E)
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Build (apontando para o stub)
         run: npm run build
@@ -95,7 +78,8 @@ jobs:
   e2e:
     name: E2E shard ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
-    needs: build-e2e
+    needs: quality
+    timeout-minutes: 20
 
     strategy:
       fail-fast: false
@@ -158,6 +142,7 @@ jobs:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
     needs: e2e
+    timeout-minutes: 5
     if: ${{ always() }}
 
     steps:
@@ -218,8 +203,7 @@ jobs:
 
       # O disco `clinical` é driver s3 apontando para o R2, e aqui não há bucket
       # nem credencial: sem CLINICAL_DISK=local o upload de foto não tem para
-      # onde ir. (O `league/flysystem-aws-s3-v3` já é dependência declarada
-      # desde a LUX-227; a falta dele era o motivo antigo desta linha.)
+      # onde ir.
 
       # Os limitadores de rota autenticada do backend (LUX-129) valem por usuário:
       # 60 escritas, 300 leituras, 20 uploads e 5 exportações por minuto, mais 30
@@ -285,6 +269,7 @@ jobs:
   sonarcloud:
     name: SonarCloud Analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event_name == 'pull_request'
     continue-on-error: true  # informativo: não bloqueia o merge
 

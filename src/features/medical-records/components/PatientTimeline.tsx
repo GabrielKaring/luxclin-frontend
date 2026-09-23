@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { Clock, GitCompare, UserX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import {
+  Button,
+  Card,
+  LuxEmptyState,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
 import { CompareModal } from "./CompareModal";
@@ -38,10 +45,10 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
   }
 
   if (isLoading) {
-    return <p className="text-body-sm text-neutral-500">Carregando histórico...</p>;
+    return <LuxListSkeleton label="Carregando histórico" rows={3} />;
   }
 
-  const { entries, total } = data ?? { entries: [], total: 0 };
+  const { entries } = data ?? { entries: [] };
 
   if (entries.length === 0 && error instanceof PatientNotFoundError) {
     return (
@@ -58,11 +65,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
       <LuxLoadFailed
         title="Não foi possível carregar o histórico"
         message="A linha do tempo não respondeu. Verifique a conexão e tente de novo."
-        action={
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Tentar novamente
-          </Button>
-        }
+        action={<LuxRetryButton size="sm" onRetry={refetch} />}
       />
     );
   }
@@ -83,7 +86,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
   const selectionComplete = selected.length === COMPARABLE_SESSIONS;
 
   let loadMoreLabel = "Carregar mais";
-  if (isFetchingNextPage) loadMoreLabel = "Carregando...";
+  if (isFetchingNextPage) loadMoreLabel = "Carregando…";
   else if (isError) loadMoreLabel = "Tentar novamente";
 
   function openCompare() {
@@ -93,10 +96,6 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-body-sm font-medium text-neutral-700">
-        {total} atendimento(s)
-      </span>
-
       {entries.map((entry) => (
         <TimelineEntryCard
           key={entry.id}
@@ -126,7 +125,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
       )}
 
       {selected.length > 0 && (
-        <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-lg border border-neutral-100 bg-white p-3 shadow-sm dark:bg-neutral-900">
+        <Card className="sticky bottom-0 flex items-center justify-between gap-3 p-3">
           <span id="compare-selection-hint" className="text-body-sm text-neutral-600">
             {selectionComplete
               ? "2 sessões selecionadas — desmarque uma para trocar"
@@ -140,7 +139,7 @@ export function PatientTimeline({ patientId }: Readonly<PatientTimelineProps>) {
           >
             <GitCompare className="size-4" /> Comparar sessões
           </Button>
-        </div>
+        </Card>
       )}
 
       {comparePair && (

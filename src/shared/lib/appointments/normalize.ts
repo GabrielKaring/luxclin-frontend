@@ -24,7 +24,6 @@ function durationMinutes(startsAt: string, endsAt: string | null): number {
   return Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60000);
 }
 
-/** Normaliza um agendamento da API para o modelo de UI. */
 export function normalizeAppointment(dto: ApiAppointment): Appointment {
   return {
     id: dto.id,

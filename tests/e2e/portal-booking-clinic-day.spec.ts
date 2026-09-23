@@ -106,10 +106,6 @@ function realClinicDay(): string {
   }).format(new Date());
 }
 
-// ---------------------------------------------------------------------------
-// Dispositivo à frente da clínica
-// ---------------------------------------------------------------------------
-
 test.describe("seletor de data com o dispositivo à frente da clínica", () => {
   test.use({ timezoneId: DEVICE_AHEAD });
 
@@ -162,10 +158,6 @@ test.describe("seletor de data com o dispositivo à frente da clínica", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Dispositivo atrás da clínica
-// ---------------------------------------------------------------------------
-
 test.describe("seletor de data com o dispositivo atrás da clínica", () => {
   test.use({ timezoneId: DEVICE_BEHIND });
 
@@ -205,10 +197,6 @@ test.describe("seletor de data com o dispositivo atrás da clínica", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Determinismo sob relógio congelado
-// ---------------------------------------------------------------------------
-
 test.describe("dia da clínica sob relógio congelado", () => {
   test.use({ timezoneId: DEVICE_AHEAD });
 
@@ -235,10 +223,6 @@ test.describe("dia da clínica sob relógio congelado", () => {
     expect(dates).toEqual([DISTANT_CLINIC_DAY]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Degradação: sem fuso utilizável da clínica
-// ---------------------------------------------------------------------------
 
 /**
  * Dois faults, porque são dois os caminhos que sobram sem fuso da clínica: o
@@ -268,8 +252,6 @@ test.describe("seletor de data sem fuso utilizável da clínica", () => {
 
       const state = await dateFieldState(page);
 
-      // Sem fuso utilizável sobra o do aparelho — é o pior piso possível, mas
-      // continua sendo um seletor funcional, e não uma tela derrubada.
       expect(state.value).toBe(TOKYO_DAY);
       expect(state.min).toBe(TOKYO_DAY);
       expect(dates).toEqual([TOKYO_DAY]);
@@ -277,10 +259,6 @@ test.describe("seletor de data sem fuso utilizável da clínica", () => {
     });
   }
 });
-
-// ---------------------------------------------------------------------------
-// O fluxo inteiro segue fechando com o dispositivo em outro fuso
-// ---------------------------------------------------------------------------
 
 test.describe("agendamento completo com o dispositivo em outro fuso", () => {
   test.use({ timezoneId: DEVICE_AHEAD });

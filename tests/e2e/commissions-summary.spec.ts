@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { COMMISSIONS, commissionsBody } from "./stub/fixtures";
+import { COMMISSIONS, COMMISSION_PAGE_SIZE, commissionsBody } from "./stub/fixtures";
 
 // O resumo do extrato é do PERÍODO, não da página visível: ele vem do `meta` da
 // resposta e descreve o mês inteiro. Um resumo que acompanhasse a página seria
@@ -21,7 +21,7 @@ const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
 
 const nextButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Próxima", exact: true });
+  page.getByRole("button", { name: "Próxima página", exact: true });
 
 const isCommissionsRequest = (url: URL): boolean => url.pathname === COMMISSIONS_PATH;
 
@@ -56,7 +56,11 @@ test("o resumo do período não acompanha a página aberta na tabela", async ({ 
 
   await nextButton(page).click();
 
-  await expect(page.getByText("Página 2 de 2 —", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText(
+      `Mostrando ${COMMISSION_PAGE_SIZE + 1} a ${COMMISSIONS.length} de ${COMMISSIONS.length} comissões`,
+    ),
+  ).toBeVisible();
   await expect.soft(statCard(page, "Total de comissões")).toContainText(PERIOD_TOTAL);
   await expect.soft(statCard(page, "Atendimentos com comissão")).toContainText(PERIOD_COUNT);
   await expect.soft(page.getByText("R$ 9.999,99")).toHaveCount(0);
@@ -73,7 +77,10 @@ test("período em aberto e período pago se distinguem pelo selo, com a data do 
 
   const state = statCard(page, "Estado do período");
   await expect(state.getByText("Em aberto", { exact: true })).toBeVisible();
-  await expect.soft(state.getByText("Em aberto", { exact: true })).toHaveClass(/bg-warning-bg/);
+  await expect.soft(state.getByText("Em aberto", { exact: true })).toHaveCSS(
+    "background-color",
+    "rgb(253, 244, 231)",
+  );
   await expect.soft(state.getByText(/Pago/)).toHaveCount(0);
 
   await context.clearCookies();
@@ -84,11 +91,9 @@ test("período em aberto e período pago se distinguem pelo selo, com a data do 
   // entre data e hora é pontuação do locale, não parte do dado.
   const paid = state.getByText(/^Pago em 31\/08\/2026,? 18:15$/);
   await expect(paid).toBeVisible();
-  await expect.soft(paid).toHaveClass(/bg-success-bg/);
+  await expect.soft(paid).toHaveCSS("background-color", "rgb(239, 244, 238)");
   await expect.soft(state.getByText("Em aberto", { exact: true })).toHaveCount(0);
 
-  // Período pago sem o momento do fechamento: o selo diz que está pago e não
-  // inventa uma data — "31/12/1969" seria pior que a ausência do dado.
   await page.route(isCommissionsRequest, async (route) => {
     const params = new URL(route.request().url()).searchParams;
     await route.fulfill({

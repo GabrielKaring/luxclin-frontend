@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { Button, LuxBadge, LuxEmptyState } from "@/shared/ui";
+import {
+  Button,
+  CARD_FRAME,
+  LuxBadge,
+  LuxEmptyState,
+  LuxLinesSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type {
   PrivacyRequest,
   PrivacyRequestStatus,
@@ -14,6 +22,8 @@ import {
   usePrivacyRequests,
 } from "../hooks/usePrivacyRequests";
 import { ConfirmAnonymizeDialog } from "./ConfirmAnonymizeDialog";
+import { safeTimeZone } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Props {
   patientId: string;
@@ -29,16 +39,18 @@ const STATUS_META: Record<PrivacyRequestStatus, { label: string; variant: "warni
   completed: { label: "Concluída", variant: "success" },
 };
 
-function formatDate(value: string): string {
+function formatDate(value: string, timeZone?: string): string {
   return new Date(value).toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    timeZone: safeTimeZone(timeZone),
   });
 }
 
-export function PrivacyRequestsSection({ patientId }: Props) {
-  const { data, isLoading, isError } = usePrivacyRequests(patientId);
+export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
+  const timeZone = useClinicTimezone();
+  const { data, isLoading, isError, isFetching, refetch } = usePrivacyRequests(patientId);
   const exportRequest = useExecuteExport(patientId);
   const anonymize = useExecuteAnonymize(patientId);
   const [anonymizeTarget, setAnonymizeTarget] = useState<PrivacyRequest | null>(null);
@@ -46,23 +58,26 @@ export function PrivacyRequestsSection({ patientId }: Props) {
   const requests = data?.data ?? [];
 
   return (
-    <section className="rounded-lg border border-neutral-200 bg-background">
+    <section className={CARD_FRAME}>
       <header className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4">
         <ShieldCheck className="size-5 text-primary-600" />
         <div>
           <h2 className="text-h3">Solicitações LGPD</h2>
-          <p className="text-caption text-neutral-600">
+          <p className="text-caption">
             Exportação (portabilidade) e exclusão (anonimização) solicitadas pelo titular.
           </p>
         </div>
       </header>
 
-      {isLoading && <p className="px-5 py-6 text-sm text-neutral-600">Carregando solicitações...</p>}
+      {isLoading && (
+        <LuxLinesSkeleton label="Carregando as solicitações de privacidade" className="px-5 py-6" />
+      )}
 
       {isError && (
-        <p className="px-5 py-6 text-sm text-danger-fg">
-          Não foi possível carregar as solicitações de privacidade.
-        </p>
+        <LuxLoadFailed
+          title="Não foi possível carregar as solicitações de privacidade"
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+        />
       )}
 
       {!isLoading && !isError && requests.length === 0 && (
@@ -89,10 +104,10 @@ export function PrivacyRequestsSection({ patientId }: Props) {
                       {status.label}
                     </LuxBadge>
                   </div>
-                  <span className="text-caption text-neutral-600">
-                    Solicitado pelo titular em {formatDate(request.created_at)}
+                  <span className="text-caption">
+                    Solicitado pelo titular em {formatDate(request.created_at, timeZone)}
                     {request.executed_at &&
-                      ` · Executada em ${formatDate(request.executed_at)}${
+                      ` · Executada em ${formatDate(request.executed_at, timeZone)}${
                         request.executed_by_name ? ` por ${request.executed_by_name}` : ""
                       }`}
                   </span>

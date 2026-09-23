@@ -28,6 +28,10 @@ export function formatTime(iso: string, timeZone?: string): string {
 
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+export function isCalendarDate(value: unknown): value is string {
+  return typeof value === "string" && CALENDAR_DATE.test(value);
+}
+
 export function shiftCalendarDate(date: string, days: number): string {
   if (!CALENDAR_DATE.test(date)) return date;
 
@@ -65,6 +69,8 @@ function calendarFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
 }
 
 export function calendarDate(instant: string | number | Date, timeZone?: string): string {
+  if (isCalendarDate(instant)) return instant;
+
   const parts = calendarFormatter(safeTimeZone(timeZone)).formatToParts(new Date(instant));
 
   const part = (type: Intl.DateTimeFormatPartTypes) =>
@@ -146,4 +152,47 @@ export function durationLabel(startsAt: string, endsAt: string): string {
   const minutes = Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000);
 
   return Number.isFinite(minutes) ? `${minutes}min` : "";
+}
+
+export function startOfWeek(date: string): string {
+  if (!CALENDAR_DATE.test(date)) return date;
+
+  const weekday = weekdayOf(date);
+
+  return shiftCalendarDate(date, weekday === 0 ? -6 : 1 - weekday);
+}
+
+export function weekDays(date: string, length = 7): string[] {
+  const first = startOfWeek(date);
+
+  return Array.from({ length }, (_, index) => shiftCalendarDate(first, index));
+}
+
+export function weekdayOf(date: string): number {
+  if (!CALENDAR_DATE.test(date)) return Number.NaN;
+
+  const [year, month, day] = date.split("-").map(Number);
+
+  return new Date(year, month - 1, day).getDay();
+}
+
+export function weekdayLabel(date: string): string {
+  if (!CALENDAR_DATE.test(date)) return date;
+
+  const [year, month, day] = date.split("-").map(Number);
+  const label = new Date(year, month - 1, day).toLocaleDateString("pt-BR", { weekday: "short" });
+
+  return label.replace(".", "").charAt(0).toUpperCase() + label.replace(".", "").slice(1);
+}
+
+export function dayOfMonth(date: string): string {
+  return CALENDAR_DATE.test(date) ? date.split("-")[2] : date;
+}
+
+export function formatDateTimeIn(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: safeTimeZone(timeZone),
+  });
 }

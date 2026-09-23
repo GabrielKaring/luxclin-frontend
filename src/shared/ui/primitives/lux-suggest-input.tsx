@@ -18,13 +18,6 @@ function normalize(value: string): string {
     .toLowerCase();
 }
 
-/**
- * Entrada de texto livre com sugestões filtradas pelo que já foi digitado.
- * O valor nunca é restrito à lista — as sugestões só encurtam a digitação.
- *
- * Escape não é tratado aqui: dentro de um drawer o Radix captura a tecla no
- * document antes de qualquer handler local, e fingir o contrário mentiria.
- */
 export function LuxSuggestInput({
   value,
   onValueChange,
@@ -52,7 +45,6 @@ export function LuxSuggestInput({
   }, [suggestions, value]);
 
   const visible = open && !disabled && matches.length > 0;
-  // As sugestões podem encolher enquanto a lista está aberta (refetch da query).
   const activeOption = activeIndex >= 0 && activeIndex < matches.length ? matches[activeIndex] : null;
 
   function choose(suggestion: string) {
@@ -73,7 +65,6 @@ export function LuxSuggestInput({
       setActiveIndex((current) => (current <= 0 ? matches.length - 1 : current - 1));
       return;
     }
-    // Enter sem sugestão destacada não é interceptado: o texto livre é do consumidor.
     if (event.key === "Enter") {
       if (visible && activeOption) {
         event.preventDefault();
@@ -121,7 +112,7 @@ export function LuxSuggestInput({
         id={listId}
         role="listbox"
         hidden={!visible}
-        className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+        className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-md"
       >
         {matches.map((suggestion, index) => (
           <li
@@ -130,11 +121,13 @@ export function LuxSuggestInput({
             role="option"
             aria-selected={index === activeIndex}
             className={cn(
-              "cursor-pointer px-3 py-1.5 text-caption text-neutral-700 hover:bg-primary-50 dark:text-neutral-200 dark:hover:bg-neutral-800",
-              index === activeIndex && "bg-primary-50 dark:bg-neutral-800"
+              "cursor-pointer px-3 py-1.5 text-caption hover:bg-primary-50",
+              index === activeIndex && "bg-primary-50"
             )}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => choose(suggestion)}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              choose(suggestion);
+            }}
           >
             {suggestion}
           </li>

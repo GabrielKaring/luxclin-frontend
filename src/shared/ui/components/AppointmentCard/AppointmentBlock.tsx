@@ -28,7 +28,7 @@ export function LuxAppointmentBlock({
   return (
     <div
       className={cn(
-        "relative rounded border border-l-[3px] bg-white",
+        "relative rounded border border-l-3 bg-white",
         "transition-colors hover:bg-neutral-50",
         dimmed ? "border-neutral-100" : "border-neutral-200",
         statusBorderColors[status],
@@ -44,7 +44,7 @@ export function LuxAppointmentBlock({
           {inReview && <LuxReviewMarker compact />}
         </div>
         <div className={cn("truncate text-xs text-neutral-800", dim)}>{patient}</div>
-        {service && <div className={cn("truncate text-[11px] text-neutral-500", dim)}>{service}</div>}
+        {service && <div className={cn("truncate text-caption", dim)}>{service}</div>}
       </button>
       {action && <div className="absolute right-1 top-1">{action}</div>}
     </div>

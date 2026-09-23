@@ -7,27 +7,32 @@ import type { CommissionTotals } from "@/shared/types/financial";
 import { Button, LuxConfirmDialog } from "@/shared/ui";
 import { useCloseCommissionsPeriod } from "../hooks/useCloseCommissionsPeriod";
 
-interface ClosePeriodActionProps {
+const CLINIC_SCOPE =
+  "O fechamento vale para toda a clínica, não só para o profissional selecionado.";
+
+interface ClosePeriodNoteProps {
   period: string;
   totals?: CommissionTotals;
   filtered?: boolean;
 }
 
-export function ClosePeriodAction({
+interface ClosePeriodActionProps {
+  period: string;
+  totals?: CommissionTotals;
+}
+
+export function ClosePeriodNote({
   period,
   totals,
   filtered = false,
-}: Readonly<ClosePeriodActionProps>) {
-  const [confirming, setConfirming] = useState(false);
-  const close = useCloseCommissionsPeriod();
-
+}: Readonly<ClosePeriodNoteProps>) {
   if (!totals) return null;
 
-  const scope = filtered ? " Vale para toda a clínica, não só para o profissional selecionado." : "";
+  const scope = filtered ? ` ${CLINIC_SCOPE}` : "";
 
   if (totals.period_status === "paid") {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body-sm text-neutral-600">
         Período fechado — comissões pagas não podem ser alteradas.{scope}
       </p>
     );
@@ -35,31 +40,38 @@ export function ClosePeriodAction({
 
   if (totals.commissions_count === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body-sm text-neutral-600">
         Não há comissão em aberto em {formatPeriod(period)} — nada a fechar.{scope}
       </p>
     );
   }
+
+  if (!filtered) return null;
+
+  return <p className="text-body-sm text-neutral-600">{CLINIC_SCOPE}</p>;
+}
+
+function isClosable(totals: CommissionTotals): boolean {
+  return totals.period_status !== "paid" && totals.commissions_count > 0;
+}
+
+export function ClosePeriodAction({ period, totals }: Readonly<ClosePeriodActionProps>) {
+  const [confirming, setConfirming] = useState(false);
+  const close = useCloseCommissionsPeriod();
+
+  if (!totals || !isClosable(totals)) return null;
 
   async function handleClose() {
     try {
       await close.mutateAsync(period);
       setConfirming(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => setConfirming(true)}>Fechar período</Button>
-        {filtered && (
-          <span className="text-body-sm text-neutral-600">
-            O fechamento vale para toda a clínica, não só para o profissional selecionado.
-          </span>
-        )}
-      </div>
+      <Button onClick={() => setConfirming(true)}>Fechar período</Button>
 
       <LuxConfirmDialog
         open={confirming}

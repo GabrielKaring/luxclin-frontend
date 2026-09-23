@@ -7,11 +7,7 @@ import {
   COMMISSION_PAGE_SIZE,
   commissionsBody,
 } from "./stub/fixtures";
-
-// Fechar o período é a única ação destrutiva da tela financeira: as comissões
-// passam a pagas e o valor deixa de mudar. Por isso ela é sempre precedida de
-// confirmação, é oferecida só quando existe o que fechar, e o que ela fecha é
-// o que estava em aberto — não o período inteiro de novo.
+import { moneyRows } from "./fixtures/table";
 
 const FINANCIAL_URL = "/financial";
 const COMMISSIONS_PATH = "/api/proxy/api/v1/commissions";
@@ -38,14 +34,11 @@ const pendingButton = (page: Page): Locator =>
 
 const toasts = (page: Page): Locator => page.locator("[data-sonner-toast]");
 
-const commissionRows = (page: Page): Locator => page.getByRole("row").filter({ hasText: "R$" });
-
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
 
 const isClosePath = (url: URL): boolean => url.pathname === CLOSE_PATH;
 
-/** Requisições do browser por caminho, na ordem em que saíram. */
 function trackRequests(page: Page): { path: string; body: string | null }[] {
   const calls: { path: string; body: string | null }[] = [];
   page.on("request", (request) => {
@@ -90,7 +83,6 @@ test("a confirmação mostra período e valor, avisa que não há desfazer, e vo
   await expect(closeButton(page)).toBeVisible();
   await closeButton(page).click();
 
-  // Quem confirma precisa reconhecer o que está fechando sem sair do diálogo.
   await expect(dialog(page)).toBeVisible();
   await expect.soft(dialog(page)).toContainText(PERIOD_LABEL);
   await expect.soft(dialog(page)).toContainText(PERIOD_TOTAL);
@@ -100,7 +92,6 @@ test("a confirmação mostra período e valor, avisa que não há desfazer, e vo
   await dialog(page).getByRole("button", { name: "Voltar", exact: true }).click();
 
   await expect(dialog(page)).toHaveCount(0);
-  // Desistir é o caminho seguro: nada foi enviado e o período segue em aberto.
   expect.soft(countOf(calls, CLOSE_PATH), "fechamentos enviados ao desistir").toBe(0);
   await expect.soft(toasts(page)).toHaveCount(0);
   await expect.soft(statCard(page, "Estado do período")).toContainText("Em aberto");
@@ -114,7 +105,7 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
   const calls = trackRequests(page);
   await openFinancialAs(page, context);
 
-  await expect(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await markPage(page);
 
   const extractBefore = countOf(calls, COMMISSIONS_PATH);
@@ -123,7 +114,6 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
   await closeButton(page).click();
   await confirmButton(page).click();
 
-  // O resultado é dito em tela: valor, quantidade e profissionais fechados.
   await expect(toasts(page).first()).toContainText(PERIOD_TOTAL);
   await expect.soft(toasts(page).first()).toContainText(/23 comissões/);
   await expect.soft(toasts(page).first()).toContainText(/2 profissionais/);
@@ -133,8 +123,6 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
   const sent = calls.find((call) => call.path === CLOSE_PATH);
   expect.soft(sent?.body, "corpo do fechamento").toBe(JSON.stringify({ period: PERIOD }));
 
-  // Os números do período foram relidos: manter os antigos em tela seria
-  // indistinguível de um fechamento que não aconteceu.
   await expect
     .poll(() => countOf(calls, COMMISSIONS_PATH), { message: "novas buscas do extrato" })
     .toBeGreaterThan(extractBefore);
@@ -142,7 +130,7 @@ test("fechar o período envia o período escolhido e atualiza a tela sem recarre
     .poll(() => countOf(calls, SUMMARY_PATH), { message: "novas buscas do consolidado" })
     .toBeGreaterThan(summaryBefore);
   expect.soft(await stillSamePage(page), "a tela foi recarregada").toBe(true);
-  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
 });
 
 test("depois do fechamento o período aparece pago com a data e a ação some da tela", async ({
@@ -189,8 +177,6 @@ test("depois do fechamento o período aparece pago com a data e a ação some da
 
   await expect(toasts(page).first()).toContainText(PERIOD_TOTAL);
 
-  // Quem acabou de fechar precisa ver o período fechado sem recarregar: um
-  // "Em aberto" remanescente convidaria a fechar de novo o que já foi pago.
   await expect(statCard(page, "Estado do período")).toContainText(
     /Pago em 31\/08\/2026,? 18:15/,
   );
@@ -201,9 +187,7 @@ test("depois do fechamento o período aparece pago com a data e a ação some da
     .toBeVisible();
   await expect.soft(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
   expect.soft(await stillSamePage(page), "a tela foi recarregada").toBe(true);
-  // O extrato continua legível depois do fechamento — as comissões viraram pagas,
-  // não sumiram.
-  await expect.soft(commissionRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+  await expect.soft(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
   await expect.soft(statCard(page, "Total de comissões")).toContainText(PERIOD_TOTAL);
 });
 
@@ -213,7 +197,6 @@ test("período já fechado informa o fechamento e não oferece a ação", async 
   await expect(page.getByText(/comissões pagas não podem ser alteradas/i)).toBeVisible();
   await expect(closeButton(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
-  // Quando fechou faz parte do estado: "pago" sem data não se confere.
   await expect
     .soft(statCard(page, "Estado do período"))
     .toContainText(/Pago em 31\/08\/2026,? 18:15/);
@@ -229,8 +212,7 @@ test("período sem comissão em aberto explica o motivo em vez de oferecer a aç
 
   await expect(page.getByText(new RegExp(`Não há comissão em aberto em ${PERIOD_LABEL}`))).toBeVisible();
   await expect(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
-  await expect.soft(commissionRows(page)).toHaveCount(0);
-  // Nada é enviado: um botão que só existiria para falhar não é oferecido.
+  await expect.soft(moneyRows(page)).toHaveCount(0);
   expect.soft(countOf(calls, CLOSE_PATH), "fechamentos enviados").toBe(0);
 });
 
@@ -246,7 +228,6 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
   await confirmButton(page).click();
 
   await expect(page.getByText("Não há comissão em aberto neste período.")).toBeVisible();
-  // A mensagem crua do backend não fala a língua da tela.
   await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
 
   await openFinancialAs(page, context, { fault: "close-unavailable" });
@@ -288,7 +269,6 @@ test("a recusa do backend vira o texto da tela conforme o código, nunca o gené
     await expect.soft(page.getByText(scenario.message), scenario.code).toHaveCount(0);
   }
 
-  // Nenhuma recusa pode ser lida como sucesso: o período continua em aberto.
   await expect.soft(page.getByText(/^Período fechado/)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(statCard(page, "Estado do período")).toContainText("Em aberto");
@@ -311,11 +291,9 @@ test("clínica que deixou de usar comissão com a tela aberta é recusada por es
 
   await expect(page.getByText("Esta clínica não trabalha com comissão.")).toBeVisible();
   await expect.soft(page.getByText("Não há comissão em aberto neste período.")).toHaveCount(0);
-  // Nem a mensagem crua do backend nem o genérico: os dois perdem o motivo.
   await expect.soft(page.getByText("Os dados fornecidos são inválidos.")).toHaveCount(0);
   await expect.soft(page.getByText(/Não foi possível fechar o período/)).toHaveCount(0);
 
-  // A recusa não é sucesso: nada foi fechado e o período segue como estava.
   await expect.soft(page.getByText(/^Período fechado/)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(statCard(page, "Estado do período")).toContainText("Em aberto");
@@ -347,8 +325,6 @@ test("enquanto o fechamento está em voo a ação carrega e não dispara de novo
     .soft(dialog(page).getByRole("button", { name: "Voltar", exact: true }))
     .toBeDisabled();
 
-  // Insistir no clique não pode gerar um segundo fechamento: a operação é
-  // irreversível e o segundo envio fecharia o período de novo.
   await pendingButton(page).click({ force: true });
   await pendingButton(page).click({ force: true });
   await page.keyboard.press("Escape");
@@ -369,8 +345,7 @@ test("a ação de fechar é da gestão: profissional e recepção não a alcanç
 }) => {
   await openFinancialAs(page, context, { role: "professional" });
 
-  // O profissional lê o próprio extrato, mas o fechamento não é dele.
-  await expect(commissionRows(page)).not.toHaveCount(0);
+  await expect(moneyRows(page)).not.toHaveCount(0);
   await expect(page.getByRole("button", { name: "Fechar período" })).toHaveCount(0);
   await expect.soft(page.getByText(/comissões pagas não podem ser alteradas/i)).toHaveCount(0);
   await expect.soft(page.getByText(/nada a fechar/i)).toHaveCount(0);
@@ -417,14 +392,12 @@ test("período parcialmente fechado fecha só o que resta em aberto e informa o 
 
   await openFinancialAs(page, context);
 
-  await expect(commissionRows(page)).toHaveCount(mixed.length);
+  await expect(moneyRows(page)).toHaveCount(mixed.length);
   await closeButton(page).click();
   await expect.soft(dialog(page)).toContainText(wholePeriod);
   await confirmButton(page).click();
 
   const toast = toasts(page).first();
-  // O que foi fechado agora é só a comissão em aberto — anunciar o total do
-  // período seria cobrar de novo o que já estava pago.
   await expect(toast).toContainText(openTotal);
   await expect.soft(toast).not.toContainText(wholePeriod);
   await expect.soft(toast).toContainText(/\b1 comissão\b/);
@@ -440,7 +413,6 @@ test("resposta com número ilegível confirma o fechamento em vez de acusar erro
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      // Fechou, mas o backend não descreveu o que fechou.
       body: JSON.stringify({
         data: { total_commissions: 2, total_amount: "", professionals_count: null },
       }),
@@ -453,7 +425,6 @@ test("resposta com número ilegível confirma o fechamento em vez de acusar erro
   await closeButton(page).click();
   await confirmButton(page).click();
 
-  // O fechamento já aconteceu e não se desfaz: não pode virar mensagem de erro.
   await expect(toasts(page).first()).toContainText("Período fechado");
   await expect.soft(toasts(page).first()).not.toContainText(/NaN|null|undefined|R\$ 0,00/);
   await expect.soft(page.getByText(/Não foi possível fechar o período/)).toHaveCount(0);

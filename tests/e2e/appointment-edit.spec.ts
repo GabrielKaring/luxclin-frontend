@@ -34,8 +34,6 @@ const AVAILABILITY_WITHOUT_OWN_SLOT = [
   "2026-08-03T11:00:00-04:00",
 ];
 
-// --- helpers de stub client-side -------------------------------------------
-
 async function stubAgenda(page: Page, appointments: unknown[]): Promise<void> {
   await page.route(
     (url) => url.pathname === "/api/proxy/api/v1/appointments",
@@ -66,7 +64,6 @@ async function stubAvailability(page: Page, slots: string[]): Promise<void> {
 
 type PutResponse = { status: number; body: unknown };
 
-// Intercepta o PUT do agendamento, guardando os corpos enviados em `sink`.
 async function stubUpdate(
   page: Page,
   response: PutResponse,
@@ -129,10 +126,8 @@ async function stubProcedureChain(
   );
 }
 
-// --- helpers de UI ----------------------------------------------------------
-
 const editDrawer = (page: Page): Locator =>
-  page.getByRole("dialog").filter({ hasText: "Editar Agendamento" });
+  page.getByRole("dialog").filter({ hasText: "Editar agendamento" });
 
 const detailsDrawer = (page: Page): Locator =>
   page.getByRole("dialog").filter({ hasText: "Iniciar atendimento" });
@@ -140,7 +135,6 @@ const detailsDrawer = (page: Page): Locator =>
 const agendaBlock = (page: Page): Locator =>
   page.getByRole("button", { name: /10:00.*Paciente E2E/ });
 
-// Combobox do drawer identificado pelo texto exibido (valor ou placeholder).
 function comboboxWith(page: Page, text: string): Locator {
   return editDrawer(page)
     .getByRole("combobox")
@@ -165,10 +159,6 @@ test.beforeEach(async ({ page, context }) => {
   await stubAgenda(page, [APPOINTMENT]);
   await stubAvailability(page, AVAILABILITY_WITHOUT_OWN_SLOT);
 });
-
-// ---------------------------------------------------------------------------
-// Entrada na edição pelo drawer de detalhes
-// ---------------------------------------------------------------------------
 
 test.describe("acesso à edição pelo drawer de detalhes", () => {
   test("agendamento futuro e confirmado oferece o botão Editar", async ({ page }) => {
@@ -199,7 +189,7 @@ test.describe("acesso à edição pelo drawer de detalhes", () => {
     await openEdit(page);
 
     await expect(
-      editDrawer(page).getByRole("heading", { name: "Editar Agendamento" }),
+      editDrawer(page).getByRole("heading", { name: "Editar agendamento" }),
     ).toBeVisible();
   });
 
@@ -276,10 +266,6 @@ test.describe("agendamento sem observações", () => {
     await expect(editDrawer(page).getByLabel("Observações")).toHaveValue("");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Horário do próprio agendamento mesclado na lista de slots
-// ---------------------------------------------------------------------------
 
 test.describe("horário ocupado pelo próprio agendamento", () => {
   test("continua selecionável mesmo fora da availability", async ({ page }) => {
@@ -362,10 +348,6 @@ test.describe("horário ocupado pelo próprio agendamento", () => {
     await expect(await timeOptions(page)).toHaveText(["09:00", "11:00"]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Corpo do PUT
-// ---------------------------------------------------------------------------
 
 test.describe("payload do PUT de edição", () => {
   async function saveAndCapture(
@@ -509,10 +491,6 @@ test.describe("payload do PUT de edição", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Sucesso
-// ---------------------------------------------------------------------------
-
 test.describe("edição salva com sucesso", () => {
   test("exibe o toast de sucesso", async ({ page }) => {
     await stubUpdate(page, updateOk);
@@ -549,10 +527,6 @@ test.describe("edição salva com sucesso", () => {
     await expect.poll(() => agendaRequests.length).toBeGreaterThan(before);
   });
 });
-
-// ---------------------------------------------------------------------------
-// A agenda depois do salvamento
-// ---------------------------------------------------------------------------
 
 // Reagendar rebaixa o status no backend: um agendamento confirmado volta para
 // pending quando o starts_at muda. O `pending` chega à UI como "scheduled".
@@ -703,10 +677,6 @@ test.describe("o status exibido na agenda depois de salvar", () => {
     await expect(statusOnList(page, "Confirmado")).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Erros ao salvar
-// ---------------------------------------------------------------------------
 
 const conflictResponse: PutResponse = {
   status: 409,

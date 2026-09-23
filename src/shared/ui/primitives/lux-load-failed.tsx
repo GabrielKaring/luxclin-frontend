@@ -1,5 +1,30 @@
 import { AlertTriangle } from "lucide-react";
+import { Button } from "./button";
 import { LuxEmptyState } from "./lux-empty-state";
+
+interface LuxRetryButtonProps {
+  onRetry: () => void;
+  isFetching?: boolean;
+  size?: "sm" | "default";
+}
+
+export function LuxRetryButton({
+  onRetry,
+  isFetching,
+  size = "default",
+}: Readonly<LuxRetryButtonProps>) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size={size}
+      disabled={isFetching}
+      onClick={() => onRetry()}
+    >
+      {isFetching ? "Carregando…" : "Tentar novamente"}
+    </Button>
+  );
+}
 
 interface LuxLoadFailedProps {
   title?: string;

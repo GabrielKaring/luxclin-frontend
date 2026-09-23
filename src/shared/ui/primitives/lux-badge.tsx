@@ -27,7 +27,7 @@ interface LuxBadgeProps {
   className?: string;
 }
 
-export function LuxBadge({ variant = "neutral", dot, children, className }: LuxBadgeProps) {
+export function LuxBadge({ variant = "neutral", dot, children, className }: Readonly<LuxBadgeProps>) {
   return (
     <span
       className={cn(

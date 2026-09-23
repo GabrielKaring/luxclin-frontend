@@ -40,7 +40,9 @@ export function LuxPhotoLightbox({
 }: Readonly<LuxPhotoLightboxProps>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="grid h-[92vh] w-[96vw] max-w-none grid-rows-[minmax(0,1fr)_auto] gap-3 bg-neutral-900 p-4 [&>button]:text-white">
+      <DialogContent
+        motion="fade"
+        className="grid h-[92vh] w-[96vw] max-w-none grid-rows-[minmax(0,1fr)_auto] gap-3 bg-neutral-900 p-4 [&>button]:text-white">
         <DialogTitle className="sr-only">{alt}</DialogTitle>
         <DialogDescription className="sr-only">
           Use a rolagem ou o gesto de pinça para ampliar a foto. Com ela ampliada,
@@ -70,12 +72,6 @@ function ZoomableImage({
     setOffset({ x: 0, y: 0 });
   }, [photoId]);
 
-  /**
-   * Quanto a foto pode ser deslocada em cada eixo: metade do que sobra dela para
-   * fora do viewport. O `scale` não altera a caixa de layout, então o container
-   * nunca ganha barra de rolagem — sem este deslocamento, as bordas da foto ficam
-   * inalcançáveis a partir de qualquer zoom acima de 100%.
-   */
   const clampOffset = useCallback((next: { x: number; y: number }, scale: number) => {
     const viewport = viewportRef.current;
     const image = imageRef.current;
@@ -95,7 +91,6 @@ function ZoomableImage({
       const clamped = clampZoom(next);
       zoomRef.current = clamped;
       setZoom(clamped);
-      // Reduzir o zoom encolhe o limite: sem reclampar, a foto ficaria descentrada.
       setOffset((current) => clampOffset(current, clamped));
     },
     [clampOffset]
@@ -187,10 +182,7 @@ function ZoomableImage({
     viewport.addEventListener("pointermove", handlePointerMove);
     viewport.addEventListener("pointerup", endDrag);
     viewport.addEventListener("pointercancel", endDrag);
-    // No documento, e não no viewport: o lightbox só existe montado enquanto está
-    // aberto, e assim as setas deslocam sem exigir que se chegue à foto por Tab.
     document.addEventListener("keydown", handleKeyDown);
-    // A janela pode encolher com o zoom ativo e deixar o offset acima do limite novo.
     const reclamp = () => setOffset((current) => clampOffset(current, zoomRef.current));
     window.addEventListener("resize", reclamp);
 

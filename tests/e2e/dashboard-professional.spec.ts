@@ -51,7 +51,8 @@ test.describe("painel do profissional no dashboard", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /, Profissional$/, level: 1 })).toBeVisible();
+    await expect.soft(page.getByText(/· 6 atendimentos hoje$/)).toBeVisible();
     await expect.soft(statCard(page, "Atendimentos hoje")).toContainText("6");
     await expect.soft(statCard(page, "Atendimentos hoje")).toContainText("31/08/2026");
     await expect.soft(statCard(page, "Agendados")).toContainText("1");
@@ -89,7 +90,9 @@ test.describe("painel do profissional no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
-    await expect.soft(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect
+      .soft(page.getByRole("heading", { name: /, Profissional$/, level: 1 }))
+      .toBeVisible();
     await expect.soft(page.getByText("Atendimentos hoje", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Procedimentos no mês", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Bem-vindo ao Luxclin.")).toHaveCount(0);
@@ -169,7 +172,7 @@ test.describe("painel do profissional no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
     await expect.soft(statCard(page, "Atendimentos hoje")).toHaveCount(0);
   });
@@ -194,7 +197,7 @@ test.describe("painel do profissional no dashboard", () => {
 
     await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
     await expect.soft(page.getByText(TERMINAL_MESSAGE)).toBeVisible();
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
 
     expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
@@ -248,13 +251,13 @@ test.describe("painel do profissional no dashboard", () => {
       )
       .toBeVisible();
     await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
 
     expect(calls).toEqual(["/api/proxy/api/v1/dashboard/professional"]);
 
     throttled = false;
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(statCard(page, "Atendimentos hoje")).toContainText("4");
     await expect(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
@@ -337,7 +340,7 @@ test.describe("painel do profissional no dashboard", () => {
     await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
 
     failing = false;
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(statCard(page, "Atendimentos hoje")).toContainText("3");
     await expect(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);

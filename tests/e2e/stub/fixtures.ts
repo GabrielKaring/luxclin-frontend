@@ -102,23 +102,6 @@ export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
  */
 export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
-// Perfil retornado por GET /api/v1/me, por papel.
-export const USERS: Record<Role, { name: string; email: string; roles: Role[] }> = {
-  owner: { name: "Owner E2E", email: "owner@luxclin.app.br", roles: ["owner"] },
-  admin: { name: "Admin E2E", email: "admin@luxclin.app.br", roles: ["admin"] },
-  professional: {
-    name: "Profissional E2E",
-    email: "profissional@luxclin.app.br",
-    roles: ["professional"],
-  },
-  receptionist: {
-    name: "Recepção E2E",
-    email: "recepcao@luxclin.app.br",
-    roles: ["receptionist"],
-  },
-  client: { name: "Cliente E2E", email: "cliente@luxclin.app.br", roles: ["client"] },
-};
-
 // Credenciais aceitas no login (espelham o TestUsersSeeder do backend).
 export const LOGIN_CREDENTIALS: Record<string, Role> = {
   "owner@luxclin.app.br": "owner",
@@ -177,7 +160,6 @@ function parseRole(value: string | undefined, prefix: string): Role | null {
   return ROLES.includes(role) ? role : null;
 }
 
-// Extrai o papel de um header Authorization: "Bearer e2e.<role>".
 export function roleFromAuthHeader(header: string | undefined): Role | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
@@ -322,7 +304,6 @@ export type OnboardingSession = {
 
 export const ONBOARDING_CLINIC_DOCUMENT = "12345678000190";
 
-// Mensagem que acompanha cada conflito, como a do backend.
 export const ONBOARDING_CONFLICT_MESSAGES: Record<string, string> = {
   onboarding_step: "Este não é o passo atual do cadastro.",
   clinic_document: "Já existe uma clínica cadastrada com este CNPJ.",
@@ -418,10 +399,7 @@ export const INVITE_NEXT_STEP = "setting_password";
 
 export const RATE_LIMITED_EMAIL = "muitos-pedidos@luxclin.app.br";
 
-// ---------------------------------------------------------------------------
-// Domínio de agendamento (dados canônicos para o E2E da agenda).
 // IDs em formato UUID porque o payload de criação valida `*_id` como uuid (Zod).
-// ---------------------------------------------------------------------------
 
 export const CLINIC_ID = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1";
 
@@ -429,6 +407,7 @@ export const IDS = {
   client: "11111111-1111-4111-8111-111111111111",
   procedure: "22222222-2222-4222-8222-222222222222",
   procedureSecond: "22222222-2222-4222-8222-222222222223",
+  procedureThird: "22222222-2222-4222-8222-222222222224",
   professional: "33333333-3333-4333-8333-333333333333",
   professionalSecond: "33333333-3333-4333-8333-333333333334",
   professionalThird: "33333333-3333-4333-8333-333333333335",
@@ -440,6 +419,7 @@ export const IDS = {
   appointmentUpcoming: "55555555-5555-4555-8555-555555555559",
   appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
   appointmentInProgress: "55555555-5555-4555-8555-55555555555b",
+  appointmentCompletedRecent: "55555555-5555-4555-8555-55555555555c",
   appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
@@ -447,6 +427,7 @@ export const IDS = {
   userAdmin: "88888888-8888-4888-8888-888888888882",
   userProfessional: "88888888-8888-4888-8888-888888888883",
   userReceptionist: "88888888-8888-4888-8888-888888888884",
+  userClient: "88888888-8888-4888-8888-888888888885",
   record: "99999999-9999-4999-8999-999999999991",
   addendum: "99999999-9999-4999-8999-999999999992",
   recordNoAddenda: "99999999-9999-4999-8999-999999999993",
@@ -462,7 +443,52 @@ export const IDS = {
   portalPast: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
   portalCancelled: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4",
   portalCreated: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5",
+  maintenanceRoom: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+  maintenanceEquipment: "cccccccc-cccc-4ccc-8ccc-ccccccccccc2",
+  maintenanceCreated: "cccccccc-cccc-4ccc-8ccc-ccccccccccc3",
+  alertAllergy: "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+  alertCaution: "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+  alertCreated: "dddddddd-dddd-4ddd-8ddd-ddddddddddd4",
+  noteOwn: "ffffffff-ffff-4fff-8fff-fffffffffff1",
+  noteOther: "ffffffff-ffff-4fff-8fff-fffffffffff2",
+  noteCreated: "ffffffff-ffff-4fff-8fff-fffffffffff3",
+  documentConsent: "ffffffff-ffff-4fff-8fff-fffffffffff4",
+  documentCreated: "ffffffff-ffff-4fff-8fff-fffffffffff5",
+  documentExam: "ffffffff-ffff-4fff-8fff-fffffffffff6",
 } as const;
+
+export const USERS: Record<Role, { id: string; name: string; email: string; roles: Role[] }> = {
+  owner: {
+    id: IDS.userOwner,
+    name: "Owner E2E",
+    email: "owner@luxclin.app.br",
+    roles: ["owner"],
+  },
+  admin: {
+    id: IDS.userAdmin,
+    name: "Admin E2E",
+    email: "admin@luxclin.app.br",
+    roles: ["admin"],
+  },
+  professional: {
+    id: IDS.userProfessional,
+    name: "Profissional E2E",
+    email: "profissional@luxclin.app.br",
+    roles: ["professional"],
+  },
+  receptionist: {
+    id: IDS.userReceptionist,
+    name: "Recepção E2E",
+    email: "recepcao@luxclin.app.br",
+    roles: ["receptionist"],
+  },
+  client: {
+    id: IDS.userClient,
+    name: "Cliente E2E",
+    email: "cliente@luxclin.app.br",
+    roles: ["client"],
+  },
+};
 
 export const CLIENTS = [
   {
@@ -503,10 +529,28 @@ export const CLIENT_APPOINTMENTS = [
   {
     id: IDS.appointment,
     status: "completed",
-    starts_at: "2026-07-01T09:00:00",
-    ends_at: "2026-07-01T10:00:00",
+    starts_at: "2026-07-01T12:00:00Z",
+    ends_at: "2026-07-01T13:00:00Z",
     price: "150.00",
     procedure: { id: IDS.procedure, name: "Limpeza de Pele" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.appointmentInProgress,
+    status: "in_progress",
+    starts_at: "2026-08-18T13:00:00Z",
+    ends_at: "2026-08-18T14:00:00Z",
+    price: "90.00",
+    procedure: { id: IDS.procedureSecond, name: "Massagem Relaxante" },
+    professional: { id: IDS.professional, name: "Dra. E2E" },
+  },
+  {
+    id: IDS.appointmentCompletedRecent,
+    status: "completed",
+    starts_at: "2026-08-15T17:00:00Z",
+    ends_at: "2026-08-15T18:00:00Z",
+    price: "180.00",
+    procedure: { id: IDS.procedureThird, name: "Drenagem Linfática" },
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];
@@ -518,11 +562,6 @@ export const CLIENT_APPOINTMENTS = [
  */
 export const PORTAL_NOW = "2026-08-19T12:00:00-03:00";
 
-/**
- * Perfil do cliente autenticado (`GET /portal/profile`). O telefone vem
- * preenchido porque é o caso normal: a tela abre mostrando o número que a
- * clínica usa hoje.
- */
 export const PORTAL_PROFILE = {
   id: IDS.client,
   name: USERS.client.name,
@@ -637,15 +676,15 @@ export const PROCEDURES = [
     room_required: false,
     available_online: true,
     is_active: true,
-    equipment: [],
+    min_age: null,
+    max_age: null,
+    equipment: [{ id: IDS.equipment, name: "Laser CO2" }],
     professionals: PROFESSIONALS,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
   },
 ];
 
-// Sala completa (contrato Room): o lookup do drawer usa só id/name; a tela de
-// salas usa capacity/is_active.
 export const ROOMS = [
   { id: IDS.room, name: "Sala 1", capacity: 2, is_active: true, created_at: "2026-08-01T12:00:00" },
 ];
@@ -707,7 +746,6 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   client: ["appointments.create", "patients.view-own-portal"],
 };
 
-// Equipe da clínica (GET /users), contrato User completo.
 export const STAFF = [
   {
     id: IDS.userOwner,
@@ -771,6 +809,25 @@ export const CLINIC_BUSINESS_HOURS = [
 
 export const CLINIC_SETTINGS = {
   id: CLINIC_ID,
+  name: "Clínica E2E",
+  legal_name: "Clínica E2E Ltda",
+  document: "12.345.678/0001-90",
+  email: "contato@clinica-e2e.app.br",
+  phone: "(48) 3333-0000",
+  address: {
+    zip_code: "88000-000",
+    street: "Rua das Flores",
+    number: "100",
+    complement: "Sala 2",
+    district: "Centro",
+    city: "Florianópolis",
+    state: "SC",
+  },
+  notifications: {
+    appointment_reminder: true,
+    appointment_confirmation: true,
+    schedule_review: false,
+  },
   timezone: "America/Sao_Paulo",
   uses_commission: true,
   opening_time: "08:00",
@@ -786,15 +843,9 @@ export function currentPeriod(): string {
   }).format(new Date());
 }
 
-// ---------------------------------------------------------------------------
-// Prontuário (medical-records) e LGPD (privacy).
-// ---------------------------------------------------------------------------
-
-// PNG 1x1 transparente: as fotos ficam auto-contidas, sem I/O de rede no E2E.
 const PIXEL_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-// Fotos do prontuário (contrato RecordPhoto).
 export const RECORD_PHOTOS = [
   {
     id: IDS.photoBefore,
@@ -812,13 +863,12 @@ export const RECORD_PHOTOS = [
   },
 ];
 
-// Adendo (contrato RecordAddendum), devolvido ao adicionar uma observação.
 export const ADDENDUM_ON_CREATE = {
   id: IDS.addendum,
   clinical_record_id: IDS.record,
   author_id: IDS.userProfessional,
   notes: "Paciente orientada a retornar em 30 dias.",
-  created_at: "2026-07-02T09:00:00",
+  created_at: "2026-07-02T13:00:00Z",
 };
 
 export const RECORD_ADDENDUM = {
@@ -959,8 +1009,6 @@ export function comparisonSessionFor(recordId: string): ComparisonSession | null
   };
 }
 
-// Solicitações de privacidade LGPD (contrato PrivacyRequest). Uma exportação
-// pendente para o painel admin e o portal do cliente exercerem os fluxos.
 export const PRIVACY_REQUESTS = [
   {
     id: IDS.privacyExport,
@@ -980,10 +1028,30 @@ export const PRIVACY_REQUEST_IDS: readonly string[] = [
   IDS.privacyDeletion,
 ];
 
-// Payload devolvido por POST /privacy/requests/:id/export (baixado como JSON).
 export const PRIVACY_EXPORT = {
   client: { id: IDS.client, full_name: "Paciente E2E" },
   records: [MEDICAL_RECORD],
+  notes: [
+    {
+      id: IDS.noteOwn,
+      content: "Paciente relatou melhora da sensibilidade após a segunda sessão.",
+      author: { id: IDS.userProfessional, name: "Profissional E2E" },
+      created_at: "2026-08-10T13:00:00.000000Z",
+      updated_at: "2026-08-10T13:00:00.000000Z",
+    },
+  ],
+  documents: [
+    {
+      id: IDS.documentConsent,
+      name: "Termo de consentimento assinado",
+      category: "consent",
+      category_label: "Termo de consentimento",
+      mime_type: "application/pdf",
+      size: 245760,
+      uploaded_by: { id: IDS.userAdmin, name: "Admin E2E" },
+      created_at: "2026-08-05T13:00:00.000000Z",
+    },
+  ],
 };
 
 export const AVAILABILITY = [
@@ -992,7 +1060,6 @@ export const AVAILABILITY = [
   atClinic("2026-08-03", "11:00"),
 ];
 
-// Agendamento existente para a grade da agenda (formato ApiAppointment).
 export const APPOINTMENTS = [
   {
     id: IDS.appointment,
@@ -1018,11 +1085,8 @@ export const APPOINTMENTS = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Agenda com devoluções para revisão (fault `appointments-in-review`).
 // Datas absolutas: o teste fixa o relógio em REVIEW_TODAY para que a janela de
 // varredura da agenda (28 dias) caia sobre este conjunto.
-// ---------------------------------------------------------------------------
 
 export const REVIEW_TODAY = "2026-09-07";
 
@@ -1144,11 +1208,8 @@ export function cancelledAppointment(id: string, reason: string): Record<string,
   };
 }
 
-// ---------------------------------------------------------------------------
-// Extrato de comissões (GET /api/v1/commissions).
 // Os monetários vêm em STRING, como o backend serializa decimais, e o mesmo
 // `meta` carrega paginação e totais do período.
-// ---------------------------------------------------------------------------
 
 export type StubCommission = {
   id: string;
@@ -1171,7 +1232,6 @@ function commissionId(index: number): string {
   return `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(index).padStart(2, "0")}`;
 }
 
-/** Comissões de manutenção que completam a coleção além da primeira página. */
 function filler(index: number): StubCommission {
   return {
     id: commissionId(index),
@@ -1233,7 +1293,6 @@ export const COMMISSION_PROFESSIONALS: readonly { id: string; name: string }[] =
   { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL },
 ];
 
-/** Profissional da clínica sem nenhuma comissão em período algum. */
 export const PROFESSIONAL_WITHOUT_COMMISSIONS = {
   id: IDS.professionalThird,
   name: "Dra. Íris E2E",
@@ -1256,7 +1315,6 @@ export function commissionsOf(
   return name ? items.filter((commission) => commission.professional_name === name) : [];
 }
 
-/** Só as comissões do próprio profissional, como o backend devolve para ele. */
 export function ownCommissions(items: readonly StubCommission[]): readonly StubCommission[] {
   return items.filter((commission) => commission.professional_name === USERS.professional.name);
 }
@@ -1397,7 +1455,6 @@ export function commissionsWithModeOff(period: string): readonly StubCommission[
   return [];
 }
 
-/** Faturamento do período, independente de a clínica trabalhar com comissão. */
 export const GROSS_REVENUE = "4200.00";
 
 type StubFinancialSummary = {
@@ -1422,8 +1479,6 @@ export function financialSummaryFor(
     .filter((item) => item.status === "paid")
     .reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-  // Faturamento, comissões e resultado são recortados juntos: com o filtro, o
-  // faturamento é o dos atendimentos do profissional, não o da clínica.
   const gross = professionalId
     ? commissionsOf(commissionsFor(period), professionalId).reduce(
         (sum, item) => sum + Number(item.price || 0),
@@ -1442,11 +1497,8 @@ export function financialSummaryFor(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Faturamento por dia (GET /api/v1/financial/revenue-daily).
 // A série é montada a partir do período pedido, e não de datas literais: assim
 // ela acompanha o relógio que cada teste fixa, em qualquer mês.
-// ---------------------------------------------------------------------------
 
 /** Dia do mês -> faturamento do dia. Dia fora do mapa é dia parado. */
 type RevenueDays = Record<number, number>;
@@ -1487,13 +1539,10 @@ export function revenueDailyFor(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Faturamento por procedimento (GET /api/v1/financial/revenue-by-procedure).
 // A coleção já chega ordenada do backend, em ordem decrescente de faturamento,
 // e sem linha de agrupamento: o corte dos maiores é decisão da tela. Período
 // sem atendimento concluído devolve coleção vazia — aqui não existe linha
 // zerada, ao contrário do faturamento por dia.
-// ---------------------------------------------------------------------------
 
 export type StubProcedureRevenue = {
   procedure_id: string;
@@ -1538,7 +1587,6 @@ export const PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
   procedureRevenue(7, "Massagem modeladora", 210, 3),
 ];
 
-/** Cauda que a tela agrupa: o que sobra depois dos cinco maiores. */
 export const PROCEDURE_REVENUE_TAIL = PROCEDURE_REVENUE.slice(5);
 
 /**
@@ -1564,7 +1612,6 @@ const PROCEDURE_REVENUE_OF: Record<string, readonly StubProcedureRevenue[]> = {
   [IDS.professionalThird]: [],
 };
 
-/** Período anterior com menos procedimentos que o corte da tela. */
 export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
   procedureRevenue(1, "Peeling de diamante", 2500, 8),
   procedureRevenue(3, "Limpeza de pele profunda", 1100, 7),
@@ -1606,10 +1653,8 @@ export function revenueByProcedureFor(
   return PROCEDURE_REVENUE_OF[professionalId] ?? [];
 }
 
-/** Momento do fechamento do período (18:15 em America/Sao_Paulo). */
 export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
 
-/** Resposta do fechamento: descreve só as comissões fechadas naquela chamada. */
 export function commissionsClosedFor(period: string): unknown {
   const closed = commissionsFor(period).filter((item) => item.status === "open");
   const total = closed.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1621,7 +1666,6 @@ export function commissionsClosedFor(period: string): unknown {
   };
 }
 
-/** Valor creditado vazio: o extrato não tem como exibir a linha. */
 export const UNREADABLE_COMMISSIONS: readonly StubCommission[] = [
   { ...COMMISSIONS[0], amount: "" },
 ];
@@ -1708,10 +1752,165 @@ export const PROFESSIONAL_DASHBOARD = {
 };
 
 export const CLINIC_DASHBOARD = {
-  today: PROFESSIONAL_DASHBOARD.today,
+  today: {
+    ...PROFESSIONAL_DASHBOARD.today,
+    comparison: {
+      date: "2026-08-30",
+      total: 4,
+      by_status: {
+        pending: 3,
+        confirmed: 1,
+        in_progress: 0,
+        completed: 0,
+        cancelled: 0,
+        no_show: 0,
+      },
+      delta: 2,
+      delta_percent: 50,
+    },
+    occupancy: {
+      rate: 68,
+      busy_minutes: 408,
+      available_minutes: 600,
+      rooms: [{ id: IDS.room, name: "Sala 1", rate: 68, busy_minutes: 408 }],
+    },
+    revenue: { today: 1250.5, previous: 1000, delta_percent: 25 },
+  },
   month: PROFESSIONAL_DASHBOARD.month,
   inactive_resources: [
     { type: "room", id: IDS.room, name: "Sala 1" },
     { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
   ],
+};
+
+export const ROOM_OCCUPANCY = {
+  date: "2026-08-31",
+  rate: 68,
+  busy_minutes: 408,
+  available_minutes: 600,
+  maintenance_upcoming: 1,
+  rooms: [
+    {
+      id: IDS.room,
+      name: "Sala 1",
+      rate: 68,
+      busy_minutes: 408,
+      in_use: {
+        appointment_id: IDS.appointmentInProgress,
+        client_name: "Maria Silva",
+        professional_name: "Dra. Ana",
+        ends_at: "2026-08-31T15:00:00.000000Z",
+      },
+      maintenance: null,
+    },
+  ],
+};
+
+export const MAINTENANCE_WINDOWS = [
+  {
+    id: IDS.maintenanceRoom,
+    resource: { type: "room", id: IDS.room, name: "Sala 1" },
+    starts_at: "2030-05-25T12:00:00.000000Z",
+    ends_at: "2030-05-28T22:00:00.000000Z",
+    notes: "Pintura das paredes",
+    created_at: "2026-08-01T12:00:00.000000Z",
+  },
+  {
+    id: IDS.maintenanceEquipment,
+    resource: { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
+    starts_at: "2026-01-10T12:00:00.000000Z",
+    ends_at: "2026-01-12T22:00:00.000000Z",
+    notes: null,
+    created_at: "2026-01-01T12:00:00.000000Z",
+  },
+];
+
+export const CLIENT_ALERTS = [
+  {
+    id: IDS.alertAllergy,
+    type: "allergy",
+    label: "Alergia",
+    description: "Lidocaína",
+    created_at: "2026-08-01T12:00:00.000000Z",
+  },
+  {
+    id: IDS.alertCaution,
+    type: "caution",
+    label: "Atenção",
+    description: "Pele sensível a ácidos",
+    created_at: "2026-08-02T12:00:00.000000Z",
+  },
+];
+
+export const AUTH_SESSIONS = [
+  {
+    id: "5f1c0e2a9b7d4c3e8a6f1b2d0c9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
+    name: "Chrome no Linux",
+    current: true,
+    created_at: "2026-08-30T12:00:00.000000Z",
+    expires_at: "2026-09-29T12:00:00.000000Z",
+  },
+  {
+    id: "7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a5f1c0e2a9b7d4c3e8a6f1b2d0c9e8f",
+    name: "Safari no iPhone",
+    current: false,
+    created_at: "2026-08-20T12:00:00.000000Z",
+    expires_at: "2026-09-19T12:00:00.000000Z",
+  },
+];
+
+export const CLIENT_NOTES = [
+  {
+    id: IDS.noteOwn,
+    content: "Paciente relatou melhora da sensibilidade após a segunda sessão.",
+    author_id: IDS.userProfessional,
+    author_name: "Profissional E2E",
+    created_at: "2026-08-10T13:00:00.000000Z",
+    updated_at: "2026-08-10T13:00:00.000000Z",
+  },
+  {
+    id: IDS.noteOther,
+    content: "Evitar ácidos até a próxima avaliação.",
+    author_id: IDS.userAdmin,
+    author_name: "Admin E2E",
+    created_at: "2026-08-01T13:00:00.000000Z",
+    updated_at: "2026-08-02T09:00:00.000000Z",
+  },
+];
+
+export const CLIENT_DOCUMENTS = [
+  {
+    id: IDS.documentConsent,
+    name: "Termo de consentimento assinado",
+    category: "consent",
+    category_label: "Termo de consentimento",
+    mime_type: "application/pdf",
+    size: 245760,
+    url: "http://localhost/storage/documents/termo.pdf?signature=e2e",
+    uploaded_by: { id: IDS.userAdmin, name: "Admin E2E" },
+    created_at: "2026-08-05T13:00:00.000000Z",
+  },
+  {
+    id: IDS.documentExam,
+    name: "Hemograma de julho",
+    category: "exam",
+    category_label: "Exame",
+    mime_type: "application/pdf",
+    size: 102400,
+    url: "http://localhost/storage/documents/hemograma.pdf?signature=e2e",
+    uploaded_by: { id: IDS.userProfessional, name: "Profissional E2E" },
+    created_at: "2026-08-04T13:00:00.000000Z",
+  },
+];
+
+export const CLIENT_ALERT_LABELS: Record<string, string> = {
+  allergy: "Alergia",
+  caution: "Atenção",
+};
+
+export const DOCUMENT_CATEGORY_LABELS: Record<string, string> = {
+  consent: "Termo de consentimento",
+  exam: "Exame",
+  prescription: "Receita",
+  other: "Outro",
 };

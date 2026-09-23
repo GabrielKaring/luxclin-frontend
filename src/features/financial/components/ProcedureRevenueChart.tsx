@@ -3,11 +3,12 @@
 import { Stethoscope } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { formatPeriod } from "@/shared/lib/period";
-import { formatCurrency } from "@/shared/lib/utils";
+import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { ProcedureRevenue } from "@/shared/types/financial";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { CARD_FRAME, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import {
   CHART_COLORS,
+  CHART_FRAME,
   CHART_NEUTRAL,
   LuxChartContainer,
   LuxChartTooltip,
@@ -19,7 +20,6 @@ import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/error
 import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
-const FRAME = "h-[280px]";
 const TOP = 5;
 const OTHERS_ID = "__outros__";
 const OTHERS_NAME = "Outros";
@@ -78,7 +78,7 @@ export function ProcedureRevenueChart({
   if (isError && isForbidden(error)) return null;
 
   return (
-    <section className="space-y-3 rounded-md border p-5">
+    <section className={cn(CARD_FRAME, "space-y-3 p-5")}>
       <div>
         <h3 className="text-h2">Faturamento por procedimento</h3>
         <p className="text-body-sm text-neutral-600">
@@ -86,7 +86,7 @@ export function ProcedureRevenueChart({
         </p>
       </div>
 
-      <div className={`flex flex-col justify-center ${FRAME}`}>
+      <div className={cn("flex flex-col justify-center", CHART_FRAME)}>
         <Body
           data={data}
           isPending={isPending}
@@ -122,14 +122,14 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
             : (throttleMessage(error) ?? "O restante do painel continua disponível.")
         }
         action={
-          isUserRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined
+          isUserRetryable(error) ? <LuxRetryButton onRetry={onRetry} /> : undefined
         }
       />
     );
   }
 
   if (isPending || !data) {
-    return <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${FRAME}`} />;
+    return <div className={cn("w-full animate-pulse rounded-md bg-neutral-100", CHART_FRAME)} />;
   }
 
   if (data.length === 0) {
@@ -154,7 +154,7 @@ function Chart({ slices }: Readonly<{ slices: Slice[] }>) {
   const label = (id: string) => labelOf.get(id) ?? id;
 
   return (
-    <LuxChartContainer config={CONFIG} className={FRAME}>
+    <LuxChartContainer config={CONFIG} className={CHART_FRAME}>
       <BarChart
         accessibilityLayer
         layout="vertical"

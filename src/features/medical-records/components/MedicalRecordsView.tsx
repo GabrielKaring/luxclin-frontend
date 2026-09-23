@@ -1,10 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText, UserX } from "lucide-react";
+import { useClient } from "@/shared/hooks/useClient";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, LuxPageHeader } from "@/shared/ui";
+import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import {
+  Button,
+  LuxEmptyState,
+  LuxPageHeader,
+  LuxPatientIdentityCard,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
+import { PatientFinancialTab } from "./PatientFinancialTab";
+import { PatientMetrics } from "./PatientMetrics";
+import { PatientPhotosTab } from "./PatientPhotosTab";
+import { ClientAlertsPanel } from "./ClientAlertsPanel";
+import { ClinicalNotesTab } from "./ClinicalNotesTab";
+import { PatientDocumentsTab } from "./PatientDocumentsTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import {
@@ -12,6 +29,7 @@ import {
   usePatientRecordForAppointment,
   usePatientTimeline,
 } from "../hooks/useMedicalRecords";
+import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
 import { mergeProductSuggestions, productSuggestions } from "../lib/productSuggestions";
 
 interface MedicalRecordsViewProps {
@@ -28,11 +46,13 @@ export function MedicalRecordsView({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
 
-  // Prontuário já criado para o atendimento atual (rascunho ou finalizado),
-  // para o drawer refletir o estado real mesmo após reload/reabertura.
   const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
   const { data: timeline } = usePatientTimeline(patientId);
+
+  const { data: patient, error: patientError } = useClient(patientId);
+
+  const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
   const { data: clinicProducts } = useClinicProductVocabulary(drawerOpen && Boolean(appointmentId));
 
@@ -47,28 +67,90 @@ export function MedicalRecordsView({
     [timeline, appointmentId, clinicProducts]
   );
 
+  if (patientError instanceof ClientNotFoundError) {
+    return (
+      <div>
+        <LuxPageHeader title="Prontuário do paciente" />
+        <LuxEmptyState
+          icon={<UserX className="size-6" />}
+          title="Paciente não encontrado"
+          message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
+        />
+      </div>
+    );
+  }
+
+  const recordAction = appointmentId ? (
+    <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
+      <FileText className="size-4" /> Prontuário
+    </Button>
+  ) : undefined;
+
   return (
-    <div className="flex flex-col gap-5 p-6">
-      <LuxPageHeader
-        title="Prontuário do paciente"
-        subtitle="Evolução clínica, fotos e histórico de atendimentos"
-        actions={
-          appointmentId ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!hydrated}
-              onClick={() => setDrawerOpen(true)}
-            >
-              <FileText className="size-4" /> Prontuário
-            </Button>
-          ) : undefined
-        }
-      />
+    <div>
+      {patient ? (
+        <LuxPatientIdentityCard
+          client={patient.data}
+          actions={recordAction}
+          metrics={<PatientMetrics patientId={patientId} />}
+        />
+      ) : (
+        <LuxPageHeader
+          title="Prontuário do paciente"
+          subtitle="Evolução clínica, fotos e histórico de atendimentos"
+          actions={recordAction}
+        />
+      )}
 
-      <PatientTimeline patientId={patientId} />
+      <Tabs defaultValue="history" variant="underline" className="mt-6">
+        <TabsList aria-label="Seções do prontuário">
+          <TabsTrigger value="history">
+            Histórico
+            {timeline && <span className="lux-num ml-1.5">{timeline.total}</span>}
+          </TabsTrigger>
+          <TabsTrigger value="notes">Anotações clínicas</TabsTrigger>
+          <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
+          <TabsTrigger value="documents">Documentos</TabsTrigger>
+          <TabsTrigger value="financial">Financeiro</TabsTrigger>
+          {canManageLgpd && (
+            <TabsTrigger value="lgpd">
+              LGPD
+              {privacyRequests && (
+                <span className="lux-num ml-1.5">{privacyRequests.data.length}</span>
+              )}
+            </TabsTrigger>
+          )}
+        </TabsList>
 
-      {canManageLgpd && <PrivacyRequestsSection patientId={patientId} />}
+        <TabsContent value="history" className="pt-5">
+          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr] xl:items-start">
+            <PatientTimeline patientId={patientId} />
+            <ClientAlertsPanel patientId={patientId} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="notes" className="pt-5">
+          <ClinicalNotesTab patientId={patientId} />
+        </TabsContent>
+
+        <TabsContent value="photos" className="pt-5">
+          <PatientPhotosTab patientId={patientId} />
+        </TabsContent>
+
+        <TabsContent value="documents" className="pt-5">
+          <PatientDocumentsTab patientId={patientId} />
+        </TabsContent>
+
+        <TabsContent value="financial" className="pt-5">
+          <PatientFinancialTab patientId={patientId} />
+        </TabsContent>
+
+        {canManageLgpd && (
+          <TabsContent value="lgpd" className="pt-5">
+            <PrivacyRequestsSection patientId={patientId} />
+          </TabsContent>
+        )}
+      </Tabs>
 
       {appointmentId && (
         <RecordFormDrawer

@@ -24,7 +24,6 @@ const APPOINTMENT = {
   created_at: "2026-08-01T12:00:00",
 };
 
-/** Fixa a listagem da agenda do dia, independente do papel do usuário. */
 async function stubAgenda(page: Page, appointment: Record<string, unknown>): Promise<void> {
   await page.route(
     (url) => url.pathname === "/api/proxy/api/v1/appointments",
@@ -48,7 +47,6 @@ const detailsDrawer = (page: Page): Locator =>
 const recordButton = (page: Page): Locator =>
   detailsDrawer(page).getByRole("link", { name: "Prontuário" });
 
-/** Abre o drawer de detalhes do agendamento com um status e um papel dados. */
 async function openDetails(
   page: Page,
   context: BrowserContext,
@@ -63,10 +61,6 @@ async function openDetails(
   await agendaBlock(page).click();
   await expect(detailsDrawer(page)).toBeVisible();
 }
-
-// ---------------------------------------------------------------------------
-// Status que liberam a entrada pelo agendamento
-// ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — status", () => {
   for (const [label, status] of [
@@ -94,10 +88,6 @@ test.describe("entrada pelo agendamento — status", () => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// Papéis com permissão de prontuário
-// ---------------------------------------------------------------------------
-
 test.describe("entrada pelo agendamento — papel do usuário", () => {
   for (const role of ["owner", "admin"] as const) {
     test(`${role} vê o botão Prontuário num agendamento concluído`, async ({ page, context }) => {
@@ -121,7 +111,7 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
 
     await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
 
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Prontuário" })).toBeEnabled();
   });
 
@@ -181,7 +171,6 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect.soft(agendaBlock(page)).toHaveCount(0);
     await expect.soft(detailsDrawer(page)).toHaveCount(0);
     await expect.soft(recordButton(page)).toHaveCount(0);
-    // Nem por URL: a rota do prontuário responde o mesmo com o perfil recusado.
     await page.goto(`/patients/${IDS.client}/records?appointment=${IDS.appointment}`);
     await expect(
       page.getByRole("heading", { name: "Não conseguimos confirmar seu acesso", exact: true }),
@@ -201,10 +190,6 @@ test.describe("entrada pelo agendamento — papel do usuário", () => {
     await expect.soft(agendaBlock(page)).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Destino da navegação
-// ---------------------------------------------------------------------------
 
 test.describe("entrada pelo agendamento — navegação", () => {
   test("o botão leva ao prontuário do paciente identificando apenas o agendamento", async ({
@@ -237,7 +222,7 @@ test.describe("entrada pelo agendamento — navegação", () => {
 
     await recordButton(page).click();
 
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
   });
 
   test("a tela de destino chega com a ação de prontuário acionável", async ({ page, context }) => {
@@ -249,21 +234,19 @@ test.describe("entrada pelo agendamento — navegação", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// O rodapé do drawer nos status não editáveis
-// ---------------------------------------------------------------------------
-
 test.describe("rodapé do drawer num agendamento já não editável", () => {
   test("oferece Fechar ao lado do Prontuário", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
+    await expect(
+      detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }),
+    ).toBeVisible();
   });
 
   test("Fechar encerra o drawer", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
-    await detailsDrawer(page).getByRole("button", { name: "Fechar" }).click();
+    await detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }).click();
 
     await expect(detailsDrawer(page)).toBeHidden();
   });
@@ -276,11 +259,11 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
     ).toBeHidden();
   });
 
-  test("não oferece Cancelar agendamento", async ({ page, context }) => {
+  test("não oferece Cancelar", async ({ page, context }) => {
     await openDetails(page, context, { status: "completed" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento", exact: true }),
     ).toBeHidden();
   });
 
@@ -296,13 +279,11 @@ test.describe("rodapé do drawer num agendamento já não editável", () => {
   }) => {
     await openDetails(page, context, { status: "cancelled" });
 
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeVisible();
+    await expect(
+      detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }),
+    ).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// O rodapé de um agendamento ainda acionável não regrediu
-// ---------------------------------------------------------------------------
 
 test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
   test("continua oferecendo Editar", async ({ page, context }) => {
@@ -319,24 +300,22 @@ test.describe("rodapé do drawer num agendamento futuro e aberto", () => {
     ).toBeVisible();
   });
 
-  test("continua oferecendo Cancelar agendamento", async ({ page, context }) => {
+  test("continua oferecendo Cancelar", async ({ page, context }) => {
     await openDetails(page, context, { status: "confirmed" });
 
     await expect(
-      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento" }),
+      detailsDrawer(page).getByRole("button", { name: "Cancelar agendamento", exact: true }),
     ).toBeVisible();
   });
 
   test("não oferece Fechar, que é do caso somente leitura", async ({ page, context }) => {
     await openDetails(page, context, { status: "confirmed" });
 
-    await expect(detailsDrawer(page).getByRole("button", { name: "Fechar" })).toBeHidden();
+    await expect(
+      detailsDrawer(page).getByRole("button", { name: "Fechar", exact: true }),
+    ).toBeHidden();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Menu lateral
-// ---------------------------------------------------------------------------
 
 const sidebar = (page: Page): Locator => page.getByRole("navigation");
 
@@ -385,10 +364,6 @@ test.describe("menu lateral", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// A ação dentro da tela de prontuário depende só do agendamento na URL
-// ---------------------------------------------------------------------------
-
 test.describe("ação de prontuário dentro da tela", () => {
   test.beforeEach(async ({ context }) => {
     await seedAuth(context, { role: "admin" });
@@ -416,7 +391,7 @@ test.describe("ação de prontuário dentro da tela", () => {
 
   test("sem agendamento na URL a tela não oferece a ação", async ({ page }) => {
     await page.goto(`/patients/${IDS.client}/records`);
-    await expect(page.getByRole("heading", { name: "Prontuário do paciente" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Prontuário" })).toHaveCount(0);
   });

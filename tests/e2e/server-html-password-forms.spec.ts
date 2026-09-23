@@ -70,8 +70,9 @@ test("formulários de senha chegam do servidor com POST e o envio bloqueado", as
   await checkBarriers(context.request, { url: "/reset-password?token=token-e2e" });
 
   await seedAuth(context, { role: "admin" });
+  await checkBarriers(context.request, { url: "/settings" });
   await checkBarriers(context.request, {
-    url: "/settings",
+    url: "/settings?section=security",
     label: "Salvar nova senha",
   });
 

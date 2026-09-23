@@ -48,7 +48,6 @@ function makeEntry(date: string, products: string[]): TimelineFixture {
   };
 }
 
-/** Serve a linha do tempo do paciente com as entradas informadas. */
 async function stubTimeline(page: Page, entries: TimelineFixture[]): Promise<void> {
   await page.route(
     (url) => url.pathname === TIMELINE_URL_PATH,
@@ -100,10 +99,6 @@ async function openDrawer(page: Page): Promise<void> {
   await expect(dialog(page)).toBeVisible();
 }
 
-// ---------------------------------------------------------------------------
-// Paciente sem histórico: o vocabulário da clínica é a única origem
-// ---------------------------------------------------------------------------
-
 test.describe("produtos aplicados — vocabulário da clínica", () => {
   test("paciente novo recebe os produtos da clínica, do mais usado ao menos usado", async ({
     page,
@@ -123,7 +118,6 @@ test.describe("produtos aplicados — vocabulário da clínica", () => {
       await expect.soft(suggestion(page, excess)).toHaveCount(0);
     }
 
-    // Digitar filtra o vocabulário da clínica como filtra o do paciente.
     await productField(page).pressSequentially("glic");
     await expect(suggestions(page)).toHaveText(["Ácido glicólico"]);
   });
@@ -178,10 +172,6 @@ test.describe("produtos aplicados — vocabulário da clínica", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Duas origens juntas: paciente antes, clínica depois, sem repetir
-// ---------------------------------------------------------------------------
-
 test.describe("produtos aplicados — histórico do paciente e clínica juntos", () => {
   test("produtos do paciente vêm antes dos da clínica e o repetido aparece uma vez", async ({
     page,
@@ -194,7 +184,7 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
       makeEntry("2026-07-01", ["Ácido salicílico"]),
     ]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     await openDrawer(page);
 
     await productField(page).click();
@@ -227,7 +217,7 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
       ),
     );
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("12 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*12/ })).toBeVisible();
     await openDrawer(page);
 
     await productField(page).click();
@@ -237,7 +227,6 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
       ...patientTop,
       ...CLINIC_NAMES.slice(0, MAX_CLINIC_SUGGESTIONS),
     ]);
-    // O teto do paciente segue valendo: as duas sessões mais antigas ficam fora.
     await expect.soft(suggestion(page, "Produto 02")).toHaveCount(0);
     await expect.soft(suggestion(page, "Produto 01")).toHaveCount(0);
   });
@@ -255,7 +244,7 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
     });
     await stubTimeline(page, [makeEntry("2026-07-15", ["Ácido salicílico"])]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     await openDrawer(page);
 
     await dialog(page).getByLabel("Evolução clínica *").fill("Sessão com produto novo.");
@@ -275,10 +264,6 @@ test.describe("produtos aplicados — histórico do paciente e clínica juntos",
   });
 });
 
-// ---------------------------------------------------------------------------
-// Vocabulário indisponível: o campo não perde função nem reclama
-// ---------------------------------------------------------------------------
-
 test.describe("produtos aplicados — vocabulário indisponível", () => {
   test("falha do vocabulário mantém sugestões do paciente, digitação livre e silêncio", async ({
     page,
@@ -290,7 +275,7 @@ test.describe("produtos aplicados — vocabulário indisponível", () => {
       makeEntry("2026-07-01", ["Niacinamida"]),
     ]);
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     // Espera a resposta de erro do vocabulário chegar antes de julgar a tela.
     // Registrada antes do clique: se ela chegar durante a abertura do drawer, um
     // `waitForResponse` posterior perde o evento e trava até o timeout.
@@ -312,10 +297,6 @@ test.describe("produtos aplicados — vocabulário indisponível", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Momento do disparo: só quando o formulário abre
-// ---------------------------------------------------------------------------
-
 test.describe("produtos aplicados — quando o vocabulário é buscado", () => {
   test("formulário fechado não busca o vocabulário; abrir busca uma vez só", async ({
     page,
@@ -331,7 +312,7 @@ test.describe("produtos aplicados — quando o vocabulário é buscado", () => {
     await stubTimeline(page, [makeEntry("2026-07-15", ["Ácido salicílico"])]);
 
     await page.goto(recordsUrl(FRESH_APPOINTMENT));
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     await page.waitForLoadState("networkidle");
 
     expect(vocabularyCalls).toEqual([]);
@@ -346,8 +327,7 @@ test.describe("produtos aplicados — quando o vocabulário é buscado", () => {
     await expect(suggestion(page, "Ácido hialurônico")).toBeVisible();
     expect(vocabularyCalls).toEqual(["GET"]);
 
-    // Fechar e reabrir aproveita o vocabulário já carregado.
-    await dialog(page).getByRole("button", { name: "Fechar" }).click();
+    await dialog(page).getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(dialog(page)).toBeHidden();
     await openDrawer(page);
     await productField(page).click();

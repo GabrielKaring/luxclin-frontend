@@ -52,10 +52,11 @@ test.describe("painel da clínica no dashboard", () => {
 
     await page.goto("/dashboard");
 
-    await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
-    await expect.soft(statCard(page, "Agendamentos hoje")).toContainText("31/08/2026");
-    await expect.soft(statCard(page, "Confirmados")).toContainText("3");
-    await expect.soft(statCard(page, "Cancelados")).toContainText("0");
+    await expect(statCard(page, "Agendamentos hoje")).toHaveText("Agendamentos hoje6+50%31/08/2026");
+    await expect.soft(statCard(page, "Taxa de ocupação")).toHaveText("Taxa de ocupação68%1 sala");
+    await expect
+      .soft(statCard(page, "Confirmações pendentes"))
+      .toHaveText("Confirmações pendentes1-2");
     await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("42");
     await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("agosto de 2026");
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
@@ -66,17 +67,24 @@ test.describe("painel da clínica no dashboard", () => {
     await expect.soft(page.getByText("Atendimentos hoje", { exact: true })).toHaveCount(0);
   });
 
-  test("recepcionista vê os indicadores operacionais sem nenhum número financeiro", async ({
+  test("recepcionista vê os indicadores operacionais sem nenhum número financeiro, e o payload sem comparação nem ocupação não quebra o painel", async ({
     page,
     context,
   }) => {
     await seedAuth(context, { role: "receptionist" });
+    const { comparison, occupancy, revenue, ...legacyToday } = CLINIC_DASHBOARD.today;
+    expect([comparison, occupancy, revenue]).not.toContain(undefined);
+    await mockProxy(page, {
+      [CLINIC_ROUTE]: { body: { data: { ...CLINIC_DASHBOARD, today: legacyToday } } },
+    });
 
     await page.goto("/dashboard");
 
-    await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
-    await expect.soft(statCard(page, "Confirmados")).toContainText("3");
-    await expect.soft(statCard(page, "Cancelados")).toContainText("0");
+    await expect(statCard(page, "Agendamentos hoje")).toHaveText("Agendamentos hoje631/08/2026");
+    await expect.soft(statCard(page, "Taxa de ocupação")).toHaveText("Taxa de ocupação—");
+    await expect
+      .soft(statCard(page, "Confirmações pendentes"))
+      .toHaveText("Confirmações pendentes1");
     await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("42");
     await expect.soft(page.getByText("Faturamento do dia", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
@@ -113,7 +121,7 @@ test.describe("painel da clínica no dashboard", () => {
       .soft(statCard(page, "Faturamento do dia"))
       .toContainText("Não foi possível carregar");
     await expect
-      .soft(statCard(page, "Faturamento do dia").getByRole("button", { name: "Tentar de novo" }))
+      .soft(statCard(page, "Faturamento do dia").getByRole("button", { name: "Tentar novamente" }))
       .toHaveCount(0);
     await expect.soft(statCard(page, "Faturamento mensal")).toContainText("R$ 4.200,00");
     await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 575,00");
@@ -160,12 +168,12 @@ test.describe("painel da clínica no dashboard", () => {
       .soft(statCard(page, "Total de comissões"))
       .toContainText("Não foi possível carregar");
     await expect
-      .soft(statCard(page, "Total de comissões").getByRole("button", { name: "Tentar de novo" }))
+      .soft(statCard(page, "Total de comissões").getByRole("button", { name: "Tentar novamente" }))
       .toHaveCount(0);
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
     await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
 
-    await monthly.getByRole("button", { name: "Tentar de novo" }).click();
+    await monthly.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(monthly).toContainText("R$ 4.200,00");
     await expect.soft(monthly).toContainText("agosto de 2026");
@@ -222,7 +230,7 @@ test.describe("painel da clínica no dashboard", () => {
 
     const loading = page.getByRole("status");
     await expect(loading).toContainText("Carregando indicadores");
-    await expect(loading.locator("div.grid > div")).toHaveCount(4);
+    await expect(loading.locator(":scope > div > :first-child > *")).toHaveCount(4);
     await expect.soft(page.getByText("Carregando o faturamento por dia")).toHaveCount(0);
 
     releasePanel();
@@ -271,7 +279,7 @@ test.describe("painel da clínica no dashboard", () => {
       await expect(page.getByRole("heading", { name: LOAD_FAILED })).toBeVisible();
       await expect.soft(page.getByText(message)).toBeVisible();
       await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
-      await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+      await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
       await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
     }
 
@@ -290,7 +298,7 @@ test.describe("painel da clínica no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(page.getByRole("heading", { name: "Sem permissão de acesso" })).toBeVisible();
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
     await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
@@ -324,7 +332,7 @@ test.describe("painel da clínica no dashboard", () => {
     await expect
       .soft(statCard(page, "Total de comissões"))
       .toContainText("Falhou. Aguarde 1 minuto e 30 segundos");
-    await expect.soft(monthly.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(monthly.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
   });
 
@@ -364,7 +372,7 @@ test.describe("painel da clínica no dashboard", () => {
       )
       .toBeVisible();
     await expect.soft(page.getByText(TERMINAL_MESSAGE)).toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
     await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
 
     expect(calls).toHaveLength(1);

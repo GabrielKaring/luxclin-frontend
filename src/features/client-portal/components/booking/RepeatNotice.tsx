@@ -2,8 +2,9 @@
 
 import { CalendarCheck, Info } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import type { ProcedureHistory } from "../../hooks/useProcedureHistory";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { CARD_FRAME } from "@/shared/ui";
+import type { ProcedureHistory } from "../../hooks/useProcedureHistory";
 import { formatWhenAtClinic, formatFullDateAtClinic } from "../../lib/format";
 
 interface RepeatNoticeProps {
@@ -20,8 +21,7 @@ export function RepeatNotice({ procedureName, history }: Readonly<RepeatNoticePr
     <output
       className={cn(
         "block",
-        (alreadyBooked || lastCompleted) &&
-          "space-y-2 rounded-md border border-neutral-200 bg-white p-3"
+        (alreadyBooked || lastCompleted) && cn(CARD_FRAME, "space-y-2 p-3")
       )}
     >
       {alreadyBooked && (

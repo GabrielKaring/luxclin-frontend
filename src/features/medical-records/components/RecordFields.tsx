@@ -37,7 +37,6 @@ export function RecordFields({
       setProductInput("");
       return;
     }
-    // O submit barraria em silêncio, sem campo onde exibir a mensagem.
     if (value.length > MAX_LIST_ITEM_LENGTH) {
       toast.error(`O nome do produto deve ter no máximo ${MAX_LIST_ITEM_LENGTH} caracteres.`);
       return;
@@ -57,7 +56,7 @@ export function RecordFields({
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="notes">Evolução clínica *</Label>
         <Textarea id="notes" rows={4} disabled={disabled} placeholder="Descreva a evolução da sessão..." {...register("notes")} />
-        {errors.notes && <p className="text-xs text-danger-fg">{errors.notes.message}</p>}
+        {errors.notes && <p className="text-body-sm text-danger-fg">{errors.notes.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -67,6 +66,7 @@ export function RecordFields({
             <button
               key={option}
               type="button"
+              aria-pressed={observations.includes(option)}
               className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               disabled={disabled}
               onClick={() => toggleObservation(option)}

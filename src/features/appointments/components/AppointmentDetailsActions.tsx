@@ -9,17 +9,21 @@ interface AppointmentDetailsActionsProps {
   isActionable: boolean;
   showEdit: boolean;
   showConfirm: boolean;
-  showNoShow: boolean;
   showReschedule: boolean;
   confirming: boolean;
   checkingIn: boolean;
   onEdit: () => void;
   onConfirm: () => void;
-  onNoShow: () => void;
   onReschedule: () => void;
   onCheckIn: () => void;
-  onCancel: () => void;
   onClose: () => void;
+}
+
+interface AppointmentDestructiveActionsProps {
+  isActionable: boolean;
+  showNoShow: boolean;
+  onNoShow: () => void;
+  onCancel: () => void;
 }
 
 export function AppointmentDetailsActions({
@@ -27,16 +31,13 @@ export function AppointmentDetailsActions({
   isActionable,
   showEdit,
   showConfirm,
-  showNoShow,
   showReschedule,
   confirming,
   checkingIn,
   onEdit,
   onConfirm,
-  onNoShow,
   onReschedule,
   onCheckIn,
-  onCancel,
   onClose,
 }: Readonly<AppointmentDetailsActionsProps>) {
   return (
@@ -65,19 +66,32 @@ export function AppointmentDetailsActions({
       )}
 
       {showConfirm && (
-        <Button variant="outline" onClick={onConfirm} disabled={confirming}>
+        <Button variant={isActionable ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
           <CheckCircle2 className="size-4" />
           Confirmar presença
         </Button>
       )}
 
       {isActionable && (
-        <Button variant="outline" onClick={onCheckIn} disabled={checkingIn}>
+        <Button onClick={onCheckIn} disabled={checkingIn}>
           <PlayCircle className="size-4" />
           Iniciar atendimento
         </Button>
       )}
 
+      {!isActionable && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
+    </>
+  );
+}
+
+export function AppointmentDestructiveActions({
+  isActionable,
+  showNoShow,
+  onNoShow,
+  onCancel,
+}: Readonly<AppointmentDestructiveActionsProps>) {
+  return (
+    <>
       {showNoShow && (
         <Button variant="ghost" className="text-danger-fg hover:text-danger-fg" onClick={onNoShow}>
           <UserX className="size-4" />
@@ -85,13 +99,11 @@ export function AppointmentDetailsActions({
         </Button>
       )}
 
-      {isActionable ? (
+      {isActionable && (
         <Button variant="ghost" className="text-danger-fg hover:text-danger-fg" onClick={onCancel}>
           <XCircle className="size-4" />
           Cancelar agendamento
         </Button>
-      ) : (
-        <Button variant="ghost" onClick={onClose}>Fechar</Button>
       )}
     </>
   );

@@ -1,18 +1,23 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 
-/**
- * Combina classes do Tailwind CSS com suporte a condicionais.
- */
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [
+        {
+          text: ["display", "h1", "h2", "h3", "stat", "body", "body-sm", "caption"],
+        },
+      ],
+      tracking: [{ tracking: ["brand"] }],
+    },
+  },
+});
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Formata valor monetário em BRL.
- * @param value - Valor em centavos ou reais
- * @param fromCents - Se true, converte de centavos para reais antes de formatar
- */
 export function formatCurrency(value: number, fromCents = false): string {
   const amount = fromCents ? value / 100 : value;
   return new Intl.NumberFormat("pt-BR", {
@@ -32,16 +37,10 @@ function toLocalDate(date: Date | string): Date {
   return new Date(date);
 }
 
-/**
- * Formata uma data para o padrão brasileiro (dd/mm/aaaa).
- */
 export function formatDate(date: Date | string): string {
   return new Intl.DateTimeFormat("pt-BR").format(toLocalDate(date));
 }
 
-/**
- * Formata uma data e hora para o padrão brasileiro.
- */
 export function formatDateTime(date: Date | string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",

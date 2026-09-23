@@ -1,12 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth, switchAuth } from "./fixtures/auth";
 import { COMMISSION_PAGE_SIZE, IDS } from "./stub/fixtures";
-
-// Falhar a leitura do perfil (`GET /me` fora do ar) não é o mesmo que não ter
-// permissão: sem o perfil, a tela não sabe o que a pessoa pode. Acusar falta de
-// acesso manda o usuário procurar um administrador por causa de uma
-// instabilidade que uma recarga resolve — e, no portal, chegava a expulsar o
-// cliente para a área de staff.
+import { moneyRows } from "./fixtures/table";
 
 const APPOINTMENTS_URL = "/appointments";
 const PROFILE_URL = `/patients/${IDS.client}`;
@@ -27,13 +22,11 @@ const CLINIC_WITHOUT_COMMISSION = "Esta clínica não trabalha com comissão";
 const readFailure = (page: Page): Locator =>
   page.getByRole("heading", { name: READ_FAILURE_TITLE, exact: true });
 
-/** Qualquer negativa de acesso, venha da moldura, da página ou da feature. */
 const anyAccessDenied = (page: Page): Locator =>
   page.getByRole("heading", {
     name: new RegExp(`^(${UNCONFIRMED_ACCESS_TITLE}|${NO_PERMISSION_TITLE})$`),
   });
 
-/** Requisições do browser cujo caminho começa com o prefixo, na ordem. */
 function trackRequests(page: Page, prefix: string): () => string[] {
   const calls: string[] = [];
   page.on("request", (request) => {
@@ -43,7 +36,6 @@ function trackRequests(page: Page, prefix: string): () => string[] {
   return () => calls;
 }
 
-/** Quantas navegações de documento saíram para este caminho. */
 function countDocumentLoads(page: Page, pathname: string): () => number {
   let loads = 0;
   page.on("request", (request) => {
@@ -126,7 +118,6 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
-    // Papel desconhecido não pode virar agenda operável.
     await expect.soft(page.getByRole("button", { name: "Novo agendamento" })).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect(calls(), "buscas de agendamentos").toEqual([]);
@@ -144,7 +135,7 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
-    await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toHaveCount(0);
+    await expect.soft(page.getByRole("tab", { name: "Dados cadastrais" })).toHaveCount(0);
     await expect.soft(page.getByText("Paciente E2E")).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect(calls(), "buscas do cliente").toEqual([]);
@@ -178,23 +169,17 @@ test.describe("perfil que não pôde ser lido — telas de staff", () => {
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
-    // Sem o perfil, o modelo da clínica é desconhecido: nem extrato, nem a
-    // afirmação de que ela não trabalha com comissão.
     await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
     await expect.soft(page.getByRole("combobox", { name: "Mês" })).toHaveCount(0);
     await expect.soft(page.getByRole("columnheader", { name: "Data", exact: true })).toHaveCount(0);
-    await expect.soft(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(0);
+    await expect.soft(moneyRows(page)).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     expect.soft(calls(), "buscas de comissões").toEqual([]);
 
-    // Oferecer recarregar só é orientação honesta se a recarga com o perfil de
-    // volta realmente liberar a tela.
     await switchAuth(context, { role: "admin" });
     await page.reload();
 
-    await expect(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(
-      COMMISSION_PAGE_SIZE,
-    );
+    await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
     await expect.soft(readFailure(page)).toHaveCount(0);
   });
 });
@@ -208,10 +193,7 @@ test.describe("moldura do app com o perfil ilegível", () => {
     await page.goto(APPOINTMENTS_URL);
 
     await expect(readFailure(page)).toBeVisible();
-    // Sem saber o papel, os grupos ficariam recortados: uma navegação que perdeu
-    // GESTÃO e AJUSTES ao redor do aviso leria como falta de permissão.
     await expect.soft(page.getByRole("complementary")).toHaveCount(0);
-    // O cabeçalho que sobra é só marca e saída — nenhum destino de navegação.
     const header = page.getByRole("banner");
     await expect.soft(header.getByText("Luxclin", { exact: true })).toBeVisible();
     await expect.soft(header.getByRole("button", { name: "Sair" })).toBeVisible();
@@ -222,7 +204,6 @@ test.describe("moldura do app com o perfil ilegível", () => {
     for (const item of ["Dashboard", "Agenda", "Comissões", "Configurações"]) {
       await expect.soft(page.getByRole("link", { name: item, exact: true }), item).toHaveCount(0);
     }
-    // O nome viria de um perfil que não pôde ser lido.
     await expect.soft(page.getByText("Owner E2E")).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
@@ -266,14 +247,11 @@ test.describe("moldura do app com o perfil ilegível", () => {
     const loads = countDocumentLoads(page, APPOINTMENTS_URL);
     await page.goto(APPOINTMENTS_URL);
 
-    // Sem a ação na tela, retomar dependia de a pessoa saber recarregar na mão.
     await expect(page.getByRole("button", { name: "Recarregar", exact: true })).toBeVisible();
     // A navegação nova é o que prova que o botão recarrega de fato; sem contá-la,
     // o aviso ainda visível poderia ser só o DOM antigo intacto.
     await reloadFromNotice(page, loads);
 
-    // O perfil segue fora do ar: insistir repete o aviso, não vira negativa de
-    // acesso nem tela vazia.
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
 
@@ -293,13 +271,10 @@ test.describe("moldura do app com o perfil ilegível", () => {
     await page.goto("/dashboard");
 
     await expect(readFailure(page)).toBeVisible();
-    // Sem menu, a saída do cabeçalho mínimo é o único caminho: se ela não
-    // funcionasse, a falha de leitura viraria uma tela sem saída.
     await page.getByRole("button", { name: "Sair" }).click();
 
     await expect(page).toHaveURL(/\/login$/);
 
-    // A sessão foi de fato encerrada, e não só a tela trocada.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login/);
     await expect.soft(readFailure(page)).toHaveCount(0);
@@ -330,12 +305,11 @@ test.describe("navegação por link com o perfil já caído", () => {
     await expect
       .soft(page.getByText("Seu perfil não tem acesso às configurações da clínica", { exact: false }))
       .toHaveCount(0);
-    // Aqui a página responde pelo estado, então o cabeçalho dela continua.
     await expect.soft(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
     await expect
       .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
       .toHaveCount(0);
-    await expect.soft(page.getByText("Gestão de Usuários")).toHaveCount(0);
+    await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
   });
 
   test("o prontuário aberto pelo agendamento avisa da falha em vez de negar o acesso", async ({
@@ -368,16 +342,10 @@ test.describe("navegação por link com o perfil já caído", () => {
 });
 
 test.describe("sessão que o backend não identifica", () => {
-  // Não é falta de permissão nem falha de leitura: é sessão sem dono. Sem refresh
-  // token não há o que renovar, então o único desfecho é o login com a sessão
-  // encerrada — mostrar "sem permissão" mandava o usuário procurar administrador
-  // por uma sessão que só precisava ser refeita.
   test("cada tela privada termina no login com a sessão encerrada, e nenhuma libera acesso", async ({
     page,
     context,
   }) => {
-    // O portal entra na lista porque o desfecho dele é o mesmo: sessão sem dono
-    // não vira nem tela de cliente nem desvio para a área de staff.
     for (const url of [RECORDS_URL, APPOINTMENTS_URL, PROFILE_URL, FINANCIAL_URL, "/portal"]) {
       // Reseed a cada volta: sem isso, a partir da segunda o gate nem seria
       // exercitado — o middleware barraria antes, sem sessão nenhuma no jar.
@@ -391,8 +359,6 @@ test.describe("sessão que o backend não identifica", () => {
       await expect.soft(readFailure(page), `aviso de falha em ${url}`).toHaveCount(0);
       await expect.soft(page.getByText(READ_FAILURE_MESSAGE), `mensagem em ${url}`).toHaveCount(0);
 
-      // O que não pode acontecer em nenhuma delas: sessão não reconhecida virar
-      // acesso liberado. Nada do conteúdo privado, e nem sobra sessão no jar.
       await expect.soft(page.getByRole("complementary"), `navegação em ${url}`).toHaveCount(0);
       const jar = Object.fromEntries((await context.cookies()).map((c) => [c.name, c.value]));
       expect.soft(jar, `access_token em ${url}`).not.toHaveProperty("access_token");
@@ -411,17 +377,13 @@ test.describe("portal do cliente", () => {
 
     await expect(readFailure(page)).toBeVisible();
     await expect.soft(page.getByText(READ_FAILURE_MESSAGE)).toBeVisible();
-    // Expulsar o cliente para a área de staff por uma instabilidade o deixaria
-    // numa tela que não é dele, sem caminho de volta.
     await expect(page).toHaveURL(/\/portal$/);
     await expect.soft(page.getByText("PORTAL DO CLIENTE")).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Olá!" })).toHaveCount(0);
     await expect.soft(page.getByRole("complementary")).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
-    // Sem o perfil, a moldura do portal também não oferece destino de navegação.
     await expect.soft(page.getByRole("navigation")).toHaveCount(0);
 
-    // A página de dados do cliente segue o mesmo caminho: avisa, não redireciona.
     await page.goto("/portal/privacy");
 
     await expect(readFailure(page)).toBeVisible();
@@ -439,7 +401,6 @@ test.describe("portal do cliente", () => {
     await expect.soft(page.getByText("Cliente E2E")).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
-    // Com o perfil lido, o caminho para os dados do cliente fica na moldura.
     await expect
       .soft(
         page
@@ -455,10 +416,9 @@ test.describe("portal do cliente", () => {
     await page.goto("/portal");
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect.soft(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
     await expect.soft(readFailure(page)).toHaveCount(0);
     await expect.soft(anyAccessDenied(page)).toHaveCount(0);
-    // Chegou à área interna de verdade, com a navegação de staff.
     await expect.soft(page.getByRole("complementary")).toBeVisible();
   });
 });

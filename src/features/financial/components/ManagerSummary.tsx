@@ -72,8 +72,8 @@ export function ManagerSummary({
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-lg font-semibold">{heading(filtered, professionalName)}</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-h2">{heading(filtered, professionalName)}</h2>
+        <p className="text-sm text-neutral-600">
           {subtitle(period, usesCommission, filtered)}
         </p>
       </div>

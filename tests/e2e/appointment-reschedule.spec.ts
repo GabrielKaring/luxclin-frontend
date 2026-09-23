@@ -33,7 +33,6 @@ function label(iso: string): string {
 type Planned = {
   id: string;
   status: string;
-  /** Minutos a partir de NOW. */
   start: number;
   end: number;
   patient: string;
@@ -80,7 +79,6 @@ async function serveAgenda(page: Page, plans: Planned[]): Promise<void> {
   );
 }
 
-/** Intercepta o POST da criação, guardando os corpos enviados. */
 async function captureCreate(page: Page): Promise<Record<string, unknown>[]> {
   const bodies: Record<string, unknown>[] = [];
 
@@ -127,17 +125,15 @@ const block = (page: Page, plan: Planned): Locator =>
     name: new RegExp(`^${label(fromNow(plan.start))} ${plan.patient}`),
   });
 
-/** Painel de detalhes do agendamento (o título é o nome do paciente). */
 const panel = (page: Page, patient: string): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: patient, exact: true }) });
 
 const drawerTitled = (page: Page, title: string): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
-const createDrawer = (page: Page): Locator => drawerTitled(page, "Novo Agendamento");
-const editDrawer = (page: Page): Locator => drawerTitled(page, "Editar Agendamento");
+const createDrawer = (page: Page): Locator => drawerTitled(page, "Novo agendamento");
+const editDrawer = (page: Page): Locator => drawerTitled(page, "Editar agendamento");
 
-/** Combobox do drawer identificado pelo texto exibido (valor ou placeholder). */
 function comboboxWith(scope: Locator, text: string): Locator {
   return scope
     .getByRole("combobox")
@@ -203,7 +199,6 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
     await expect.soft(comboboxWith(drawer, "Paciente E2E")).toBeVisible();
     await expect.soft(comboboxWith(drawer, "Limpeza de Pele (60min)")).toBeVisible();
     await expect.soft(comboboxWith(drawer, "Dra. E2E")).toBeVisible();
-    // Data e horário ficam para a recepcionista escolher.
     await expect.soft(drawer.getByLabel("Data *")).toHaveValue("");
     await expect.soft(drawer.getByLabel("Horário *")).toHaveValue("");
     await expect(
@@ -359,7 +354,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
     await expect.soft(drawer.getByLabel("Data *")).toHaveValue("");
     await closeDrawer(page, drawer);
 
-    // O prefill do reagendamento não pode sobreviver à próxima criação pela grade.
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
     await freeSlotAt(page, "11:00").click();
     await expect(comboboxWith(drawer, "Selecione o paciente")).toBeVisible();
     await expect.soft(drawer.getByLabel("Data *")).toHaveValue(TODAY);

@@ -22,22 +22,31 @@ function trackAgendaCalls(page: Page): AgendaCall[] {
   return calls;
 }
 
-const scanCalls = (calls: AgendaCall[]) => calls.filter((call) => call.to !== null);
-const dayCalls = (calls: AgendaCall[]) => calls.filter((call) => call.to === null);
+const GRID_WINDOW_DAYS = 7;
 
-const banner = (page: Page) => page.locator("div[class*='bg-warning-bg']");
+const spanInDays = (call: AgendaCall) =>
+  call.to === null
+    ? 0
+    : (Date.parse(`${call.to}T00:00:00Z`) - Date.parse(`${call.date}T00:00:00Z`)) / 86_400_000;
+
+const scanCalls = (calls: AgendaCall[]) => calls.filter((call) => spanInDays(call) > GRID_WINDOW_DAYS);
+const dayCalls = (calls: AgendaCall[]) => calls.filter((call) => spanInDays(call) <= GRID_WINDOW_DAYS);
+
+const banner = (page: Page) =>
+  page.getByText("Agendamentos precisam de revisão", { exact: true }).locator("../..");
 
 const goToDate = (page: Page) => page.getByRole("button", { name: "Ir para a data" });
 
 const dateLabel = (page: Page) =>
-  page.getByRole("button", { name: "Hoje", exact: true }).locator("xpath=following-sibling::span[1]");
+  page
+    .getByRole("heading", { name: "Agenda", exact: true, level: 1 })
+    .locator("xpath=following-sibling::p[1]");
 
 const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
 
-const markerIn = (appointment: Locator) => appointment.locator("[class*='bg-warning-bg']");
-
-const nextDay = (page: Page) => page.getByRole("button", { name: "Próximo dia" });
+const markerIn = (appointment: Locator) =>
+  appointment.getByText("Em revisão", { exact: true }).locator("..");
 
 const drawer = (page: Page, patient: string) =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: patient, exact: true }) });
@@ -72,22 +81,20 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     ]);
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-07",
-      to: null,
+      to: "2026-09-13",
       professionalId: null,
     });
 
     await goToDate(page).click();
 
-    // A agenda passa a mostrar 09/09 e pede aquele dia ao backend.
-    await expect(dateLabel(page)).toHaveText("quarta-feira, 09 de setembro");
+    await expect(dateLabel(page)).toHaveText("Semana de 07 a 13 de setembro · 4 agendamentos");
     await expect(atTime(page, "09:00")).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
-      date: "2026-09-09",
-      to: null,
+      date: "2026-09-07",
+      to: "2026-09-13",
       professionalId: null,
     });
 
-    // O agendamento da data se distingue do vizinho que não foi devolvido.
     const returned = atTime(page, "09:00");
     const untouched = atTime(page, "10:00");
     await expect.soft(returned).toHaveAccessibleName(/Ana Revisada/);
@@ -103,10 +110,9 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
 
     await expect(banner(page)).toContainText("2 agendamentos");
 
-    await page.getByRole("combobox").click();
+    await page.getByRole("combobox").first().click();
     await page.getByRole("option", { name: PROFESSIONAL_IN_REVIEW.name }).click();
 
-    // Só a devolução de 21/09 é dele: texto no singular, com a data dela.
     await expect(banner(page)).toContainText("1 agendamento está em revisão, em 21/09.");
     await expect.soft(banner(page)).not.toContainText("09/09");
 
@@ -118,14 +124,14 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
 
     await goToDate(page).click();
 
-    await expect(dateLabel(page)).toHaveText("segunda-feira, 21 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 21 a 27 de setembro");
     const returned = atTime(page, "14:00");
     await expect(returned).toBeVisible();
     await expect.soft(returned).toHaveAccessibleName(/Bento Revisado/);
     await expect.soft(markerIn(returned)).toBeVisible();
     expect.soft(dayCalls(calls).at(-1)).toEqual({
       date: "2026-09-21",
-      to: null,
+      to: "2026-09-27",
       professionalId: PROFESSIONAL_IN_REVIEW.id,
     });
   });
@@ -139,8 +145,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     // ela a data do aviso.
     await expect(banner(page)).toContainText("2 agendamentos estão em revisão. O primeiro é em 09/09.");
 
-    await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("terça-feira, 08 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 07 a 13 de setembro");
 
     const cancelled = atTime(page, "08:00");
     await expect(cancelled).toBeVisible();
@@ -160,9 +165,7 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
     await page.keyboard.press("Escape");
     await expect(cancelledDetails).toBeHidden();
 
-    await nextDay(page).click();
-    await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("quinta-feira, 10 de setembro");
+    await expect(dateLabel(page)).toContainText("Semana de 07 a 13 de setembro");
 
     const completed = atTime(page, "11:00");
     await expect(completed).toBeVisible();
@@ -179,7 +182,6 @@ test.describe("aviso de agendamentos em revisão na agenda", () => {
       .soft(completedDetails.getByText(REVIEW_REASONS.completed, { exact: true }))
       .toBeVisible();
 
-    // Passar pelos dois dias não mexeu na conta do aviso.
     await page.keyboard.press("Escape");
     await expect(banner(page).first()).toContainText(
       "2 agendamentos estão em revisão. O primeiro é em 09/09.",
@@ -203,7 +205,6 @@ test.describe("agenda sem nenhuma devolução em revisão", () => {
       /Paciente E2E/,
     );
 
-    // A varredura aconteceu e voltou sem nada — não é consulta que faltou.
     expect.soft(scanCalls(calls)).toEqual([
       { date: "2026-08-03", to: "2026-08-31", professionalId: null },
     ]);
@@ -214,7 +215,7 @@ test.describe("agenda sem nenhuma devolução em revisão", () => {
     await expect.soft(page.getByText(/em revisão\.$/)).toHaveCount(0);
 
     // "Em revisão" continua na legenda: é rótulo fixo, não sinal de pendência.
-    const legend = page.getByText("Legenda:").locator("..");
+    const legend = page.getByRole("group", { name: "Legenda dos status da agenda" });
     await expect.soft(legend.getByText("Em revisão")).toBeVisible();
   });
 });

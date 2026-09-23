@@ -8,7 +8,7 @@ import {
   type UseFormRegister,
   type UseFormSetValue,
 } from "react-hook-form";
-import { Input, Label, Textarea } from "@/shared/ui";
+import { ControlledSelect, Input, Label, Textarea } from "@/shared/ui";
 import type { Client } from "@/shared/types/client";
 import type { Procedure } from "@/shared/types/procedure";
 import type { AppointmentForm } from "../schemas";
@@ -20,7 +20,6 @@ import {
 import { calendarDate, formatTime } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { TimeSlotField } from "./TimeSlotField";
-import { ControlledSelect } from "./ControlledSelect";
 
 interface AppointmentFormFieldsProps {
   control: Control<AppointmentForm>;
@@ -80,8 +79,6 @@ export function AppointmentFormFields({
   const professionals = professionalsQuery.data;
   const rooms = roomsQuery.data;
 
-  // Trocar o procedimento revalida as seleções dependentes: o que ficou fora
-  // da nova lista é limpo; o que segue válido é preservado.
   useEffect(() => {
     if (professionals && professionalId && !professionals.some((p) => p.id === professionalId)) {
       setValue("professional_id", "");
@@ -137,7 +134,7 @@ export function AppointmentFormFields({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="date">Data *</Label>
           <Input id="date" type="date" {...register("date")} />
-          {errors.date && <p className="text-xs text-danger-fg">{errors.date.message}</p>}
+          {errors.date && <p className="text-body-sm text-danger-fg">{errors.date.message}</p>}
         </div>
         <TimeSlotField
           control={control}

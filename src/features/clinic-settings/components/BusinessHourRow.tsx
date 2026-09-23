@@ -1,10 +1,10 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
-import { Button, Checkbox, Label } from "@/shared/ui";
+import { Button, Checkbox, Label, NativeSelect } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import { copyTargets } from "../lib/businessHours";
-import { HOURS_GRID_CLASS, MOBILE_COLUMN_LABEL_CLASS, SELECT_CLASS } from "../lib/styles";
+import { HOURS_GRID_CLASS, MOBILE_COLUMN_LABEL_CLASS } from "../lib/styles";
 import { TIME_OPTIONS } from "@/shared/lib/clinic-schedule";
 import type { ClinicSettingsSchema } from "../schemas";
 
@@ -42,7 +42,7 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-3 border-b border-border pb-3 last:border-0 sm:items-start",
+        "grid grid-cols-1 gap-3 border-b border-neutral-200 pb-3 last:border-0 sm:items-start",
         HOURS_GRID_CLASS,
       )}
     >
@@ -65,9 +65,8 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
         <span aria-hidden="true" className={MOBILE_COLUMN_LABEL_CLASS}>
           Abertura
         </span>
-        <select
+        <NativeSelect
           aria-label={`Abertura de ${label}`}
-          className={SELECT_CLASS}
           disabled={!isOpen}
           {...register(`business_hours.${index}.opening_time`)}
         >
@@ -76,9 +75,9 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
               {time}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {errors?.opening_time && (
-          <p className="text-sm text-destructive">{errors.opening_time.message}</p>
+          <p className="text-body-sm text-danger-fg">{errors.opening_time.message}</p>
         )}
       </div>
 
@@ -86,9 +85,8 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
         <span aria-hidden="true" className={MOBILE_COLUMN_LABEL_CLASS}>
           Fechamento
         </span>
-        <select
+        <NativeSelect
           aria-label={`Fechamento de ${label}`}
-          className={SELECT_CLASS}
           disabled={!isOpen}
           {...register(`business_hours.${index}.closing_time`)}
         >
@@ -97,9 +95,9 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
               {time}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {errors?.closing_time && (
-          <p className="text-sm text-destructive">{errors.closing_time.message}</p>
+          <p className="text-body-sm text-danger-fg">{errors.closing_time.message}</p>
         )}
       </div>
 

@@ -23,7 +23,6 @@ const OPEN_APPOINTMENT = appointmentWithStatus(IDS.appointment, "confirmed", {
   client: { id: IDS.client, name: PATIENT },
 });
 
-/** Agenda do dia servida ao client, com troca de conteúdo após a ação dar certo. */
 async function serveAgenda(page: Page): Promise<{ replace: (next: unknown[]) => void }> {
   let current: unknown[] = [OPEN_APPOINTMENT];
 
@@ -129,7 +128,6 @@ test.describe("ações do painel de detalhes recusadas pelo backend", () => {
 
     const reason = panel(page).getByLabel("Motivo do cancelamento *");
     await expect(reason).toBeVisible();
-    // Motivo é obrigatório: sem ele não há o que enviar.
     await expect.soft(action(page, "Confirmar cancelamento")).toBeDisabled();
 
     await reason.fill("Paciente pediu para remarcar");
@@ -140,7 +138,6 @@ test.describe("ações do painel de detalhes recusadas pelo backend", () => {
       .soft(attempts, "o motivo digitado precisa ir no corpo do PATCH")
       .toEqual([{ id: IDS.appointment, body: { reason: "Paciente pediu para remarcar" } }]);
     await expect.soft(page.getByText("Agendamento cancelado.")).toBeHidden();
-    // A recusa não pode custar o que já foi digitado nem tirar o painel da tela.
     await expect(panel(page)).toBeVisible();
     await expect.soft(reason).toHaveValue("Paciente pediu para remarcar");
     await expect.soft(panel(page).getByText("Confirmado", { exact: true })).toBeVisible();

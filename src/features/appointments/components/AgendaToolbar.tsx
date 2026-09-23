@@ -3,72 +3,172 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
+  LuxSegmentedControl,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-import { shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
+import { todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { shiftPeriod, type AgendaRange } from "../lib/period";
+import { StatusLegend } from "./StatusLegend";
 
-interface Professional {
+interface Option {
   id: string;
   name: string;
+}
+
+export interface AgendaFilters {
+  professionalId: string;
+  roomId: string;
+  equipmentId: string;
 }
 
 interface AgendaToolbarProps {
   date: string;
   onDateChange: (date: string) => void;
-  professionalId: string;
-  onProfessionalChange: (id: string) => void;
-  professionals: Professional[];
+  range: AgendaRange;
+  onRangeChange: (range: AgendaRange) => void;
+  showFilters: boolean;
+  showResourceFilters: boolean;
+  filters: AgendaFilters;
+  onFiltersChange: (filters: AgendaFilters) => void;
+  professionals: Option[];
+  rooms: Option[];
+  equipment: Option[];
 }
 
 const ALL = "all";
 
-function formatFull(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-  });
+const RANGES = [
+  { value: "day", label: "Dia" },
+  { value: "week", label: "Semana" },
+  { value: "month", label: "Mês" },
+] as const;
+
+const NAV_LABELS: Record<AgendaRange, { previous: string; next: string }> = {
+  day: { previous: "Dia anterior", next: "Próximo dia" },
+  week: { previous: "Semana anterior", next: "Próxima semana" },
+  month: { previous: "Mês anterior", next: "Próximo mês" },
+};
+
+interface FilterSelectProps {
+  label: string;
+  placeholder: string;
+  value: string;
+  allLabel: string;
+  options: Option[];
+  onChange: (value: string) => void;
+}
+
+function FilterSelect({
+  label,
+  placeholder,
+  value,
+  allLabel,
+  options,
+  onChange,
+}: Readonly<FilterSelectProps>) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
+      <SelectTrigger className="w-44" aria-label={label}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>{allLabel}</SelectItem>
+        {options.map((option) => (
+          <SelectItem key={option.id} value={option.id}>
+            {option.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 export function AgendaToolbar({
   date,
   onDateChange,
-  professionalId,
-  onProfessionalChange,
+  range,
+  onRangeChange,
+  showFilters,
+  showResourceFilters,
+  filters,
+  onFiltersChange,
   professionals,
-}: AgendaToolbarProps) {
+  rooms,
+  equipment,
+}: Readonly<AgendaToolbarProps>) {
   const timeZone = useClinicTimezone();
+  const nav = NAV_LABELS[range];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => onDateChange(shiftCalendarDate(date, -1))}>
-          <ChevronLeft className="size-4" />
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={nav.previous}
+          onClick={() => onDateChange(shiftPeriod(range, date, -1))}
+        >
+          <ChevronLeft />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={nav.next}
+          onClick={() => onDateChange(shiftPeriod(range, date, 1))}
+        >
+          <ChevronRight />
         </Button>
         <Button variant="outline" size="sm" onClick={() => onDateChange(todayDate(timeZone))}>
           Hoje
         </Button>
-        <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => onDateChange(shiftCalendarDate(date, 1))}>
-          <ChevronRight className="size-4" />
-        </Button>
-        <span className="ml-1 text-sm font-medium capitalize text-neutral-700">{formatFull(date)}</span>
       </div>
 
-      <Select
-        value={professionalId || ALL}
-        onValueChange={(v) => onProfessionalChange(v === ALL ? "" : v)}
-      >
-        <SelectTrigger className="w-56"><SelectValue placeholder="Todos os profissionais" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>Todos os profissionais</SelectItem>
-          {professionals.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <LuxSegmentedControl
+        label="Período da agenda"
+        value={range}
+        options={RANGES}
+        onValueChange={onRangeChange}
+      />
+
+      {showFilters && (
+        <FilterSelect
+          label="Filtrar por profissional"
+          placeholder="Profissionais"
+          value={filters.professionalId}
+          allLabel="Todos os profissionais"
+          options={professionals}
+          onChange={(professionalId) => onFiltersChange({ ...filters, professionalId })}
+        />
+      )}
+      {showFilters && showResourceFilters && (
+        <>
+          <FilterSelect
+            label="Filtrar por sala"
+            placeholder="Salas"
+            value={filters.roomId}
+            allLabel="Todas as salas"
+            options={rooms}
+            onChange={(roomId) => onFiltersChange({ ...filters, roomId })}
+          />
+          <FilterSelect
+            label="Filtrar por equipamento"
+            placeholder="Equipamentos"
+            value={filters.equipmentId}
+            allLabel="Todos os equipamentos"
+            options={equipment}
+            onChange={(equipmentId) => onFiltersChange({ ...filters, equipmentId })}
+          />
+        </>
+      )}
+
+      <div className="ml-auto">
+        <StatusLegend />
+      </div>
     </div>
   );
 }

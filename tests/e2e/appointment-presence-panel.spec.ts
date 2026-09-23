@@ -84,7 +84,6 @@ const block = (page: Page, plan: Planned): Locator =>
     name: new RegExp(`^${label(fromNow(plan.start))} ${plan.patient}`),
   });
 
-/** Painel de detalhes do agendamento de um paciente (o título é o nome dele). */
 const panel = (page: Page, patient: string): Locator =>
   page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: patient }) });
 
@@ -135,7 +134,6 @@ test.describe("confirmação de presença pelo painel de detalhes", () => {
 
     await expect(page.getByText("Presença confirmada.")).toBeVisible();
     expect.soft(confirmed).toEqual([IDS.appointmentUpcoming]);
-    // Nenhum diálogo de confirmação intermediário: só o próprio painel na tela.
     await expect.soft(page.getByRole("dialog")).toHaveCount(1);
     await expect(panel(page, UPCOMING.patient)).toBeVisible();
     await expect(
@@ -335,7 +333,6 @@ test.describe("marcação de falta pelo painel de detalhes", () => {
       .toBeHidden();
     await closePanel(page, ended.patient);
 
-    // Encerrado sem nenhuma ação possível: aí sim o painel se declara somente leitura.
     await openPanel(page, finished);
     await expect(panel(page, finished.patient).getByText("Somente leitura")).toBeVisible();
     await expect.soft(action(page, finished.patient, "Marcar falta")).toBeHidden();

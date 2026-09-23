@@ -1,6 +1,13 @@
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { AppLayout, Button, LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
+import {
+  AppLayout,
+  Button,
+  LuxAccessUnconfirmed,
+  LuxclinMark,
+  LuxclinWordmark,
+  LuxProfileUnavailable,
+} from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { requireSession } from "@/shared/lib/require-session";
@@ -12,7 +19,10 @@ function FallbackShell({ children }: Readonly<{ children: React.ReactNode }>) {
     <div className="min-h-screen bg-neutral-50">
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <span className="text-h3 font-semibold text-primary-600">Luxclin</span>
+          <span className="flex items-center gap-2">
+            <LuxclinMark size="sm" />
+            <LuxclinWordmark size="sm" />
+          </span>
           <form action={signOutAction}>
             <Button type="submit" variant="ghost" size="sm">
               <LogOut className="size-4" />

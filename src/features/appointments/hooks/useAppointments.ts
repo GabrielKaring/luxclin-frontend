@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
-import { AGENDA_KEY } from "@/shared/lib/queryKeys";
+import { AGENDA_KEY, CLIENT_APPOINTMENTS_KEY } from "@/shared/lib/queryKeys";
 import {
   AgendaLoadError,
   AppointmentConflictError,
@@ -68,7 +68,6 @@ async function parseError(response: Response): Promise<never> {
     suggestions?: string[];
   };
 
-  // A detecção de conflito não depende da mensagem: usa o `conflict` do corpo.
   if (response.status === 409 && body.conflict) {
     throw new AppointmentConflictError(
       body.conflict,
@@ -96,9 +95,9 @@ export function useCreateAppointment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Agendamento criado com sucesso!");
     },
-    // Conflitos (409) são tratados inline pelo formulário; demais erros viram toast.
     onError: (error: Error) => {
       if (!(error instanceof AppointmentConflictError)) toast.error(error.message);
     },
@@ -122,6 +121,7 @@ export function useUpdateAppointment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Agendamento atualizado com sucesso!");
     },
     onError: (error: Error) => {
@@ -145,6 +145,7 @@ export function useCancelAppointment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Agendamento cancelado.");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -164,6 +165,7 @@ export function useCheckInAppointment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Atendimento iniciado.");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -183,6 +185,7 @@ export function useConfirmAppointment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Presença confirmada.");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -202,6 +205,7 @@ export function useMarkNoShow() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       toast.success("Falta registrada.");
     },
     onError: (error: Error) => toast.error(error.message),

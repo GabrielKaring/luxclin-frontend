@@ -6,7 +6,7 @@ import { api, parseApiError } from "@/shared/api";
 import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateRoomSchema, UpdateRoomSchema } from "../schemas";
 
-export function useRooms(search?: string, page = 1) {
+export function useRooms(search = "", page = 1) {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("search", search);
 
@@ -17,17 +17,8 @@ export function useRooms(search?: string, page = 1) {
       if (!response.ok) throw new Error("Erro ao carregar salas.");
       return response.json();
     },
-  });
-}
-
-export function useAllRooms() {
-  return useQuery<PaginatedRooms>({
-    queryKey: ["rooms", "all"],
-    queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/rooms?per_page=100");
-      if (!response.ok) throw new Error("Erro ao carregar salas.");
-      return response.json();
-    },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === search ? previous : undefined,
   });
 }
 
@@ -84,8 +75,8 @@ export function useDeactivateRoom() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await api(`/api/proxy/api/v1/rooms/${id}`, {
-        method: "DELETE",
+      const response = await api(`/api/proxy/api/v1/rooms/${id}/deactivate`, {
+        method: "POST",
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
@@ -95,6 +86,49 @@ export function useDeactivateRoom() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       toast.success("Sala inativada com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useActivateRoom() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/rooms/${id}/activate`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao reativar sala."));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      toast.success("Sala reativada com sucesso.");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useDeleteRoom() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api(`/api/proxy/api/v1/rooms/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(error, "Erro ao excluir sala."));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      queryClient.invalidateQueries({ queryKey: ["equipment"] });
+      toast.success("Sala excluída com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
   });

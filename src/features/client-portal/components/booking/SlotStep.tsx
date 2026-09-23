@@ -1,7 +1,14 @@
 "use client";
 
 import { CalendarOff } from "lucide-react";
-import { Button, Input, Label, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import {
+  CARD_FRAME,
+  Input,
+  Label,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import type { PortalSlot } from "@/shared/types/portalBooking";
 import { usePortalAvailability } from "../../hooks/usePortalBooking";
@@ -28,7 +35,7 @@ function SlotGrid({
   const timeZone = useClinicTimezone();
 
   if (isLoading) {
-    return <div className="h-24 animate-pulse rounded-md border border-neutral-200 bg-white" />;
+    return <div className={cn(CARD_FRAME, "h-24 animate-pulse")} />;
   }
 
   if (isError) {
@@ -37,9 +44,7 @@ function SlotGrid({
         title="Não foi possível carregar os horários"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );

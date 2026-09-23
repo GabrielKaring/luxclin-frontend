@@ -4,7 +4,7 @@ import { apiError } from "./fixtures/proxy-mock";
 
 const STUB_DAY = "2026-08-03";
 const STUB_DAY_NOON = new Date(`${STUB_DAY}T12:00:00Z`);
-const NEXT_DAY = "2026-08-04";
+const NEXT_PERIOD = "2026-08-10";
 
 const AGENDA_PATH = "/api/proxy/api/v1/appointments";
 
@@ -17,17 +17,33 @@ const failedHeading = (page: Page): Locator =>
   page.getByRole("heading", { name: LOAD_FAILED, exact: true });
 
 const retryButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Tentar de novo", exact: true });
+  page.getByRole("button", { name: "Tentar novamente", exact: true });
 
 const gridSlots = (page: Page): Locator =>
-  page.getByRole("button", { name: "Criar agendamento neste horário" });
+  page.getByRole("button", { name: /^Criar agendamento/ });
 
 const existingBlock = (page: Page): Locator =>
   page.getByRole("button", { name: /09:00.*Paciente E2E/ });
 
-const nextDay = (page: Page): Locator => page.getByRole("button", { name: "Próximo dia" });
+const daySubtitle = (page: Page): Locator =>
+  page
+    .getByRole("heading", { name: "Agenda", exact: true, level: 1 })
+    .locator("xpath=following-sibling::p[1]");
 
-const previousDay = (page: Page): Locator => page.getByRole("button", { name: "Dia anterior" });
+const nextDay = (page: Page): Locator => page.getByRole("button", { name: "Próxima semana" });
+
+const previousDay = (page: Page): Locator => page.getByRole("button", { name: "Semana anterior" });
+
+const GRID_WINDOW_DAYS = 7;
+
+function isReviewScan(params: URLSearchParams): boolean {
+  const date = params.get("date");
+  const to = params.get("to");
+
+  if (!date || !to) return false;
+
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000 > GRID_WINDOW_DAYS;
+}
 
 type Failure = { status: number; code: string; retryAfter?: string };
 
@@ -42,7 +58,7 @@ async function stubAgendaDay(page: Page, handler: DayHandler): Promise<string[]>
     async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      if (request.method() !== "GET" || url.searchParams.has("to")) return route.fallback();
+      if (request.method() !== "GET" || isReviewScan(url.searchParams)) return route.fallback();
 
       const date = url.searchParams.get("date") ?? "";
       const attempt = (attempts.get(date) ?? 0) + 1;
@@ -90,12 +106,14 @@ test("excesso de requisições na agenda anuncia a espera e esconde a grade até
   await expect.soft(gridSlots(page)).toHaveCount(0);
   await expect.soft(existingBlock(page)).toHaveCount(0);
   await expect.soft(retryButton(page)).toBeVisible();
+  await expect.soft(daySubtitle(page)).toHaveText("Semana de 03 a 09 de agosto");
 
   throttled = false;
   await retryButton(page).click();
 
   await expect(existingBlock(page)).toBeVisible();
   await expect.soft(failedHeading(page)).toHaveCount(0);
+  await expect.soft(daySubtitle(page)).toHaveText("Semana de 03 a 09 de agosto · 1 agendamento");
 });
 
 test("erro ao revalidar a agenda já carregada mantém a grade na tela", async ({
@@ -115,7 +133,7 @@ test("erro ao revalidar a agenda já carregada mantém a grade na tela", async (
   await expect(existingBlock(page)).toBeVisible();
 
   await nextDay(page).click();
-  await expect.poll(() => requested.includes(NEXT_DAY)).toBe(true);
+  await expect.poll(() => requested.includes(NEXT_PERIOD)).toBe(true);
 
   await page.clock.runFor(90_000);
   await previousDay(page).click();

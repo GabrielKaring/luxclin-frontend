@@ -145,13 +145,13 @@ export function PreferencesStep() {
         />
         <div className="space-y-0.5">
           <Label htmlFor="uses_commission">A clínica trabalha com comissão</Label>
-          <p className="text-caption text-neutral-600">
+          <p className="text-caption">
             Habilita o cálculo de comissão dos profissionais no módulo financeiro.
           </p>
         </div>
       </div>
 
-      {generalError && <p className="text-sm text-destructive">{generalError}</p>}
+      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Concluir cadastro"}

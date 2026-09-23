@@ -13,6 +13,10 @@ import {
   CardTitle,
   Label,
   LuxConflictBanner,
+  LuxLinesSkeleton,
+  LuxLoadFailed,
+  LuxRetryButton,
+  NativeSelect,
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
@@ -22,9 +26,9 @@ import { CLINIC_TIMEZONES } from "@/shared/lib/clinic-schedule";
 import { WEEKDAYS } from "../lib/weekdays";
 import { toFormDays, toPayloadDays } from "../lib/businessHours";
 import { describeFlaggedDays } from "../lib/flaggedForReview";
-import { HOURS_GRID_CLASS, SELECT_CLASS } from "../lib/styles";
+import { HOURS_GRID_CLASS } from "../lib/styles";
 import type { FlaggedForReviewDay } from "@/shared/types/clinic";
-import { useClinicSettings } from "../hooks/useClinicSettings";
+import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import {
   ClinicSettingsUpdateError,
   useUpdateClinicSettings,
@@ -34,7 +38,7 @@ import { BusinessHourRow } from "./BusinessHourRow";
 const RENDERED_FIELD = /^(timezone|business_hours(\.\d+\.(opening_time|closing_time))?)$/;
 
 export function BusinessHoursSection() {
-  const { data: settings, isLoading, isError } = useClinicSettings();
+  const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const updateMutation = useUpdateClinicSettings();
   const hydrated = useHydrated();
 
@@ -66,7 +70,6 @@ export function BusinessHoursSection() {
       setFlagged(saved.flagged_for_review ?? []);
       toast.success("Dias de atendimento atualizados.");
     } catch (err) {
-      // 422 vira mensagem por campo, sem toast genérico engolindo a validação.
       if (err instanceof ClinicSettingsUpdateError) {
         const entries = Object.entries(parseFieldErrors(err.body));
         const onScreen = entries.filter(([field]) => RENDERED_FIELD.test(field));
@@ -97,12 +100,13 @@ export function BusinessHoursSection() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading && <p className="text-sm text-muted-foreground">Carregando configurações…</p>}
+        {isLoading && <LuxLinesSkeleton label="Carregando os horários de funcionamento" rows={3} />}
 
         {!isLoading && isError && (
-          <p className="text-sm text-destructive">
-            Não foi possível carregar as configurações da clínica.
-          </p>
+          <LuxLoadFailed
+            title="Não foi possível carregar as configurações da clínica"
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+          />
         )}
 
         {!isLoading && !isError && (
@@ -110,24 +114,24 @@ export function BusinessHoursSection() {
             <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-6">
               <div className="space-y-1">
                 <Label htmlFor="timezone">Fuso horário</Label>
-                <select id="timezone" className={SELECT_CLASS} {...register("timezone")}>
+                <NativeSelect id="timezone" {...register("timezone")}>
                   {CLINIC_TIMEZONES.map((tz) => (
                     <option key={tz.value} value={tz.value}>
                       {tz.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 {formState.errors.timezone && (
-                  <p className="text-sm text-destructive">{formState.errors.timezone.message}</p>
+                  <p className="text-body-sm text-danger-fg">{formState.errors.timezone.message}</p>
                 )}
               </div>
 
               <div className="space-y-3">
-                {gridMessage && <p className="text-sm text-destructive">{gridMessage}</p>}
+                {gridMessage && <p className="text-body-sm text-danger-fg">{gridMessage}</p>}
 
                 <div
                   className={cn(
-                    "hidden gap-3 text-sm font-medium text-muted-foreground sm:grid",
+                    "hidden gap-3 text-body-sm font-medium text-neutral-600 sm:grid",
                     HOURS_GRID_CLASS,
                   )}
                 >

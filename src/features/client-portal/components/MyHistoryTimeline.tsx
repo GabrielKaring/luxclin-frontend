@@ -1,10 +1,17 @@
 "use client";
 
 import { History, User } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
+import {
+  CARD_FRAME,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { cn } from "@/shared/lib/utils";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
 import { LoadMore } from "./LoadMore";
 
@@ -15,7 +22,7 @@ function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointmen
     <li className="group relative flex gap-4 pb-6 last:pb-0">
       <span
         aria-hidden
-        className="absolute top-4 bottom-0 left-[7px] w-px bg-neutral-200 group-last:hidden"
+        className="absolute top-4 bottom-0 left-1.75 w-px bg-neutral-200 group-last:hidden"
       />
       <span
         aria-hidden
@@ -23,7 +30,7 @@ function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointmen
       />
 
       <div className="min-w-0 flex-1">
-        <p className="text-caption text-neutral-600">
+        <p className="text-caption">
           {formatFullDate(appointment.starts_at, timeZone)} às{" "}
           <span className="lux-num">
             {formatAppointmentTime(appointment.starts_at, timeZone)}
@@ -53,8 +60,8 @@ export function MyHistoryTimeline() {
     if (isLoading) {
       return (
         <div className="space-y-3">
-          <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
-          <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
+          <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
+          <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
         </div>
       );
     }
@@ -65,9 +72,7 @@ export function MyHistoryTimeline() {
           title="Não foi possível carregar seu histórico"
           message="Verifique a conexão e tente de novo."
           action={
-            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-              {isFetching ? "Carregando…" : "Tentar novamente"}
-            </Button>
+            <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
           }
         />
       );

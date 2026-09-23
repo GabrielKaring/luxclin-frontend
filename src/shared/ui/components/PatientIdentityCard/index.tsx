@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { Cake, IdCard, Mail, Phone } from "lucide-react";
+import type { Client } from "@/shared/types/client";
+import { Card } from "../../primitives/card";
+import { LuxAvatar, avatarColor } from "../../primitives/lux-avatar";
+import { LuxBadge } from "../../primitives/lux-badge";
+
+interface LuxPatientIdentityCardProps {
+  client: Client;
+  actions?: ReactNode;
+  metrics?: ReactNode;
+}
+
+export function LuxPatientIdentityCard({
+  client,
+  actions,
+  metrics,
+}: Readonly<LuxPatientIdentityCardProps>) {
+  return (
+    <Card className="p-6">
+      <div className="flex flex-wrap items-start gap-5">
+        <LuxAvatar name={client.full_name} size="xl" color={avatarColor(client.full_name)} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-h1">{client.full_name}</h1>
+            {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-neutral-600">
+            <Meta icon={<IdCard className="size-4" />} value={client.cpf ?? "CPF não informado"} />
+            <Meta
+              icon={<Cake className="size-4" />}
+              value={client.age !== null ? `${client.age} anos` : "Idade não informada"}
+            />
+            <Meta
+              icon={<Phone className="size-4" />}
+              value={client.phone ?? "Telefone não informado"}
+            />
+            {client.email && <Meta icon={<Mail className="size-4" />} value={client.email} />}
+          </div>
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+
+      {metrics && <div className="mt-5 border-t border-neutral-100 pt-5">{metrics}</div>}
+    </Card>
+  );
+}
+
+function Meta({ icon, value }: Readonly<{ icon: ReactNode; value: string }>) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {icon}
+      {value}
+    </span>
+  );
+}

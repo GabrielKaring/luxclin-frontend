@@ -45,31 +45,42 @@
   --color-info-fg:        #1A3A7A;
   --color-info-border:    #5A82D4;
 
+  /* ===== Avatar · sequência de cor por nome ===== */
+  --color-avatar-1: var(--color-primary-600);
+  --color-avatar-2: var(--color-accent-600);
+  --color-avatar-3: #3F66BD;
+  --color-avatar-4: #8F5E00;
+  --color-avatar-5: #7A5AE0;
+  --color-avatar-6: #087F7B;
+  --color-avatar-7: #B54A62;
+  --color-avatar-8: #8A6E2F;
+
   /* ===== Aliases shadcn (necessários para os componentes shadcn) ===== */
   --color-background:            #ffffff;
-  --color-foreground:            #302D2A;
+  --color-foreground:            var(--color-neutral-800);
   --color-card:                  #ffffff;
-  --color-card-foreground:       #302D2A;
+  --color-card-foreground:       var(--color-neutral-800);
   --color-popover:               #ffffff;
-  --color-popover-foreground:    #302D2A;
-  --color-primary:               #A83A52;
+  --color-popover-foreground:    var(--color-neutral-800);
+  --color-primary:               var(--color-primary-600);
   --color-primary-foreground:    #ffffff;
-  --color-secondary:             #EFEDE9;
-  --color-secondary-foreground:  #302D2A;
-  --color-muted:                 #EFEDE9;
-  --color-muted-foreground:      #5E5A55;
-  --color-accent:                #3A7434;
-  --color-accent-foreground:     #ffffff;
-  --color-destructive:           #D4687E;
+  --color-secondary:             var(--color-neutral-100);
+  --color-secondary-foreground:  var(--color-neutral-800);
+  --color-muted:                 var(--color-neutral-100);
+  --color-muted-foreground:      var(--color-neutral-600);
+  --color-accent:                var(--color-neutral-100);
+  --color-accent-foreground:     var(--color-neutral-800);
+  --color-destructive:           var(--color-danger-border);
   --color-destructive-foreground:#ffffff;
-  --color-border:                #DDD9D3;
-  --color-input:                 #DDD9D3;
-  --color-ring:                  #D4687E;
+  --color-border:                var(--color-neutral-200);
+  --color-input:                 var(--color-neutral-200);
+  --color-ring:                  var(--color-primary-400);
 
   /* ===== Tipografia ===== */
   /* --font-sans e --font-mono são definidos pelo next/font via className no <html> do RootLayout */
 
   /* ===== Radius ===== */
+  --radius-xs: 2px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -79,6 +90,9 @@
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
   --shadow-md: 0 1px 3px rgba(0,0,0,0.08);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.06);
+
+  /* ===== Tracking ===== */
+  --tracking-brand: -0.02em;
 
   /* ===== Animation ===== */
   --ease-lux:    cubic-bezier(.2,.7,.3,1);
@@ -102,22 +116,79 @@
 }
 
 /* ===== Utilitário tabular nums ===== */
-.lux-num {
+@utility lux-num {
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== Escala tipográfica padronizada ===== */
-@layer components {
-  .text-display { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
-  .text-h1      { font-size: 22px; line-height: 1.3;  font-weight: 600; letter-spacing: -0.01em; }
-  .text-h2      { font-size: 17px; line-height: 1.4;  font-weight: 600; }
-  .text-h3      { font-size: 12px; line-height: 1.4;  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); }
-  .text-body-sm { font-size: 13px; line-height: 1.5; }
-  .text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-400); }
+/* ===== Escala tipográfica padronizada (ver docs/arquitetura/06-design-system.md) ===== */
+@utility text-display { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
+@utility text-h1      { font-size: 22px; line-height: 1.3;  font-weight: 600; letter-spacing: -0.01em; }
+@utility text-h2      { font-size: 17px; line-height: 1.4;  font-weight: 600; }
+@utility text-h3      { font-size: 12px; line-height: 1.4;  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-600); }
+@utility text-stat    { font-size: clamp(19px, 2.1vw, 30px); line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; color: var(--color-neutral-900); }
+@utility text-body    { font-size: 15px; line-height: 1.5; }
+@utility text-body-sm { font-size: 13px; line-height: 1.5; }
+@utility text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
+
+/* ===== Movimento ===== */
+@keyframes lux-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lux-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes lux-rise     { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+@keyframes lux-zoom-in  { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: scale(1) } }
+@keyframes lux-zoom-out { from { opacity: 1; transform: scale(1) } to { opacity: 0; transform: scale(.97) } }
+@keyframes lux-panel-in-right  { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes lux-panel-out-right { from { transform: translateX(0) } to { transform: translateX(100%) } }
+@keyframes lux-panel-in-left    { from { transform: translateX(-100%) } to { transform: translateX(0) } }
+@keyframes lux-panel-out-left   { from { transform: translateX(0) } to { transform: translateX(-100%) } }
+@keyframes lux-panel-in-top     { from { transform: translateY(-100%) } to { transform: translateY(0) } }
+@keyframes lux-panel-out-top    { from { transform: translateY(0) } to { transform: translateY(-100%) } }
+@keyframes lux-panel-in-bottom  { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes lux-panel-out-bottom { from { transform: translateY(0) } to { transform: translateY(100%) } }
+
+[data-slot="sheet-content"] {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-drawer);
+  animation-fill-mode: both;
 }
 
-/* ===== Drawer animation ===== */
-[data-slot="sheet-content"][data-side="right"] {
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(.22,.61,.36,1);
+[data-slot="sheet-content"][data-side="right"][data-state="open"]    { animation-name: lux-panel-in-right }
+[data-slot="sheet-content"][data-side="right"][data-state="closed"]  { animation-name: lux-panel-out-right }
+[data-slot="sheet-content"][data-side="left"][data-state="open"]     { animation-name: lux-panel-in-left }
+[data-slot="sheet-content"][data-side="left"][data-state="closed"]   { animation-name: lux-panel-out-left }
+[data-slot="sheet-content"][data-side="top"][data-state="open"]      { animation-name: lux-panel-in-top }
+[data-slot="sheet-content"][data-side="top"][data-state="closed"]    { animation-name: lux-panel-out-top }
+[data-slot="sheet-content"][data-side="bottom"][data-state="open"]   { animation-name: lux-panel-in-bottom }
+[data-slot="sheet-content"][data-side="bottom"][data-state="closed"] { animation-name: lux-panel-out-bottom }
+
+[data-slot="overlay"] {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-lux);
+  animation-fill-mode: both;
+}
+
+[data-slot="overlay"][data-state="open"]   { animation-name: lux-fade-in }
+[data-slot="overlay"][data-state="closed"] { animation-name: lux-fade-out }
+
+[data-slot="dialog-content"] {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-lux);
+  animation-fill-mode: both;
+}
+
+[data-slot="dialog-content"][data-motion="zoom"][data-state="open"]   { animation-name: lux-zoom-in }
+[data-slot="dialog-content"][data-motion="zoom"][data-state="closed"] { animation-name: lux-zoom-out }
+[data-slot="dialog-content"][data-motion="fade"][data-state="open"]   { animation-name: lux-fade-in }
+[data-slot="dialog-content"][data-motion="fade"][data-state="closed"] { animation-name: lux-fade-out }
+
+[data-slot="tabs-content"][data-state="active"] {
+  animation: lux-rise 180ms var(--ease-lux) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-content"],
+  [data-slot="overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="tabs-content"][data-state="active"] {
+    animation-duration: 1ms;
+  }
 }

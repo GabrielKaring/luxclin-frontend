@@ -18,7 +18,7 @@ export function NextAppointmentCard({ appointment }: Readonly<NextAppointmentCar
   const timeZone = useClinicTimezone();
 
   return (
-    <article className="rounded-md border border-l-[3px] border-neutral-200 border-l-primary-600 bg-white p-4">
+    <article className="rounded-md border border-l-3 border-neutral-200 border-l-primary-600 bg-white p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-h3">Próximo agendamento</p>

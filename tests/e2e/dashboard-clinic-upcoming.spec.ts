@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { IDS } from "./stub/fixtures";
 
@@ -44,6 +44,8 @@ async function stubAgenda(page: Page, items: StubAppointment[]): Promise<void> {
   );
 }
 
+const cardTimes = (section: Locator) => section.getByText(/^\d{2}:\d{2}$/);
+
 const upcomingSection = (page: Page) =>
   page.locator("section").filter({
     has: page.getByRole("heading", { name: "Próximas 4 horas" }),
@@ -71,7 +73,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await page.goto("/dashboard");
 
     const section = upcomingSection(page);
-    await expect(section.locator(".lux-num")).toHaveText(["14:00", "15:30", "18:00"]);
+    await expect(cardTimes(section)).toHaveText(["14:00", "15:30", "18:00"]);
 
     await expect.soft(section).toContainText("Bruno Agora");
     await expect.soft(section).toContainText("Carla Dentro");
@@ -121,14 +123,14 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await page.goto("/dashboard");
 
     const section = upcomingSection(page);
-    await expect(section.locator(".lux-num")).toHaveText(["14:02", "17:30"]);
+    await expect(cardTimes(section)).toHaveText(["14:02", "17:30"]);
     await expect.soft(section).not.toContainText("Nina Logo Depois");
     await expect(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
     await expect.poll(() => reads).toBe(1);
 
     await page.clock.fastForward("05:00");
 
-    await expect(section.locator(".lux-num")).toHaveText(["17:30", "18:02"]);
+    await expect(cardTimes(section)).toHaveText(["17:30", "18:02"]);
     await expect.soft(section).not.toContainText("Lia Quase Agora");
     await expect.soft(section).toContainText("Nina Logo Depois");
     expect(reads).toBe(1);
@@ -152,13 +154,13 @@ test.describe("próximas 4 horas no painel da clínica", () => {
       .soft(section.getByText("Nada marcado para as próximas 4 horas na agenda de hoje."))
       .toBeVisible();
     await expect.soft(section).not.toContainText("Joana Muito Depois");
-    await expect.soft(section.locator(".lux-num")).toHaveCount(0);
+    await expect.soft(cardTimes(section)).toHaveCount(0);
     await expect
       .soft(page.getByText("Agendamentos hoje", { exact: true }).locator(".."))
       .toContainText("6");
   });
 
-  test("falha ao carregar a agenda mostra Tentar de novo e a lista aparece na segunda tentativa", async ({
+  test("falha ao carregar a agenda mostra o botão de nova tentativa e a lista aparece na segunda tentativa", async ({
     page,
     context,
   }) => {
@@ -198,10 +200,10 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     ).toBeVisible();
     await expect.soft(section).not.toContainText("Nenhum atendimento nas próximas horas");
 
-    await section.getByRole("button", { name: "Tentar de novo" }).click();
+    await section.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(section).toContainText("Kelly Recuperada");
-    await expect.soft(section.locator(".lux-num")).toHaveText(["15:00"]);
+    await expect.soft(cardTimes(section)).toHaveText(["15:00"]);
     await expect
       .soft(section.getByText("Não foi possível carregar os atendimentos do dia"))
       .toHaveCount(0);
@@ -238,7 +240,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await expect
       .soft(page.getByText("Nenhum atendimento nas próximas horas"))
       .toHaveCount(0);
-    await expect.soft(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
   });
 
   test("excesso de requisições na agenda do painel anuncia quanto esperar", async ({
@@ -278,7 +280,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
         ),
       )
       .toBeVisible();
-    await expect.soft(section.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect.soft(section.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
     await expect.soft(section).not.toContainText("Nenhum atendimento nas próximas horas");
   });
 });

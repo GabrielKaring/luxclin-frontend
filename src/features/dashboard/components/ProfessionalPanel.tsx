@@ -4,9 +4,16 @@ import { isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
-import { Button, LuxAccessDenied, LuxLoadFailed, LuxStatCard } from "@/shared/ui";
+import {
+  LuxAccessDenied,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+  LuxStatCard,
+} from "@/shared/ui";
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
 import { failureMessage, isForbidden } from "../lib/errors";
+import { attendancesLabel } from "../lib/header";
 import { ProfessionalPanelSkeleton } from "./ProfessionalPanelSkeleton";
 import { UpcomingAppointments } from "./UpcomingAppointments";
 
@@ -32,40 +39,67 @@ function DayIndicators({ data }: Readonly<{ data: ProfessionalDashboard }>) {
 }
 
 interface ProfessionalPanelProps {
+  greeting: string;
+  today: string;
   timeZone?: string;
 }
 
-export function ProfessionalPanel({ timeZone }: Readonly<ProfessionalPanelProps>) {
+export function ProfessionalPanel({
+  greeting,
+  today,
+  timeZone,
+}: Readonly<ProfessionalPanelProps>) {
   const { data, isPending, isFetching, isError, error, refetch } = useProfessionalDashboard();
 
-  if (isPending) return <ProfessionalPanelSkeleton />;
+  const header = (subtitle: string) => <LuxPageHeader title={greeting} subtitle={subtitle} />;
+
+  if (isPending) {
+    return (
+      <div>
+        {header(today)}
+        <ProfessionalPanelSkeleton />
+      </div>
+    );
+  }
 
   if (isError || !data) {
-    if (isForbidden(error)) return <LuxAccessDenied />;
+    if (isForbidden(error)) {
+      return (
+        <div>
+          {header(today)}
+          <LuxAccessDenied />
+        </div>
+      );
+    }
 
     return (
-      <LuxLoadFailed
-        title="Não foi possível carregar os seus indicadores"
-        message={failureMessage(error)}
-        action={
-          isUserRetryable(error) ? (
-            <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-              {isFetching ? "Carregando..." : "Tentar de novo"}
-            </Button>
-          ) : undefined
-        }
-      />
+      <div>
+        {header(today)}
+        <LuxLoadFailed
+          title="Não foi possível carregar os seus indicadores"
+          message={failureMessage(error)}
+          action={
+            isUserRetryable(error) ? (
+              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+            ) : undefined
+          }
+        />
+      </div>
     );
   }
 
   return (
-    <>
-      <DayIndicators data={data} />
-      <UpcomingAppointments
-        appointments={data.upcoming}
-        today={data.today.date}
-        timeZone={timeZone}
-      />
-    </>
+    <div>
+      {header(`${today} · ${attendancesLabel(data.today.total)}`)}
+
+      <div className="space-y-6">
+        <DayIndicators data={data} />
+        <UpcomingAppointments
+          appointments={data.upcoming}
+          today={data.today.date}
+          timeZone={timeZone}
+        />
+      </div>
+    </div>
   );
 }

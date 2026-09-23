@@ -22,13 +22,7 @@ export function ClinicRevenueChart({ period, showsFinancial }: Readonly<ClinicRe
   if (isForbidden(error)) return null;
   if (isPending && !showsFinancial) return null;
 
-  return (
-    <div className="mt-6">
-      {isPending ? (
-        <DailyRevenueChartSkeleton />
-      ) : (
-        <DailyRevenueChart period={period} professionalId="" staleTime={DASHBOARD_STALE_TIME} />
-      )}
-    </div>
-  );
+  if (isPending) return <DailyRevenueChartSkeleton />;
+
+  return <DailyRevenueChart period={period} professionalId="" staleTime={DASHBOARD_STALE_TIME} />;
 }

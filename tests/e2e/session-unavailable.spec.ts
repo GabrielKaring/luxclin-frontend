@@ -53,7 +53,6 @@ async function refreshCallsWith(request: APIRequestContext, token: string): Prom
   return tokens.filter((value) => value === token).length;
 }
 
-/** Caminhos das navegações de documento, na ordem em que saíram do browser. */
 function documentPaths(page: Page): () => string[] {
   const paths: string[] = [];
   page.on("request", (request) => {
@@ -79,7 +78,6 @@ test.describe("tela de renovação indisponível", () => {
 
     await expect(title(page)).toBeVisible();
     await expect.soft(page.getByText(SESSION_KEPT)).toBeVisible();
-    // Quem cai aqui não foi deslogado: nem a tela de login, nem a rota dela.
     await expect(page).toHaveURL(`${baseURL}${pageUrl("/financial?period=2026-08")}`);
     await expect.soft(page.getByRole("button", { name: "Entrar", exact: true })).toHaveCount(0);
     await expect
@@ -95,12 +93,9 @@ test.describe("tela de renovação indisponível", () => {
 
     await retryLink(page).click();
 
-    // O destino pedido sobrevive à tentativa, com a query: cair no dashboard já
-    // seria perder o lugar onde a pessoa estava trabalhando.
     await expect(page).toHaveURL(`${baseURL}/financial?period=2026-08`);
     await expect(page.getByRole("heading", { name: "Comissões" })).toBeVisible();
     await expect.soft(title(page)).toHaveCount(0);
-    // A tela abriu com o perfil de verdade, e não com um papel vazio.
     await expect.soft(page.getByRole("complementary").getByText("Admin E2E")).toBeVisible();
 
     expect.soft(await refreshCallsWith(request, refresh), "renovações após o clique").toBe(1);
@@ -136,7 +131,6 @@ test.describe("tela de renovação indisponível", () => {
     await expect(page).toHaveURL(`${baseURL}${pageUrl("/appointments")}`);
     await expect.soft(retryLink(page)).toHaveAttribute("href", "/appointments");
 
-    // Abrir a tela não é evento de sessão: a que estava no jar continua inteira.
     const jar = await cookieJar(context);
     expect.soft(jar[ACCESS_COOKIE]).toBe(accessTokenFor("admin"));
     expect(jar[REFRESH_COOKIE]).toBe(refreshTokenFor("admin"));
@@ -169,8 +163,6 @@ test.describe("tela de renovação indisponível", () => {
     expect.soft(jar).not.toHaveProperty(REFRESH_COOKIE);
     expect.soft(jar).not.toHaveProperty(RETRY_COOKIE);
 
-    // A sessão foi encerrada, e não só a tela trocada: a rota privada volta a ser
-    // barrada em vez de abrir com o que sobrou no jar.
     await page.goto("/financial");
     await expect(page).toHaveURL(/\/login/);
     await expect.soft(page.getByRole("heading", { name: "Comissões" })).toHaveCount(0);
@@ -215,12 +207,10 @@ test.describe("destino da nova tentativa", () => {
         .toHaveAttribute("href", expected);
     }
 
-    // O destino forjado não é só reescrito no atributo: seguir o link termina dentro
-    // do app, e não no host que o `next` tentou colar.
     await page.goto(pageUrl("//evil.com"));
     await retryLink(page).click();
 
     await expect(page).toHaveURL(`${baseURL}/dashboard`);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
   });
 });

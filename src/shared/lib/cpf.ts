@@ -1,13 +1,7 @@
-/**
- * Utilitários de CPF — normalização, máscara e validação por dígitos verificadores.
- */
-
-/** Remove tudo que não for dígito. */
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
 }
 
-/** Aplica a máscara 000.000.000-00 progressivamente conforme o usuário digita. */
 export function maskCpf(value: string): string {
   const digits = onlyDigits(value).slice(0, 11);
 
@@ -17,7 +11,6 @@ export function maskCpf(value: string): string {
     .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3-$4");
 }
 
-/** Valida um CPF pelos dígitos verificadores (aceita com ou sem máscara). */
 export function isValidCpf(value: string): boolean {
   const cpf = onlyDigits(value);
 

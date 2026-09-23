@@ -1,12 +1,7 @@
 import { z } from "zod";
 
-/** Limite por item de lista (`applied_products`, `skin_observations`) no backend. */
 export const MAX_LIST_ITEM_LENGTH = 255;
 
-/**
- * Formulário de evolução clínica do prontuário.
- * skin_observations é um checklist; applied_products uma lista com autocomplete.
- */
 export const medicalRecordSchema = z.object({
   notes: z
     .string()
@@ -27,7 +22,6 @@ export const addendumSchema = z.object({
 
 export type AddendumSchema = z.infer<typeof addendumSchema>;
 
-/** Opções pré-definidas do checklist de observações de pele. */
 export const SKIN_OBSERVATION_OPTIONS = [
   "Hidratada",
   "Ressecada",
@@ -38,3 +32,43 @@ export const SKIN_OBSERVATION_OPTIONS = [
   "Vermelhidão",
   "Sem alterações",
 ] as const;
+
+export const clientNoteSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "Escreva a anotação")
+    .max(5000, "A anotação deve ter no máximo 5.000 caracteres"),
+});
+
+export type ClientNoteSchema = z.infer<typeof clientNoteSchema>;
+
+export const DOCUMENT_CATEGORIES = [
+  { value: "consent", label: "Termo de consentimento" },
+  { value: "exam", label: "Exame" },
+  { value: "prescription", label: "Receita" },
+  { value: "other", label: "Outro" },
+] as const;
+
+export const clientDocumentSchema = z.object({
+  category: z.enum(["consent", "exam", "prescription", "other"]),
+  name: z.string().max(255, "Use no máximo 255 caracteres").optional(),
+});
+
+export type ClientDocumentSchema = z.infer<typeof clientDocumentSchema>;
+
+export const CLIENT_ALERT_TYPES = [
+  { value: "allergy", label: "Alergia" },
+  { value: "caution", label: "Atenção" },
+] as const;
+
+export const clientAlertSchema = z.object({
+  type: z.enum(["allergy", "caution"]),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Descreva o alerta")
+    .max(255, "Use no máximo 255 caracteres"),
+});
+
+export type ClientAlertSchema = z.infer<typeof clientAlertSchema>;

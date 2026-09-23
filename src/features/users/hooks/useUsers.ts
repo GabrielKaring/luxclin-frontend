@@ -26,6 +26,8 @@ export function useUsers(search?: string, page = 1) {
       if (!response.ok) throw new Error("Erro ao carregar usuários.");
       return response.json();
     },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === search ? previous : undefined,
   });
 }
 

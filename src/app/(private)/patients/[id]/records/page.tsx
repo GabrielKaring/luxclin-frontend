@@ -3,7 +3,7 @@ import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
 import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
-export const metadata = { title: "Prontuário · LuxClin" };
+export const metadata = { title: "Prontuário · Luxclin" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -17,7 +17,7 @@ export default async function Page({ params, searchParams }: Readonly<PageProps>
 
   if (result.status === "forbidden") {
     return (
-      <div className="flex flex-col gap-5 p-6">
+      <div>
         <LuxPageHeader title="Prontuário do paciente" />
         <LuxAccessUnconfirmed />
       </div>
@@ -26,7 +26,7 @@ export default async function Page({ params, searchParams }: Readonly<PageProps>
 
   if (result.status === "unavailable") {
     return (
-      <div className="flex flex-col gap-5 p-6">
+      <div>
         <LuxPageHeader title="Prontuário do paciente" />
         <LuxProfileUnavailable />
       </div>

@@ -1,13 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { IDS } from "./stub/fixtures";
-
-// Sessão viva cujo perfil o backend recusa (403 em GET /me) é permissão
-// ilegível, não permissão negada: a tela não sabe o que a pessoa pode. A
-// mensagem não pode depender de como o usuário chegou — carga direta (a moldura
-// intercepta) e clique num link (a moldura não re-executa, a página intercepta)
-// têm de dizer a mesma coisa. E dizer "seu perfil não tem acesso, fale com um
-// administrador" seria afirmar uma verificação que nunca aconteceu.
+import { moneyRows } from "./fixtures/table";
 
 const APPOINTMENTS_URL = "/appointments";
 const FINANCIAL_URL = "/financial";
@@ -26,8 +20,8 @@ const NO_PERMISSION_TITLE = "Sem permissão de acesso";
 const ADMIN_ORIENTATION = /Fale com um administrador/;
 
 const AGENDA_NOW = "2026-08-03T12:00:00Z";
-/** Só o AgendaView traz o subtítulo — é o sinal de que a grade abriu. */
-const AGENDA_SUBTITLE = "Visualize e gerencie os agendamentos da clínica";
+/** Só o AgendaView traz a legenda de status — é o sinal de que a grade abriu. */
+const AGENDA_LEGEND = "Legenda dos status da agenda";
 
 /**
  * A transição do App Router só troca a URL quando o payload da rota chega, e no
@@ -49,15 +43,10 @@ const sidebar = (page: Page): Locator => page.getByRole("complementary");
 const sidebarLink = (page: Page, name: string): Locator =>
   sidebar(page).getByRole("link", { name, exact: true });
 
-/** Passa a recusar o perfil com a tela já aberta: a próxima navegação descobre. */
 async function forbidProfile(context: BrowserContext, role: "admin" | "owner"): Promise<void> {
   await seedAuth(context, { role, fault: "me-forbidden" });
 }
 
-/**
- * O que toda tela negada por perfil ilegível deve dizer — e o que ela não pode
- * dizer, porque nenhuma permissão foi verificada.
- */
 async function expectUnconfirmedCopy(page: Page, label: string): Promise<void> {
   await expect(unconfirmed(page), `título em ${label}`).toBeVisible();
   await expect
@@ -115,8 +104,6 @@ test.describe("perfil recusado na carga direta", () => {
       await page.goto(url);
 
       await expectUnconfirmedCopy(page, url);
-      // Sem saber o papel, a moldura não monta navegação: um menu recortado
-      // ao lado do aviso leria como falta de permissão.
       await expect.soft(sidebar(page), `navegação em ${url}`).toHaveCount(0);
     }
   });
@@ -142,10 +129,8 @@ test.describe("perfil recusado durante a navegação por link", () => {
     await expectArrival(page, APPOINTMENTS_URL);
     await expectUnconfirmedCopy(page, "agenda");
     await expect.soft(sidebar(page)).toBeVisible();
-    // O cabeçalho da tela fica, para a pessoa saber onde está.
     await expect.soft(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
-    // A grade não pode abrir: papel ilegível não é papel de leitura.
-    await expect.soft(page.getByText(AGENDA_SUBTITLE)).toHaveCount(0);
+    await expect.soft(page.getByRole("group", { name: AGENDA_LEGEND })).toHaveCount(0);
     await expect.soft(page.getByRole("button", { name: "Novo agendamento" })).toHaveCount(0);
     await expect.soft(page.getByText("Seu perfil não tem acesso à agenda")).toHaveCount(0);
   });
@@ -165,12 +150,10 @@ test.describe("perfil recusado durante a navegação por link", () => {
     await expectArrival(page, FINANCIAL_URL);
     await expectUnconfirmedCopy(page, "financeiro");
     await expect.soft(sidebar(page)).toBeVisible();
-    // Sem o perfil não se sabe se a clínica trabalha com comissão: o título cai
-    // no neutro em vez de afirmar um dos dois modelos.
     await expect.soft(page.getByRole("heading", { name: "Financeiro" })).toBeVisible();
     await expect.soft(page.getByRole("heading", { name: "Comissões" })).toHaveCount(0);
     await expect.soft(page.getByRole("combobox", { name: "Mês" })).toHaveCount(0);
-    await expect.soft(page.getByRole("row").filter({ hasText: "R$" })).toHaveCount(0);
+    await expect.soft(moneyRows(page)).toHaveCount(0);
   });
 
   test("a ficha do cliente aberta por clique avisa do acesso não confirmado sem expor o paciente", async ({
@@ -188,8 +171,7 @@ test.describe("perfil recusado durante a navegação por link", () => {
     await expectArrival(page, PROFILE_URL);
     await expectUnconfirmedCopy(page, "ficha do cliente");
     await expect.soft(sidebar(page)).toBeVisible();
-    // Dado de paciente com permissão ilegível é dado exposto sem autorização.
-    await expect.soft(page.getByRole("tab", { name: "Dados Cadastrais" })).toHaveCount(0);
+    await expect.soft(page.getByRole("tab", { name: "Dados cadastrais" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: "Paciente E2E" })).toHaveCount(0);
   });
 
@@ -244,7 +226,6 @@ test.describe("recurso negado pela API com o perfil lido", () => {
       .toBeVisible();
     await expect.soft(unconfirmed(page)).toHaveCount(0);
     await expect.soft(page.getByText(UNCONFIRMED_MESSAGE, { exact: false })).toHaveCount(0);
-    // O perfil foi lido: a moldura montou a navegação normalmente.
     await expect.soft(sidebar(page)).toBeVisible();
   });
 

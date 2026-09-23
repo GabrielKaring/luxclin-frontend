@@ -7,18 +7,18 @@ import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
 import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/errors";
 import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
-import { formatCurrency } from "@/shared/lib/utils";
+import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
-import { Button } from "../primitives/button";
 import { LuxEmptyState } from "../primitives/lux-empty-state";
-import { LuxLoadFailed } from "../primitives/lux-load-failed";
+import { LuxLoadFailed, LuxRetryButton } from "../primitives/lux-load-failed";
 import {
   LuxChartContainer,
   LuxChartTooltip,
   LuxChartTooltipContent,
   type ChartConfig,
 } from "../primitives/lux-chart";
-import { DAILY_REVENUE_FRAME } from "./daily-revenue-frame";
+import { CHART_FRAME } from "./chart-frame";
+import { CARD_FRAME } from "../primitives/card";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 
@@ -72,7 +72,7 @@ export function DailyRevenueChart({
   if (isError && isForbidden(error)) return null;
 
   return (
-    <section className="space-y-3 rounded-md border p-5">
+    <section className={cn(CARD_FRAME, "space-y-3 p-5")}>
       <div>
         <h3 className="text-h2">Faturamento por dia</h3>
         <p className="text-body-sm text-neutral-600">
@@ -80,7 +80,7 @@ export function DailyRevenueChart({
         </p>
       </div>
 
-      <div className={`flex flex-col justify-center ${DAILY_REVENUE_FRAME}`}>
+      <div className={cn("flex flex-col justify-center", CHART_FRAME)}>
         <Body
           data={data}
           isPending={isPending}
@@ -116,7 +116,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
             : (throttleMessage(error) ?? "O restante do painel continua disponível.")
         }
         action={
-          isUserRetryable(error) ? <Button onClick={onRetry}>Tentar novamente</Button> : undefined
+          isUserRetryable(error) ? <LuxRetryButton onRetry={onRetry} /> : undefined
         }
       />
     );
@@ -124,7 +124,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
 
   if (isPending || !data) {
     return (
-      <div className={`w-full animate-pulse rounded-md bg-neutral-100 ${DAILY_REVENUE_FRAME}`} />
+      <div className={cn("w-full animate-pulse rounded-md bg-neutral-100", CHART_FRAME)} />
     );
   }
 
@@ -149,7 +149,7 @@ function Chart({ data, period }: Readonly<{ data: DailyRevenue[]; period: string
   const gradientId = `lux-daily-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
 
   return (
-    <LuxChartContainer config={CONFIG} className={DAILY_REVENUE_FRAME}>
+    <LuxChartContainer config={CONFIG} className={CHART_FRAME}>
       <AreaChart
         accessibilityLayer
         data={upToToday(data, period)}

@@ -2,12 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowLeft, Pencil, Ban } from "lucide-react";
-import { Button, LuxAvatar, LuxBadge } from "@/shared/ui";
-import { cn, formatDate } from "@/shared/lib/utils";
+import { ArrowLeft, Pencil, Ban, UserX, FileText } from "lucide-react";
+import {
+  Button,
+  LuxEmptyState,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxPatientIdentityCard,
+  LuxRetryButton,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/ui";
+import { useClient } from "@/shared/hooks/useClient";
+import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
-import { useClient } from "../hooks/useClients";
+import { useClientAppointments } from "@/shared/hooks/useClientAppointments";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
@@ -18,93 +30,96 @@ const GENDER_LABELS: Record<Gender, string> = {
   other: "Outro",
 };
 
-const tabTrigger = cn(
-  "px-4 py-2 text-body-sm font-medium text-neutral-500",
-  "border-b-2 border-transparent transition-colors",
-  "data-[state=active]:text-primary-700 data-[state=active]:border-primary-600",
-);
-
 export function ClientProfile({
   clientId,
   canDeactivate,
-  recordSlot,
+  canViewRecord,
 }: Readonly<{
   clientId: string;
   canDeactivate: boolean;
-  recordSlot?: React.ReactNode;
+  canViewRecord: boolean;
 }>) {
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
-  const { data, isLoading, isError } = useClient(clientId);
+  const { data, isLoading, isError, error, isFetching, refetch } = useClient(clientId);
+  const { data: appointments } = useClientAppointments(clientId);
   const client = data?.data;
 
-  if (isLoading) return <p className="text-center text-neutral-500 py-12">Carregando...</p>;
-  if (isError || !client) {
-    return <p className="text-center text-danger-fg py-12">Cliente não encontrado.</p>;
+  if (isLoading) {
+    return (
+      <ProfileFallback>
+        <LuxListSkeleton label="Carregando o paciente" rows={3} />
+      </ProfileFallback>
+    );
+  }
+  if (isError && !(error instanceof ClientNotFoundError)) {
+    return (
+      <ProfileFallback>
+        <LuxLoadFailed
+          title="Não foi possível carregar o paciente"
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+        />
+      </ProfileFallback>
+    );
+  }
+  if (!client) {
+    return (
+      <ProfileFallback>
+        <LuxEmptyState
+          icon={<UserX className="size-6" />}
+          title="Paciente não encontrado"
+          message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
+        />
+      </ProfileFallback>
+    );
   }
 
   return (
-    <div className="space-y-5">
-      <Link
-        href="/patients"
-        className="inline-flex items-center gap-1.5 text-body-sm text-neutral-500 hover:text-neutral-800"
-      >
-        <ArrowLeft className="size-4" />
-        Voltar para clientes
-      </Link>
+    <div className="space-y-6">
+      <BackToPatients />
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <LuxAvatar name={client.full_name} size="lg" />
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-h2">{client.full_name}</h1>
-              {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
-            </div>
-            <p className="text-body-sm text-neutral-500">{client.cpf ?? "CPF não informado"}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="size-4" />
-            Editar
-          </Button>
-          {canDeactivate && client.is_active && (
-            <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
-              <Ban className="size-4" />
-              Inativar
+      <LuxPatientIdentityCard
+        client={client}
+        actions={
+          <>
+            {canViewRecord && (
+              <Button asChild size="sm">
+                <Link href={`/patients/${client.id}/records`}>
+                  <FileText className="size-4" />
+                  Abrir prontuário
+                </Link>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="size-4" />
+              Editar
             </Button>
-          )}
-        </div>
-      </div>
+            {canDeactivate && client.is_active && (
+              <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
+                <Ban className="size-4" />
+                Inativar
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      <Tabs.Root defaultValue="data">
-        <Tabs.List className="flex border-b border-neutral-200">
-          <Tabs.Trigger value="data" className={tabTrigger}>
-            Dados Cadastrais
-          </Tabs.Trigger>
-          <Tabs.Trigger value="appointments" className={tabTrigger}>
+      <Tabs defaultValue="data" variant="underline">
+        <TabsList aria-label="Dados e agendamentos do paciente">
+          <TabsTrigger value="data">Dados cadastrais</TabsTrigger>
+          <TabsTrigger value="appointments">
             Agendamentos
-          </Tabs.Trigger>
-          {recordSlot && (
-            <Tabs.Trigger value="record" className={tabTrigger}>
-              Histórico
-            </Tabs.Trigger>
-          )}
-        </Tabs.List>
+            {appointments && <span className="lux-num ml-1.5">{appointments.meta.total}</span>}
+          </TabsTrigger>
+        </TabsList>
 
-        <Tabs.Content value="data" className="pt-5">
+        <TabsContent value="data" className="pt-5">
           <ClientDataView client={client} />
-        </Tabs.Content>
-        <Tabs.Content value="appointments" className="pt-5">
+        </TabsContent>
+        <TabsContent value="appointments" className="pt-5">
           <ClientAppointmentsTab clientId={client.id} />
-        </Tabs.Content>
-        {recordSlot && (
-          <Tabs.Content value="record" className="pt-5">
-            {recordSlot}
-          </Tabs.Content>
-        )}
-      </Tabs.Root>
+        </TabsContent>
+      </Tabs>
 
       <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />
       {deactivateOpen && (
@@ -114,7 +129,7 @@ export function ClientProfile({
   );
 }
 
-function ClientDataView({ client }: { client: Client }) {
+function ClientDataView({ client }: Readonly<{ client: Client }>) {
   const birth = client.birth_date
     ? `${formatDate(client.birth_date)}${client.age !== null ? ` · ${client.age} anos` : ""}`
     : client.age !== null
@@ -138,10 +153,32 @@ function ClientDataView({ client }: { client: Client }) {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function BackToPatients() {
+  return (
+    <Link
+      href="/patients"
+      className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
+    >
+      <ArrowLeft className="size-4" />
+      Voltar para pacientes
+    </Link>
+  );
+}
+
+function ProfileFallback({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <div className="space-y-6">
+      <BackToPatients />
+      <h1 className="text-h1">Paciente</h1>
+      {children}
+    </div>
+  );
+}
+
+function InfoRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-caption text-neutral-500 uppercase tracking-wide">{label}</span>
+      <span className="text-h3">{label}</span>
       <span className="text-body-sm text-neutral-800">{value}</span>
     </div>
   );

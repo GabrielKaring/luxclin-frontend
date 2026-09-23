@@ -17,6 +17,7 @@ interface LuxDrawerProps {
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  footerLeading?: React.ReactNode;
   className?: string;
 }
 
@@ -27,8 +28,9 @@ export function LuxDrawer({
   subtitle,
   children,
   footer,
+  footerLeading,
   className,
-}: LuxDrawerProps) {
+}: Readonly<LuxDrawerProps>) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -40,11 +42,11 @@ export function LuxDrawer({
         )}
       >
         <SheetHeader className="border-b border-neutral-100 p-5 pb-3 space-y-0.5">
-          <SheetTitle className="text-[14.5px] font-semibold tracking-[-0.005em]">
+          <SheetTitle className="text-body font-semibold">
             {title}
           </SheetTitle>
           {subtitle && (
-            <SheetDescription className="text-[11.5px] leading-[1.4] text-neutral-600">
+            <SheetDescription className="text-caption">
               {subtitle}
             </SheetDescription>
           )}
@@ -54,9 +56,12 @@ export function LuxDrawer({
           {children}
         </div>
 
-        {footer && (
-          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-row flex-wrap justify-end gap-2">
-            {footer}
+        {(footer || footerLeading) && (
+          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">{footerLeading}</div>
+            <div className="flex flex-1 items-center justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
+              {footer}
+            </div>
           </SheetFooter>
         )}
       </SheetContent>

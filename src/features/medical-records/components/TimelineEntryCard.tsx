@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
-import { Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
+import { CARD_FRAME, Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
 import { cn, formatDate } from "@/shared/lib/utils";
+import { calendarDate } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
@@ -29,7 +31,8 @@ export function TimelineEntryCard({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
 
-  const formattedDate = formatDate(entry.date);
+  const timeZone = useClinicTimezone();
+  const formattedDate = formatDate(calendarDate(entry.date, timeZone));
   const procedure = entry.procedure_name ?? "Atendimento";
   const photos = entry.photos ?? [];
   const thumbnails = photos.slice(0, VISIBLE_THUMBNAILS);
@@ -45,10 +48,9 @@ export function TimelineEntryCard({
   return (
     <article
       className={cn(
-        "rounded-lg border p-4",
-        selected
-          ? "border-primary-600 bg-primary-50/40 dark:bg-primary-900/20"
-          : "border-neutral-100"
+        CARD_FRAME,
+        "p-4",
+        selected && "border-primary-600 bg-primary-50/40"
       )}
     >
       <header className="flex items-start justify-between gap-3">
@@ -63,13 +65,13 @@ export function TimelineEntryCard({
             />
             <div>
               <p className="text-body-sm font-medium text-neutral-800">{procedure}</p>
-              <p className="text-caption text-neutral-500">{formattedDate}</p>
+              <p className="text-caption">{formattedDate}</p>
             </div>
           </div>
           {entry.professional_name && (
             <div className="flex items-center gap-2 pl-6">
               <LuxAvatar name={entry.professional_name} size="sm" />
-              <span className="text-body-sm font-medium text-neutral-700">
+              <span className="text-body-sm font-medium text-neutral-800">
                 {entry.professional_name}
               </span>
             </div>
@@ -98,7 +100,7 @@ export function TimelineEntryCard({
             <TimelineEntryDetails notes={entry.notes} addenda={addenda} />
           ) : (
             summary && (
-              <p className="text-caption leading-relaxed text-neutral-600">{summary}</p>
+              <p className="text-body-sm leading-relaxed text-neutral-800">{summary}</p>
             )
           )}
           {canExpand && (
@@ -136,14 +138,14 @@ export function TimelineEntryCard({
             <button
               type="button"
               onClick={() => setGalleryOpen(true)}
-              className="size-14 rounded-md bg-neutral-100 text-caption font-medium text-neutral-600 hover:bg-neutral-200"
+              className="size-14 rounded-md bg-neutral-100 text-caption font-medium hover:bg-neutral-200"
             >
               + {hiddenCount} foto{hiddenCount > 1 ? "s" : ""}
             </button>
           )}
         </div>
       ) : (
-        <p className="mt-3 flex items-center gap-1 text-caption text-neutral-400">
+        <p className="mt-3 flex items-center gap-1 text-caption">
           <ImageOff className="size-3.5" /> Sem fotos
         </p>
       )}

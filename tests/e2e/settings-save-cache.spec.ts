@@ -81,7 +81,6 @@ async function stageSettings(
 
 const REVIEW_TITLE = "Agendamentos precisam de revisão";
 
-/** Sai de configurações e volta pela barra lateral, sem recarregar a página. */
 async function leaveAndReturn(page: Page) {
   await page.getByRole("link", { name: "Agenda" }).click();
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
@@ -105,7 +104,6 @@ test.describe("configurações — o que a tela reencontra depois de salvar", ()
     await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
     await expect(page.getByLabel("Fuso horário")).toHaveValue("America/Sao_Paulo");
 
-    // Duas naturezas de alteração no mesmo salvamento: a grade semanal e o fuso.
     await page.getByLabel("Fechamento de Sábado").selectOption("16:00");
     await page.getByLabel("Abertura de Segunda-feira").selectOption("07:00");
     await page.getByLabel("Fuso horário").selectOption("America/Manaus");
@@ -122,16 +120,12 @@ test.describe("configurações — o que a tela reencontra depois de salvar", ()
     await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("16:00");
     await expect.soft(page.getByLabel("Abertura de Segunda-feira")).toHaveValue("07:00");
     await expect.soft(page.getByLabel("Fuso horário")).toHaveValue("America/Manaus");
-    // Os dias que ninguém tocou continuam como o backend os devolveu.
     await expect.soft(page.getByLabel("Fechamento de Quarta-feira")).toHaveValue("18:00");
     await expect
       .soft(page.getByRole("checkbox", { name: "Domingo", exact: true }))
       .not.toBeChecked();
 
-    // O aviso é efeito daquele salvamento, não estado da clínica: quem apenas
-    // abre a tela depois não pode ser avisado de novo do mesmo reagendamento.
     await expect(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
-    // E nada disso disparou um segundo salvamento.
     expect(counts().puts).toBe(1);
   });
 
@@ -149,14 +143,10 @@ test.describe("configurações — o que a tela reencontra depois de salvar", ()
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText("Erro ao salvar as configurações da clínica.")).toBeVisible();
 
-    // Enquanto a pessoa continua na tela, a alteração recusada segue no formulário
-    // para ser corrigida ou tentada de novo.
     await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("16:00");
 
     await leaveAndReturn(page);
 
-    // Sair descarta o rascunho: guardar um salvamento recusado faria a tela
-    // afirmar uma configuração que a clínica não tem.
     await expect(page.getByLabel("Fechamento de Sábado")).toHaveValue("12:00");
     await expect.soft(page.getByText(REVIEW_TITLE, { exact: true })).toHaveCount(0);
     expect(counts().puts).toBe(1);

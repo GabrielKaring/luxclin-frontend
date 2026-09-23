@@ -3,10 +3,19 @@
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { isForbidden } from "@/shared/lib/appointments/errors";
+import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
 import { isUserRetryable } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
-import { Button, LuxAppointmentCard, LuxEmptyState, LuxLoadFailed, LuxSkeleton } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
+import {
+  CARD_FRAME,
+  LuxAppointmentCard,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+  LuxSkeleton,
+} from "@/shared/ui";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 import { failureMessage } from "../lib/errors";
@@ -42,14 +51,14 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
   if (isForbidden(error)) return null;
 
   return (
-    <section className="mt-6">
-      <h2 className="text-h2 mb-3">Próximas {WINDOW_HOURS} horas</h2>
+    <section className={cn(CARD_FRAME, "space-y-3 p-5")}>
+      <h2 className="text-h2">Próximas {WINDOW_HOURS} horas</h2>
 
       {isPending && (
         <output className="flex flex-col gap-2">
           <span className="sr-only">Carregando atendimentos</span>
           {ROWS.map((row) => (
-            <LuxSkeleton key={row} className="h-[74px]" />
+            <LuxSkeleton key={row} className="h-18.5" />
           ))}
         </output>
       )}
@@ -60,9 +69,7 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
           message={failureMessage(error)}
           action={
             isUserRetryable(error) ? (
-              <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-                {isFetching ? "Carregando..." : "Tentar de novo"}
-              </Button>
+              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
             ) : undefined
           }
         />
@@ -92,6 +99,7 @@ function UpcomingList({
       {appointments.map((appointment) => (
         <LuxAppointmentCard
           key={appointment.id}
+          href={agendaAppointmentHref(appointment.id, appointment.scheduled_at, timeZone)}
           time={formatTime(appointment.scheduled_at, timeZone)}
           duration={`${appointment.duration_minutes}min`}
           patient={appointment.patient_name ?? "Paciente removido"}

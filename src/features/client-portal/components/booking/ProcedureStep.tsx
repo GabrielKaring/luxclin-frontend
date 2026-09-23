@@ -1,8 +1,9 @@
 "use client";
 
 import { ChevronRight, Clock, PackageX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed } from "@/shared/ui";
+import { CARD_FRAME, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { PortalProcedure } from "@/shared/types/portalBooking";
+import { cn } from "@/shared/lib/utils";
 import { usePortalProcedures } from "../../hooks/usePortalBooking";
 import { formatDuration, formatPrice } from "../../lib/format";
 
@@ -16,8 +17,8 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
-        <div className="h-20 animate-pulse rounded-md border border-neutral-200 bg-white" />
+        <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
+        <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
       </div>
     );
   }
@@ -28,9 +29,7 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
         title="Não foi possível carregar os procedimentos"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );
@@ -55,7 +54,10 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
           <button
             type="button"
             onClick={() => onSelect(procedure)}
-            className="flex w-full items-center gap-3 rounded-md border border-neutral-200 bg-white p-4 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+            className={cn(
+              CARD_FRAME,
+              "flex w-full items-center gap-3 p-4 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+            )}
           >
             <span className="min-w-0 flex-1">
               <span className="text-h2 block truncate">{procedure.name}</span>

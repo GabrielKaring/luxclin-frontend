@@ -42,7 +42,7 @@ function defaultsFrom(client?: Client): Partial<ClientSchema> {
   };
 }
 
-export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
+export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>) {
   const isEdit = Boolean(client);
   const createClient = useCreateClient();
   const updateClient = useUpdateClient(client?.id ?? "");
@@ -60,7 +60,6 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
     defaultValues: defaultsFrom(client),
   });
 
-  // Re-sincroniza os campos ao abrir (ou ao trocar o cliente editado) e evita persistência de valor
   useEffect(() => {
     if (open) reset(defaultsFrom(client));
   }, [open, client, reset]);
@@ -73,19 +72,20 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
       await mutation.mutateAsync(data);
       onOpenChange(false);
     } catch {
-      // Erro já tratado via toast
     }
   }
+
+  const submitLabel = isEdit ? "Salvar alterações" : "Cadastrar paciente";
 
   return (
     <LuxDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? "Editar Cliente" : "Novo Cliente"}
+      title={isEdit ? "Editar paciente" : "Novo paciente"}
       subtitle={
         isEdit
-          ? "Atualize os dados cadastrais do cliente"
-          : "Preencha os dados para cadastrar um novo cliente"
+          ? "Atualize os dados cadastrais do paciente"
+          : "Preencha os dados para cadastrar um novo paciente"
       }
       footer={
         <>
@@ -94,13 +94,13 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
           </Button>
           <Button onClick={handleSubmit(onSubmit)} disabled={mutation.isPending}>
             {isEdit ? <Save className="size-4" /> : <UserPlus className="size-4" />}
-            {mutation.isPending ? "Salvando..." : isEdit ? "Salvar alterações" : "Cadastrar cliente"}
+            {mutation.isPending ? "Salvando..." : submitLabel}
           </Button>
         </>
       }
     >
-      <p className="text-caption font-semibold text-neutral-500 uppercase tracking-wide">
-        Dados Pessoais
+      <p className="text-h3">
+        Dados pessoais
       </p>
 
       <Field label="Nome completo *" htmlFor="full_name" error={errors.full_name?.message}>
@@ -168,7 +168,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
         <Input
           id="email"
           type="email"
-          placeholder="cliente@email.com"
+          placeholder="paciente@email.com"
           disabled={isEdit}
           readOnly={isEdit}
           {...register("email")}
@@ -178,7 +178,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
       {isMinor && (
         <div className="rounded-md border border-warning-border bg-warning-bg p-3 flex flex-col gap-3">
           <p className="text-caption font-semibold text-warning-fg">
-            Cliente menor de idade — informe o responsável
+            Paciente menor de idade — informe o responsável
           </p>
           <Field
             label="Nome do responsável *"
@@ -208,7 +208,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Props) {
         </div>
       )}
 
-      <p className="text-caption font-semibold text-neutral-500 uppercase tracking-wide mt-1">
+      <p className="text-h3 mt-1">
         Observações
       </p>
       <Field label="Notas" htmlFor="notes" error={errors.notes?.message}>

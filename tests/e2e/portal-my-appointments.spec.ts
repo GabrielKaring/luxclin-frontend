@@ -84,7 +84,6 @@ function cancelDialog(page: Page) {
   return page.getByRole("dialog");
 }
 
-/** Requisições do browser ao BFF de portal, na ordem em que saíram. */
 function trackProxyCalls(page: Page): { method: string; url: string }[] {
   const calls: { method: string; url: string }[] = [];
 
@@ -97,10 +96,6 @@ function trackProxyCalls(page: Page): { method: string; url: string }[] {
 
   return calls;
 }
-
-// ---------------------------------------------------------------------------
-// A lista em si — recortes e status
-// ---------------------------------------------------------------------------
 
 test.describe("meus agendamentos", () => {
   test("as abas separam o que está marcado do que já passou, cada item com o seu status", async ({
@@ -126,7 +121,6 @@ test.describe("meus agendamentos", () => {
     await expect.soft(distante).toContainText("1h");
     await expect.soft(distante).toContainText("Confirmado");
 
-    // Preço é assunto do caixa da clínica: o portal não mostra valor nenhum.
     const conteudo = page.getByRole("main");
     await expect.soft(conteudo).not.toContainText("R$");
     await expect.soft(conteudo).not.toContainText("150,00");
@@ -172,10 +166,6 @@ test.describe("meus agendamentos", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// A ação de cancelar — quando ela é oferecida
-// ---------------------------------------------------------------------------
-
 test.describe("disponibilidade do cancelamento", () => {
   test("com mais de 24h o botão está ativo, dentro da janela ele fica à vista desabilitado com a orientação, e no que já passou não existe", async ({
     page,
@@ -186,11 +176,9 @@ test.describe("disponibilidade do cancelamento", () => {
 
     const distante = item(page, "25 de ago").getByRole("button", { name: CANCEL_LABEL });
     await expect(distante).toBeEnabled();
-    // Botão que funciona não precisa de ressalva pendurada nele.
     await expect.soft(distante).not.toHaveAttribute("aria-describedby", /.+/);
 
     const dentroDaJanela = item(page, "20 de ago").getByRole("button", { name: CANCEL_LABEL });
-    // Esconder o botão deixaria o cliente sem saber que cancelar existe.
     await expect(dentroDaJanela).toBeVisible();
     await expect(dentroDaJanela).toBeDisabled();
 
@@ -205,7 +193,6 @@ test.describe("disponibilidade do cancelamento", () => {
     await page.getByRole("tab", { name: "Anteriores" }).click();
 
     await expect(items(page)).toHaveCount(2);
-    // Nem o realizado nem o já cancelado oferecem cancelamento.
     await expect(page.getByRole("button", { name: CANCEL_LABEL })).toHaveCount(0);
   });
 
@@ -256,7 +243,6 @@ test.describe("disponibilidade do cancelamento", () => {
       item(page, "Drenagem Linfática").getByRole("button", { name: CANCEL_LABEL }),
     ).toBeDisabled();
 
-    // Cancelar o que já começou ou o que já está cancelado não é ação do cliente.
     for (const fechado of ["Microagulhamento", "Massagem Modeladora"]) {
       await expect.soft(item(page, fechado), fechado).toBeVisible();
       await expect
@@ -265,10 +251,6 @@ test.describe("disponibilidade do cancelamento", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// A confirmação do cancelamento
-// ---------------------------------------------------------------------------
 
 test.describe("confirmação do cancelamento", () => {
   test("o diálogo nomeia o agendamento escolhido, voltar não cancela nada e confirmar dispara o cancelamento", async ({
@@ -286,7 +268,6 @@ test.describe("confirmação do cancelamento", () => {
     await expect.soft(dialog).toContainText("Limpeza de Pele");
     await expect.soft(dialog).toContainText("25 de ago");
     await expect.soft(dialog).toContainText("às 13:00");
-    // Confirmar o agendamento errado é irreversível: o texto precisa apontar um só.
     await expect.soft(dialog).not.toContainText("Massagem Relaxante");
     await expect.soft(dialog).not.toContainText("20 de ago");
 
@@ -338,7 +319,6 @@ test.describe("confirmação do cancelamento", () => {
     await item(page, "Peeling Facial").getByRole("button", { name: CANCEL_LABEL }).click();
     await cancelDialog(page).getByRole("button", { name: CANCEL_LABEL }).click();
 
-    // O 422 do cancelamento é o caso em que só o corpo diz o porquê da recusa.
     await expect(
       page.getByText("O cancelamento deve ser feito com 24h de antecedência."),
     ).toBeVisible();
@@ -366,15 +346,10 @@ test.describe("confirmação do cancelamento", () => {
     await item(page, "Peeling Facial").getByRole("button", { name: CANCEL_LABEL }).click();
     await cancelDialog(page).getByRole("button", { name: CANCEL_LABEL }).click();
 
-    // Mensagem de framework não é recado para o cliente.
     await expect(page.getByText("Este agendamento não está mais disponível.")).toBeVisible();
     await expect.soft(page.getByText("No query results")).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Caminhos de erro da lista
-// ---------------------------------------------------------------------------
 
 test.describe("falhas ao carregar a lista", () => {
   test("falha na primeira carga oferece nova tentativa, e a tentativa traz a lista", async ({
@@ -408,8 +383,6 @@ test.describe("falhas ao carregar a lista", () => {
     await expect(
       page.getByText("Não foi possível carregar seus agendamentos"),
     ).toBeVisible();
-    // Erro não é ausência: dizer que não há agendamento faria o cliente achar
-    // que perdeu a marcação.
     await expect.soft(page.getByText("Você não tem agendamentos marcados")).toHaveCount(0);
     await expect.soft(items(page)).toHaveCount(0);
 
@@ -472,7 +445,6 @@ test.describe("falhas ao carregar a lista", () => {
     await page.getByRole("button", { name: LOAD_MORE_LABEL }).click();
 
     await expect(page.getByText("Não foi possível atualizar a lista.")).toBeVisible();
-    // A página que já estava carregada continua servindo o cliente.
     await expect(item(page, "Peeling Facial")).toBeVisible();
     await expect.soft(page.getByRole("button", { name: LOAD_MORE_LABEL })).toHaveCount(0);
 
@@ -481,8 +453,6 @@ test.describe("falhas ao carregar a lista", () => {
 
     await expect(page.getByText("Não foi possível atualizar a lista.")).toHaveCount(0);
     await expect(page.getByRole("button", { name: LOAD_MORE_LABEL })).toBeVisible();
-    // A nova tentativa relê o que falhou; avançar a página aqui empilharia dados
-    // sobre uma lista que não conseguiu ser atualizada.
     const doRetry = calls.slice(antesDoRetry).filter((call) => call.method === "GET");
     expect(doRetry.length).toBeGreaterThan(0);
     for (const call of doRetry) {

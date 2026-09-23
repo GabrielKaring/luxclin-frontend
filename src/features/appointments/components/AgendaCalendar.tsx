@@ -1,0 +1,76 @@
+"use client";
+
+import type { Appointment } from "@/shared/types/appointment";
+import type { LookupOption } from "@/shared/api/lookups";
+import type { AgendaRange } from "../lib/period";
+import { AgendaGrid } from "./AgendaGrid";
+import { AgendaMonthGrid } from "./AgendaMonthGrid";
+import { AgendaWeekGrid } from "./AgendaWeekGrid";
+import type { AppointmentPrefill } from "./NewAppointmentDrawer";
+
+interface AgendaCalendarProps {
+  range: AgendaRange;
+  date: string;
+  days: string[];
+  today: string;
+  appointments: Appointment[];
+  professionals: LookupOption[];
+  onSelectSlot?: (prefill: AppointmentPrefill) => void;
+  onSelectDay: (date: string) => void;
+  onSelectAppointment: (appointment: Appointment) => void;
+  onConfirmPresence?: (appointment: Appointment) => void;
+  confirmingIds?: ReadonlySet<string>;
+}
+
+export function AgendaCalendar({
+  range,
+  date,
+  days,
+  today,
+  appointments,
+  professionals,
+  onSelectSlot,
+  onSelectDay,
+  onSelectAppointment,
+  onConfirmPresence,
+  confirmingIds,
+}: Readonly<AgendaCalendarProps>) {
+  if (range === "month") {
+    return (
+      <AgendaMonthGrid
+        days={days}
+        month={date.slice(0, 7)}
+        today={today}
+        appointments={appointments}
+        onSelectDay={onSelectDay}
+        onSelectAppointment={onSelectAppointment}
+      />
+    );
+  }
+
+  if (range === "week") {
+    return (
+      <AgendaWeekGrid
+        days={days}
+        today={today}
+        appointments={appointments}
+        onSelectSlot={onSelectSlot}
+        onSelectAppointment={onSelectAppointment}
+        onConfirmPresence={onConfirmPresence}
+        confirmingIds={confirmingIds}
+      />
+    );
+  }
+
+  return (
+    <AgendaGrid
+      date={date}
+      appointments={appointments}
+      professionals={professionals}
+      onSelectSlot={onSelectSlot}
+      onSelectAppointment={onSelectAppointment}
+      onConfirmPresence={onConfirmPresence}
+      confirmingIds={confirmingIds}
+    />
+  );
+}

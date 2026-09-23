@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/shared/ui";
+import { Card, CardContent, LuxclinMark, LuxclinWordmark } from "@/shared/ui";
 
 interface OnboardingShellProps {
   footer?: React.ReactNode;
@@ -7,11 +7,14 @@ interface OnboardingShellProps {
 
 export function OnboardingShell({ footer, children }: Readonly<OnboardingShellProps>) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-10">
       <div className="w-full max-w-md space-y-6">
-        <div className="space-y-1 text-center">
-          <h1 className="text-2xl font-bold tracking-tight">Luxclin</h1>
-          <p className="text-sm text-muted-foreground">Cadastro da sua clínica</p>
+        <div className="flex flex-col items-center gap-2">
+          <h1 className="flex items-center gap-2">
+            <LuxclinMark size="lg" />
+            <LuxclinWordmark size="lg" />
+          </h1>
+          <p className="text-body-sm text-neutral-600">Cadastro da sua clínica</p>
         </div>
         <Card>
           <CardContent className="pt-6">{children}</CardContent>

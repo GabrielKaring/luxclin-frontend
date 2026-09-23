@@ -4,7 +4,6 @@ import { solidPng } from "./fixtures/png";
 import { IDS } from "./stub/fixtures";
 
 const RECORDS_URL = `/patients/${IDS.client}/records`;
-const PROFILE_URL = `/patients/${IDS.client}`;
 const TIMELINE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 const COMPARE_URL_PATH = `/api/proxy/api/v1/clients/${IDS.client}/compare`;
 
@@ -198,7 +197,6 @@ function signedSide(source: Session, signature: number): ComparisonSession {
   };
 }
 
-/** Serve a linha do tempo do paciente com os atendimentos do teste. */
 async function serveTimeline(page: Page, entries: Entry[]): Promise<void> {
   await page.route(
     (url) => url.pathname === TIMELINE_URL_PATH,
@@ -253,14 +251,14 @@ async function serveComparison(
   return calls;
 }
 
-/** Abre o prontuário do paciente com a linha do tempo já servida. */
 async function openTimeline(page: Page, entries: Entry[] = THREE_SESSIONS): Promise<void> {
   await serveTimeline(page, entries);
   await page.goto(RECORDS_URL);
-  await expect(page.getByText(`${entries.length} atendimento(s)`)).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: new RegExp(`Histórico\\s*${entries.length}`) }),
+  ).toBeVisible();
 }
 
-/** Caixa de seleção da sessão, identificada pela data do atendimento. */
 function sessionCheckbox(page: Page, target: { date: string }): Locator {
   return page.getByRole("checkbox", {
     name: `Selecionar sessão de ${target.date} para comparar`,
@@ -362,7 +360,6 @@ async function photoWidth(photo: Locator): Promise<number> {
  */
 const WITHIN_PHOTO_URL_TTL = "59:00";
 
-/** Marca as sessões, na ordem informada, e abre o comparativo. */
 async function compareSessions(
   page: Page,
   sessions: readonly { date: string }[],
@@ -373,10 +370,6 @@ async function compareSessions(
   await compareButton(page).click();
   await expect(compareDialog(page)).toBeVisible();
 }
-
-// ---------------------------------------------------------------------------
-// Seleção das sessões na linha do tempo
-// ---------------------------------------------------------------------------
 
 test.describe("linha do tempo — seleção de sessões para comparar", () => {
   test("sem nenhuma sessão marcada a tela não oferece a comparação", async ({
@@ -555,10 +548,6 @@ test.describe("linha do tempo — seleção de sessões para comparar", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Requisição da comparação
-// ---------------------------------------------------------------------------
-
 test.describe("comparação — requisição do par escolhido", () => {
   test("o par marcado é pedido com a sessão mais antiga como session_a", async ({
     page,
@@ -608,17 +597,13 @@ test.describe("comparação — requisição do par escolhido", () => {
 
     await compareSessions(page, [MIDDLE, NEWER]);
 
-    await expect(compareDialog(page).getByText("Carregando comparação...")).toBeVisible();
+    await expect(compareDialog(page).getByText("Carregando a comparação")).toBeVisible();
     await expect(compareDialog(page).getByRole("region")).toHaveCount(0);
 
     release();
     await expect(column(page, MIDDLE)).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Conteúdo do comparativo
-// ---------------------------------------------------------------------------
 
 test.describe("comparação — colunas das duas sessões", () => {
   test.beforeEach(async ({ page, context }) => {
@@ -818,10 +803,6 @@ test.describe("comparação — colunas das duas sessões", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Casos limite do conteúdo devolvido
-// ---------------------------------------------------------------------------
-
 test.describe("comparação — dados incomuns", () => {
   test("duas sessões na mesma data mantêm os momentos independentes", async ({
     page,
@@ -902,11 +883,8 @@ test.describe("comparação — dados incomuns", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Atendimento no fim do dia: em America/Sao_Paulo (UTC-3) um atendimento das
-// 22:00 é 01:00Z do dia seguinte. O dia mostrado é o local, e a linha do tempo
-// e o comparativo têm de concordar — os dois recebem o mesmo instante UTC.
-// ---------------------------------------------------------------------------
+// Em America/Sao_Paulo (UTC-3) um atendimento das 22:00 é 01:00Z do dia
+// seguinte: a linha do tempo e o comparativo recebem o mesmo instante UTC.
 
 const LATE_NIGHT = sessionAt(
   "record-late-night",
@@ -956,10 +934,6 @@ test.describe("atendimento na virada do dia", () => {
     ).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Validade das URLs assinadas das fotos
-// ---------------------------------------------------------------------------
 
 test.describe("comparação — fotos assinadas por tempo limitado", () => {
   test("o comparativo aberto renova as fotos antes de a assinatura vencer", async ({
@@ -1021,10 +995,6 @@ test.describe("comparação — fotos assinadas por tempo limitado", () => {
     await expect.poll(() => calls.length).toBe(1);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Falhas ao carregar a comparação
-// ---------------------------------------------------------------------------
 
 test.describe("comparação — falhas", () => {
   test("sessão indisponível avisa que uma delas não existe mais", async ({ page, context }) => {
@@ -1193,10 +1163,6 @@ test.describe("comparação — falhas", () => {
     await expect(compareDialog(page).getByRole("region")).toHaveCount(2);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Foto ampliada a partir do comparativo
-// ---------------------------------------------------------------------------
 
 test.describe("comparação — abrir a foto ampliada", () => {
   test.beforeEach(async ({ page, context }) => {
@@ -1470,10 +1436,6 @@ test.describe("comparação — zoom da foto ampliada", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Alcançar as bordas da foto ampliada
-// ---------------------------------------------------------------------------
-
 test.describe("comparação — deslocar a foto ampliada", () => {
   const ZOOMED_NAME = photoName(MIDDLE, "before", 1);
   const LARGE_URL = "/e2e-photos/foto-grande.png";
@@ -1490,12 +1452,10 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
   type Box = { x: number; y: number; width: number; height: number };
 
-  /** Área visível do lightbox: o container que recorta o que passa da foto. */
   function zoomViewport(scope: Locator): Locator {
     return zoomedPhoto(scope, ZOOMED_NAME).locator("xpath=..");
   }
 
-  /** Deslocamento da foto em relação a uma medição anterior, em pixels inteiros. */
   async function shiftFrom(image: Locator, origin: Box): Promise<{ x: number; y: number }> {
     const box = await photoBox(image);
     return { x: Math.round(box.x - origin.x), y: Math.round(box.y - origin.y) };
@@ -1527,7 +1487,6 @@ test.describe("comparação — deslocar a foto ampliada", () => {
     await dragBy(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, by, button);
   }
 
-  /** Abre a foto grande ampliada, já com a imagem carregada e medida. */
   async function openLargePhoto(page: Page): Promise<{
     zoomed: Locator;
     image: Locator;
@@ -1551,7 +1510,6 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
   type PointerProbeWindow = Window & { __pointerDownDefaults?: boolean[] };
 
-  /** Registra, por gesto, se a ação padrão do navegador foi suprimida. */
   async function watchPointerDown(page: Page): Promise<void> {
     await page.evaluate(() => {
       const scope = window as PointerProbeWindow;
@@ -1568,7 +1526,6 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
   type ArrowProbeWindow = Window & { __arrowKeyDefaults?: boolean[] };
 
-  /** Registra, por seta pressionada, se a ação padrão do navegador foi suprimida. */
   async function watchArrowKeys(page: Page): Promise<void> {
     await page.evaluate(() => {
       const scope = window as ArrowProbeWindow;
@@ -1609,8 +1566,6 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
     await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 120, y: 90 });
 
-    // Arrastar muito além não solta a foto do viewport: no limite, a borda dela
-    // encosta na borda da área visível, sem deixar faixa vazia.
     for (let i = 0; i < 3; i += 1) {
       await dragBy(page, { x: 150, y: 200 }, { x: 900, y: 300 });
     }
@@ -1691,14 +1646,12 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
     await page.keyboard.press("ArrowLeft");
 
-    // Com a foto ampliada em tela, a seta é consumida para deslocá-la.
     expect.soft(await arrowKeyDefaults(page)).toEqual([true]);
 
     await page.keyboard.press("Escape");
     await expect(zoomed).toHaveCount(0);
     await page.keyboard.press("ArrowLeft");
 
-    // Fechada, a seta volta a rolar a página em vez de continuar capturada.
     expect.soft(await arrowKeyDefaults(page)).toEqual([true, false]);
   });
 
@@ -1739,7 +1692,6 @@ test.describe("comparação — deslocar a foto ampliada", () => {
 
     expect.soft(await shiftFrom(image, zoomedBox)).toEqual({ x: 0, y: 0 });
 
-    // O botão principal continua funcionando depois disso.
     await dragOverViewport(page, viewport, { x: 60, y: 40 });
 
     await expect.poll(() => shiftFrom(image, zoomedBox)).toEqual({ x: 60, y: 40 });
@@ -1764,10 +1716,6 @@ test.describe("comparação — deslocar a foto ampliada", () => {
       .toEqual({ x: 0, y: 0 });
   });
 });
-
-// ---------------------------------------------------------------------------
-// A renovação das URLs assinadas com a foto ampliada em tela
-// ---------------------------------------------------------------------------
 
 test.describe("comparação — foto ampliada durante a renovação da assinatura", () => {
   const ZOOMED_NAME = photoName(MIDDLE, "before", 1);
@@ -1832,8 +1780,6 @@ test.describe("comparação — foto ampliada durante a renovação da assinatur
       })
       .toEqual({ x: 150, y: 100 });
 
-    // A troca da URL é um detalhe técnico de fundo: quem está examinando a foto
-    // ampliada não pode perder o enquadramento por causa dela.
     await page.clock.fastForward(WITHIN_PHOTO_URL_TTL);
 
     await expect(image).toHaveAttribute("src", `${PHOTO_PATH}?assinatura=2`);
@@ -1843,10 +1789,6 @@ test.describe("comparação — foto ampliada durante a renovação da assinatur
     expect.soft(Math.round(afterBox.y - zoomedBox.y)).toBe(100);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Fotos buscadas conforme o momento aberto
-// ---------------------------------------------------------------------------
 
 test.describe("comparação — carregamento das fotos sob demanda", () => {
   const PIXEL_BODY = Buffer.from(PIXEL_PNG.split(",")[1], "base64");
@@ -1858,7 +1800,6 @@ test.describe("comparação — carregamento das fotos sob demanda", () => {
     return { id: tag, type, url, thumbnail_url: url, created_at: "2026-01-01T10:00:00" };
   }
 
-  /** Registra cada arquivo de foto realmente buscado pela página. */
   async function servePhotoFiles(page: Page): Promise<string[]> {
     const requested: string[] = [];
     await page.route("**/e2e-photos/*", async (route) => {
@@ -1894,44 +1835,5 @@ test.describe("comparação — carregamento das fotos sob demanda", () => {
     await momentTab(column(page, MIDDLE), "Depois").click();
 
     await expect.poll(() => requested).toContain(SERVED_AFTER.url);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// A mesma comparação a partir da ficha do paciente
-// ---------------------------------------------------------------------------
-
-test.describe("ficha do paciente — comparação de sessões", () => {
-  async function openRecordTab(page: Page): Promise<void> {
-    await serveTimeline(page, THREE_SESSIONS);
-    await page.goto(PROFILE_URL);
-    await page.getByRole("tab", { name: "Histórico" }).click();
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
-  }
-
-  test("a aba do prontuário permite marcar duas sessões e comparar", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "professional" });
-    await serveComparison(page, ({ params }) => comparisonForRequest(params));
-    await openRecordTab(page);
-
-    await compareSessions(page, [MIDDLE, NEWER]);
-
-    await expect(column(page, MIDDLE)).toBeVisible();
-    await expect(column(page, NEWER)).toBeVisible();
-  });
-
-  test("a aba do prontuário mantém a comparação indisponível com uma só sessão", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "professional" });
-    await openRecordTab(page);
-
-    await sessionCheckbox(page, MIDDLE).click();
-
-    await expect(compareButton(page)).toBeDisabled();
   });
 });

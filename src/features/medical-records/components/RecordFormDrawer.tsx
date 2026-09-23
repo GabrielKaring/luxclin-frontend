@@ -135,8 +135,8 @@ export function RecordFormDrawer({
     >
       {finalized && (
         <div className="flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
-          <Lock className="size-4 text-neutral-500" />
-          <span className="text-caption text-neutral-600">Prontuário finalizado — somente leitura.</span>
+          <Lock className="size-4 text-neutral-600" />
+          <span className="text-caption">Prontuário finalizado — somente leitura.</span>
         </div>
       )}
 
@@ -145,7 +145,7 @@ export function RecordFormDrawer({
       {recordId && (
         <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4">
           {noPhotos && (
-            <p className="text-caption text-neutral-500">Nenhuma foto registrada</p>
+            <p className="text-caption">Nenhuma foto registrada</p>
           )}
           <PhotoUploader
             appointmentId={appointmentId}

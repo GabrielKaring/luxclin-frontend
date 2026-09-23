@@ -26,7 +26,6 @@ function appointment(id: string, day: string, hour: string, patient: string) {
 /**
  * Recorta a lista pelo `date` pedido — o stub de backend devolve o dia inteiro
  * ignorando o parâmetro, e é justamente o parâmetro que este arquivo verifica.
- * Devolve o histórico de datas pedidas, na ordem.
  */
 async function stubAgendaByDay(
   page: Page,
@@ -54,7 +53,9 @@ async function stubAgendaByDay(
 }
 
 const dateLabel = (page: Page) =>
-  page.getByRole("button", { name: "Hoje", exact: true }).locator("xpath=following-sibling::span[1]");
+  page
+    .getByRole("heading", { name: "Agenda", exact: true, level: 1 })
+    .locator("xpath=following-sibling::p[1]");
 
 const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
@@ -79,8 +80,9 @@ test.describe("dia da agenda no fuso da clínica", () => {
     });
 
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
-    await expect(dateLabel(page)).toHaveText("sexta-feira, 14 de agosto");
+    await expect(dateLabel(page)).toHaveText("Sexta-feira, 14 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
     await expect.soft(atTime(page, "10:00")).toHaveCount(0);
     expect.soft(requested.at(-1), "dia pedido ao backend").toBe("2026-08-14");
@@ -88,18 +90,16 @@ test.describe("dia da agenda no fuso da clínica", () => {
     // O dia seguinte existe e traz outro agendamento: o rótulo de hoje não é
     // coincidência de uma tela que nunca muda.
     await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("sábado, 15 de agosto");
+    await expect(dateLabel(page)).toHaveText("Sábado, 15 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "10:00")).toHaveAccessibleName(/Bruno Amanhã/);
     await expect.soft(atTime(page, "09:00")).toHaveCount(0);
     expect.soft(requested.at(-1)).toBe("2026-08-15");
 
-    // Ainda às 23:30 na clínica, "Hoje" é 14/08 — o dia volta do cache, sem nova
-    // ida à API.
     await today(page).click();
-    await expect(dateLabel(page)).toHaveText("sexta-feira, 14 de agosto");
+    await expect(dateLabel(page)).toHaveText("Sexta-feira, 14 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
     await expect.soft(atTime(page, "10:00")).toHaveCount(0);
-    expect.soft([...new Set(requested)].sort()).toEqual(["2026-08-14", "2026-08-15"]);
+    expect.soft([...new Set(requested)].sort()).toEqual(["2026-08-10", "2026-08-14", "2026-08-15"]);
   });
 
   test("as setas somam e subtraem dias de calendário atravessando a virada de mês", async ({
@@ -109,24 +109,23 @@ test.describe("dia da agenda no fuso da clínica", () => {
 
     const requested = await stubAgendaByDay(page, {});
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
-    await expect(dateLabel(page)).toHaveText("segunda-feira, 31 de agosto");
-
-    await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("terça-feira, 01 de setembro");
+    await expect(dateLabel(page)).toHaveText("Segunda-feira, 31 de agosto · nenhum agendamento");
 
     await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("quarta-feira, 02 de setembro");
+    await expect(dateLabel(page)).toHaveText("Terça-feira, 01 de setembro · nenhum agendamento");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("Quarta-feira, 02 de setembro · nenhum agendamento");
 
     await previousDay(page).click();
     await previousDay(page).click();
-    await expect(dateLabel(page)).toHaveText("segunda-feira, 31 de agosto");
+    await expect(dateLabel(page)).toHaveText("Segunda-feira, 31 de agosto · nenhum agendamento");
 
     await previousDay(page).click();
-    await expect(dateLabel(page)).toHaveText("domingo, 30 de agosto");
+    await expect(dateLabel(page)).toHaveText("Domingo, 30 de agosto · nenhum agendamento");
 
-    // Cada dia visitado foi pedido ao backend com a própria data — sem repetir a
-    // do dia anterior nem pedir uma data que a toolbar nunca mostrou.
     expect.soft([...new Set(requested)].sort()).toEqual([
       "2026-08-30",
       "2026-08-31",
@@ -145,38 +144,40 @@ test.describe("dia da agenda no fuso da clínica", () => {
 
     const requested = await stubAgendaByDay(page, {});
     await page.goto("/appointments");
+    await page.getByRole("button", { name: "Dia", exact: true }).click();
 
-    await expect(dateLabel(page)).toHaveText("sexta-feira, 02 de novembro");
-
-    await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("sábado, 03 de novembro");
+    await expect(dateLabel(page)).toHaveText("Sexta-feira, 02 de novembro · nenhum agendamento");
 
     await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("domingo, 04 de novembro");
+    await expect(dateLabel(page)).toHaveText("Sábado, 03 de novembro · nenhum agendamento");
 
     await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("segunda-feira, 05 de novembro");
+    await expect(dateLabel(page)).toHaveText("Domingo, 04 de novembro · nenhum agendamento");
+
+    await nextDay(page).click();
+    await expect(dateLabel(page)).toHaveText("Segunda-feira, 05 de novembro · nenhum agendamento");
 
     await previousDay(page).click();
-    await expect(dateLabel(page)).toHaveText("domingo, 04 de novembro");
+    await expect(dateLabel(page)).toHaveText("Domingo, 04 de novembro · nenhum agendamento");
 
     await previousDay(page).click();
-    await expect(dateLabel(page)).toHaveText("sábado, 03 de novembro");
+    await expect(dateLabel(page)).toHaveText("Sábado, 03 de novembro · nenhum agendamento");
 
     await page.clock.setFixedTime(new Date("2019-02-16T15:00:00Z")); // 11:00 na clínica
     await today(page).click();
-    await expect(dateLabel(page)).toHaveText("sábado, 16 de fevereiro");
+    await expect(dateLabel(page)).toHaveText("Sábado, 16 de fevereiro · nenhum agendamento");
 
     await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("domingo, 17 de fevereiro");
+    await expect(dateLabel(page)).toHaveText("Domingo, 17 de fevereiro · nenhum agendamento");
 
     await nextDay(page).click();
-    await expect(dateLabel(page)).toHaveText("segunda-feira, 18 de fevereiro");
+    await expect(dateLabel(page)).toHaveText("Segunda-feira, 18 de fevereiro · nenhum agendamento");
 
     await previousDay(page).click();
-    await expect(dateLabel(page)).toHaveText("domingo, 17 de fevereiro");
+    await expect(dateLabel(page)).toHaveText("Domingo, 17 de fevereiro · nenhum agendamento");
 
     expect.soft([...new Set(requested)].sort()).toEqual([
+      "2018-10-29",
       "2018-11-02",
       "2018-11-03",
       "2018-11-04",

@@ -13,7 +13,10 @@ import {
 } from "../hooks/useAppointments";
 import { AppointmentCancelForm } from "./AppointmentCancelForm";
 import { AppointmentDetailRow } from "./AppointmentDetailRow";
-import { AppointmentDetailsActions } from "./AppointmentDetailsActions";
+import {
+  AppointmentDestructiveActions,
+  AppointmentDetailsActions,
+} from "./AppointmentDetailsActions";
 import { formatTime, safeTimeZone } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
@@ -89,7 +92,6 @@ export function AppointmentDetailsDrawer({
       await cancel.mutateAsync({ id: appointment.id, reason });
       onOpenChange(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -99,7 +101,6 @@ export function AppointmentDetailsDrawer({
       await checkIn.mutateAsync(appointment.id);
       onOpenChange(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -108,7 +109,6 @@ export function AppointmentDetailsDrawer({
     try {
       await confirm.mutateAsync(appointment.id);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -121,7 +121,6 @@ export function AppointmentDetailsDrawer({
       setMarkingNoShow(false);
       onOpenChange(false);
     } catch {
-      // A mensagem de erro já é exibida pelo hook.
     }
   }
 
@@ -131,22 +130,27 @@ export function AppointmentDetailsDrawer({
       onOpenChange={onOpenChange}
       title={appointment.patient_name ?? "Agendamento"}
       subtitle={formatRange(appointment, timeZone)}
+      footerLeading={
+        <AppointmentDestructiveActions
+          isActionable={isActionable}
+          showNoShow={showNoShow}
+          onNoShow={() => setMarkingNoShow(true)}
+          onCancel={() => setCancelling(true)}
+        />
+      }
       footer={
         <AppointmentDetailsActions
           recordHref={showRecord ? recordHref(appointment) : undefined}
           isActionable={isActionable}
           showEdit={showEdit}
           showConfirm={showConfirm}
-          showNoShow={showNoShow}
           showReschedule={showReschedule}
           confirming={confirm.isPending}
           checkingIn={checkIn.isPending}
           onEdit={() => onEdit?.(appointment)}
           onConfirm={handleConfirm}
-          onNoShow={() => setMarkingNoShow(true)}
           onReschedule={() => onReschedule?.(appointment)}
           onCheckIn={handleCheckIn}
-          onCancel={() => setCancelling(true)}
           onClose={() => onOpenChange(false)}
         />
       }

@@ -2,61 +2,91 @@
 
 import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
-import { Button, LuxAccessDenied, LuxConflictBanner, LuxLoadFailed, LuxPageHeader } from "@/shared/ui";
+import {
+  Button,
+  LuxAccessDenied,
+  LuxConflictBanner,
+  LuxListSkeleton,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { useProfessionalOptions } from "@/shared/api/lookups";
+import {
+  useEquipmentOptions,
+  useProfessionalOptions,
+  useRoomOptions,
+} from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
-import { useAppointmentsInReview, useConfirmAppointment } from "../hooks/useAppointments";
+import { useAppointmentsInReview } from "../hooks/useAppointments";
+import { useAppointmentSelection } from "../hooks/useAppointmentSelection";
+import { useConfirmPresence } from "../hooks/useConfirmPresence";
 import { todayDate } from "@/shared/lib/datetime";
+import { describeInReview, describePeriod } from "../lib/labels";
+import { agendaPeriod, type AgendaRange } from "../lib/period";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
-import { AgendaToolbar } from "./AgendaToolbar";
-import { AgendaGrid } from "./AgendaGrid";
-import { StatusLegend } from "./StatusLegend";
+import { AgendaToolbar, type AgendaFilters } from "./AgendaToolbar";
+import { AgendaCalendar } from "./AgendaCalendar";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
 
+const NO_FILTERS: AgendaFilters = { professionalId: "", roomId: "", equipmentId: "" };
+
 interface AgendaViewProps {
   canManage: boolean;
+  canFilterResources?: boolean;
   canOpenMedicalRecord?: boolean;
+  initialDate?: string;
+  initialAppointmentId?: string;
 }
 
-function shortDate(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-}
-
-function describeInReview(count: number, firstDate: string): string {
-  const when = shortDate(firstDate);
-  return count === 1
-    ? `1 agendamento está em revisão, em ${when}.`
-    : `${count} agendamentos estão em revisão. O primeiro é em ${when}.`;
-}
-
-export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaViewProps>) {
+export function AgendaView({
+  canManage,
+  canFilterResources = false,
+  canOpenMedicalRecord,
+  initialDate,
+  initialAppointmentId,
+}: Readonly<AgendaViewProps>) {
   const timeZone = useClinicTimezone();
-  const [date, setDate] = useState(() => todayDate(timeZone));
-  const [professionalId, setProfessionalId] = useState("");
+  const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
+  const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
+  const [filters, setFilters] = useState<AgendaFilters>(NO_FILTERS);
+  const { professionalId, roomId, equipmentId } = filters;
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Appointment | null>(null);
 
   const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
-  const { data, isPending, isFetching, error, refetch } = useAgenda(date, professionalId);
-  const appointments = useMemo(() => data ?? [], [data]);
+  const { data: rooms = [] } = useRoomOptions({ enabled: canFilterResources });
+  const { data: equipment = [] } = useEquipmentOptions({ enabled: canFilterResources });
+  const period = useMemo(() => agendaPeriod(range, date), [range, date]);
+  const { days } = period;
+  const { data, isPending, isFetching, error, refetch } = useAgenda(
+    period.first,
+    professionalId,
+    undefined,
+    period.last,
+  );
+  const appointments = useMemo(
+    () =>
+      (data ?? []).filter(
+        (a) => (!roomId || a.room_id === roomId) && (!equipmentId || a.equipment_id === equipmentId),
+      ),
+    [data, roomId, equipmentId],
+  );
   const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
-  const confirm = useConfirmAppointment();
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }
     : null;
-  const [confirmingIds, setConfirmingIds] = useState<ReadonlySet<string>>(new Set());
-
-  const selected = useMemo(
-    () => appointments.find((a) => a.id === selectedId) ?? null,
-    [appointments, selectedId],
-  );
+  const { confirmingIds, confirmPresence } = useConfirmPresence();
+  const {
+    selected,
+    select,
+    close: closeDetails,
+  } = useAppointmentSelection(appointments, Boolean(data), date, initialAppointmentId);
 
   const columns = useMemo(
     () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
@@ -68,30 +98,15 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
     setCreateOpen(true);
   }
 
-  async function confirmPresence(appointment: Appointment) {
-    setConfirmingIds((current) => new Set(current).add(appointment.id));
-    try {
-      await confirm.mutateAsync(appointment.id);
-    } catch {
-      // A mensagem de erro já é exibida pelo hook.
-    } finally {
-      setConfirmingIds((current) => {
-        const next = new Set(current);
-        next.delete(appointment.id);
-        return next;
-      });
-    }
-  }
-
   function openEdit(appointment: Appointment) {
-    setSelectedId(null);
+    closeDetails();
     setEditing(appointment);
   }
 
   // Data e horário ficam de fora: o intervalo liberado pelo faltoso já passou na maioria
   // dos casos, e a criação exige antecedência mínima.
   function openReschedule(appointment: Appointment) {
-    setSelectedId(null);
+    closeDetails();
     openCreate({
       patientId: appointment.patient_id,
       patientName: appointment.patient_name,
@@ -103,7 +118,7 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
 
   if (isForbidden(error)) {
     return (
-      <div className="flex flex-col gap-4">
+      <div>
         <LuxPageHeader title="Agenda" />
         <LuxAccessDenied message="Seu perfil não tem acesso à agenda da clínica. Fale com um administrador se precisar dele." />
       </div>
@@ -111,10 +126,10 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div>
       <LuxPageHeader
         title="Agenda"
-        subtitle="Visualize e gerencie os agendamentos da clínica"
+        subtitle={data ? describePeriod(period.label, appointments.length) : period.label}
         actions={
           canManage && (
             <Button onClick={() => openCreate()}>
@@ -125,60 +140,71 @@ export function AgendaView({ canManage, canOpenMedicalRecord }: Readonly<AgendaV
         }
       />
 
-      {review && (
-        <LuxConflictBanner
-          title="Agendamentos precisam de revisão"
-          message={describeInReview(review.count, review.firstDate)}
-          resolveLabel="Ir para a data"
-          onResolve={() => setDate(review.firstDate)}
-        />
-      )}
+      <div className="space-y-6">
+        {review && (
+          <LuxConflictBanner
+            title="Agendamentos precisam de revisão"
+            message={describeInReview(review.count, review.firstDate)}
+            resolveLabel="Ir para a data"
+            onResolve={() => setDate(review.firstDate)}
+          />
+        )}
 
-      <AgendaToolbar
-        date={date}
-        onDateChange={setDate}
-        professionalId={professionalId}
-        onProfessionalChange={setProfessionalId}
-        professionals={professionals}
-      />
+        <div className="space-y-4">
+          <AgendaToolbar
+            date={date}
+            onDateChange={setDate}
+            range={range}
+            onRangeChange={setRange}
+            showFilters={canManage}
+            showResourceFilters={canFilterResources}
+            filters={filters}
+            onFiltersChange={setFilters}
+            professionals={professionals}
+            rooms={rooms}
+            equipment={equipment}
+          />
 
-      <StatusLegend />
+          {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}
 
-      {isPending && (
-        <div className="py-16 text-center text-sm text-neutral-500">Carregando agenda...</div>
-      )}
+          {!isPending && error && !data && (
+            <LuxLoadFailed
+              title="Não foi possível carregar a agenda"
+              message={failureMessage(error)}
+              action={
+                isUserRetryable(error) ? (
+                  <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+                ) : undefined
+              }
+            />
+          )}
 
-      {!isPending && error && !data && (
-        <LuxLoadFailed
-          title="Não foi possível carregar a agenda"
-          message={failureMessage(error)}
-          action={
-            isUserRetryable(error) ? (
-              <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
-                {isFetching ? "Carregando..." : "Tentar de novo"}
-              </Button>
-            ) : undefined
-          }
-        />
-      )}
-
-      {!isPending && data && (
-        <AgendaGrid
-          date={date}
-          appointments={appointments}
-          professionals={columns}
-          onSelectSlot={canManage ? openCreate : undefined}
-          onSelectAppointment={(appointment) => setSelectedId(appointment.id)}
-          onConfirmPresence={canManage ? confirmPresence : undefined}
-          confirmingIds={confirmingIds}
-        />
-      )}
+          {!isPending && data && (
+            <AgendaCalendar
+              range={range}
+              date={date}
+              days={days}
+              today={todayDate(timeZone)}
+              appointments={appointments}
+              professionals={columns}
+              onSelectSlot={canManage ? openCreate : undefined}
+              onSelectDay={(day) => {
+                setDate(day);
+                setRange("day");
+              }}
+              onSelectAppointment={(appointment) => select(appointment.id)}
+              onConfirmPresence={canManage ? confirmPresence : undefined}
+              confirmingIds={confirmingIds}
+            />
+          )}
+        </div>
+      </div>
 
       <NewAppointmentDrawer open={createOpen} onOpenChange={setCreateOpen} prefill={prefill} />
       <AppointmentDetailsDrawer
         appointment={selected}
         open={selected !== null}
-        onOpenChange={(open) => !open && setSelectedId(null)}
+        onOpenChange={(open) => !open && closeDetails()}
         onEdit={canManage ? openEdit : undefined}
         onReschedule={canManage ? openReschedule : undefined}
         canManage={canManage}

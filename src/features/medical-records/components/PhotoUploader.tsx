@@ -72,7 +72,6 @@ export function PhotoUploader({
         },
       },
       {
-        // Remove apenas o lote enviado — preserva arquivos adicionados durante o upload.
         onSuccess: () => setFiles((current) => current.filter((file) => !batch.includes(file))),
         onError: (uploadError) => setError(uploadError.message),
         onSettled: () => {
@@ -101,7 +100,7 @@ export function PhotoUploader({
       )}
 
       {savedPhotos.length === 0 && showEmptyNotice && (
-        <p className="text-caption text-neutral-500">
+        <p className="text-caption">
           Nenhuma foto de {PHOTO_TYPE_LABELS[type].toLowerCase()} registrada
         </p>
       )}
@@ -141,7 +140,7 @@ export function PhotoUploader({
       )}
 
       {compressing && (
-        <p className="text-caption text-neutral-500">Comprimindo imagens…</p>
+        <p className="text-caption">Comprimindo imagens…</p>
       )}
 
       {progress !== null && !compressing && (

@@ -8,13 +8,24 @@ const PANEL_DAY_AFTERNOON = new Date("2026-08-31T18:00:00Z");
 const AGENDA_PATH = "/api/proxy/api/v1/appointments";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
 
+const GRID_WINDOW_DAYS = 7;
+
+function reviewScan(params: URLSearchParams): boolean {
+  const date = params.get("date");
+  const to = params.get("to");
+
+  if (!date || !to) return false;
+
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000 > GRID_WINDOW_DAYS;
+}
+
 function trackReads(page: Page): () => Record<string, number> {
   const counts: Record<string, number> = { [AGENDA_PATH]: 0, [SUMMARY_PATH]: 0 };
 
   page.on("request", (request) => {
     if (request.method() !== "GET") return;
     const { pathname, searchParams } = new URL(request.url());
-    if (pathname === AGENDA_PATH && searchParams.has("to")) return;
+    if (pathname === AGENDA_PATH && reviewScan(searchParams)) return;
     if (pathname in counts) counts[pathname] += 1;
   });
 
@@ -29,7 +40,7 @@ const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
 
 async function openAgenda(page: Page, block: Locator) {
-  await page.getByRole("link", { name: "Agenda" }).click();
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
   await expect(block).toBeVisible();
 }
@@ -74,7 +85,7 @@ const agendaDayBlock = (page: Page) =>
 async function stubPanelDayAgenda(page: Page): Promise<void> {
   await page.route(
     (url) =>
-      url.pathname === "/api/proxy/api/v1/appointments" && !url.searchParams.has("to"),
+      url.pathname === "/api/proxy/api/v1/appointments" && !reviewScan(url.searchParams),
     async (route) => {
       if (route.request().method() !== "GET") return route.fallback();
 
@@ -101,7 +112,7 @@ function trackAgendaQueries(page: Page): () => string[] {
   page.on("request", (request) => {
     if (request.method() !== "GET") return;
     const { pathname, searchParams } = new URL(request.url());
-    if (pathname !== AGENDA_PATH || searchParams.has("to")) return;
+    if (pathname !== AGENDA_PATH || reviewScan(searchParams)) return;
     queries.push(searchParams.toString());
   });
 
@@ -130,6 +141,6 @@ test("sair do painel para a agenda e para o financeiro reaproveita as leituras d
   await openFinancial(page);
   await openAgenda(page, agendaDayBlock(page));
 
-  expect.soft(agendaQueries()).toEqual(["date=2026-08-31"]);
+  expect.soft(agendaQueries()).toEqual(["date=2026-08-31", "date=2026-08-31&to=2026-09-06"]);
   expect(reads()[SUMMARY_PATH]).toBe(1);
 });

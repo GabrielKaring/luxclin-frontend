@@ -9,11 +9,12 @@ import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { Appointment } from "@/shared/types/appointment";
 
-export function useAgenda(date: string, professionalId?: string, staleTime?: number) {
+export function useAgenda(date: string, professionalId?: string, staleTime?: number, to?: string) {
   return useQuery<Appointment[]>({
-    queryKey: [AGENDA_KEY, date, professionalId || "all"],
+    queryKey: [AGENDA_KEY, date, to ?? date, professionalId || "all"],
     queryFn: async () => {
       const params = new URLSearchParams({ date });
+      if (to && to !== date) params.set("to", to);
       if (professionalId) params.set("professional_id", professionalId);
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);

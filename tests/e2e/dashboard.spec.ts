@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { blockProxy } from "./fixtures/proxy-mock";
+import { CLINIC_TIMEZONE } from "./stub/fixtures";
+
+function clinicToday(): string {
+  const label = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    timeZone: CLINIC_TIMEZONE,
+  });
+
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 test.describe("dashboard", () => {
   test("a tela responde sem o BFF e oferece nova tentativa dos indicadores", async ({
@@ -12,27 +24,45 @@ test.describe("dashboard", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /^(Bom dia|Boa tarde|Boa noite), Admin$/, level: 1 }),
+    ).toBeVisible();
+    await expect.soft(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect.soft(page.getByText(clinicToday(), { exact: false })).toBeVisible();
+    await expect
+      .soft(page.getByRole("link", { name: "Novo agendamento" }))
+      .toHaveAttribute("href", "/appointments");
     await expect(
       page.getByRole("heading", { name: "Não foi possível carregar os indicadores da clínica" }),
     ).toBeVisible();
 
     await page.unroute("**/api/proxy/**");
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
 
     await expect(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
+    await expect.soft(page.getByText(/· \d+ agendamentos? hoje$/)).toBeVisible();
+    await expect.soft(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
       page.getByRole("heading", { name: "Não foi possível carregar os indicadores da clínica" }),
     ).toHaveCount(0);
   });
+
+  test("fuso da clínica que o servidor não conhece não derruba a tela: o cabeçalho ainda abre", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", fault: "clinic-timezone-unknown" });
+
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: /, Admin$/, level: 1 })).toBeVisible();
+    await expect.soft(page.getByText(/\d{2} de [a-zç]+/)).toBeVisible();
+    await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toBeVisible();
+  });
 });
 
-// ---------------------------------------------------------------------------
-// Shell privado — sidebar, identidade e navegação
-// ---------------------------------------------------------------------------
-
 test.describe("shell privado", () => {
-  test("a sidebar exibe os grupos e o usuário da sessão", async ({
+  test("a sidebar exibe os grupos e o usuário da sessão, e o cabeçalho não oferece busca", async ({
     page,
     context,
   }) => {
@@ -47,8 +77,13 @@ test.describe("shell privado", () => {
     await expect(sidebar.getByText("GESTÃO", { exact: true })).toBeVisible();
     await expect(sidebar.getByText("AJUSTES", { exact: true })).toBeVisible();
 
-    // Rodapé do usuário: nome + rótulo do papel (USERS.owner no stub).
     await expect(sidebar.getByText("Owner E2E")).toBeVisible();
+
+    const header = page.getByRole("banner");
+    await expect(header).toBeVisible();
+    await expect.soft(header.getByRole("textbox")).toHaveCount(0);
+    await expect.soft(header.getByRole("searchbox")).toHaveCount(0);
+    await expect.soft(header.getByText("Buscar", { exact: false })).toHaveCount(0);
   });
 
   test("navegar pela sidebar leva às rotas dos itens de menu", async ({
@@ -74,10 +109,6 @@ test.describe("shell privado", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Separação de área: cliente não entra na área de gestão
-// ---------------------------------------------------------------------------
-
 test.describe("gating por papel", () => {
   test("usuário com papel `client` é redirecionado do dashboard para o portal", async ({
     page,
@@ -89,6 +120,8 @@ test.describe("gating por papel", () => {
     await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/portal$/);
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toHaveCount(0);
+    await expect.soft(page.getByText("Agendamentos hoje", { exact: true })).toHaveCount(0);
+    await expect.soft(page.getByRole("link", { name: "Novo agendamento" })).toHaveCount(0);
+    await expect(page.getByRole("complementary")).toHaveCount(0);
   });
 });

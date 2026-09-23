@@ -7,9 +7,9 @@ O projeto divide "estado" em duas categorias com donos diferentes:
 | Categoria | Exemplos | Dono |
 |-----------|----------|------|
 | **Dados do servidor** | pacientes, agendamentos, comissões | **TanStack Query** |
-| **Estado de UI** | sidebar aberta, tema, drawer visível | **Zustand** (`src/shared/stores/`) |
+| **Estado de UI** | sidebar aberta, tema, drawer visível | `useState` local; estado compartilhado pede um store em `src/shared/stores/`, pasta que hoje não existe (ver abaixo) |
 
-A regra é absoluta: **dado de servidor nunca entra em store Zustand**. Dados do servidor têm
+A regra é absoluta: **dado de servidor nunca entra em store de UI**. Dados do servidor têm
 ciclo de vida próprio (cache, revalidação, invalidação, estados de loading/erro) que o TanStack
 Query resolve de fábrica; replicar isso num store manual produz uma segunda fonte da verdade que
 sempre acaba dessincronizada.
@@ -45,11 +45,41 @@ As decisões embutidas nesse padrão:
   mantém a feature testável e o acesso a dados auditável em um único lugar.
 - O `QueryClientProvider` vive em `src/shared/providers/` e envolve a aplicação no layout raiz.
 
-## Zustand — só o que o servidor não conhece
+## Promoção de hook para `shared/hooks/`
 
-`src/shared/stores/ui-store.ts` guarda estado que pertence exclusivamente à interface (nenhum
-backend sabe se a sidebar está recolhida). Store com sufixo `-store`, acessado por hook. Se você
-está prestes a colocar uma lista vinda da API num store, pare: isso é uma query.
+Quando uma **segunda** feature precisa do mesmo endpoint, o hook sai da slice e vai para
+`src/shared/hooks/` — importar entre slices é proibido (documento 1). A promoção acontece **no
+segundo consumidor, nunca em antecipação**: na slice o hook tem dono; em `shared/` ele vira
+contrato público do projeto inteiro.
+
+`shared/hooks/` hoje guarda `useFinancialSummary`, `useRevenueDaily` e `useAgenda`, usados pelas
+telas financeira e de agenda e pelo dashboard da clínica.
+
+Hook promovido aceita um `staleTime` opcional, espalhado **só quando definido**: um
+`staleTime: undefined` literal sobrescreveria o padrão do provider em vez de cair nele.
+
+O que o hook precisava junto (classes de erro e normalizadores) vai para `src/shared/lib/<domínio>/`,
+já que `shared` não pode importar de `features`. É a origem de `shared/lib/financial/` e
+`shared/lib/appointments/`.
+
+## Erro de API se identifica pelo `code`
+
+O mapeamento de erro é sempre pelo `code` da resposta, nunca pela mensagem do backend — mensagem é
+texto de apresentação e muda sem aviso.
+
+A exceção: quando o backend reusa um mesmo `code` para razões distintas, quem desambigua é o
+`details`. Para esses casos existe o `parseApiError` de `shared/api`; `useCloseCommissionsPeriod` é
+o precedente.
+
+## Store de UI — só o que o servidor não conhece
+
+Store é para estado que pertence exclusivamente à interface (nenhum backend sabe se a sidebar
+está recolhida) **e** que mais de uma parte distante da árvore precisa ler. Enquanto o estado é de
+uma tela só, ele mora em `useState` — é o caso do intervalo da agenda em `AgendaView`. Por isso
+**hoje o projeto não tem nenhum store**: `src/shared/stores/` foi removida quando o último ficou
+sem consumidor, e o `zustand` saiu das dependências junto. Ao criar o primeiro, reinstale o pacote
+e use arquivo `kebab-case` com sufixo `-store`, acessado por hook.
+Se você está prestes a colocar uma lista vinda da API num store, pare: isso é uma query.
 
 ## Server Components como padrão
 

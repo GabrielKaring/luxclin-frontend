@@ -34,9 +34,6 @@
       "@/shared/api": [
         "./src/shared/api"
       ],
-      "@/shared/stores": [
-        "./src/shared/stores"
-      ],
       "@/features/*": [
         "./src/features/*"
       ],

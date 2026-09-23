@@ -28,10 +28,13 @@ export type FixtureName =
   | "userToUpdate"
   | "roomToUpdate"
   | "roomToDelete"
+  | "roomToDeactivate"
   | "equipmentToUpdate"
   | "equipmentToDelete"
+  | "equipmentToDeactivate"
   | "procedureToUpdate"
   | "procedureToDelete"
+  | "procedureToDeactivate"
   | "upcomingAppointment"
   | "openAppointment"
   | "recordedAppointment"
@@ -76,10 +79,13 @@ export const STUB_FIXTURES: Fixtures = {
   userToUpdate: IDS.userProfessional,
   roomToUpdate: IDS.room,
   roomToDelete: IDS.room,
+  roomToDeactivate: IDS.room,
   equipmentToUpdate: IDS.equipment,
   equipmentToDelete: IDS.equipment,
+  equipmentToDeactivate: IDS.equipment,
   procedureToUpdate: IDS.procedure,
   procedureToDelete: IDS.procedure,
+  procedureToDeactivate: IDS.procedure,
   upcomingAppointment: IDS.appointmentUpcoming,
   openAppointment: IDS.appointmentInProgress,
   recordedAppointment: IDS.appointmentDraft,
@@ -245,10 +251,13 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   });
   const roomToUpdate = await spareRoom(1);
   const roomToDelete = await spareRoom(2);
+  const roomToDeactivate = await spareRoom(3);
   const equipmentToUpdate = await spareEquipment(1);
   const equipmentToDelete = await spareEquipment(2);
+  const equipmentToDeactivate = await spareEquipment(3);
   const procedureToUpdate = await spareProcedure(1);
   const procedureToDelete = await spareProcedure(2);
+  const procedureToDeactivate = await spareProcedure(3);
 
   const titular: Credential = {
     email: `titular-contrato-${stamp}@luxclin.app.br`,
@@ -298,10 +307,13 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       userToUpdate,
       roomToUpdate,
       roomToDelete,
+      roomToDeactivate,
       equipmentToUpdate,
       equipmentToDelete,
+      equipmentToDeactivate,
       procedureToUpdate,
       procedureToDelete,
+      procedureToDeactivate,
       upcomingAppointment,
       openAppointment,
       recordedAppointment,

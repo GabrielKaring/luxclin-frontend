@@ -37,10 +37,6 @@ function probeReport(): ProbeReport {
 
 const greeting = (page: Page) => page.getByRole("heading", { name: PORTAL_GREETING });
 
-// ---------------------------------------------------------------------------
-// Contrato do contexto do fuso
-// ---------------------------------------------------------------------------
-
 test.describe("fuso da clínica no contexto do portal", () => {
   test("o fuso da clínica chega intacto a quem consome o contexto", () => {
     const { withTimezone } = probeReport();
@@ -82,10 +78,6 @@ test.describe("fuso da clínica no contexto do portal", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Perfil da sessão
-// ---------------------------------------------------------------------------
-
 test.describe("fuso da clínica no perfil da sessão", () => {
   test("o perfil carrega o fuso da clínica como campo obrigatório", () => {
     const base: Omit<CurrentUser, "clinicTimezone"> = {
@@ -108,16 +100,6 @@ test.describe("fuso da clínica no perfil da sessão", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Moldura do portal
-// ---------------------------------------------------------------------------
-
-/**
- * Que o fuso da clínica chega até a tela é provado onde ele muda o que se lê,
- * em `portal-clinic-timezone-display.spec.ts`. O que interessa aqui são as
- * formas de payload em que o fuso não vem: nenhuma delas pode derrubar a
- * moldura nem levar o resto do perfil consigo.
- */
 test.describe("portal do cliente com o fuso da clínica", () => {
   test("perfil sem a clínica no payload não tira o portal do ar", async ({
     page,
@@ -127,7 +109,6 @@ test.describe("portal do cliente com o fuso da clínica", () => {
     await page.goto(PORTAL_URL);
 
     await expect(greeting(page)).toBeVisible();
-    // O resto do perfil segue mapeado: a falta do fuso não leva o nome junto.
     await expect.soft(page.getByText(CLIENT_NAME)).toBeVisible();
   });
 
@@ -154,7 +135,6 @@ test.describe("portal do cliente com o fuso da clínica", () => {
     ).toBeVisible();
     await expect.soft(greeting(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/portal$/);
-    // A saída continua ao alcance de quem não passou da moldura.
     await expect.soft(page.getByRole("button", { name: "Sair" })).toBeVisible();
   });
 });

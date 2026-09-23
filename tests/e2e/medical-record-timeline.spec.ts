@@ -62,7 +62,6 @@ function photo(id: string, type: PhotoType): Photo {
   };
 }
 
-/** Sequência de fotos de um mesmo tipo, com ids distintos. */
 function photosOf(type: PhotoType, count: number): Photo[] {
   return Array.from({ length: count }, (_, index) => photo(`${type}-${index + 1}`, type));
 }
@@ -87,7 +86,6 @@ function entry(overrides: Partial<Entry> = {}): Entry {
   };
 }
 
-/** O mesmo atendimento, porém sem as chaves das relações não carregadas. */
 function entryWithoutLoadedRelations(): Entry {
   const payload: Record<string, unknown> = { ...entry() };
   delete payload.photos;
@@ -95,7 +93,6 @@ function entryWithoutLoadedRelations(): Entry {
   return payload as unknown as Entry;
 }
 
-/** Atendimento sem as chaves informadas na resposta do backend. */
 function entryWithoutKeys(overrides: Partial<Entry>, keys: (keyof Entry)[]): Entry {
   const payload: Record<string, unknown> = { ...entry(overrides) };
   for (const key of keys) delete payload[key];
@@ -104,7 +101,6 @@ function entryWithoutKeys(overrides: Partial<Entry>, keys: (keyof Entry)[]): Ent
 
 const ADDENDUM_AUTHOR = "Profissional E2E";
 
-/** Adendo no contrato do backend; o id é sempre explícito para distinguir itens. */
 function addendum(id: string, overrides: Partial<Addendum> = {}): Addendum {
   return {
     id: `dddddddd-dddd-4ddd-8ddd-ddddddddddd${id}`,
@@ -112,7 +108,7 @@ function addendum(id: string, overrides: Partial<Addendum> = {}): Addendum {
     author_id: IDS.userProfessional,
     author_name: ADDENDUM_AUTHOR,
     notes: "Paciente orientada a retornar em 30 dias.",
-    created_at: "2026-07-02T09:00:00",
+    created_at: "2026-07-02T13:00:00Z",
     ...overrides,
   };
 }
@@ -164,7 +160,6 @@ async function serveTimeline(page: Page, entries: Entry[]): Promise<TimelineCont
   return control;
 }
 
-/** Serve a linha do tempo com a resposta de paciente inexistente. */
 async function serveMissingPatient(page: Page): Promise<void> {
   await page.route(
     (url) => url.pathname === TIMELINE_URL_PATH,
@@ -195,7 +190,6 @@ function detailsToggle(scope: Locator, label: "ver detalhes" | "ver menos"): Loc
   return scope.getByRole("button", { name: label, exact: true });
 }
 
-/** Contagem de adendos anunciada no cartão, em qualquer quantidade. */
 function addendaCounter(scope: Locator): Locator {
   return scope.getByText(/^\d+ adendos?$/);
 }
@@ -204,17 +198,14 @@ function addendaLabel(scope: Locator): Locator {
   return scope.getByText("Adendos", { exact: true });
 }
 
-/** Itens do bloco de adendos, anunciado no cartão como a lista "Adendos". */
 function addendaItems(scope: Locator): Locator {
   return scope.getByRole("list", { name: "Adendos" }).getByRole("listitem");
 }
 
-/** Nomes de produtos sequenciais e distinguíveis entre si por igualdade exata. */
 function products(count: number): string[] {
   return Array.from({ length: count }, (_, index) => `Produto ${String(index + 1).padStart(2, "0")}`);
 }
 
-/** Grupo de termos curtos do cartão, identificado pelo próprio rótulo. */
 function tagList(scope: Locator, label: string): Locator {
   return scope.getByRole("list", { name: label });
 }
@@ -231,16 +222,11 @@ function timelineErrorTitle(page: Page): Locator {
   return page.getByRole("heading", { name: "Não foi possível carregar o histórico" });
 }
 
-/** Abre o prontuário do paciente com a linha do tempo já servida. */
 async function openTimeline(page: Page, entries: Entry[]): Promise<TimelineControl> {
   const control = await serveTimeline(page, entries);
   await page.goto(RECORDS_URL);
   return control;
 }
-
-// ---------------------------------------------------------------------------
-// Cartão do atendimento: procedimento, data e profissional
-// ---------------------------------------------------------------------------
 
 test.describe("linha do tempo — identificação do atendimento", () => {
   test("o cartão nomeia o procedimento realizado", async ({ page, context }) => {
@@ -290,7 +276,6 @@ test.describe("linha do tempo — identificação do atendimento", () => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, [entry()]);
 
-    // LuxAvatar: iniciais das duas primeiras palavras do nome, ao lado dele.
     await expect(card(page, PROCEDURE).getByText("HP", { exact: true })).toBeVisible();
   });
 
@@ -316,10 +301,6 @@ test.describe("linha do tempo — identificação do atendimento", () => {
     await expect(card(page, "Atendimento").getByText("Atendimento", { exact: true })).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Detalhes da sessão: resumo, texto integral e produtos ocultos
-// ---------------------------------------------------------------------------
 
 test.describe("linha do tempo — detalhes da sessão", () => {
   const longNotes = entry({ notes_summary: SUMMARY, notes: FULL_NOTES });
@@ -414,7 +395,6 @@ test.describe("linha do tempo — detalhes da sessão", () => {
     await expect.soft(list.getByText("Produto 09", { exact: true })).toBeVisible();
     await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(9);
     await expect.soft(list.getByText(/^\+ \d+$/)).toHaveCount(0);
-    // O texto da sessão continua legível mesmo sem versão integral distinta.
     await expect.soft(target.getByText(SUMMARY, { exact: true })).toBeVisible();
   });
 
@@ -484,10 +464,6 @@ test.describe("linha do tempo — detalhes da sessão", () => {
     await expect.soft(list.getByText(/^\+ \d+$/)).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Miniaturas: no máximo quatro por cartão
-// ---------------------------------------------------------------------------
 
 test.describe("linha do tempo — miniaturas das fotos", () => {
   test("atendimento com mais de quatro fotos mostra só quatro miniaturas", async ({
@@ -562,10 +538,6 @@ test.describe("linha do tempo — miniaturas das fotos", () => {
     ).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Galeria de fotos do atendimento
-// ---------------------------------------------------------------------------
 
 test.describe("linha do tempo — galeria de fotos", () => {
   const mixedPhotos = [...photosOf("before", 3), ...photosOf("after", 2)];
@@ -662,10 +634,6 @@ test.describe("linha do tempo — galeria de fotos", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Falha ao carregar a linha do tempo
-// ---------------------------------------------------------------------------
-
 test.describe("linha do tempo — falha ao carregar", () => {
   test("a falha é apresentada como estado vazio com título próprio", async ({
     page,
@@ -713,7 +681,7 @@ test.describe("linha do tempo — falha ao carregar", () => {
     control.failing = false;
     await retryButton(page).click();
 
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     await expect(timelineErrorTitle(page)).toHaveCount(0);
   });
 
@@ -731,8 +699,8 @@ test.describe("linha do tempo — falha ao carregar", () => {
     control.delayMs = 1500;
     await retryButton(page).click();
 
-    await expect(page.getByText("Carregando histórico...")).toBeVisible();
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByText("Carregando histórico")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
   });
 
   test("nova tentativa em curso não aceita um segundo disparo", async ({ page, context }) => {
@@ -748,7 +716,7 @@ test.describe("linha do tempo — falha ao carregar", () => {
     await retryButton(page).click();
     await expect(retryButton(page)).toHaveCount(0);
 
-    await expect(page.getByText("1 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*1/ })).toBeVisible();
     expect(control.calls).toBe(before + 1);
   });
 
@@ -791,11 +759,33 @@ test.describe("linha do tempo — falha ao carregar", () => {
     await expect(timelineErrorTitle(page)).toHaveCount(0);
     await expect(retryButton(page)).toHaveCount(0);
   });
-});
 
-// ---------------------------------------------------------------------------
-// Conteúdo clínico da sessão: produtos aplicados e observações de pele
-// ---------------------------------------------------------------------------
+  test("paciente recusado pelo cadastro esvazia a tela, mesmo com a linha do tempo respondendo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "professional" });
+    await serveTimeline(page, [entry()]);
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/clients/${IDS.client}`,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("NOT_FOUND", "Cliente não encontrado.")),
+        });
+      },
+    );
+
+    await page.goto(RECORDS_URL);
+
+    await expect(page.getByRole("heading", { name: "Paciente não encontrado" })).toBeVisible();
+    await expect.soft(page.getByRole("tab")).toHaveCount(0);
+    await expect.soft(page.getByText(PROCEDURE)).toHaveCount(0);
+    await expect.soft(timelineErrorTitle(page)).toHaveCount(0);
+  });
+});
 
 test.describe("linha do tempo — produtos aplicados", () => {
   const PRODUCTS = ["Ácido hialurônico 2%", "Vitamina C 10%", "Protetor solar FPS 50"];
@@ -884,7 +874,6 @@ test.describe("linha do tempo — observações de pele", () => {
     await expect.soft(tags(target, "Observações de pele")).toHaveCount(2);
     await expect.soft(skin.getByText("Oleosa", { exact: true })).toBeVisible();
     await expect.soft(skin.getByText("Vermelhidão", { exact: true })).toBeVisible();
-    // Cada grupo carrega apenas o seu conteúdo.
     await expect.soft(skin.getByText("Vitamina C 10%", { exact: true })).toHaveCount(0);
     await expect.soft(applied.getByText("Oleosa", { exact: true })).toHaveCount(0);
   });
@@ -894,7 +883,6 @@ test.describe("linha do tempo — observações de pele", () => {
     context,
   }) => {
     await seedAuth(context, { role: "admin" });
-    // Texto livre: o campo aceita qualquer descrição até 255 caracteres.
     const freeText = "Descamação leve no queixo após o peeling";
     const longText = "Descamação leve na região malar ".repeat(8).trim();
     await openTimeline(page, [entry({ skin_observations: [freeText, longText] })]);
@@ -987,7 +975,7 @@ test.describe("linha do tempo — sessões sem conteúdo clínico", () => {
       ),
     ]);
 
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     const first = card(page, PROCEDURE);
     const second = card(page, "Peeling Químico");
     await expect.soft(first.getByText("01/07/2026", { exact: true })).toBeVisible();
@@ -997,10 +985,6 @@ test.describe("linha do tempo — sessões sem conteúdo clínico", () => {
     await expect.soft(tagList(second, "Observações de pele").getByText("Sensível")).toBeVisible();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Adendos da sessão no cartão da linha do tempo
-// ---------------------------------------------------------------------------
 
 test.describe("linha do tempo — adendos da sessão", () => {
   const SINGLE_ADDENDUM_NOTES = "Paciente relatou ardência leve na noite seguinte.";
@@ -1020,14 +1004,13 @@ test.describe("linha do tempo — adendos da sessão", () => {
           addendum("1", {
             notes: SINGLE_ADDENDUM_NOTES,
             author_name: ADDENDUM_AUTHOR,
-            created_at: "2026-07-03T08:15:00",
+            created_at: "2026-07-03T12:15:00Z",
           }),
         ],
       }),
     ]);
 
     const target = card(page, PROCEDURE);
-    // A contagem é visível de saída, sem nenhuma interação.
     await expect(addendaCounter(target)).toHaveText("1 adendo");
     await expect.soft(addendaLabel(target)).toHaveCount(0);
     await expect.soft(addendaItems(target)).toHaveCount(0);
@@ -1039,8 +1022,7 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect.soft(addendaItems(target)).toHaveCount(1);
     await expect.soft(addendaItems(target).first()).toContainText(SINGLE_ADDENDUM_NOTES);
     await expect.soft(addendaItems(target).first()).toContainText(ADDENDUM_AUTHOR);
-    await expect.soft(addendaItems(target).first()).toContainText("03/07/2026, 08:15");
-    // O texto das anotações fica fora do bloco de adendos.
+    await expect.soft(addendaItems(target).first()).toContainText("03/07/2026 · 08:15");
     await expect.soft(target.getByText(SUMMARY, { exact: true })).toBeVisible();
     await expect.soft(addendaItems(target).filter({ hasText: SUMMARY })).toHaveCount(0);
     await expect.soft(addendaCounter(target)).toHaveText("1 adendo");
@@ -1068,12 +1050,12 @@ test.describe("linha do tempo — adendos da sessão", () => {
           addendum("3", {
             notes: "Terceiro registro complementar.",
             author_name: "Dra. E2E",
-            created_at: "2026-07-10T18:45:00",
+            created_at: "2026-07-10T22:45:00Z",
           }),
-          addendum("2", { notes: longAddendum, created_at: "2026-07-05T14:00:00" }),
+          addendum("2", { notes: longAddendum, created_at: "2026-07-05T18:00:00Z" }),
           addendum("1", {
             notes: "Primeiro registro complementar.",
-            created_at: "2026-07-03T08:15:00",
+            created_at: "2026-07-03T12:15:00Z",
           }),
         ],
       }),
@@ -1088,9 +1070,9 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect.soft(addendaItems(target).nth(0)).toContainText("Primeiro registro complementar.");
     await expect.soft(addendaItems(target).nth(1)).toContainText(longAddendum);
     await expect.soft(addendaItems(target).nth(2)).toContainText("Terceiro registro complementar.");
-    await expect.soft(addendaItems(target).nth(0)).toContainText("03/07/2026, 08:15");
-    await expect.soft(addendaItems(target).nth(1)).toContainText("05/07/2026, 14:00");
-    await expect.soft(addendaItems(target).nth(2)).toContainText("10/07/2026, 18:45");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("03/07/2026 · 08:15");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("05/07/2026 · 14:00");
+    await expect.soft(addendaItems(target).nth(2)).toContainText("10/07/2026 · 18:45");
     await expect.soft(addendaItems(target).nth(2)).toContainText("Dra. E2E");
   });
 
@@ -1107,11 +1089,11 @@ test.describe("linha do tempo — adendos da sessão", () => {
           addendum("1", {
             notes: "Adendo sem autor no payload.",
             author_name: null,
-            created_at: "2026-07-04T11:30:00",
+            created_at: "2026-07-04T15:30:00Z",
           }),
           addendumWithoutAuthorKey("2", {
             notes: "Adendo sem a chave do autor.",
-            created_at: "2026-07-06T16:45:00",
+            created_at: "2026-07-06T20:45:00Z",
           }),
         ],
       }),
@@ -1125,10 +1107,10 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect(addendaItems(target)).toHaveCount(2);
     await expect.soft(addendaItems(target).nth(0)).toContainText("Adendo sem autor no payload.");
     await expect.soft(addendaItems(target).nth(0)).toContainText("Autor não identificado");
-    await expect.soft(addendaItems(target).nth(0)).toContainText("04/07/2026, 11:30");
+    await expect.soft(addendaItems(target).nth(0)).toContainText("04/07/2026 · 11:30");
     await expect.soft(addendaItems(target).nth(1)).toContainText("Adendo sem a chave do autor.");
     await expect.soft(addendaItems(target).nth(1)).toContainText("Autor não identificado");
-    await expect.soft(addendaItems(target).nth(1)).toContainText("06/07/2026, 16:45");
+    await expect.soft(addendaItems(target).nth(1)).toContainText("06/07/2026 · 16:45");
   });
 
   test("sessão sem adendos não anuncia contagem nem abre bloco de adendos", async ({
@@ -1193,7 +1175,7 @@ test.describe("linha do tempo — adendos da sessão", () => {
       }),
     ]);
 
-    await expect(page.getByText("2 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*2/ })).toBeVisible();
     const missingKey = card(page, PROCEDURE);
     const withAddendum = card(page, "Peeling Químico");
     await expect.soft(addendaCounter(missingKey)).toHaveCount(0);
@@ -1228,7 +1210,6 @@ test.describe("linha do tempo — adendos da sessão", () => {
     await expect.soft(target.getByRole("button", { name: /^(Editar|Excluir|Salvar)/ })).toHaveCount(
       0,
     );
-    // Somente leitura: em nenhum ponto da tela há campo de escrita de adendo.
     await expect.soft(page.getByRole("textbox", { name: "Adendos" })).toHaveCount(0);
   });
 
@@ -1249,15 +1230,14 @@ test.describe("linha do tempo — adendos da sessão", () => {
         applied_products: products(9),
         skin_observations: ["Oleosa"],
         addenda: [
-          addendum("2", { notes: "Segundo complemento.", created_at: "2026-07-05T14:00:00" }),
-          addendum("1", { notes: "Primeiro complemento.", created_at: "2026-07-03T08:15:00" }),
+          addendum("2", { notes: "Segundo complemento.", created_at: "2026-07-05T18:00:00Z" }),
+          addendum("1", { notes: "Primeiro complemento.", created_at: "2026-07-03T12:15:00Z" }),
         ],
       }),
     ]);
 
     const target = card(page, PROCEDURE);
     const list = tagList(target, "Produtos aplicados");
-    // Sem expandir: conteúdo clínico já visível e contagem de adendos anunciada.
     await expect(list.getByText("+ 3", { exact: true })).toBeVisible();
     await expect.soft(tags(target, "Produtos aplicados")).toHaveCount(7);
     await expect.soft(tagList(target, "Observações de pele").getByText("Oleosa")).toBeVisible();

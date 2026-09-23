@@ -19,18 +19,10 @@ async function openDashboardAs(
   await page.goto("/dashboard");
 }
 
-const MANAGEMENT_ONLY_ITEMS = [
-  "Profissionais",
-  "Salas & Recursos",
-  "Equipamentos",
-] as const;
+const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas e equipamentos"] as const;
 
 const PRIVILEGED: Role[] = ["admin", "owner"];
 const NON_PRIVILEGED: Role[] = ["receptionist", "professional"];
-
-// ---------------------------------------------------------------------------
-// Itens restritos à gestão
-// ---------------------------------------------------------------------------
 
 test.describe("itens restritos à gestão", () => {
   for (const role of PRIVILEGED) {
@@ -53,10 +45,6 @@ test.describe("itens restritos à gestão", () => {
     }
   }
 });
-
-// ---------------------------------------------------------------------------
-// Grupo que perdeu todos os itens não é renderizado
-// ---------------------------------------------------------------------------
 
 test.describe("grupos sem item visível", () => {
   test("recepcionista não recebe o cabeçalho GESTÃO órfão", async ({ page, context }) => {
@@ -84,10 +72,6 @@ test.describe("grupos sem item visível", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Configurações: a conta é de todo mundo, a clínica é da gestão
-// ---------------------------------------------------------------------------
-
 test.describe("item de configurações", () => {
   for (const role of NON_PRIVILEGED) {
     test(`${role} chega em configurações pelo menu e cai na própria conta`, async ({
@@ -102,16 +86,10 @@ test.describe("item de configurações", () => {
       await navItem(page, "Configurações").click();
 
       await expect(page).toHaveURL(/\/settings$/);
-      // O link não pode levar a uma tela que só recusa: quem não administra a
-      // clínica vai lá justamente para trocar a própria senha.
       await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
     });
   }
 });
-
-// ---------------------------------------------------------------------------
-// Financeiro: rótulo e alcance
-// ---------------------------------------------------------------------------
 
 test.describe("item de comissões", () => {
   for (const role of ["admin", "owner", "professional"] as Role[]) {
@@ -143,10 +121,6 @@ test.describe("item de comissões", () => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// Equipamentos deixa de ser uma tela inalcançável
-// ---------------------------------------------------------------------------
-
 test.describe("item de agenda", () => {
   test("o profissional perde a Agenda e mantém os destinos que consegue abrir", async ({
     page,
@@ -175,26 +149,20 @@ test.describe("item de agenda", () => {
 });
 
 test.describe("item de equipamentos", () => {
-  test("Equipamentos aponta para a tela de equipamentos", async ({ page, context }) => {
+  test("o menu da gestão não tem item de Equipamentos, que virou aba de Salas e equipamentos", async ({
+    page,
+    context,
+  }) => {
     await openDashboardAs(page, context, "admin");
 
-    await expect(navItem(page, "Equipamentos")).toHaveAttribute("href", "/equipment");
-  });
-
-  test("clicar em Equipamentos abre a tela de equipamentos", async ({ page, context }) => {
-    await openDashboardAs(page, context, "admin");
-
-    await navItem(page, "Equipamentos").click();
-
-    await expect(page).toHaveURL(/\/equipment$/);
-    // Conteúdo do EQUIPMENT do stub: a rota renderizou, não só trocou a URL.
-    await expect(page.getByRole("cell", { name: "Laser CO2" })).toBeVisible();
+    await expect(navItem(page, "Equipamentos")).toHaveCount(0);
+    await expect.soft(sidebar(page).getByText("Equipamentos", { exact: true })).toHaveCount(0);
+    await expect.soft(sidebar(page).getByRole("link", { name: "Salas e equipamentos" })).toHaveAttribute(
+      "href",
+      "/rooms",
+    );
   });
 });
-
-// ---------------------------------------------------------------------------
-// A gestão não perde nada com o recorte
-// ---------------------------------------------------------------------------
 
 const FULL_MENU = [
   "Dashboard",
@@ -203,8 +171,7 @@ const FULL_MENU = [
   "Procedimentos",
   "Comissões",
   "Profissionais",
-  "Salas & Recursos",
-  "Equipamentos",
+  "Salas e equipamentos",
   "Configurações",
 ] as const;
 

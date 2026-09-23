@@ -4,8 +4,6 @@ import { expect, test } from "@playwright/test";
 import type { ProbeReport } from "../unit/today-at-clinic-probe";
 
 /**
- * O dia "de hoje" que o portal usa como piso do seletor de data.
- *
  * Estas asserções rodam fora do browser de propósito. No Chromium sob relógio
  * falso do Playwright, ler a hora intrínseca do ambiente devolve o mesmo
  * instante fixado — nenhum teste de tela consegue, portanto, flagrar quem

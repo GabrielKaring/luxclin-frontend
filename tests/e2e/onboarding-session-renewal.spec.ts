@@ -40,7 +40,6 @@ async function cookieJar(context: BrowserContext): Promise<Record<string, string
   return Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie.value]));
 }
 
-/** Trocas do convite pela sessão que chegaram ao backend com este token. */
 async function exchangesWith(request: APIRequestContext, token: string): Promise<number> {
   const response = await request.get(`${STUB_URL}/__e2e/onboarding-sessions`);
   const { tokens } = (await response.json()) as { tokens: string[] };
@@ -74,7 +73,6 @@ test("cadastro parado além da hora renova a sessão e devolve o dono ao passo e
 
   await expect(page.getByRole("heading", { name: CLINIC_TITLE, level: 2 })).toBeVisible();
   await expect.soft(page).toHaveURL(/\/onboarding$/);
-  // O beco sem saída: orientação de e-mail para quem já tem cadastro em curso.
   await expect.soft(page.getByRole("heading", { name: INVITE_TITLE })).toHaveCount(0);
   await expect.soft(page.getByRole("heading", { name: PASSWORD_TITLE })).toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: "Sair" })).toBeVisible();
@@ -82,7 +80,6 @@ test("cadastro parado além da hora renova a sessão e devolve o dono ao passo e
   const jar = await cookieJar(context);
   expect.soft(jar[ACCESS_COOKIE], "access token renovado").not.toBe(UNRECOGNIZED_ACCESS_TOKEN);
   expect.soft(jar[REFRESH_COOKIE]).toBe(refresh);
-  // Uma renovação, não um vaivém entre a tela e o handler de sessão.
   expect(await refreshCallsWith(request, refresh)).toBe(1);
 });
 
@@ -99,7 +96,6 @@ test("convite na URL sobrevive à renovação e sai do endereço depois dela", a
   await page.goto(`/onboarding?token=${token}`);
 
   await expect(page.getByRole("heading", { name: PROFILE_TITLE, level: 2 })).toBeVisible();
-  // Renovada a sessão, o convite não tem mais serventia nem na URL nem no backend.
   await expect.soft(page).toHaveURL(/\/onboarding$/);
   await expect.soft(page.getByRole("heading", { name: INVITE_TITLE })).toHaveCount(0);
   expect(await exchangesWith(request, token)).toBe(0);
@@ -124,7 +120,6 @@ test("convite aberto sobre outra conta explica o conflito e continua valendo dep
       ),
     )
     .toBeVisible();
-  // Nem o dashboard alheio, nem o convite queimado em silêncio.
   await expect.soft(page).toHaveURL(new RegExp(`token=${encodeURIComponent(token)}$`));
   expect.soft(await exchangesWith(request, token)).toBe(0);
 

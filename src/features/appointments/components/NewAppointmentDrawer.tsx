@@ -19,7 +19,6 @@ interface ConflictState {
   suggestions: string[];
 }
 
-/** Pré-preenchimento ao clicar num slot livre da grade ou ao reagendar um faltoso. */
 export interface AppointmentPrefill {
   date?: string;
   time?: string;
@@ -36,7 +35,7 @@ interface NewAppointmentDrawerProps {
   prefill?: AppointmentPrefill;
 }
 
-export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppointmentDrawerProps) {
+export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<NewAppointmentDrawerProps>) {
   const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
   const { data: patients } = useClientOptions();
@@ -92,7 +91,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: NewAppoint
     <LuxDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Novo Agendamento"
+      title="Novo agendamento"
       subtitle="Preencha os dados para criar um novo agendamento"
       footer={
         <>

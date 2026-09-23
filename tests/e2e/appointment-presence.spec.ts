@@ -61,7 +61,6 @@ async function serveAgenda(
 }
 
 type ConfirmOptions = {
-  /** Segura a resposta até resolver, para observar a mutation em voo. */
   gate?: Promise<void>;
   onRequest?: (id: string) => void;
 };
@@ -85,7 +84,6 @@ async function trackConfirm(page: Page, opts: ConfirmOptions = {}): Promise<stri
   return ids;
 }
 
-/** Bloco da grade, identificado pelo horário exibido + paciente. */
 function block(page: Page, iso: string, patient: string): Locator {
   return page.getByRole("button", { name: new RegExp(`^${label(iso)} ${patient}`) });
 }
@@ -163,7 +161,6 @@ test.describe("atalho de confirmar presença na grade", () => {
 
     await expect(page.getByText("Presença confirmada.")).toBeVisible();
     expect.soft(confirmed).toEqual([IDS.appointmentUpcoming]);
-    // O clique na ação não abre o painel de detalhes do agendamento.
     await expect.soft(page.getByRole("dialog")).toBeHidden();
     await expect(shell(targetBlock(page))).toHaveCSS("border-left-color", confirmedColor);
     await expect
@@ -175,7 +172,6 @@ test.describe("atalho de confirmar presença na grade", () => {
       )
       .toBe(true);
 
-    // O card segue abrindo os detalhes, agora com o status novo.
     await targetBlock(page).click();
     await expect(statusBadge(page)).toHaveText("Confirmado");
   });
@@ -204,7 +200,6 @@ test.describe("atalho de confirmar presença na grade", () => {
         confirmButton(page, item.patient),
         `ação de confirmar em ${item.patient}`,
       );
-      // Onde a confirmação não cabe, o botão não é exibido — nem desabilitado.
       if (item.status === "pending" && item.offset > 0) {
         await action.toBeVisible();
       } else {
@@ -279,7 +274,6 @@ function listCard(page: Page, iso: string, patient: string): Locator {
   return page.getByRole("button", { name: new RegExp(`^${label(iso)} .*${patient}`) });
 }
 
-/** Navega por Tab até o alvo receber o foco; devolve 0 se não foi alcançado. */
 async function tabTo(page: Page, target: Locator, maxTabs = 40): Promise<number> {
   for (let i = 1; i <= maxTabs; i += 1) {
     await page.keyboard.press("Tab");
@@ -314,7 +308,6 @@ test.describe("atalho de confirmar presença na lista mobile", () => {
     await expect.soft(page.getByRole("dialog")).toBeHidden();
     await expect.soft(action).toBeHidden();
 
-    // O card da lista continua abrindo os detalhes, com o status atualizado.
     await page.getByText(TARGET.patient, { exact: true }).filter({ visible: true }).click();
     await expect(statusBadge(page)).toHaveText("Confirmado");
   });
@@ -337,7 +330,6 @@ test.describe("atalho de confirmar presença na lista mobile", () => {
 
     await page.keyboard.press("Enter");
     await expect(statusBadge(page)).toHaveText("Agendado");
-    // A ação de confirmar é irmã do card: acionar o card pelo teclado não a dispara.
     expect.soft(confirmed).toEqual([]);
     await expect.soft(page.getByText("Presença confirmada.")).toBeHidden();
 

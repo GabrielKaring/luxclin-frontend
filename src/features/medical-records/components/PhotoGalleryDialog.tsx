@@ -43,7 +43,7 @@ export function PhotoGalleryDialog({
 
             return (
               <section key={type} className="flex flex-col gap-2">
-                <h3 className="text-body-sm font-medium text-neutral-700">
+                <h3 className="text-body-sm font-medium text-neutral-800">
                   {PHOTO_TYPE_LABELS[type]}
                 </h3>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

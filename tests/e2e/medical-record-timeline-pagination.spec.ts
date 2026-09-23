@@ -3,11 +3,6 @@ import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import { IDS } from "./stub/fixtures";
 
-// A linha do tempo do prontuário é lida em páginas de 20 atendimentos: a tela
-// abre com a primeira página, "Carregar mais" acrescenta a seguinte e o contador
-// anuncia o total do servidor. O prontuário do atendimento aberto é buscado pelo
-// filtro do próprio atendimento, não procurado nas páginas já carregadas.
-
 const TIMELINE_PATH = `/api/proxy/api/v1/clients/${IDS.client}/timeline`;
 const PAGE_SIZE = 20;
 
@@ -30,7 +25,6 @@ function suffix(index: number): string {
   return String(index).padStart(2, "0");
 }
 
-/** Data do atendimento nº `index`: nº 1 é o mais recente, um dia por posição. */
 function dateFor(index: number): string {
   // Datetime ISO em UTC, como o backend entrega. 17:00Z = 14:00 em
   // America/Sao_Paulo: um dia por atendimento, sem virada de dia.
@@ -56,19 +50,14 @@ function entry(index: number, overrides: Partial<Entry> = {}): Entry {
   };
 }
 
-/** Histórico com `count` atendimentos, do mais recente para o mais antigo. */
 function history(count: number): Entry[] {
   return Array.from({ length: count }, (_, index) => entry(index + 1));
 }
 
 type TimelineServer = {
-  /** Query string de cada requisição recebida, na ordem. */
   readonly requests: URLSearchParams[];
-  /** Faz as requisições de página seguinte (page > 1) responderem erro. */
   failNextPages: boolean;
-  /** Atraso artificial antes de responder uma página seguinte. */
   nextPageDelayMs: number;
-  /** Resposta fixa do filtro por atendimento; sem ela, deriva do histórico. */
   recordForAppointment?: Entry[];
 };
 
@@ -147,7 +136,7 @@ const loadMoreButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Carregar mais", exact: true });
 
 const loadingButton = (page: Page): Locator =>
-  page.getByRole("button", { name: "Carregando...", exact: true });
+  page.getByRole("button", { name: "Carregando…", exact: true });
 
 const retryMoreButton = (page: Page): Locator =>
   page.getByRole("button", { name: "Tentar novamente", exact: true });
@@ -159,7 +148,6 @@ const drawer = (page: Page): Locator => page.getByRole("dialog", { name: "Prontu
 
 const notesField = (page: Page): Locator => drawer(page).getByLabel("Evolução clínica *");
 
-/** Requisições de página da lista (descarta a busca pelo atendimento atual). */
 function listRequests(server: TimelineServer): URLSearchParams[] {
   return server.requests.filter((params) => params.get("appointment_id") === null);
 }
@@ -178,10 +166,6 @@ async function openDrawer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Prontuário" }).click();
   await expect(drawer(page)).toBeVisible();
 }
-
-// ---------------------------------------------------------------------------
-// Primeira página
-// ---------------------------------------------------------------------------
 
 test.describe("histórico do prontuário — primeira página", () => {
   test("a tela abre com os vinte atendimentos mais recentes", async ({ page, context }) => {
@@ -204,7 +188,7 @@ test.describe("histórico do prontuário — primeira página", () => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, history(45));
 
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
   });
 
@@ -215,7 +199,7 @@ test.describe("histórico do prontuário — primeira página", () => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, history(3));
 
-    await expect(page.getByText("3 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*3/ })).toBeVisible();
     await expect(loadMoreButton(page)).toHaveCount(0);
   });
 
@@ -238,10 +222,6 @@ test.describe("histórico do prontuário — primeira página", () => {
     await expect(loadMoreButton(page)).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Carregar mais
-// ---------------------------------------------------------------------------
 
 test.describe("histórico do prontuário — carregar mais", () => {
   test("carregar mais acrescenta a página seguinte sem perder os cartões anteriores", async ({
@@ -266,12 +246,12 @@ test.describe("histórico do prontuário — carregar mais", () => {
   }) => {
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, history(45));
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
 
     await loadMoreButton(page).click();
     await expect(cards(page)).toHaveCount(2 * PAGE_SIZE);
 
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
   });
 
   test("o botão desaparece quando a última página chega", async ({ page, context }) => {
@@ -313,7 +293,6 @@ test.describe("histórico do prontuário — carregar mais", () => {
 
     await expect(loadingButton(page)).toBeDisabled();
     await expect(loadMoreButton(page)).toHaveCount(0);
-    // Insistir no botão enquanto a página vem não pode virar uma segunda busca.
     await loadingButton(page).click({ force: true });
 
     await expect(cards(page)).toHaveCount(2 * PAGE_SIZE);
@@ -334,13 +313,9 @@ test.describe("histórico do prontuário — carregar mais", () => {
 
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(card(page, "Sessão 01")).toBeVisible();
-    await expect(page.getByText("Carregando histórico...")).toHaveCount(0);
+    await expect(page.getByText("Carregando histórico")).toHaveCount(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Falha ao carregar mais
-// ---------------------------------------------------------------------------
 
 test.describe("histórico do prontuário — falha ao carregar mais", () => {
   test("a falha preserva os atendimentos já carregados e explica o problema", async ({
@@ -357,7 +332,7 @@ test.describe("histórico do prontuário — falha ao carregar mais", () => {
     await expect(paginationError(page)).toBeVisible();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(card(page, "Sessão 01")).toBeVisible();
-    await expect(page.getByText("45 atendimento(s)")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Histórico\s*45/ })).toBeVisible();
   });
 
   test("a falha da página seguinte não vira a tela de erro do histórico", async ({
@@ -454,10 +429,6 @@ test.describe("histórico do prontuário — falha ao carregar mais", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Prontuário do atendimento aberto
-// ---------------------------------------------------------------------------
-
 test.describe("prontuário do atendimento — busca pelo próprio atendimento", () => {
   // Atendimento nº 31: fica na segunda página do histórico, fora do que a tela
   // carrega ao abrir.
@@ -502,7 +473,6 @@ test.describe("prontuário do atendimento — busca pelo próprio atendimento", 
     await seedAuth(context, { role: "admin" });
     await openTimeline(page, historyWithRetroactiveDraft(), RETROACTIVE.appointment_id);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
-    // O atendimento do rascunho não está entre os cartões carregados.
     await expect(card(page, "Sessão 31")).toHaveCount(0);
 
     await openDrawer(page);

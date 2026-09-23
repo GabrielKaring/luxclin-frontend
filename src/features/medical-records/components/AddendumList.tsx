@@ -1,4 +1,8 @@
-import { formatDateTime } from "@/shared/lib/utils";
+"use client";
+
+import { calendarDate, formatTime } from "@/shared/lib/datetime";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { formatDate } from "@/shared/lib/utils";
 import type { RecordAddendum } from "@/shared/types/medicalRecord";
 
 interface AddendumListProps {
@@ -7,6 +11,8 @@ interface AddendumListProps {
 }
 
 export function AddendumList({ addenda, label }: Readonly<AddendumListProps>) {
+  const timeZone = useClinicTimezone();
+
   const ordered = [...addenda].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   );
@@ -16,12 +22,13 @@ export function AddendumList({ addenda, label }: Readonly<AddendumListProps>) {
       {ordered.map((addendum) => (
         <li
           key={addendum.id}
-          className="rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700"
+          className="rounded-md bg-neutral-50 px-3 py-2 text-body-sm text-neutral-800"
         >
           <p className="leading-relaxed">{addendum.notes}</p>
-          <p className="mt-1 text-neutral-500">
+          <p className="mt-1 text-caption">
             {addendum.author_name ?? "Autor não identificado"} ·{" "}
-            {formatDateTime(addendum.created_at)}
+            {formatDate(calendarDate(addendum.created_at, timeZone))} ·{" "}
+            {formatTime(addendum.created_at, timeZone)}
           </p>
         </li>
       ))}

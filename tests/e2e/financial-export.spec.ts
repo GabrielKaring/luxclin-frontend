@@ -9,6 +9,7 @@ import {
   OTHER_PROFESSIONAL,
   PRIOR_PERIOD,
 } from "./stub/fixtures";
+import { moneyRows } from "./fixtures/table";
 
 const FINANCIAL_URL = "/financial";
 const EXPORT_PATH = "/api/proxy/api/v1/financial/export";
@@ -30,7 +31,6 @@ const professionalFilter = (page: Page): Locator =>
 
 const toast = (page: Page): Locator => page.locator("[data-sonner-toast]").first();
 
-/** Query string de cada exportação pedida pelo browser, na ordem em que saiu. */
 function trackExports(page: Page): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -40,7 +40,6 @@ function trackExports(page: Page): URLSearchParams[] {
   return calls;
 }
 
-/** Arquivos que o navegador recebeu — um erro não pode deixar nada aqui. */
 function trackDownloads(page: Page): Download[] {
   const files: Download[] = [];
   page.on("download", (download) => files.push(download));
@@ -94,8 +93,6 @@ async function bytesOf(download: Download): Promise<Buffer> {
   return readFile(file as string);
 }
 
-// ─── Quem enxerga a ação ────────────────────────────────────────────────────
-
 for (const role of ["admin", "owner"] as const) {
   test(`a gestão (${role}) tem a ação de exportar no painel financeiro`, async ({
     page,
@@ -117,19 +114,13 @@ test("o profissional não tem a ação de exportar o relatório da clínica", as
   const calls = trackExports(page);
   await loadPanel(page, context, { role: "professional" });
 
-  await expect(
-    page.getByRole("row").filter({ hasText: "R$" }).first(),
-    "painel do profissional carregado",
-  ).toBeVisible();
+  await expect(moneyRows(page).first(), "painel do profissional carregado").toBeVisible();
   // Os filtros do painel renderizaram: o que falta ali é só a exportação.
   await expect(page.getByRole("combobox", { name: "Mês" })).toBeVisible();
   await expect(exportButton(page)).toHaveCount(0);
   await expect.soft(page.getByRole("button", { name: /Exportar/i })).toHaveCount(0);
-  // Sem a ação em tela, o relatório também não pode ser pedido por baixo dela.
   expect(calls, "exportações pedidas pela tela do profissional").toEqual([]);
 });
-
-// ─── Período e recorte que a exportação carrega ──────────────────────────────
 
 test("exporta o período aberto no seletor, sem recorte de profissional", async ({
   page,
@@ -190,7 +181,6 @@ test("com o filtro de profissional ativo, exporta apenas os atendimentos dele", 
   expect(calls.at(-1)?.get("professional_id")).toBe(FIRST.id);
   expect.soft(calls.at(-1)?.get("period")).toBe(PERIOD);
 
-  // O recorte não é decorativo: o arquivo entregue não traz outro profissional.
   const content = (await bytesOf(download)).toString("utf8");
   expect.soft(content).toContain(FIRST.name);
   expect.soft(content).not.toContain(OTHER_PROFESSIONAL);
@@ -215,16 +205,12 @@ test("limpar o filtro volta a exportar a clínica inteira", async ({ page, conte
     exportButton(page).click(),
   ]).then(([file]) => file);
 
-  // O recorte de antes não pode sobreviver ao filtro limpo: o gestor pediria o
-  // relatório da clínica e receberia o de um profissional.
   expect(calls.at(-1)?.has("professional_id"), "professional_id na exportação sem filtro").toBe(
     false,
   );
   const content = (await bytesOf(download)).toString("utf8");
   expect.soft(content, "profissional que não estava mais filtrado").toContain(OTHER_PROFESSIONAL);
 });
-
-// ─── O arquivo que chega ao disco ───────────────────────────────────────────
 
 test("o arquivo salvo mantém o BOM UTF-8 e os acentos do relatório", async ({ page, context }) => {
   await serveProfessionals(page);
@@ -241,7 +227,6 @@ test("o arquivo salvo mantém o BOM UTF-8 e os acentos do relatório", async ({ 
   expect(bytes.subarray(0, 3).toString("hex"), "BOM UTF-8 no início do arquivo").toBe("efbbbf");
   const content = bytes.toString("utf8").replace(/^\uFEFF/, "");
   const lines = content.split("\r\n");
-  // O documento abre pelo título e diz de que competência é antes de tabelar.
   expect.soft(lines[0]).toBe(FINANCIAL_EXPORT_TITLE);
   expect.soft(lines[1]).toBe("Competência;08/2026");
   expect.soft(lines).toContain(FINANCIAL_EXPORT_COMMISSION_COLUMNS);
@@ -295,11 +280,8 @@ test("cabeçalho sem filename cai no nome com o período exportado", async ({ pa
     exportButton(page).click(),
   ]).then(([file]) => file);
 
-  // Sem nome no cabeçalho o arquivo ainda tem de dizer de que período é.
   expect(download.suggestedFilename()).toBe(`relatorio-financeiro-${PERIOD}.csv`);
 });
-
-// ─── Falhas ────────────────────────────────────────────────────────────────
 
 test("recusa por permissão avisa em tela e não entrega arquivo nenhum", async ({
   page,
@@ -321,7 +303,6 @@ test("recusa por permissão avisa em tela e não entrega arquivo nenhum", async 
   await expect(toast(page)).toContainText(PERMISSION_MESSAGE);
   // Um arquivo salvo aqui seria o corpo do erro com cara de relatório.
   expect(files, "arquivos entregues ao navegador").toEqual([]);
-  // A recusa não pode deixar a ação travada: o gestor tenta de novo depois.
   await expect(page.getByRole("main").getByRole("button", { name: "Exportar CSV" })).toBeEnabled();
 });
 
@@ -420,7 +401,6 @@ test("enquanto o relatório não vem, a ação fica travada e diz que está expo
 
   await exportButton(page).click();
 
-  // Sem travar, um segundo clique dispara outra exportação do mesmo período.
   await expect(exportButton(page)).toBeDisabled();
   await expect(exportButton(page)).toHaveText(/Exportando/);
   await expect.soft(exportButton(page)).not.toHaveText(/Exportar CSV/);

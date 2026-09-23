@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, LuxLoadFailed } from "@/shared/ui";
+import { LuxLoadFailed, LuxPagination, LuxRetryButton } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
 import { throttleMessage } from "@/shared/lib/http-error";
@@ -47,7 +47,7 @@ export function CommissionsExtract({
               ? error.message
               : (throttleMessage(error) ?? "Não foi possível carregar o extrato de comissões.")
           }
-          action={<Button onClick={() => refetch()}>Tentar novamente</Button>}
+          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
         />
       ) : (
         <div className="space-y-4">
@@ -62,32 +62,19 @@ export function CommissionsExtract({
             showProfessional={showProfessional}
             isLoading={isPending}
             filtered={filtered}
+            paged={lastPage > 1}
           />
 
-          {lastPage > 1 && (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                Página {data?.page.current_page} de {lastPage} — {data?.page.total} comissões
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isFetching || page <= 1}
-                  onClick={() => setPage((current) => current - 1)}
-                >
-                  Anterior
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isFetching || page >= lastPage}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Próxima
-                </Button>
-              </div>
-            </div>
+          {data && data.page.total > 0 && (
+            <LuxPagination
+              page={data.page.current_page}
+              lastPage={lastPage}
+              perPage={data.page.per_page}
+              total={data.page.total}
+              itemLabel="comissões"
+              busy={isFetching}
+              onPageChange={setPage}
+            />
           )}
         </div>
       )}

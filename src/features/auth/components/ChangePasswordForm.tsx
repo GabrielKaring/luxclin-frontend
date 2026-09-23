@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
-import { Button, Input, Label } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
+import { Button, CARD_FRAME, Input, Label } from "@/shared/ui";
 import { changePasswordSchema, type ChangePasswordSchema } from "../schemas";
 import { ChangePasswordError, useChangePassword } from "../hooks/useChangePassword";
 import { signOutAction } from "../actions";
@@ -86,7 +87,7 @@ export function ChangePasswordForm() {
   const busy = changePassword.isPending || completed;
 
   return (
-    <section className="rounded-md border border-neutral-200 bg-white p-4">
+    <section className={cn(CARD_FRAME, "p-4")}>
       <h2 className="text-h3">Trocar minha senha</h2>
       <p className="text-body-sm mt-1 text-neutral-600">
         Ao salvar, você sai de todos os dispositivos e entra de novo com a senha nova.

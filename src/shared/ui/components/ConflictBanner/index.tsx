@@ -15,7 +15,7 @@ export function LuxConflictBanner({
   resolveLabel = "Resolver",
   onResolve,
   onDismiss,
-}: LuxConflictBannerProps) {
+}: Readonly<LuxConflictBannerProps>) {
   return (
     <div className="flex items-start gap-3 rounded-md border border-warning-border bg-warning-bg p-3 px-4">
       <AlertTriangle className="size-[18px] text-warning-border mt-0.5 shrink-0" />

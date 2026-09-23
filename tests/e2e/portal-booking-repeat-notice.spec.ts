@@ -79,7 +79,6 @@ function bookingHandlers(overrides: Handlers = {}): Handlers {
   };
 }
 
-/** Responde às duas consultas do aviso pelo `scope` que cada uma pede. */
 function historyHandler(byScope: { upcoming?: unknown[]; past?: unknown[] }) {
   return async (route: Route) => {
     const scope = new URL(route.request().url()).searchParams.get("scope");
@@ -106,7 +105,6 @@ type HistoryQuery = {
   per_page: string | null;
 };
 
-/** Guarda as consultas que o aviso dispara, para conferir o recorte pedido. */
 function recordHistoryQueries(page: Page): HistoryQuery[] {
   const queries: HistoryQuery[] = [];
 
@@ -152,10 +150,6 @@ async function goToConfirmStep(page: Page, procedure: "first" | "last"): Promise
   await expect(confirmButton(page)).toBeVisible();
 }
 
-// ---------------------------------------------------------------------------
-// Os dois sinais na mesma tela, sem travar a conclusão
-// ---------------------------------------------------------------------------
-
 test.describe("aviso de procedimento repetido na confirmação", () => {
   test("agendamento futuro e último atendimento do mesmo procedimento aparecem juntos e ainda assim dá para concluir", async ({
     page,
@@ -173,7 +167,6 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
       .click();
     await page.getByLabel("Data").fill(PORTAL_AVAILABILITY_DATE);
 
-    // O aviso é do passo de confirmação: antes dele nada é perguntado nem exibido.
     await expect(page.getByRole("button", { name: SLOT_LABEL })).toBeVisible();
     await expect.soft(bookedNotice(page)).toHaveCount(0);
     await expect.soft(lastVisitNotice(page)).toHaveCount(0);
@@ -181,8 +174,15 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     await page.getByRole("button", { name: SLOT_LABEL }).click();
 
-    // Um bloco só, com um sinal de cada — nada de mensagem repetida.
     await expect(bookedNotice(page)).toHaveCount(1);
+    await expect
+      .soft(
+        page
+          .getByRole("main")
+          .getByRole("status")
+          .filter({ hasText: /Você já tem um agendamento de/ })
+      )
+      .toHaveCount(1);
     await expect
       .soft(bookedNotice(page))
       .toHaveText(
@@ -195,7 +195,6 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
     // O cancelado de 15/06 é do mesmo procedimento e não pode virar atendimento.
     await expect.soft(page.getByRole("main")).not.toContainText("15 de junho");
 
-    // Avisar, não bloquear: nada de ciência a marcar e o botão continua à mão.
     await expect.soft(page.getByRole("checkbox")).toHaveCount(0);
     await expect.soft(confirmButton(page)).toBeEnabled();
     await expect.soft(confirmButton(page)).toBeInViewport();
@@ -240,7 +239,6 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
     await page.getByRole("button", { name: BACK_LABEL }).click();
     await goToConfirmStep(page, "first");
 
-    // Trocar de procedimento troca o aviso: nada da Massagem sobra na tela.
     await expect(bookedNotice(page)).toHaveText(
       `Você já tem um agendamento de Limpeza de Pele em ter., 25 de ago. às 13:00 ${CLINIC_HINT}.`
     );
@@ -266,7 +264,6 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     await expect.soft(bookedNotice(page)).toHaveCount(0);
     await expect.soft(lastVisitNotice(page)).toHaveCount(0);
-    // A ausência é resposta vazia, não pergunta que deixou de ser feita.
     await expect.poll(() => queries.length).toBe(2);
     await expect.soft(confirmButton(page)).toBeEnabled();
 
@@ -323,7 +320,6 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     await goToConfirmStep(page, "first");
 
-    // O aviso aponta o agendamento de pé, não o cancelado que veio antes dele.
     await expect(bookedNotice(page)).toHaveText(
       `Você já tem um agendamento de Limpeza de Pele em qua., 26 de ago. às 15:30 ${CLINIC_HINT}.`
     );
@@ -366,7 +362,6 @@ test.describe("aviso de procedimento repetido na confirmação", () => {
 
     await expect.soft(bookedNotice(page)).toHaveCount(0);
     await expect.soft(lastVisitNotice(page)).toHaveCount(0);
-    // Nem erro na cara do cliente: o histórico é acessório do resumo.
     await expect.soft(page.getByRole("main").getByRole("alert")).toHaveCount(0);
     await expect(confirmButton(page)).toBeEnabled();
 

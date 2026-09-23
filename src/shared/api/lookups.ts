@@ -6,10 +6,12 @@ import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
-export interface ProfessionalOption {
+export interface LookupOption {
   id: string;
   name: string;
 }
+
+export type ProfessionalOption = LookupOption;
 
 export function useClientOptions() {
   return useQuery<Client[]>({
@@ -36,9 +38,22 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
   });
 }
 
+export function useEquipmentOptions({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery<LookupOption[]>({
+    queryKey: ["equipment", "lookup"],
+    enabled,
+    queryFn: async () => {
+      const response = await api("/api/proxy/api/v1/equipment/lookup");
+      if (!response.ok) throw new Error("Erro ao carregar equipamentos.");
+      const body = (await response.json()) as { data: LookupOption[] };
+      return body.data;
+    },
+  });
+}
+
 export function useProcedureOptions() {
   return useQuery<Procedure[]>({
-    queryKey: ["procedures", undefined, 1],
+    queryKey: ["procedures", "options"],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/procedures?page=1");
       if (!response.ok) throw new Error("Erro ao carregar procedimentos.");
@@ -48,9 +63,10 @@ export function useProcedureOptions() {
   });
 }
 
-export function useRoomOptions() {
+export function useRoomOptions({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery<Room[]>({
     queryKey: ["rooms", "all"],
+    enabled,
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/rooms?per_page=100");
       if (!response.ok) throw new Error("Erro ao carregar salas.");

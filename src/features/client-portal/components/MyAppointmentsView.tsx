@@ -5,9 +5,11 @@ import Link from "next/link";
 import { CalendarPlus, CalendarX, History } from "lucide-react";
 import {
   Button,
+  CARD_FRAME,
   LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
+  LuxRetryButton,
   LuxPageHeader,
   Tabs,
   TabsContent,
@@ -21,6 +23,7 @@ import {
   type PortalAppointmentScope,
 } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { cn } from "@/shared/lib/utils";
 import { formatWhenAtClinic } from "../lib/format";
 import { AppointmentListItem } from "./AppointmentListItem";
 import { LoadMore } from "./LoadMore";
@@ -48,8 +51,8 @@ function AppointmentList({
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <div className="h-32 animate-pulse rounded-md border border-neutral-200 bg-white" />
-        <div className="h-32 animate-pulse rounded-md border border-neutral-200 bg-white" />
+        <div className={cn(CARD_FRAME, "h-32 animate-pulse")} />
+        <div className={cn(CARD_FRAME, "h-32 animate-pulse")} />
       </div>
     );
   }
@@ -62,9 +65,7 @@ function AppointmentList({
         title="Não foi possível carregar seus agendamentos"
         message="Verifique a conexão e tente de novo."
         action={
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "Carregando…" : "Tentar novamente"}
-          </Button>
+          <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
       />
     );
@@ -121,7 +122,7 @@ export function MyAppointmentsView() {
         subtitle="Acompanhe o que está marcado e o que já passou."
       />
 
-      <Tabs defaultValue="upcoming">
+      <Tabs defaultValue="upcoming" variant="pill">
         <TabsList aria-label="Filtro dos agendamentos" className="mb-4 w-full sm:w-auto">
           <TabsTrigger value="upcoming" className="flex-1 sm:flex-none">
             Próximos

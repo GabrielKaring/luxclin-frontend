@@ -1,0 +1,36 @@
+"use client";
+
+import { useCommissionsSummary } from "../hooks/useCommissions";
+import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
+import { useProfessionalName } from "../hooks/useProfessionalName";
+import { isForbidden } from "@/shared/lib/financial/errors";
+import { ClosePeriodNote } from "./ClosePeriodAction";
+import { ManagerSummary } from "./ManagerSummary";
+
+interface ManagerPanelProps {
+  period: string;
+  professionalId: string;
+}
+
+export function ManagerPanel({ period, professionalId }: Readonly<ManagerPanelProps>) {
+  const { data, isError, error } = useFinancialSummary(period, professionalId);
+  const totals = useCommissionsSummary(period);
+  const professionalName = useProfessionalName(professionalId);
+
+  if (isError && isForbidden(error)) return null;
+
+  return (
+    <div className="space-y-4">
+      <ManagerSummary
+        summary={data}
+        period={period}
+        isError={isError}
+        error={error}
+        usesCommission
+        filtered={Boolean(professionalId)}
+        professionalName={professionalName}
+      />
+      <ClosePeriodNote period={period} totals={totals} filtered={Boolean(professionalId)} />
+    </div>
+  );
+}

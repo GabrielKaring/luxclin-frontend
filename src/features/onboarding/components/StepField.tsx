@@ -20,7 +20,7 @@ export function StepField({
     <div className={cn("space-y-2", className)}>
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-body-sm text-danger-fg">{error}</p>}
     </div>
   );
 }

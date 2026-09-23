@@ -12,7 +12,7 @@ Frontend da plataforma SaaS B2B **Luxclin**, desenvolvida para modernizar a gest
 | Componentes | shadcn/ui + Radix UI |
 | Autenticação | Tokens Laravel Passport em cookies httpOnly (refresh transparente) |
 | Estado servidor | TanStack Query v5 |
-| Estado UI | Zustand v5 |
+| Estado UI | `useState` local (sem store hoje) |
 | Formulários | React Hook Form + Zod |
 | Gerenciador | pnpm |
 
@@ -63,7 +63,6 @@ src/
     ├── config/     # Configuração de auth
     ├── lib/        # Utilitários (formatadores, cn)
     ├── providers/  # Providers globais (TanStack, Theme, Sonner)
-    ├── stores/     # Estado UI com Zustand
     ├── types/      # Tipos globais TypeScript
     └── ui/         # Design system (shadcn/ui + barrel exports)
 ```

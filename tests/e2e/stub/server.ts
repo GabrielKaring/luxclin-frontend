@@ -8,6 +8,14 @@ import { PASSWORD_MESSAGES, passwordSchema } from "@/shared/lib/password";
 import {
   ADDENDUM_ON_CREATE,
   APPOINTMENTS,
+  AUTH_SESSIONS,
+  CLIENT_ALERTS,
+  CLIENT_ALERT_LABELS,
+  CLIENT_DOCUMENTS,
+  CLIENT_NOTES,
+  DOCUMENT_CATEGORY_LABELS,
+  MAINTENANCE_WINDOWS,
+  ROOM_OCCUPANCY,
   APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
   AVAILABILITY,
@@ -293,6 +301,75 @@ function invalid(res: ServerResponse, details: Record<string, string[]>): void {
   fail(res, 422, "VALIDATION_ERROR", "Os dados fornecidos são inválidos.", details);
 }
 
+type StubNote = {
+  id: string;
+  content: string;
+  author_id: string;
+  author_name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+function canEditNote(note: StubNote, role: Role | null): boolean {
+  if (!role) return false;
+
+  return note.author_id === USERS[role].id || role === "owner" || role === "admin";
+}
+
+function presentNote(note: StubNote, role: Role | null): Record<string, unknown> {
+  return {
+    id: note.id,
+    content: note.content,
+    author: { id: note.author_id, name: note.author_name },
+    can_edit: canEditNote(note, role),
+    created_at: note.created_at,
+    updated_at: note.updated_at,
+  };
+}
+
+function noteContent(body: unknown): string | Record<string, string[]> {
+  const content = (body as { content?: unknown } | undefined)?.content;
+  const trimmed = typeof content === "string" ? content.trim() : "";
+  if (!trimmed) return { content: ["Escreva a anotação."] };
+  if (trimmed.length > 5000) return { content: ["A anotação pode ter no máximo 5000 caracteres."] };
+
+  return trimmed;
+}
+
+function canDeleteDocument(document: (typeof CLIENT_DOCUMENTS)[number], role: Role | null): boolean {
+  if (!role) return false;
+
+  return document.uploaded_by?.id === USERS[role].id || role === "owner" || role === "admin";
+}
+
+type AlertInput = { type: string; description: string };
+
+function alertInput(body: unknown): AlertInput | { details: Record<string, string[]> } {
+  const sent = (body ?? {}) as { type?: unknown; description?: unknown };
+  const description = typeof sent.description === "string" ? sent.description.trim() : "";
+  const details: Record<string, string[]> = {};
+  if (typeof sent.type !== "string" || !CLIENT_ALERT_LABELS[sent.type]) {
+    details.type = ["O tipo do alerta deve ser allergy ou caution."];
+  }
+  if (!description) details.description = ["O campo descrição é obrigatório."];
+  else if (description.length > 255) {
+    details.description = ["O campo descrição não pode ter mais de 255 caracteres."];
+  }
+  if (Object.keys(details).length > 0) return { details };
+
+  return { type: String(sent.type), description };
+}
+
+function presentAlert(id: string, input: AlertInput, createdAt: string) {
+  return { id, ...input, label: CLIENT_ALERT_LABELS[input.type], created_at: createdAt };
+}
+
+function canAddPhotos(status: string, role: Role | null): boolean {
+  if (!role || status === "finalized") return false;
+
+  return role === "owner" || role === "admin";
+}
+
 function invalidProfessional(res: ServerResponse): void {
   invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
 }
@@ -315,8 +392,6 @@ function overlapsRange(appointment: StubRange, from: string, to: string): boolea
   const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
   return startDay <= to && endDay >= from;
 }
-
-// --- Portal do cliente ---
 
 const PORTAL_MAX_PER_PAGE = 50;
 
@@ -366,7 +441,6 @@ function portalScoped(scope: string | null): PortalAppointmentFixture[] {
 
 const ISO_OFFSET = /([+-]\d{2}):(\d{2})$/;
 
-/** Fim = início + duração, mantendo o offset em que o início chegou. */
 function portalEndsAt(startsAt: string, durationMinutes: number): string {
   const ends = new Date(new Date(startsAt).getTime() + durationMinutes * 60_000);
   const offset = ISO_OFFSET.exec(startsAt);
@@ -466,13 +540,10 @@ const loginForwardedFor: { email: string; forwardedFor: string | null }[] = [];
 
 const lockedLoginAttempts = new Map<string, number>();
 
-// Todo refresh_token recebido em POST /api/v1/auth/refresh, na ordem de chegada.
 const refreshCalls: string[] = [];
 
-// Todo token recebido em POST /api/v1/onboarding/session, na ordem de chegada.
 const onboardingSessionCalls: string[] = [];
 
-// Passo já alcançado por cada sessão de cadastro, pela etiqueta do access token.
 const onboardingSteps = new Map<string, string>();
 
 // Grava o avanço da sessão e devolve o passo, como o backend responde a cada
@@ -550,7 +621,6 @@ function refreshWithShape(res: ServerResponse, shape: RefreshShape): void {
 
 const SCHEDULING: readonly Role[] = ["admin", "owner", "receptionist"];
 const SCHEDULING_OR_PROFESSIONAL: readonly Role[] = [...SCHEDULING, "professional"];
-// O profissional consulta o próprio extrato; a gestão consulta o da clínica.
 const COMMISSION_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
 
 /** `financial.view-reports`: a visão consolidada da clínica é só da gestão. */
@@ -717,8 +787,6 @@ const routes: Record<string, Handler> = {
     });
   },
 
-  // Troca pública do convite pela sessão do dono: mesmo shape do login, com o
-  // passo do cadastro por cima.
   "POST /api/v1/onboarding/session": ({ body }, res) => {
     const { token } = (body ?? {}) as { token?: string };
     onboardingSessionCalls.push(token ?? "");
@@ -790,7 +858,6 @@ const routes: Record<string, Handler> = {
     };
 
     if (!name) return invalid(res, { name: ["O campo nome é obrigatório."] });
-    // O backend recebe o CPF só com dígitos: a máscara é assunto da tela.
     if (!cpf || !/^\d{11}$/.test(cpf)) {
       return invalid(res, { cpf: ["O campo cpf deve ter 11 dígitos."] });
     }
@@ -810,7 +877,6 @@ const routes: Record<string, Handler> = {
     return advanceOnboarding(res, onboarding, "preferences");
   }),
 
-  // Último passo: gravar as preferências encerra o cadastro da clínica.
   "POST /api/v1/onboarding/preferences": guard(["owner"], ({ body, onboarding }, res) => {
     const { timezone, opening_time, closing_time, uses_commission } = (body ?? {}) as {
       timezone?: string;
@@ -911,7 +977,6 @@ const routes: Record<string, Handler> = {
 
   "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, (_ctx, res) => ok(res, CLINIC_DASHBOARD)),
 
-  // --- Agendamento (grade + drawer de criação) ---
   "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
     const from = search.get("date");
     if (!from || !ISO_DATE.test(from)) {
@@ -950,7 +1015,6 @@ const routes: Record<string, Handler> = {
     ),
   ),
 
-  // --- Pacientes (lista paginada + filtros; o lookup do drawer lê só .data) ---
   "GET /api/v1/clients": ({ search }, res) => {
     const active = search.get("active");
     const term = search.get("search")?.toLowerCase();
@@ -966,7 +1030,6 @@ const routes: Record<string, Handler> = {
     ),
   ),
 
-  // --- Equipe / usuários ---
   "GET /api/v1/users": ({ search }, res) => {
     const term = search.get("search")?.toLowerCase();
     const items = term
@@ -994,7 +1057,6 @@ const routes: Record<string, Handler> = {
     }),
   ),
 
-  // --- Recursos físicos ---
   "GET /api/v1/procedures": ({ search }, res) => {
     const term = search.get("search")?.toLowerCase();
     const items = term
@@ -1009,11 +1071,45 @@ const routes: Record<string, Handler> = {
     ),
   ),
 
-  "GET /api/v1/rooms": ({ search }, res) => {
+  "GET /api/v1/rooms": guard(["owner", "admin"], ({ search }, res) => {
     const term = search.get("search")?.toLowerCase();
     const items = term ? ROOMS.filter((r) => r.name.toLowerCase().includes(term)) : ROOMS;
     return paginated(res, items);
-  },
+  }),
+  "GET /api/v1/rooms/occupancy": guard(["owner", "admin"], (_ctx, res) => ok(res, ROOM_OCCUPANCY)),
+
+  "GET /api/v1/maintenance-windows": guard(["owner", "admin"], ({ search }, res) =>
+    paginatedSlice(res, MAINTENANCE_WINDOWS, search, 15),
+  ),
+  "POST /api/v1/maintenance-windows": guard(
+    ["owner", "admin"],
+    requireFields(["maintainable_type", "maintainable_id", "starts_at", "ends_at"], ({ body }, res) => {
+      const sent = body as Record<string, string | null>;
+      const type = sent.maintainable_type;
+      if (type !== "room" && type !== "equipment") {
+        return invalid(res, { maintainable_type: ["Recurso inválido. Use room ou equipment."] });
+      }
+      const pool: readonly { id: string; name: string }[] = type === "room" ? ROOMS : EQUIPMENT;
+      const resource = pool.find((item) => item.id === sent.maintainable_id);
+      if (!resource) return notFound(res);
+
+      return ok(
+        res,
+        {
+          id: IDS.maintenanceCreated,
+          resource: { type, id: resource.id, name: resource.name },
+          starts_at: new Date(String(sent.starts_at)).toISOString(),
+          ends_at: new Date(String(sent.ends_at)).toISOString(),
+          notes: sent.notes ?? null,
+          created_at: new Date().toISOString(),
+        },
+        201,
+      );
+    }),
+  ),
+
+  "GET /api/v1/auth/sessions": authenticated((_ctx, res) => ok(res, AUTH_SESSIONS)),
+  "DELETE /api/v1/auth/sessions": authenticated((_ctx, res) => send(res, 204)),
   "POST /api/v1/rooms": guard(
     ["owner", "admin"],
     requireFields(["name", "capacity"], ({ body }, res) =>
@@ -1028,6 +1124,16 @@ const routes: Record<string, Handler> = {
       : EQUIPMENT;
     return paginated(res, items);
   },
+  // O lookup devolve só id/name dos equipamentos ativos, já ordenados pelo nome
+  // (o repositório filtra e ordena no servidor).
+  "GET /api/v1/equipment/lookup": guard(["owner", "admin"], (_ctx, res) =>
+    ok(
+      res,
+      EQUIPMENT.filter((item) => item.is_active)
+        .map((item) => ({ id: item.id, name: item.name }))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+    ),
+  ),
   "POST /api/v1/equipment": guard(
     ["owner", "admin"],
     requireFields(["name"], ({ body }, res) =>
@@ -1087,8 +1193,6 @@ const routes: Record<string, Handler> = {
     if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
     const period = requestedPeriod || currentPeriod();
 
-    // O faturamento não depende do modo de comissão: desligar a comissão não
-    // desliga o dinheiro que entrou.
     return ok(res, revenueDailyFor(period, professionalId, fault === "revenue-daily-empty"));
   }),
 
@@ -1109,7 +1213,6 @@ const routes: Record<string, Handler> = {
       if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
       const period = requestedPeriod || currentPeriod();
 
-      // Como no faturamento por dia: desligar a comissão não desliga a receita.
       return ok(
         res,
         revenueByProcedureFor(period, professionalId, fault === "revenue-by-procedure-empty"),
@@ -1154,7 +1257,6 @@ const routes: Record<string, Handler> = {
     return ok(res, commissionsClosedFor(period));
   }),
 
-  // --- Financeiro: extrato de comissões ---
   "GET /api/v1/commissions": guard(COMMISSION_VIEWERS, ({ role, fault, search }, res) => {
     if (fault === "commissions-forbidden") {
       return fail(res, 403, "FORBIDDEN", "Acesso negado ao módulo financeiro.");
@@ -1273,7 +1375,6 @@ const routes: Record<string, Handler> = {
     });
   }),
 
-  // --- Portal do cliente: agendamento online ---
   "GET /api/v1/portal/procedures": guard(["client"], (_ctx, res) =>
     ok(res, PORTAL_PROCEDURES),
   ),
@@ -1337,7 +1438,6 @@ const routes: Record<string, Handler> = {
           id: IDS.portalCreated,
           status: "pending",
           starts_at: startsAt,
-          // O backend sempre grava o fim: início + duração do procedimento.
           ends_at: portalEndsAt(startsAt, procedure.duration_minutes),
           price: procedure.price,
           procedure: {
@@ -1352,7 +1452,6 @@ const routes: Record<string, Handler> = {
     }),
   ),
 
-  // --- Portal do cliente: agendamentos do próprio cliente ---
   "GET /api/v1/portal/appointments": guard(["client"], ({ search }, res) => {
     const scope = search.get("scope");
 
@@ -1390,7 +1489,6 @@ const routes: Record<string, Handler> = {
     );
   }),
 
-  // --- LGPD: solicitações do próprio cliente (portal) ---
   "GET /api/v1/privacy/requests": guard(["client"], (_ctx, res) => ok(res, PRIVACY_REQUESTS)),
   "POST /api/v1/privacy/requests": guard(
     ["client"],
@@ -1442,21 +1540,30 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
       });
     }),
   },
-  // Pacientes — perfil e histórico.
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/appointments$/,
-    handler: (_ctx, res) => paginated(res, CLIENT_APPOINTMENTS),
+    handler: ({ search }, res) => {
+      const status = search.get("status");
+      const items = CLIENT_APPOINTMENTS.filter(
+        (appointment) => !status || appointment.status === status,
+      ).sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime());
+      return paginatedSlice(res, items, search);
+    },
   },
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
-    handler: ({ search }, res) => {
+    handler: ({ search, role }, res) => {
       const appointmentId = search.get("appointment_id");
       const items = appointmentId
         ? TIMELINE.filter((entry) => entry.appointment_id === appointmentId)
         : TIMELINE;
-      return paginatedSlice(res, items, search);
+      return paginatedSlice(
+        res,
+        items.map((entry) => ({ ...entry, can_add_photos: canAddPhotos(entry.status, role) })),
+        search,
+      );
     },
   },
 
@@ -1475,7 +1582,8 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+$/,
-    handler: (_ctx, res) => ok(res, CLIENTS[0]),
+    handler: (ctx, res) =>
+      ok(res, CLIENTS.find((client) => client.id === segment(ctx.path, -1)) ?? CLIENTS[0]),
   },
   {
     method: "PUT",
@@ -1487,13 +1595,11 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     pattern: /^\/api\/v1\/clients\/[^/]+$/,
     handler: (_ctx, res) => send(res, 204),
   },
-  // Usuários.
   {
     method: "PUT",
     pattern: /^\/api\/v1\/users\/[^/]+$/,
     handler: ({ body }, res) => ok(res, created(STAFF[0], body)),
   },
-  // Salas.
   {
     method: "PUT",
     pattern: /^\/api\/v1\/rooms\/[^/]+$/,
@@ -1502,9 +1608,22 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "DELETE",
     pattern: /^\/api\/v1\/rooms\/[^/]+$/,
-    handler: (_ctx, res) => send(res, 204),
+    handler: guard(["owner", "admin"], (_ctx, res) => send(res, 204)),
   },
-  // Equipamentos.
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/rooms\/[^/]+\/deactivate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...ROOMS[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/rooms\/[^/]+\/activate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...ROOMS[0], id: segment(ctx.path, -2), is_active: true }),
+    ),
+  },
   {
     method: "PUT",
     pattern: /^\/api\/v1\/equipment\/[^/]+$/,
@@ -1513,7 +1632,21 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "DELETE",
     pattern: /^\/api\/v1\/equipment\/[^/]+$/,
-    handler: (_ctx, res) => send(res, 204),
+    handler: guard(["owner", "admin"], (_ctx, res) => send(res, 204)),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/equipment\/[^/]+\/deactivate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/equipment\/[^/]+\/activate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: true }),
+    ),
   },
   // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois
   // segmentos e não colidem com este /:id).
@@ -1525,7 +1658,21 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "DELETE",
     pattern: /^\/api\/v1\/procedures\/[^/]+$/,
-    handler: (_ctx, res) => send(res, 204),
+    handler: guard(["owner", "admin"], (_ctx, res) => send(res, 204)),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/procedures\/[^/]+\/deactivate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...PROCEDURES[0], id: segment(ctx.path, -2), is_active: false }),
+    ),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/procedures\/[^/]+\/activate$/,
+    handler: guard(["owner", "admin"], (ctx, res) =>
+      ok(res, { ...PROCEDURES[0], id: segment(ctx.path, -2), is_active: true }),
+    ),
   },
   {
     method: "GET",
@@ -1537,7 +1684,6 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     pattern: /^\/api\/v1\/procedures\/[^/]+\/rooms$/,
     handler: guard(SCHEDULING, (_ctx, res) => ok(res, ROOMS)),
   },
-  // Prontuário — criação, finalização, adendo e upload de fotos.
   {
     method: "POST",
     pattern: /^\/api\/v1\/appointments\/[^/]+\/records\/[^/]+\/photos$/,
@@ -1646,7 +1792,6 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
       })(ctx, res);
     }),
   },
-  // LGPD — painel admin (lista por cliente) e execução das solicitações.
   {
     method: "GET",
     pattern: /^\/api\/v1\/privacy\/requests\/clients\/[^/]+$/,
@@ -1682,6 +1827,202 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
         ok(response, { ...request, status: "completed" }),
       )(ctx, res);
     }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/maintenance-windows\/[^/]+$/,
+    handler: guard(["owner", "admin"], ({ path }, res) =>
+      MAINTENANCE_WINDOWS.some((window) => window.id === segment(path, -1))
+        ? send(res, 204)
+        : notFound(res),
+    ),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/auth\/sessions\/[^/]+$/,
+    handler: authenticated(({ path }, res) =>
+      AUTH_SESSIONS.some((session) => session.id === segment(path, -1))
+        ? send(res, 204)
+        : notFound(res),
+    ),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes$/,
+    handler: authenticated(({ path, role }, res) => {
+      const clientId = segment(path, -2);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+
+      return ok(
+        res,
+        clientId === IDS.client ? CLIENT_NOTES.map((note) => presentNote(note, role)) : [],
+      );
+    }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes$/,
+    handler: authenticated(({ path, role, body }, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(path, -2))) return notFound(res);
+
+      const content = noteContent(body);
+      if (typeof content !== "string") return invalid(res, content);
+
+      const now = new Date().toISOString();
+      const author = USERS[role as Role];
+      return ok(
+        res,
+        presentNote(
+          {
+            id: IDS.noteCreated,
+            content,
+            author_id: author.id,
+            author_name: author.name,
+            created_at: now,
+            updated_at: now,
+          },
+          role,
+        ),
+        201,
+      );
+    }),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes\/[^/]+$/,
+    handler: authenticated(({ path, role, body }, res) => {
+      const note = CLIENT_NOTES.find((item) => item.id === segment(path, -1));
+      if (!note || segment(path, -3) !== IDS.client) return notFound(res);
+      if (!canEditNote(note, role)) {
+        return fail(res, 403, "FORBIDDEN", "Só o autor ou a administração altera esta anotação.");
+      }
+
+      const content = noteContent(body);
+      if (typeof content !== "string") return invalid(res, content);
+
+      return ok(res, presentNote({ ...note, content, updated_at: new Date().toISOString() }, role));
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/notes\/[^/]+$/,
+    handler: authenticated(({ path, role }, res) => {
+      const note = CLIENT_NOTES.find((item) => item.id === segment(path, -1));
+      if (!note || segment(path, -3) !== IDS.client) return notFound(res);
+      if (!canEditNote(note, role)) {
+        return fail(res, 403, "FORBIDDEN", "Só o autor ou a administração altera esta anotação.");
+      }
+
+      return send(res, 204);
+    }),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/documents$/,
+    handler: authenticated(({ path, role }, res) => {
+      const clientId = segment(path, -2);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+      if (clientId !== IDS.client) return ok(res, []);
+
+      return ok(
+        res,
+        CLIENT_DOCUMENTS.map((document) => ({ ...document, can_delete: canDeleteDocument(document, role) })),
+      );
+    }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/documents$/,
+    handler: authenticated(({ path, role, body }, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(path, -2))) return notFound(res);
+
+      const sent = (body ?? {}) as Record<string, string | undefined>;
+      const details: Record<string, string[]> = {};
+      if (!sent.file) details.file = ["Anexe o arquivo do documento."];
+      else if (!/\.(pdf|jpe?g|png)$/i.test(sent.file)) details.file = ["Envie um PDF, JPEG ou PNG."];
+      if (!sent.category) details.category = ["O campo category é obrigatório."];
+      else if (!DOCUMENT_CATEGORY_LABELS[sent.category]) {
+        details.category = ["Categoria inválida. Use consent, exam, prescription ou other."];
+      }
+      if (sent.name && sent.name.length > 255) details.name = ["O campo name não pode ter mais de 255 caracteres."];
+      if (Object.keys(details).length > 0) return invalid(res, details);
+
+      const file = String(sent.file);
+      const uploader = USERS[role as Role];
+      return ok(
+        res,
+        {
+          id: IDS.documentCreated,
+          name: sent.name || file,
+          category: sent.category,
+          category_label: DOCUMENT_CATEGORY_LABELS[String(sent.category)],
+          mime_type: /\.pdf$/i.test(file) ? "application/pdf" : "image/png",
+          size: 1024,
+          url: `http://localhost/storage/documents/${encodeURIComponent(file)}?signature=e2e`,
+          uploaded_by: { id: uploader.id, name: uploader.name },
+          can_delete: true,
+          created_at: new Date().toISOString(),
+        },
+        201,
+      );
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/documents\/[^/]+$/,
+    handler: authenticated(({ path, role }, res) => {
+      const document = CLIENT_DOCUMENTS.find((item) => item.id === segment(path, -1));
+      if (!document || segment(path, -3) !== IDS.client) return notFound(res);
+      if (!canDeleteDocument(document, role)) {
+        return fail(res, 403, "FORBIDDEN", "Só quem enviou ou a administração exclui este documento.");
+      }
+
+      return send(res, 204);
+    }),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/alerts$/,
+    handler: authenticated(({ path }, res) => {
+      const clientId = segment(path, -2);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+
+      return ok(res, clientId === IDS.client ? CLIENT_ALERTS : []);
+    }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/alerts$/,
+    handler: authenticated(({ path, body }, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(path, -2))) return notFound(res);
+
+      const input = alertInput(body);
+      if ("details" in input) return invalid(res, input.details);
+
+      return ok(res, presentAlert(IDS.alertCreated, input, new Date().toISOString()), 201);
+    }),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/alerts\/[^/]+$/,
+    handler: authenticated(({ path, body }, res) => {
+      const alert = CLIENT_ALERTS.find((item) => item.id === segment(path, -1));
+      if (!alert || segment(path, -3) !== IDS.client) return notFound(res);
+
+      const input = alertInput(body);
+      if ("details" in input) return invalid(res, input.details);
+
+      return ok(res, presentAlert(alert.id, input, alert.created_at));
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/alerts\/[^/]+$/,
+    handler: authenticated(({ path }, res) =>
+      segment(path, -3) === IDS.client && CLIENT_ALERTS.some((alert) => alert.id === segment(path, -1))
+        ? send(res, 204)
+        : notFound(res),
+    ),
   },
   {
     method: "PUT",
