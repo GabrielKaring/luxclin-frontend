@@ -75,6 +75,8 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
     }
   }
 
+  const submitLabel = isEdit ? "Salvar alterações" : "Cadastrar paciente";
+
   return (
     <LuxDrawer
       open={open}
@@ -92,7 +94,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
           </Button>
           <Button onClick={handleSubmit(onSubmit)} disabled={mutation.isPending}>
             {isEdit ? <Save className="size-4" /> : <UserPlus className="size-4" />}
-            {mutation.isPending ? "Salvando..." : isEdit ? "Salvar alterações" : "Cadastrar paciente"}
+            {mutation.isPending ? "Salvando..." : submitLabel}
           </Button>
         </>
       }

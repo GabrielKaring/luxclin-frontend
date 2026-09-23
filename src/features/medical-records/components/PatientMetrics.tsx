@@ -24,20 +24,12 @@ export function PatientMetrics({ patientId }: Readonly<{ patientId: string }>) {
   }
 
   const lastVisit = data?.data[0]?.starts_at;
+  const lastVisitLabel = lastVisit ? formatDate(calendarDate(lastVisit, timeZone)) : "Nenhuma ainda";
 
   return (
     <dl className="grid gap-5 sm:grid-cols-2">
       <Metric label="Sessões totais" value={isError ? NO_DATA : (data?.meta.total ?? 0)} />
-      <Metric
-        label="Última visita"
-        value={
-          isError
-            ? NO_DATA
-            : lastVisit
-              ? formatDate(calendarDate(lastVisit, timeZone))
-              : "Nenhuma ainda"
-        }
-      />
+      <Metric label="Última visita" value={isError ? NO_DATA : lastVisitLabel} />
     </dl>
   );
 }

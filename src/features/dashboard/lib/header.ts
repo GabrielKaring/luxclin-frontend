@@ -7,9 +7,15 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function periodGreeting(hour: number): string {
+  if (hour < AFTERNOON_FROM) return "Bom dia";
+  if (hour < EVENING_FROM) return "Boa tarde";
+
+  return "Boa noite";
+}
+
 export function greetingFor(name: string | undefined, timeZone?: string): string {
-  const hour = hourAt(new Date().toISOString(), timeZone);
-  const period = hour < AFTERNOON_FROM ? "Bom dia" : hour < EVENING_FROM ? "Boa tarde" : "Boa noite";
+  const period = periodGreeting(hourAt(new Date().toISOString(), timeZone));
   const first = name?.trim().split(/\s+/)[0];
 
   return first ? `${period}, ${first}` : period;

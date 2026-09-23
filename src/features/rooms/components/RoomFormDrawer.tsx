@@ -45,6 +45,7 @@ export function RoomFormDrawer({ room, onClose }: Readonly<Props>) {
   }
 
   const isPending = createRoom.isPending || updateRoom.isPending;
+  const submitLabel = isEditing ? "Salvar" : "Criar sala";
 
   return (
     <LuxDrawer
@@ -58,7 +59,7 @@ export function RoomFormDrawer({ room, onClose }: Readonly<Props>) {
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={isPending}>
-            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar sala"}
+            {isPending ? "Salvando..." : submitLabel}
           </Button>
         </>
       }

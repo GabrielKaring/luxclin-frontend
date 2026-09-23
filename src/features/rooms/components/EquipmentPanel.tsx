@@ -40,11 +40,7 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
   const activate = useActivateEquipment();
   const deleteEquipment = useDeleteEquipment();
 
-  const togglingId = deactivate.isPending
-    ? deactivate.variables
-    : activate.isPending
-      ? activate.variables
-      : null;
+  const togglingId = [deactivate, activate].find((mutation) => mutation.isPending)?.variables ?? null;
 
   function toggleActive(equipment: Equipment) {
     const mutation = equipment.is_active ? deactivate : activate;

@@ -80,6 +80,21 @@ export function LuxAppointmentCard({
     </>
   );
 
+  let bodyElement = <div className={bodyClass}>{body}</div>;
+  if (href) {
+    bodyElement = (
+      <Link href={href} className={bodyClass}>
+        {body}
+      </Link>
+    );
+  } else if (onClick) {
+    bodyElement = (
+      <button type="button" onClick={onClick} className={bodyClass}>
+        {body}
+      </button>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -90,17 +105,7 @@ export function LuxAppointmentCard({
         statusBorderColors[status],
       )}
     >
-      {href ? (
-        <Link href={href} className={bodyClass}>
-          {body}
-        </Link>
-      ) : onClick ? (
-        <button type="button" onClick={onClick} className={bodyClass}>
-          {body}
-        </button>
-      ) : (
-        <div className={bodyClass}>{body}</div>
-      )}
+      {bodyElement}
       {action && <div className="self-start">{action}</div>}
     </div>
   );

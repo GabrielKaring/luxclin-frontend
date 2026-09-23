@@ -37,11 +37,7 @@ export function ProceduresPage() {
   const activate = useActivateProcedure();
   const deleteProcedure = useDeleteProcedure();
 
-  const togglingId = deactivate.isPending
-    ? deactivate.variables
-    : activate.isPending
-      ? activate.variables
-      : null;
+  const togglingId = [deactivate, activate].find((mutation) => mutation.isPending)?.variables ?? null;
 
   function toggleActive(procedure: Procedure) {
     const mutation = procedure.is_active ? deactivate : activate;

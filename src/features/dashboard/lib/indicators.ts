@@ -6,9 +6,8 @@ export interface Delta {
 }
 
 export function totalDelta(comparison: DashboardComparison | null): Delta | undefined {
-  if (comparison === null || comparison.delta_percent === null) return undefined;
-
-  const percent = comparison.delta_percent;
+  const percent = comparison?.delta_percent ?? null;
+  if (percent === null) return undefined;
 
   return {
     label: `${percent > 0 ? "+" : ""}${percent}%`,
@@ -33,9 +32,9 @@ export function pendingDelta(
 }
 
 export function occupancyValue(occupancy: DashboardOccupancy | null): string {
-  if (occupancy === null || occupancy.rate === null) return "—";
+  const rate = occupancy?.rate ?? null;
 
-  return `${occupancy.rate}%`;
+  return rate === null ? "—" : `${rate}%`;
 }
 
 export function occupancySub(occupancy: DashboardOccupancy | null): string | undefined {

@@ -48,6 +48,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
   }
 
   const isPending = createEquipment.isPending || updateEquipment.isPending;
+  const submitLabel = isEditing ? "Salvar" : "Criar equipamento";
   const roomOptions = (rooms ?? [])
     .filter((r) => r.is_active)
     .map((r) => ({ value: r.id, label: r.name }));
@@ -64,7 +65,7 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={isPending}>
-            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar equipamento"}
+            {isPending ? "Salvando..." : submitLabel}
           </Button>
         </>
       }

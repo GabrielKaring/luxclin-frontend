@@ -36,7 +36,7 @@ export function agendaPeriod(range: AgendaRange, date: string): AgendaPeriod {
   const days = range === "week" ? weekDays(date) : monthDays(date);
   const label = range === "week" ? weekLabel(days) : monthLabel(date);
 
-  return { days, first: days[0], last: days[days.length - 1], label };
+  return { days, first: days[0], last: days.at(-1) ?? days[0], label };
 }
 
 export function shiftPeriod(range: AgendaRange, date: string, direction: 1 | -1): string {

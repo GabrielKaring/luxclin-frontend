@@ -38,11 +38,7 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const activate = useActivateRoom();
   const deleteRoom = useDeleteRoom();
 
-  const togglingId = deactivate.isPending
-    ? deactivate.variables
-    : activate.isPending
-      ? activate.variables
-      : null;
+  const togglingId = [deactivate, activate].find((mutation) => mutation.isPending)?.variables ?? null;
 
   function toggleActive(room: Room) {
     const mutation = room.is_active ? deactivate : activate;

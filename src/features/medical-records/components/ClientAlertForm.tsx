@@ -40,6 +40,7 @@ export function ClientAlertForm({ patientId, alert, onDone }: Readonly<ClientAle
   }
 
   const { errors } = form.formState;
+  const submitLabel = alert ? "Salvar alerta" : "Adicionar alerta";
 
   return (
     <form method="post" noValidate onSubmit={form.handleSubmit(submit)} className="space-y-3">
@@ -70,7 +71,7 @@ export function ClientAlertForm({ patientId, alert, onDone }: Readonly<ClientAle
           Cancelar
         </Button>
         <Button type="submit" size="sm" disabled={!hydrated || save.isPending}>
-          {save.isPending ? "Salvando..." : alert ? "Salvar alerta" : "Adicionar alerta"}
+          {save.isPending ? "Salvando..." : submitLabel}
         </Button>
       </div>
     </form>

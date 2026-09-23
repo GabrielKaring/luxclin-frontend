@@ -64,6 +64,7 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
   }
 
   const isPending = createProcedure.isPending || updateProcedure.isPending;
+  const submitLabel = isEditing ? "Salvar" : "Criar procedimento";
   const errors = form.formState.errors;
 
   const linkedEquipment = procedure?.equipment ?? [];
@@ -81,7 +82,7 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={isPending}>
-            {isPending ? "Salvando..." : isEditing ? "Salvar" : "Criar procedimento"}
+            {isPending ? "Salvando..." : submitLabel}
           </Button>
         </>
       }

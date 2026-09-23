@@ -23,7 +23,7 @@ export function fullDate(date: string): string {
 
 export function weekLabel(days: string[]): string {
   const first = days[0];
-  const last = days[days.length - 1];
+  const last = days.at(-1) ?? first;
   const firstMonth = monthName(first);
   const lastMonth = monthName(last);
 
