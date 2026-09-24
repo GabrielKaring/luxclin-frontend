@@ -19,7 +19,8 @@ documenta o `date` como *"Dia consultado, no fuso da clínica"* e o `Appointment
 componentes leem por `useClinicTimezone()`.
 
 O provider nasceu dentro do `client-portal` e foi promovido para `shared/providers/` quando a agenda
-virou o segundo consumidor, pela regra de promoção do `CLAUDE.md`. Um contexto em vez de prop
+virou o segundo consumidor, e não antes — a mesma regra da promoção de hook
+([documento 3](03-dados-estado.md#promoção-de-hook-para-sharedhooks)). Um contexto em vez de prop
 threading porque os consumidores da agenda são folhas fundas — `ConflictSuggestions` e
 `TimeSlotField` vivem dois níveis abaixo dos drawers, que já recebem tudo por prop.
 

@@ -42,8 +42,6 @@ next-env.d.ts
 !/docs/arquitetura
 
 /DOCUMENTOS
-# Claude assisted-dev workflow state (por sessão)
-/.claude/state/
 
 # Playwright
 /test-results/
