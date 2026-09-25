@@ -853,6 +853,17 @@ export function currentPeriod(): string {
   }).format(new Date());
 }
 
+export function currentDate(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: CLINIC_SETTINGS.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export const MEDICAL_RECORD_PDF = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
+
 const PIXEL_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 

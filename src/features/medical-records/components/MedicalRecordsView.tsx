@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileText, UserX } from "lucide-react";
+import { Download, FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useClientSummary } from "@/shared/hooks/useClientSummary";
 import { useHydrated } from "@/shared/hooks/useHydrated";
@@ -29,6 +29,7 @@ import {
   usePatientRecordForAppointment,
   usePatientTimeline,
 } from "../hooks/useMedicalRecords";
+import { useMedicalRecordExport } from "../hooks/useMedicalRecordExport";
 import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
 import { mergeProductSuggestions, productSuggestions } from "../lib/productSuggestions";
 
@@ -57,6 +58,8 @@ export function MedicalRecordsView({
   const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
   const { data: clinicProducts } = useClinicProductVocabulary(drawerOpen && Boolean(appointmentId));
+
+  const exportRecord = useMedicalRecordExport();
 
   const suggestedProducts = useMemo(
     () =>
@@ -88,15 +91,30 @@ export function MedicalRecordsView({
     </Button>
   ) : undefined;
 
+  const headerActions = (
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={!hydrated || exportRecord.isPending}
+        onClick={() => exportRecord.mutate(patientId)}
+      >
+        <Download className="size-4" />
+        {exportRecord.isPending ? "Gerando…" : "Exportar PDF"}
+      </Button>
+      {recordAction}
+    </>
+  );
+
   return (
     <div>
       {patient ? (
-        <LuxPatientIdentityCard client={patient.data} summary={summary} actions={recordAction} />
+        <LuxPatientIdentityCard client={patient.data} summary={summary} actions={headerActions} />
       ) : (
         <LuxPageHeader
           title="Prontuário do paciente"
           subtitle="Evolução clínica, fotos e histórico de atendimentos"
-          actions={recordAction}
+          actions={headerActions}
         />
       )}
 

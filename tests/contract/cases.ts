@@ -560,6 +560,21 @@ const PRONTUARIO: ContractCase[] = [
     expectedStatus: 200,
   },
   {
+    name: "prontuário do paciente exportado em PDF",
+    method: "GET",
+    path: "/api/v1/clients/{client}/medical-record.pdf",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "prontuário em PDF de paciente que não existe",
+    method: "GET",
+    path: `/api/v1/clients/${UNKNOWN_ID}/medical-record.pdf`,
+    role: "admin",
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
     name: "prontuário aberto no atendimento em andamento",
     method: "POST",
     path: "/api/v1/appointments/{openAppointmentForRecord}/records",
