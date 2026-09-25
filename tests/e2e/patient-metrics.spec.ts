@@ -170,3 +170,38 @@ test("finalizar o prontuário recarrega o resumo do paciente sem recarregar a p�
 
   await expect(metricValue(page, "Sessões totais")).toHaveText("8");
 });
+
+test("cancelar um agendamento na agenda faz o perfil mostrar o resumo novo ao voltar sem recarregar", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(new Date("2026-08-03T12:00:00Z"));
+  let cancelled = false;
+  page.on("request", (request) => {
+    if (request.method() === "PATCH" && request.url().endsWith("/cancel")) cancelled = true;
+  });
+  await routeSummary(page, (route) =>
+    fulfillSummary(route, {
+      ...CLIENT_SUMMARY,
+      next_appointment: cancelled ? null : CLIENT_SUMMARY.next_appointment,
+    }),
+  );
+
+  await page.goto(PROFILE_URL);
+  await expect(metricValue(page, "Próxima")).toHaveText("30/09/2026 · 23:30");
+
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
+  await page.getByRole("button", { name: /09:00.*Paciente E2E/ }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Cancelar agendamento", exact: true }).click();
+  await panel.getByLabel("Motivo do cancelamento *").fill("Paciente pediu para remarcar");
+  await panel.getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
+  await expect(page.getByText("Agendamento cancelado.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Pacientes", exact: true }).click();
+  await page.getByRole("link", { name: "Paciente E2E", exact: true }).click();
+
+  await expect(patientHeading(page)).toBeVisible();
+  await expect(metricValue(page, "Próxima")).toHaveText("Nenhuma agendada");
+});
