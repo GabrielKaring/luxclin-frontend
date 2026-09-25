@@ -424,6 +424,7 @@ export const IDS = {
   appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
   appointmentInProgress: "55555555-5555-4555-8555-55555555555b",
   appointmentCompletedRecent: "55555555-5555-4555-8555-55555555555c",
+  appointmentNoShow: "55555555-5555-4555-8555-55555555555d",
   appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
@@ -530,6 +531,27 @@ export const CLIENTS = [
     updated_at: "2026-08-01T12:00:00",
   },
 ];
+
+const CLIENT_LIST_FIELDS: Record<
+  string,
+  { completed_sessions: number; last_visit: string | null; is_new: boolean }
+> = {
+  [IDS.client]: {
+    completed_sessions: 7,
+    last_visit: "2026-08-16T03:30:00.000000Z",
+    is_new: false,
+  },
+  [IDS.clientInactive]: {
+    completed_sessions: 0,
+    last_visit: null,
+    is_new: true,
+  },
+};
+
+export const CLIENT_LIST_ITEMS = CLIENTS.map((client) => ({
+  ...client,
+  ...CLIENT_LIST_FIELDS[client.id],
+}));
 
 export const CLIENT_APPOINTMENTS = [
   {
@@ -1901,7 +1923,7 @@ const ACTIVITY_FIXTURES: ActivityFixture[] = [
     occurredAt: "2026-08-29T21:00:00.000000Z",
     actor: STAFF_ACTOR,
     action: "no_show",
-    appointmentId: IDS.appointmentPending,
+    appointmentId: IDS.appointmentNoShow,
     startsAt: "2026-08-29T12:00:00.000000Z",
     clientName: "Beatriz Almeida",
     procedureName: "Massagem modeladora",
@@ -1931,7 +1953,7 @@ const ACTIVITY_FIXTURES: ActivityFixture[] = [
     occurredAt: "2026-08-27T16:00:00.000000Z",
     actor: SYSTEM_ACTOR,
     action: "created",
-    appointmentId: IDS.appointmentPending,
+    appointmentId: IDS.appointmentNoShow,
     startsAt: "2026-08-29T12:00:00.000000Z",
     clientName: "Beatriz Almeida",
     procedureName: "Massagem modeladora",

@@ -18,6 +18,12 @@ export interface Client {
   updated_at: string;
 }
 
+export interface ClientListItem extends Client {
+  completed_sessions: number;
+  last_visit: string | null;
+  is_new: boolean;
+}
+
 export interface ClientSummary {
   completed_sessions: number;
   first_visit: string | null;
@@ -52,7 +58,7 @@ export interface PaginationMeta {
 }
 
 export interface PaginatedClients {
-  data: Client[];
+  data: ClientListItem[];
   meta: PaginationMeta;
 }
 

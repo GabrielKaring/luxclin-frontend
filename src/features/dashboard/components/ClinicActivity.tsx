@@ -16,7 +16,7 @@ import {
 } from "@/shared/ui";
 import { useDashboardActivity } from "../hooks/useDashboardActivity";
 import { useTickingNow } from "../hooks/useTickingNow";
-import { activitySentence, UNNAMED_PROCEDURE } from "../lib/activity";
+import { activitySentence, REMOVED_PROCEDURE } from "../lib/activity";
 import { failureMessage, isForbidden } from "../lib/errors";
 
 const ACTIVITY_LIMIT = 10;
@@ -95,7 +95,7 @@ function ActivityList({
                   {activitySentence(entry)} · {appointmentDate}
                 </span>
                 <span className="block text-xs text-neutral-600">
-                  {appointment.procedure_name ?? UNNAMED_PROCEDURE}
+                  {appointment.procedure_name ?? REMOVED_PROCEDURE}
                 </span>
               </span>
               <time

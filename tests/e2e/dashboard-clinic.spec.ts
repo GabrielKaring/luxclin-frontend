@@ -142,7 +142,7 @@ test.describe("painel da clínica no dashboard", () => {
     { variation: "sem variação calculada", delta: null },
     { variation: "com variação zero", delta: 0 },
   ]) {
-    test(`${variation}, ocupação, procedimentos e faturamento do dia ficam sem delta e sem legenda`, async ({
+    test(`${variation}, agendamentos, ocupação, procedimentos e faturamento do dia ficam sem delta e sem legenda`, async ({
       page,
       context,
     }) => {
@@ -152,6 +152,7 @@ test.describe("painel da clínica no dashboard", () => {
         ...CLINIC_DASHBOARD,
         today: {
           ...today,
+          comparison: { ...today.comparison, delta_percent: delta },
           occupancy: {
             ...today.occupancy,
             comparison: { ...today.occupancy.comparison, delta_points: delta },
@@ -164,6 +165,9 @@ test.describe("painel da clínica no dashboard", () => {
       await page.goto("/dashboard");
 
       await expect(statCard(page, "Taxa de ocupação")).toHaveText("Taxa de ocupação68%1 sala");
+      await expect
+        .soft(statCard(page, "Agendamentos hoje"))
+        .toHaveText("Agendamentos hoje631/08/2026");
       await expect
         .soft(statCard(page, "Procedimentos realizados"))
         .toHaveText("Procedimentos realizados42agosto de 2026");

@@ -5,6 +5,10 @@ import { IDS } from "./stub/fixtures";
 
 const VALID_CPF = "529.982.247-25";
 
+const DEVICE_AHEAD = "America/Sao_Paulo";
+
+const LIST_COLUMNS = ["Paciente", "Contato", "Sessões", "Última visita", "Ações"];
+
 const PAGE_SIZE = 8;
 const TOTAL_CLIENTS = 27;
 
@@ -22,8 +26,12 @@ function clientPage(pageNumber: number) {
     guardian_name: null,
     guardian_cpf: null,
     is_active: true,
+    is_vip: false,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
+    completed_sessions: 0,
+    last_visit: null,
+    is_new: true,
   }));
 
   const start = (pageNumber - 1) * PAGE_SIZE;
@@ -101,9 +109,11 @@ test.describe("clientes — lista", () => {
     expect(listColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(listColor).toMatch(/^rgba?\(/);
 
-    const cpfCell = page.getByRole("cell", { name: "000.000.000-00" });
-    await expect(cpfCell).toBeVisible();
-    const box = await cpfCell.boundingBox();
+    const lastVisitCell = page
+      .getByRole("row", { name: /Paciente E2E/ })
+      .getByRole("cell", { name: "15/08/2026" });
+    await expect(lastVisitCell).toBeVisible();
+    const box = await lastVisitCell.boundingBox();
     expect(box).not.toBeNull();
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
 
@@ -142,16 +152,16 @@ test.describe("clientes — lista", () => {
     );
     await page.goto("/patients");
 
-    const convite = page.getByRole("heading", { name: "Nenhum paciente cadastrado" }).locator("..");
+    const convite = page.getByRole("heading", { name: "Nenhum paciente encontrado" }).locator("..");
     await expect(convite).toContainText(
       "O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento.",
     );
-    await expect.soft(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
-    await expect.soft(page.getByRole("columnheader", { name: "Contato" })).toBeVisible();
-    await expect.soft(page.getByRole("columnheader", { name: "CPF" })).toBeVisible();
+    await expect
+      .soft(page.getByRole("columnheader"))
+      .toHaveText(["Paciente", "Contato", "Sessões", "Última visita", "Ações"]);
     await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
 
-    await convite.getByRole("button", { name: "Novo paciente" }).click();
+    await convite.getByRole("button", { name: "Cadastrar paciente" }).click();
     await expect(
       page.getByRole("dialog").getByRole("heading", { name: "Novo paciente" }),
     ).toBeVisible();
@@ -168,7 +178,9 @@ test.describe("clientes — lista", () => {
       .getByRole("heading", { name: "Nenhum paciente encontrado" })
       .locator("..");
     await expect(semResultado).toContainText("Nenhum paciente corresponde a “zezinho”.");
-    await expect.soft(semResultado.getByRole("button", { name: "Novo paciente" })).toHaveCount(0);
+    await expect
+      .soft(semResultado.getByRole("button", { name: "Cadastrar paciente" }))
+      .toHaveCount(0);
     await expect.soft(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
     await expect.soft(page.getByText("Paciente E2E", { exact: true })).toHaveCount(0);
 
@@ -179,6 +191,39 @@ test.describe("clientes — lista", () => {
     await expect(
       page.getByRole("heading", { name: "Nenhum paciente encontrado" }),
     ).toHaveCount(0);
+  });
+
+  test("falha ao carregar a lista mostra o erro com nova tentativa, que traz os pacientes", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    let failing = true;
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clients",
+      async (route) => {
+        if (route.request().method() !== "GET" || !failing) return route.fallback();
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify(apiError("SERVER_ERROR", "boom")),
+        });
+      },
+    );
+    await page.goto("/patients");
+
+    await expect(
+      page.getByRole("heading", { name: "Não foi possível carregar os pacientes" }),
+    ).toBeVisible();
+    await expect.soft(page.getByRole("table", { name: "Pacientes" })).toHaveCount(0);
+
+    failing = false;
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
+
+    await expect(page.getByText("Paciente E2E", { exact: true })).toBeVisible();
+    await expect
+      .soft(page.getByRole("heading", { name: "Não foi possível carregar os pacientes" }))
+      .toHaveCount(0);
   });
 
   test("filtro 'Ativos' esconde o cliente inativo", async ({ page, context }) => {
@@ -324,6 +369,62 @@ test.describe("clientes — lista", () => {
 
     await expect(page.getByRole("link", { name: "Paciente 1", exact: true })).toBeVisible();
     await expect(page.getByText("Mostrando 1 a 8 de 27 pacientes")).toBeVisible();
+  });
+});
+
+test.describe("clientes — colunas da lista com o dispositivo à frente da clínica", () => {
+  test.use({ timezoneId: DEVICE_AHEAD });
+
+  test("cada linha traz contato, sessões concluídas e a última visita no dia da clínica, ou 'Nenhuma ainda', e o CPF não aparece", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.goto("/patients");
+
+    const regular = page.getByRole("row", { name: /Paciente E2E/ });
+    const inactive = page.getByRole("row", { name: /Paciente Inativo E2E/ });
+
+    await expect(page.getByRole("columnheader")).toHaveText(LIST_COLUMNS);
+    await expect(regular.getByRole("cell")).toHaveText([
+      /Paciente E2E/,
+      "(48) 90000-0000paciente@luxclin.app.br",
+      "7",
+      "15/08/2026",
+      "",
+    ]);
+    await expect(inactive.getByRole("cell")).toHaveText([
+      /Paciente Inativo E2E/,
+      "(48) 91111-1111inativo@luxclin.app.br",
+      "0",
+      "Nenhuma ainda",
+      "",
+    ]);
+    await expect.soft(page.getByText("000.000.000-00")).toHaveCount(0);
+    await expect.soft(inactive.getByText("Nova", { exact: true })).toBeVisible();
+    await expect.soft(regular.getByText("VIP", { exact: true })).toBeVisible();
+    await expect.soft(regular.getByText("Nova", { exact: true })).toHaveCount(0);
+  });
+
+  test("paciente VIP e nova mostra os dois selos ao lado do nome", async ({ page, context }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clients",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        const json = await response.json();
+        const data = json.data.map((client: { id: string }) =>
+          client.id === IDS.client ? { ...client, is_new: true } : client,
+        );
+        await route.fulfill({ response, json: { ...json, data } });
+      },
+    );
+    await page.goto("/patients");
+
+    const regular = page.getByRole("row", { name: /Paciente E2E/ });
+    await expect(regular.getByText("VIP", { exact: true })).toBeVisible();
+    await expect(regular.getByText("Nova", { exact: true })).toBeVisible();
   });
 });
 

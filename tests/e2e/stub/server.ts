@@ -16,11 +16,13 @@ import {
   DOCUMENT_CATEGORY_LABELS,
   MAINTENANCE_WINDOWS,
   ROOM_OCCUPANCY,
+  ACTIVITY_LIMIT_MAX,
   APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLIENT_LIST_ITEMS,
   CLIENT_SUMMARY,
   CLINIC_DASHBOARD,
   CLINIC_ID,
@@ -33,7 +35,6 @@ import {
   COMMISSIONS_PAID_AT,
   COMMISSION_OFF_PAID_AT,
   COMMISSION_OFF_PAID_PERIOD,
-  ACTIVITY_LIMIT_MAX,
   DASHBOARD_ACTIVITY,
   EQUIPMENT,
   IDS,
@@ -1096,7 +1097,7 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/clients": ({ search }, res) => {
     const active = search.get("active");
     const term = search.get("search")?.toLowerCase();
-    let items = CLIENTS;
+    let items = CLIENT_LIST_ITEMS;
     if (active !== null) items = items.filter((c) => String(c.is_active) === active);
     if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
     return paginated(res, items);

@@ -1,13 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Search, SearchX, UserPlus, Users } from "lucide-react";
 import {
   Button,
   Input,
-  LuxAvatar,
-  LuxBadge,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
@@ -19,13 +16,12 @@ import {
   LuxTd,
   LuxTh,
   LuxTr,
-  avatarColor,
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
-import type { Client } from "@/shared/types/client";
 import { useClients } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
+import { ClientRow } from "./ClientRow";
 
 type ActiveFilter = "all" | "active" | "inactive";
 
@@ -37,7 +33,9 @@ const FILTERS: { key: ActiveFilter; label: string; value: boolean | null }[] = [
 
 const FILTER_OPTIONS = FILTERS.map((f) => ({ value: f.key, label: f.label }));
 
-const COLUMNS = ["Paciente", "Contato", "CPF"];
+const COLUMNS = ["Paciente", "Contato", "Sessões", "Última visita", "Ações"];
+
+const ACTIONS_COLUMN = COLUMNS.length - 1;
 
 export function ClientsPage() {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } = useSearchFilter();
@@ -98,9 +96,15 @@ export function ClientsPage() {
           <LuxTable label="Pacientes">
             <thead>
               <tr>
-                {COLUMNS.map((column) => (
-                  <LuxTh key={column}>{column}</LuxTh>
-                ))}
+                {COLUMNS.map((column, index) =>
+                  index === ACTIONS_COLUMN ? (
+                    <LuxTh key={column} className="w-10">
+                      <span className="sr-only">{column}</span>
+                    </LuxTh>
+                  ) : (
+                    <LuxTh key={column}>{column}</LuxTh>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
@@ -125,12 +129,12 @@ export function ClientsPage() {
                     ) : (
                       <LuxEmptyState
                         icon={<Users className="size-6" />}
-                        title="Nenhum paciente cadastrado"
+                        title="Nenhum paciente encontrado"
                         message="O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento."
                         action={
                           <Button onClick={() => setDrawerOpen(true)}>
                             <UserPlus className="size-4" />
-                            Novo paciente
+                            Cadastrar paciente
                           </Button>
                         }
                       />
@@ -159,49 +163,5 @@ export function ClientsPage() {
 
       <ClientFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
     </div>
-  );
-}
-
-function ClientRow({ client }: Readonly<{ client: Client }>) {
-  return (
-    <LuxTr className="relative hover:bg-neutral-50 focus-within:bg-neutral-50">
-      <LuxTd>
-        <div className="flex items-center gap-3">
-          <LuxAvatar name={client.full_name} color={avatarColor(client.full_name)} />
-          <div className="min-w-0 max-w-xs flex-1">
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/patients/${client.id}`}
-                className="min-w-0 truncate font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                {client.full_name}
-              </Link>
-              {client.is_vip && (
-                <LuxBadge variant="primary" className="shrink-0">
-                  VIP
-                </LuxBadge>
-              )}
-              {!client.is_active && (
-                <LuxBadge variant="danger" className="shrink-0">
-                  Inativo
-                </LuxBadge>
-              )}
-            </div>
-            <p className="text-caption">
-              {client.age !== null ? `${client.age} anos` : "Idade não informada"}
-            </p>
-          </div>
-        </div>
-      </LuxTd>
-      <LuxTd>
-        {client.phone ? (
-          <p className="lux-num">{client.phone}</p>
-        ) : (
-          <p className="text-neutral-600">Telefone não informado</p>
-        )}
-        {client.email && <p className="text-caption max-w-xs truncate">{client.email}</p>}
-      </LuxTd>
-      <LuxTd className="lux-num text-neutral-600">{client.cpf ?? "Não informado"}</LuxTd>
-    </LuxTr>
   );
 }

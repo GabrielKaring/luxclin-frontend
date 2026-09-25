@@ -20,8 +20,8 @@ const ACTION_LABELS: Record<ActivityAction, string> = {
 
 const SYSTEM_ACTOR = "Sistema";
 const UNNAMED_ACTOR = "Alguém da equipe";
-const UNNAMED_CLIENT = "paciente sem nome";
-export const UNNAMED_PROCEDURE = "Procedimento sem nome";
+const REMOVED_CLIENT = "Paciente removido";
+export const REMOVED_PROCEDURE = "Procedimento removido";
 
 function isAction(value: unknown): value is ActivityAction {
   return ACTIVITY_ACTIONS.includes(value as ActivityAction);
@@ -82,7 +82,7 @@ function actorLabel(actor: ActivityActor): string {
 }
 
 export function activitySentence(entry: AppointmentActivityEntry): string {
-  const client = entry.appointment.client_name ?? UNNAMED_CLIENT;
+  const client = entry.appointment.client_name ?? REMOVED_CLIENT;
 
   return `${actorLabel(entry.actor)} ${ACTION_LABELS[entry.action]} ${client}`;
 }

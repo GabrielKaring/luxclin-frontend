@@ -19,13 +19,7 @@ function signedLabel(value: number, unit = ""): string {
 }
 
 export function totalDelta(comparison: DashboardComparison | null): Delta | undefined {
-  const percent = comparison?.delta_percent ?? null;
-  if (percent === null) return undefined;
-
-  return {
-    label: signedLabel(percent, "%"),
-    dir: percent < 0 ? "down" : "up",
-  };
+  return percentDelta(comparison?.delta_percent);
 }
 
 export function pendingDelta(

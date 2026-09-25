@@ -21,13 +21,13 @@ const EXPECTED_LINES = [
   "Ana Lima confirmou Maria Silva · 31/08/2026",
   "Maria Silva reagendou Maria Silva · 31/08/2026",
   "Ana Lima fez o check-in de Maria Silva · 31/08/2026",
-  "Ana Lima concluiu o atendimento de paciente sem nome · 30/08/2026",
+  "Ana Lima concluiu o atendimento de Paciente removido · 30/08/2026",
   "Dra. E2E cancelou Joana Prado · 02/09/2026",
   "Ana Lima registrou falta de Beatriz Almeida · 29/08/2026",
   "Sistema agendou Paciente E2E · 03/08/2026",
   "Sistema agendou Joana Prado · 02/09/2026",
   "Sistema agendou Beatriz Almeida · 29/08/2026",
-  "Sistema agendou paciente sem nome · 30/08/2026",
+  "Sistema agendou Paciente removido · 30/08/2026",
 ];
 
 function gate(): [Promise<void>, () => void] {
@@ -54,7 +54,7 @@ test.describe("atividade recente no painel da clínica", () => {
     await expect.soft(rows).toContainText(EXPECTED_LINES);
     await expect.soft(rows.first()).toContainText("Limpeza de pele");
     await expect.soft(rows.first()).toContainText("há 12 min");
-    await expect.soft(rows.nth(2)).toContainText("Procedimento sem nome");
+    await expect.soft(rows.nth(2)).toContainText("Procedimento removido");
     await expect.soft(activitySection(page)).not.toContainText("null");
   });
 
