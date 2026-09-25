@@ -19,6 +19,7 @@ function toPayload(data: ClientSchema) {
     notes: data.notes || null,
     guardian_name: data.guardian_name || null,
     guardian_cpf: data.guardian_cpf ? onlyDigits(data.guardian_cpf) : null,
+    is_vip: data.is_vip,
   };
 }
 

@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
-import { saveBlob } from "@/shared/lib/download";
+import { filenameFromDisposition, saveBlob } from "@/shared/lib/download";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 
@@ -23,21 +23,6 @@ function exportErrorMessage(body: ApiErrorBody): string {
   if (body.code === "VALIDATION_ERROR") return parseApiError(body, FALLBACK);
 
   return MESSAGES[body.code ?? ""] ?? FALLBACK;
-}
-
-function filenameFrom(disposition: string | null, period: string): string {
-  const match = disposition?.match(/filename(\*)?=(?:UTF-8'')?"?([^";]+)"?/i);
-  const name = match?.[2]?.trim();
-
-  if (!name) return `relatorio-financeiro-${period}.csv`;
-
-  if (!match?.[1]) return name;
-
-  try {
-    return decodeURIComponent(name);
-  } catch {
-    return name;
-  }
 }
 
 export function useFinancialExport() {
@@ -59,7 +44,10 @@ export function useFinancialExport() {
 
       saveBlob(
         await response.blob(),
-        filenameFrom(response.headers.get("Content-Disposition"), period),
+        filenameFromDisposition(
+          response.headers.get("Content-Disposition"),
+          `relatorio-financeiro-${period}.csv`,
+        ),
       );
     },
     onError: (error: Error) => toast.error(error.message),

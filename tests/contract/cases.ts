@@ -258,6 +258,7 @@ const CADASTROS: ContractCase[] = [
       birth_date: "1990-01-01",
       phone: "(11) 90000-0001",
       gender: "female",
+      is_vip: true,
     },
     expectedStatus: 200,
   },
@@ -551,6 +552,28 @@ const AGENDA: ContractCase[] = [
 ];
 
 const PRONTUARIO: ContractCase[] = [
+  {
+    name: "resumo do paciente lido",
+    method: "GET",
+    path: "/api/v1/clients/{client}/summary",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "prontuário do paciente exportado em PDF",
+    method: "GET",
+    path: "/api/v1/clients/{client}/medical-record.pdf",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "prontuário em PDF de paciente que não existe",
+    method: "GET",
+    path: `/api/v1/clients/${UNKNOWN_ID}/medical-record.pdf`,
+    role: "admin",
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
   {
     name: "prontuário aberto no atendimento em andamento",
     method: "POST",

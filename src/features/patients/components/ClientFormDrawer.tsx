@@ -7,7 +7,9 @@ import { UserPlus, Save } from "lucide-react";
 import {
   LuxDrawer,
   Button,
+  Checkbox,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -21,6 +23,7 @@ import type { Client } from "@/shared/types/client";
 import { clientSchema, ageFrom, type ClientSchema } from "../schemas";
 import { useCreateClient, useUpdateClient } from "../hooks/useClients";
 import { FormField as Field } from "./FormField";
+import { GuardianFields } from "./GuardianFields";
 
 interface Props {
   open: boolean;
@@ -39,6 +42,7 @@ function defaultsFrom(client?: Client): Partial<ClientSchema> {
     notes: client?.notes ?? "",
     guardian_name: client?.guardian_name ?? "",
     guardian_cpf: client?.guardian_cpf ?? "",
+    is_vip: client?.is_vip ?? false,
   };
 }
 
@@ -175,38 +179,22 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
         />
       </Field>
 
-      {isMinor && (
-        <div className="rounded-md border border-warning-border bg-warning-bg p-3 flex flex-col gap-3">
-          <p className="text-caption font-semibold text-warning-fg">
-            Paciente menor de idade — informe o responsável
-          </p>
-          <Field
-            label="Nome do responsável *"
-            htmlFor="guardian_name"
-            error={errors.guardian_name?.message}
-          >
-            <Input id="guardian_name" placeholder="Ex: João Silva" {...register("guardian_name")} />
-          </Field>
-          <Field
-            label="CPF do responsável *"
-            htmlFor="guardian_cpf"
-            error={errors.guardian_cpf?.message}
-          >
-            <Controller
-              control={control}
-              name="guardian_cpf"
-              render={({ field }) => (
-                <Input
-                  id="guardian_cpf"
-                  placeholder="000.000.000-00"
-                  value={field.value ?? ""}
-                  onChange={(e) => field.onChange(maskCpf(e.target.value))}
-                />
-              )}
+      <div className="flex items-center gap-3">
+        <Controller
+          control={control}
+          name="is_vip"
+          render={({ field }) => (
+            <Checkbox
+              id="is_vip"
+              checked={field.value}
+              onCheckedChange={(checked) => field.onChange(checked === true)}
             />
-          </Field>
-        </div>
-      )}
+          )}
+        />
+        <Label htmlFor="is_vip">Paciente VIP</Label>
+      </div>
+
+      {isMinor && <GuardianFields register={register} control={control} errors={errors} />}
 
       <p className="text-h3 mt-1">
         Observações

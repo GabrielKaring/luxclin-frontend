@@ -20,6 +20,7 @@ import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import { formatDate } from "@/shared/lib/utils";
 import type { Client, Gender } from "@/shared/types/client";
 import { useClientAppointments } from "@/shared/hooks/useClientAppointments";
+import { useClientSummary } from "@/shared/hooks/useClientSummary";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
@@ -32,10 +33,12 @@ const GENDER_LABELS: Record<Gender, string> = {
 
 export function ClientProfile({
   clientId,
+  canEdit,
   canDeactivate,
   canViewRecord,
 }: Readonly<{
   clientId: string;
+  canEdit: boolean;
   canDeactivate: boolean;
   canViewRecord: boolean;
 }>) {
@@ -43,6 +46,7 @@ export function ClientProfile({
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const { data, isLoading, isError, error, isFetching, refetch } = useClient(clientId);
   const { data: appointments } = useClientAppointments(clientId);
+  const summary = useClientSummary(clientId);
   const client = data?.data;
 
   if (isLoading) {
@@ -80,6 +84,7 @@ export function ClientProfile({
 
       <LuxPatientIdentityCard
         client={client}
+        summary={summary}
         actions={
           <>
             {canViewRecord && (
@@ -90,10 +95,12 @@ export function ClientProfile({
                 </Link>
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" />
-              Editar
-            </Button>
+            {canEdit && (
+              <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" />
+                Editar
+              </Button>
+            )}
             {canDeactivate && client.is_active && (
               <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
                 <Ban className="size-4" />
@@ -121,7 +128,7 @@ export function ClientProfile({
         </TabsContent>
       </Tabs>
 
-      <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />
+      {canEdit && <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />}
       {deactivateOpen && (
         <ConfirmDeactivateClientDialog client={client} onClose={() => setDeactivateOpen(false)} />
       )}

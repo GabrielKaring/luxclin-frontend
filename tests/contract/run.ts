@@ -230,7 +230,9 @@ function reportCoverage(observed: Map<ContractCase, Observed>, inventory: readon
 
 function attachmentShape(header: string | null): string {
   if (!header) return "(nenhum)";
-  return header.replace(/\d{4}-(0[1-9]|1[0-2])/g, "{periodo}");
+  return header
+    .replace(/\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g, "{data}")
+    .replace(/\d{4}-(0[1-9]|1[0-2])/g, "{periodo}");
 }
 
 function compare(stub: Observed, api: Observed, testCase: ContractCase): Divergence[] {

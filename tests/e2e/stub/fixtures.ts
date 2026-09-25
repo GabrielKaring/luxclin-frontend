@@ -504,6 +504,7 @@ export const CLIENTS = [
     guardian_name: null,
     guardian_cpf: null,
     is_active: true,
+    is_vip: true,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
   },
@@ -520,6 +521,7 @@ export const CLIENTS = [
     guardian_name: null,
     guardian_cpf: null,
     is_active: false,
+    is_vip: false,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
   },
@@ -554,6 +556,14 @@ export const CLIENT_APPOINTMENTS = [
     professional: { id: IDS.professional, name: "Dra. E2E" },
   },
 ];
+
+export const CLIENT_SUMMARY = {
+  completed_sessions: 7,
+  first_visit: "2024-02-01T03:30:00.000000Z",
+  last_visit: "2026-08-16T03:30:00.000000Z",
+  next_appointment: "2026-10-01T03:30:00.000000Z",
+  total_investment: 720,
+};
 
 /**
  * Instante de referência do portal. A regra de 24h e o recorte futuro/passado
@@ -842,6 +852,17 @@ export function currentPeriod(): string {
     month: "2-digit",
   }).format(new Date());
 }
+
+export function currentDate(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: CLINIC_SETTINGS.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export const MEDICAL_RECORD_PDF = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
 
 const PIXEL_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

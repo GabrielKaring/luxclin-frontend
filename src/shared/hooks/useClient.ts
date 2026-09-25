@@ -2,12 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import { ClientNotFoundError, retryUnlessClientNotFound } from "@/shared/lib/clients/errors";
 import { CLIENT_KEY } from "@/shared/lib/queryKeys";
 import type { Client } from "@/shared/types/client";
-
-const clientRetry = (failureCount: number, error: Error) =>
-  !(error instanceof ClientNotFoundError) && failureCount < 1;
 
 export function useClient(id: string) {
   return useQuery<{ data: Client }>({
@@ -19,6 +16,6 @@ export function useClient(id: string) {
       return response.json();
     },
     enabled: Boolean(id),
-    retry: clientRetry,
+    retry: retryUnlessClientNotFound,
   });
 }

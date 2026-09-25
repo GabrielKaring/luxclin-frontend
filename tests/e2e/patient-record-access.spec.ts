@@ -163,7 +163,8 @@ test.describe("perfil do paciente — card de identificação", () => {
     const metadata = page.getByText("CPF não informado").locator("xpath=..");
     await expect.soft(metadata.getByText("Idade não informada")).toBeVisible();
     await expect.soft(metadata.getByText("Telefone não informado")).toBeVisible();
-    await expect(metadata.locator("> *")).toHaveCount(3);
+    await expect.soft(metadata.getByText(/^Paciente desde /)).toBeVisible();
+    await expect(metadata.locator("> *")).toHaveCount(4);
   });
 
   test("a contagem ao lado de Agendamentos vem do total do paciente", async ({ page, context }) => {

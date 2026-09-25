@@ -21,6 +21,7 @@ import {
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLIENT_SUMMARY,
   CLINIC_DASHBOARD,
   CLINIC_ID,
   CLINIC_PRODUCT_VOCABULARY,
@@ -40,6 +41,7 @@ import {
   throttledWaitFrom,
   rawLoginRetryAfterFrom,
   MEDICAL_RECORD,
+  MEDICAL_RECORD_PDF,
   PORTAL_APPOINTMENTS,
   PORTAL_AVAILABILITY,
   PORTAL_AVAILABILITY_DATE,
@@ -71,6 +73,7 @@ import {
   commissionsFor,
   commissionsOf,
   commissionsWithModeOff,
+  currentDate,
   currentPeriod,
   financialExportCsv,
   financialSummaryFor,
@@ -147,6 +150,14 @@ function csvFile(res: ServerResponse, filename: string, body: string): void {
     "Content-Disposition": `attachment; filename=${filename}`,
   });
   res.end(Buffer.from(`\uFEFF${body}`, "utf8"));
+}
+
+function pdfFile(res: ServerResponse, filename: string, body: string): void {
+  res.writeHead(200, {
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename=${filename}`,
+  });
+  res.end(Buffer.from(body, "latin1"));
 }
 
 
@@ -630,6 +641,8 @@ const FINANCIAL_MANAGERS: readonly Role[] = ["admin", "owner"];
 const CLINIC_MANAGERS: readonly Role[] = ["admin", "owner", "receptionist"];
 
 const PRIVACY_MANAGERS: readonly Role[] = ["admin", "owner"];
+
+const MEDICAL_RECORD_VIEWERS: readonly Role[] = ["admin", "owner", "professional"];
 
 const routes: Record<string, Handler> = {
   "GET /health": (_ctx, res) => send(res, 200, { status: "ok" }),
@@ -1553,6 +1566,21 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   },
   {
     method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/summary$/,
+    handler: (_ctx, res) => ok(res, CLIENT_SUMMARY),
+  },
+  // O profissional exporta qualquer paciente conhecido do stub; a API real
+  // responde 404 para o paciente que ele não atendeu.
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/medical-record\.pdf$/,
+    handler: guard(MEDICAL_RECORD_VIEWERS, ({ path }, res) => {
+      if (!CLIENTS.some((client) => client.id === segment(path, -2))) return notFound(res);
+      return pdfFile(res, `prontuario-${currentDate()}.pdf`, MEDICAL_RECORD_PDF);
+    }),
+  },
+  {
+    method: "GET",
     pattern: /^\/api\/v1\/clients\/[^/]+\/timeline$/,
     handler: ({ search, role }, res) => {
       const appointmentId = search.get("appointment_id");
@@ -2167,7 +2195,7 @@ function readBody(req: IncomingMessage): Promise<unknown> {
 const inventory = [
   ...Object.keys(routes),
   ...dynamicRoutes.map(
-    (route) => `${route.method} ${route.pattern.source.replace(/\\\//g, "/").replace(/\[\^\/\]\+/g, ":id").replace(/[\^$]/g, "")}`,
+    (route) => `${route.method} ${route.pattern.source.replace(/\\\//g, "/").replace(/\[\^\/\]\+/g, ":id").replace(/\\\./g, ".").replace(/[\^$]/g, "")}`,
   ),
 ].filter((key) => key.includes("/api/v1/"));
 

@@ -79,6 +79,29 @@ export function calendarDate(instant: string | number | Date, timeZone?: string)
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+const MONTH_YEAR_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+function monthYearFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
+  const key = timeZone ?? "";
+  const cached = MONTH_YEAR_FORMATTERS.get(key);
+
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat("pt-BR", { timeZone, month: "short", year: "numeric" });
+  MONTH_YEAR_FORMATTERS.set(key, formatter);
+
+  return formatter;
+}
+
+export function monthYearLabel(instant: string | number | Date, timeZone?: string): string {
+  const parts = monthYearFormatter(safeTimeZone(timeZone)).formatToParts(new Date(instant));
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? "";
+
+  return `${part("month").replace(".", "").toLowerCase()}/${part("year")}`;
+}
+
 const WALL_CLOCK_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 
 function wallClockFormatter(timeZone: string): Intl.DateTimeFormat {
