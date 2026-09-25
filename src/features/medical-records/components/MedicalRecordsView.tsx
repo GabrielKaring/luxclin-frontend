@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
+import { useClientSummary } from "@/shared/hooks/useClientSummary";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import {
@@ -17,7 +18,6 @@ import {
 } from "@/shared/ui";
 import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientFinancialTab } from "./PatientFinancialTab";
-import { PatientMetrics } from "./PatientMetrics";
 import { PatientPhotosTab } from "./PatientPhotosTab";
 import { ClientAlertsPanel } from "./ClientAlertsPanel";
 import { ClinicalNotesTab } from "./ClinicalNotesTab";
@@ -51,6 +51,8 @@ export function MedicalRecordsView({
   const { data: timeline } = usePatientTimeline(patientId);
 
   const { data: patient, error: patientError } = useClient(patientId);
+
+  const summary = useClientSummary(patientId);
 
   const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
@@ -89,11 +91,7 @@ export function MedicalRecordsView({
   return (
     <div>
       {patient ? (
-        <LuxPatientIdentityCard
-          client={patient.data}
-          actions={recordAction}
-          metrics={<PatientMetrics patientId={patientId} />}
-        />
+        <LuxPatientIdentityCard client={patient.data} summary={summary} actions={recordAction} />
       ) : (
         <LuxPageHeader
           title="Prontuário do paciente"

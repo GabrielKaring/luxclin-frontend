@@ -556,6 +556,20 @@ export const CLIENT_APPOINTMENTS = [
 ];
 
 /**
+ * Instantes a 23:30 no fuso da clínica (America/Manaus), que no fuso do browser
+ * (America/Sao_Paulo) já caem no dia, e no caso do first_visit no mês, seguinte.
+ * O stub devolve o mesmo resumo para qualquer paciente e não o deriva de
+ * CLIENT_APPOINTMENTS: a contagem e a soma são da API.
+ */
+export const CLIENT_SUMMARY = {
+  completed_sessions: 7,
+  first_visit: "2024-02-01T03:30:00.000000Z",
+  last_visit: "2026-08-16T03:30:00.000000Z",
+  next_appointment: "2026-10-01T03:30:00.000000Z",
+  total_investment: 720,
+};
+
+/**
  * Instante de referência do portal. A regra de 24h e o recorte futuro/passado
  * dependem de "agora", então o stub congela o seu, e as specs congelam o relógio
  * do browser no mesmo ponto — sem isso a fixture venceria com o calendário.

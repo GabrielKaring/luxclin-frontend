@@ -1,20 +1,21 @@
 import type { ReactNode } from "react";
-import { Cake, IdCard, Mail, Phone } from "lucide-react";
+import { Cake, CalendarDays, IdCard, Mail, Phone } from "lucide-react";
 import type { Client } from "@/shared/types/client";
 import { Card } from "../../primitives/card";
 import { LuxAvatar, avatarColor } from "../../primitives/lux-avatar";
 import { LuxBadge } from "../../primitives/lux-badge";
+import { PatientMetrics, PatientSince, type PatientSummaryState } from "./PatientMetrics";
 
 interface LuxPatientIdentityCardProps {
   client: Client;
+  summary: PatientSummaryState;
   actions?: ReactNode;
-  metrics?: ReactNode;
 }
 
 export function LuxPatientIdentityCard({
   client,
+  summary,
   actions,
-  metrics,
 }: Readonly<LuxPatientIdentityCardProps>) {
   return (
     <Card className="p-6">
@@ -36,17 +37,23 @@ export function LuxPatientIdentityCard({
               value={client.phone ?? "Telefone não informado"}
             />
             {client.email && <Meta icon={<Mail className="size-4" />} value={client.email} />}
+            <Meta
+              icon={<CalendarDays className="size-4" />}
+              value={<PatientSince summary={summary} />}
+            />
           </div>
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
-      {metrics && <div className="mt-5 border-t border-neutral-100 pt-5">{metrics}</div>}
+      <div className="mt-5 border-t border-neutral-100 pt-5">
+        <PatientMetrics summary={summary} />
+      </div>
     </Card>
   );
 }
 
-function Meta({ icon, value }: Readonly<{ icon: ReactNode; value: string }>) {
+function Meta({ icon, value }: Readonly<{ icon: ReactNode; value: ReactNode }>) {
   return (
     <span className="inline-flex items-center gap-1.5">
       {icon}

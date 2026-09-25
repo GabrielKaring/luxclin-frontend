@@ -4,3 +4,6 @@ export class ClientNotFoundError extends Error {
     this.name = "ClientNotFoundError";
   }
 }
+
+export const retryUnlessClientNotFound = (failureCount: number, error: Error) =>
+  !(error instanceof ClientNotFoundError) && failureCount < 1;

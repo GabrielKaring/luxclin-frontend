@@ -21,6 +21,7 @@ import {
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLIENT_SUMMARY,
   CLINIC_DASHBOARD,
   CLINIC_ID,
   CLINIC_PRODUCT_VOCABULARY,
@@ -1550,6 +1551,11 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
       ).sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime());
       return paginatedSlice(res, items, search);
     },
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/clients\/[^/]+\/summary$/,
+    handler: (_ctx, res) => ok(res, CLIENT_SUMMARY),
   },
   {
     method: "GET",

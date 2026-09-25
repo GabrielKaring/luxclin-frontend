@@ -3,7 +3,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
-import { APPLIED_PRODUCTS_KEY, CLIENT_APPOINTMENTS_KEY } from "@/shared/lib/queryKeys";
+import {
+  APPLIED_PRODUCTS_KEY,
+  CLIENT_APPOINTMENTS_KEY,
+  CLIENT_SUMMARY_KEY,
+} from "@/shared/lib/queryKeys";
 import type {
   AppliedProduct,
   MedicalRecord,
@@ -221,6 +225,7 @@ export function useFinalizeRecord() {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
       toast.success("Prontuário finalizado.");
     },
     onError: (error) => toast.error(error.message),

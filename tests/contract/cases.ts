@@ -552,6 +552,13 @@ const AGENDA: ContractCase[] = [
 
 const PRONTUARIO: ContractCase[] = [
   {
+    name: "resumo do paciente lido",
+    method: "GET",
+    path: "/api/v1/clients/{client}/summary",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
     name: "prontuário aberto no atendimento em andamento",
     method: "POST",
     path: "/api/v1/appointments/{openAppointmentForRecord}/records",

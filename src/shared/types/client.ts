@@ -17,6 +17,14 @@ export interface Client {
   updated_at: string;
 }
 
+export interface ClientSummary {
+  completed_sessions: number;
+  first_visit: string | null;
+  last_visit: string | null;
+  next_appointment: string | null;
+  total_investment: number;
+}
+
 export type ClientAppointmentStatus =
   | "pending"
   | "confirmed"
