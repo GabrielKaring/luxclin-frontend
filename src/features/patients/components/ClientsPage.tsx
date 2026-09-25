@@ -33,9 +33,9 @@ const FILTERS: { key: ActiveFilter; label: string; value: boolean | null }[] = [
 
 const FILTER_OPTIONS = FILTERS.map((f) => ({ value: f.key, label: f.label }));
 
-const COLUMNS = ["Paciente", "Contato", "Sessões", "Última visita", "Ações"];
+const COLUMNS = ["Paciente", "Contato", "Sessões", "Última visita"];
 
-const ACTIONS_COLUMN = COLUMNS.length - 1;
+const COLUMN_COUNT = COLUMNS.length + 1;
 
 export function ClientsPage() {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } = useSearchFilter();
@@ -96,25 +96,20 @@ export function ClientsPage() {
           <LuxTable label="Pacientes">
             <thead>
               <tr>
-                {COLUMNS.map((column, index) =>
-                  index === ACTIONS_COLUMN ? (
-                    <LuxTh key={column} className="w-10">
-                      <span className="sr-only">{column}</span>
-                    </LuxTh>
-                  ) : (
-                    <LuxTh key={column}>{column}</LuxTh>
-                  ),
-                )}
+                {COLUMNS.map((column) => (
+                  <LuxTh key={column}>{column}</LuxTh>
+                ))}
+                <LuxTh aria-hidden className="w-10" />
               </tr>
             </thead>
             <tbody>
               {isLoading && (
-                <LuxTableSkeleton label="Carregando pacientes" columns={COLUMNS.length} />
+                <LuxTableSkeleton label="Carregando pacientes" columns={COLUMN_COUNT} />
               )}
 
               {!isLoading && data?.data.length === 0 && (
                 <LuxTr>
-                  <LuxTd colSpan={COLUMNS.length} className="p-0">
+                  <LuxTd colSpan={COLUMN_COUNT} className="p-0">
                     {debouncedSearch ? (
                       <LuxEmptyState
                         icon={<SearchX className="size-6" />}

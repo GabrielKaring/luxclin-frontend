@@ -8,10 +8,20 @@ export interface ProcedureEquipment {
   name: string;
 }
 
+export type ProcedureCategory =
+  | "facial"
+  | "body"
+  | "technology"
+  | "injectable"
+  | "evaluation"
+  | "other";
+
 export interface Procedure {
   id: string;
   name: string;
   description: string | null;
+  category: ProcedureCategory | null;
+  category_label: string | null;
   duration_minutes: number;
   price: string;
   commission_type: "percentage" | "fixed";

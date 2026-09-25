@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROCEDURE_CATEGORY_VALUES } from "@/shared/lib/procedure-category";
 
 export const procedureSchema = z
   .object({
@@ -11,6 +12,7 @@ export const procedureSchema = z
       .max(1000, "Descrição deve ter no máximo 1000 caracteres")
       .optional()
       .or(z.literal("")),
+    category: z.enum(PROCEDURE_CATEGORY_VALUES).or(z.literal("")),
     duration_minutes: z.coerce
       .number()
       .int("Duração deve ser em minutos inteiros")

@@ -61,7 +61,7 @@ export function ClientRow({ client }: Readonly<{ client: ClientListItem }>) {
       <LuxTd className={client.last_visit ? "lux-num font-medium" : "text-neutral-600"}>
         {lastVisit}
       </LuxTd>
-      <LuxTd className="w-10 text-right text-neutral-400">
+      <LuxTd aria-hidden className="w-10 text-right text-neutral-400">
         <ChevronRight aria-hidden="true" className="ml-auto size-4" />
       </LuxTd>
     </LuxTr>

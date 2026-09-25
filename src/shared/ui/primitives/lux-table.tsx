@@ -18,10 +18,12 @@ export function LuxTable({
 export function LuxTh({
   children,
   className,
-}: Readonly<{ children?: React.ReactNode; className?: string }>) {
+  "aria-hidden": ariaHidden,
+}: Readonly<{ children?: React.ReactNode; className?: string; "aria-hidden"?: boolean }>) {
   return (
     <th
       scope="col"
+      aria-hidden={ariaHidden}
       className={cn(
         "text-h3 whitespace-nowrap border-b border-neutral-200 bg-neutral-50 px-4 py-2.5 text-left",
         className,
@@ -47,9 +49,19 @@ export function LuxTd({
   children,
   colSpan,
   className,
-}: Readonly<{ children?: React.ReactNode; colSpan?: number; className?: string }>) {
+  "aria-hidden": ariaHidden,
+}: Readonly<{
+  children?: React.ReactNode;
+  colSpan?: number;
+  className?: string;
+  "aria-hidden"?: boolean;
+}>) {
   return (
-    <td colSpan={colSpan} className={cn("px-4 py-3 align-middle", className)}>
+    <td
+      colSpan={colSpan}
+      aria-hidden={ariaHidden}
+      className={cn("px-4 py-3 align-middle", className)}
+    >
       {children}
     </td>
   );

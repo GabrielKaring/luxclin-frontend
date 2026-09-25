@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
@@ -560,6 +560,7 @@ test.describe("procedimentos — edição", () => {
       {
         name: "Limpeza de Pele",
         description: "Limpeza de pele profunda",
+        category: "facial",
         duration_minutes: 60,
         price: 180,
         commission_type: "percentage",
@@ -655,5 +656,181 @@ test.describe("procedimentos — edição", () => {
     await expect(page.getByText("Procedimento salvo com sucesso.")).toBeVisible();
     expect(payloads).toHaveLength(1);
     expect((payloads[0] as { equipment_ids: string[] }).equipment_ids).toEqual([retired.id]);
+  });
+});
+
+const CATEGORY_OPTIONS = [
+  "Sem categoria",
+  "Facial",
+  "Corporal",
+  "Tecnologia",
+  "Injetáveis",
+  "Avaliação",
+  "Outros",
+];
+
+type SavedProcedure = Record<string, unknown> & { id: string };
+
+async function serveCatalogFromSaves(page: Page, catalog: SavedProcedure[]): Promise<unknown[]> {
+  const payloads: unknown[] = [];
+
+  await page.route(
+    (url) => url.pathname.startsWith("/api/proxy/api/v1/procedures"),
+    async (route) => {
+      const request = route.request();
+      const { pathname } = new URL(request.url());
+
+      if (request.method() === "GET" && pathname === "/api/proxy/api/v1/procedures") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: catalog,
+            meta: { current_page: 1, last_page: 1, per_page: 15, total: catalog.length },
+          }),
+        });
+      }
+      if (request.method() !== "POST" && request.method() !== "PUT") return route.fallback();
+
+      payloads.push(request.postDataJSON());
+      const response = await route.fetch();
+      const saved = (await response.json()).data as SavedProcedure;
+      const index = catalog.findIndex((item) => item.id === saved.id);
+      if (index === -1) catalog.push(saved);
+      else catalog[index] = saved;
+
+      return route.fulfill({ response });
+    },
+  );
+
+  return payloads;
+}
+
+function cardHeader(page: Page, name: string) {
+  return page.getByRole("heading", { name, exact: true }).locator("..");
+}
+
+test.describe("procedimentos — categoria", () => {
+  test("criar com categoria envia o valor do enum e o cartão novo mostra o rótulo sem recarregar", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const payloads = await serveCatalogFromSaves(page, [{ ...PROCEDURES[0] }]);
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByLabel("Nome *").fill("Toxina Botulínica");
+    await drawer.getByLabel("Preço (R$) *").fill("900");
+    await expect(drawer.getByLabel("Categoria")).toHaveText("Sem categoria");
+    await drawer.getByLabel("Categoria").click();
+    await expect(page.getByRole("option")).toHaveText(CATEGORY_OPTIONS);
+    await page.getByRole("option", { name: "Injetáveis" }).click();
+    await drawer.getByRole("button", { name: "Criar procedimento" }).click();
+
+    await expect(page.getByText("Procedimento criado com sucesso.")).toBeVisible();
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]).toMatchObject({ name: "Toxina Botulínica", category: "injectable" });
+    await expect(cardHeader(page, "Toxina Botulínica")).toContainText("Injetáveis");
+  });
+
+  test("trocar a categoria na edição grava a nova e escolher Sem categoria envia null e tira o rótulo", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const payloads = await serveCatalogFromSaves(page, [{ ...PROCEDURES[0] }]);
+    await page.goto("/procedures");
+
+    const header = cardHeader(page, "Limpeza de Pele");
+    await expect(header).toContainText("Facial");
+
+    await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByLabel("Categoria")).toHaveText("Facial");
+    await drawer.getByLabel("Categoria").click();
+    await page.getByRole("option", { name: "Corporal" }).click();
+    await drawer.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(header).toContainText("Corporal");
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]).toMatchObject({ category: "body" });
+
+    await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+    await expect(drawer.getByLabel("Categoria")).toHaveText("Corporal");
+    await drawer.getByLabel("Categoria").click();
+    await page.getByRole("option", { name: "Sem categoria" }).click();
+    await drawer.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(header).toHaveText("Limpeza de Pele");
+    expect(payloads).toHaveLength(2);
+    expect(payloads[1]).toHaveProperty("category", null);
+  });
+
+  test("categoria fora do enum recusada pelo servidor aparece abaixo do select sem toast e o drawer segue aberto", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const isCollection = (url: URL) => url.pathname === "/api/proxy/api/v1/procedures";
+    const sendOutOfEnumCategory = async (route: Route) => {
+      const request = route.request();
+      if (request.method() !== "POST") return route.fallback();
+      return route.continue({
+        postData: JSON.stringify({ ...request.postDataJSON(), category: "spa" }),
+      });
+    };
+    await page.route(isCollection, sendOutOfEnumCategory);
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByLabel("Nome *").fill("Day Spa");
+    await drawer.getByLabel("Preço (R$) *").fill("300");
+    await drawer.getByLabel("Categoria").click();
+    await page.getByRole("option", { name: "Outros" }).click();
+    await drawer.getByRole("button", { name: "Criar procedimento" }).click();
+
+    await expect(drawer.getByLabel("Categoria").locator("xpath=following-sibling::p")).toHaveText(
+      "O valor do campo categoria é inválido.",
+    );
+    await expect.soft(drawer).toBeVisible();
+
+    await page.unroute(isCollection, sendOutOfEnumCategory);
+    await drawer.getByRole("button", { name: "Criar procedimento" }).click();
+
+    await expect(page.getByText("Procedimento criado com sucesso.")).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(1);
+  });
+
+  test("recusa do servidor sem campo de categoria continua virando toast", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === `/api/proxy/api/v1/procedures/${IDS.procedure}`,
+      async (route) => {
+        if (route.request().method() !== "PUT") return route.fallback();
+        return route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify(
+            apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
+              name: ["Já existe um procedimento com este nome."],
+            }),
+          ),
+        });
+      },
+    );
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar" }).click();
+
+    await expect(page.getByText("Já existe um procedimento com este nome.")).toBeVisible();
+    await expect.soft(page.getByRole("dialog")).toBeVisible();
   });
 });

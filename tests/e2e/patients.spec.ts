@@ -7,7 +7,7 @@ const VALID_CPF = "529.982.247-25";
 
 const DEVICE_AHEAD = "America/Sao_Paulo";
 
-const LIST_COLUMNS = ["Paciente", "Contato", "Sessões", "Última visita", "Ações"];
+const LIST_COLUMNS = ["Paciente", "Contato", "Sessões", "Última visita"];
 
 const PAGE_SIZE = 8;
 const TOTAL_CLIENTS = 27;
@@ -158,7 +158,7 @@ test.describe("clientes — lista", () => {
     );
     await expect
       .soft(page.getByRole("columnheader"))
-      .toHaveText(["Paciente", "Contato", "Sessões", "Última visita", "Ações"]);
+      .toHaveText(LIST_COLUMNS);
     await expect.soft(page.getByText(/Mostrando \d+ a \d+ de/)).toHaveCount(0);
 
     await convite.getByRole("button", { name: "Cadastrar paciente" }).click();
@@ -391,14 +391,12 @@ test.describe("clientes — colunas da lista com o dispositivo à frente da clí
       "(48) 90000-0000paciente@luxclin.app.br",
       "7",
       "15/08/2026",
-      "",
     ]);
     await expect(inactive.getByRole("cell")).toHaveText([
       /Paciente Inativo E2E/,
       "(48) 91111-1111inativo@luxclin.app.br",
       "0",
       "Nenhuma ainda",
-      "",
     ]);
     await expect.soft(page.getByText("000.000.000-00")).toHaveCount(0);
     await expect.soft(inactive.getByText("Nova", { exact: true })).toBeVisible();

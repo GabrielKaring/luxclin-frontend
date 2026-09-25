@@ -700,11 +700,22 @@ export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
 export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
 
+export const PROCEDURE_CATEGORY_LABELS: Record<string, string> = {
+  facial: "Facial",
+  body: "Corporal",
+  technology: "Tecnologia",
+  injectable: "Injetáveis",
+  evaluation: "Avaliação",
+  other: "Outros",
+};
+
 export const PROCEDURES = [
   {
     id: IDS.procedure,
     name: "Limpeza de Pele",
     description: "Limpeza de pele profunda",
+    category: "facial" as string | null,
+    category_label: "Facial" as string | null,
     duration_minutes: 60,
     price: "150.00",
     commission_type: "percentage",

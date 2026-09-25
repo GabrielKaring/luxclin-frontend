@@ -11,6 +11,7 @@ import {
   AUTH_SESSIONS,
   CLIENT_ALERTS,
   CLIENT_ALERT_LABELS,
+  PROCEDURE_CATEGORY_LABELS,
   CLIENT_DOCUMENTS,
   CLIENT_NOTES,
   DOCUMENT_CATEGORY_LABELS,
@@ -381,6 +382,28 @@ function alertInput(body: unknown): AlertInput | { details: Record<string, strin
 
 function presentAlert(id: string, input: AlertInput, createdAt: string) {
   return { id, ...input, label: CLIENT_ALERT_LABELS[input.type], created_at: createdAt };
+}
+
+function saveProcedure(res: ServerResponse, body: unknown, status: number, id?: string): void {
+  const sent = (body ?? {}) as { category?: unknown };
+  const category = sent.category === undefined || sent.category === "" ? null : sent.category;
+  if (
+    category !== null &&
+    (typeof category !== "string" || !Object.hasOwn(PROCEDURE_CATEGORY_LABELS, category))
+  ) {
+    return invalid(res, { category: ["O valor do campo categoria é inválido."] });
+  }
+
+  ok(
+    res,
+    {
+      ...created(PROCEDURES[0], body),
+      ...(id ? { id } : {}),
+      category,
+      category_label: category === null ? null : PROCEDURE_CATEGORY_LABELS[category],
+    },
+    status,
+  );
 }
 
 function canAddPhotos(status: string, role: Role | null): boolean {
@@ -1146,7 +1169,7 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/procedures": guard(
     ["owner", "admin"],
     requireFields(["name", "duration_minutes", "price", "commission_type", "commission_value"], ({ body }, res) =>
-      ok(res, { ...created(PROCEDURES[0], body), id: IDS.procedure }, 201),
+      saveProcedure(res, body, 201, IDS.procedure),
     ),
   ),
 
@@ -1755,7 +1778,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/procedures\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, created(PROCEDURES[0], body)),
+    handler: ({ body }, res) => saveProcedure(res, body, 200),
   },
   {
     method: "DELETE",
