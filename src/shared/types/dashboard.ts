@@ -17,11 +17,18 @@ export interface RoomOccupancy {
   busy_minutes: number;
 }
 
+export interface OccupancyComparison {
+  date: string;
+  rate: number | null;
+  delta_points: number | null;
+}
+
 export interface DashboardOccupancy {
   rate: number | null;
   busy_minutes: number;
   available_minutes: number;
   rooms: RoomOccupancy[];
+  comparison: OccupancyComparison | null;
 }
 
 export interface DashboardRevenue {
@@ -45,6 +52,16 @@ export interface ClinicToday extends DashboardToday {
 export interface DashboardMonth {
   period: string;
   procedures_completed: number;
+}
+
+export interface MonthComparison {
+  period: string;
+  procedures_completed: number;
+  delta_percent: number | null;
+}
+
+export interface ClinicMonth extends DashboardMonth {
+  comparison: MonthComparison | null;
 }
 
 export interface UpcomingAppointment {
@@ -72,6 +89,6 @@ export interface InactiveResource {
 
 export interface ClinicDashboard {
   today: ClinicToday;
-  month: DashboardMonth;
+  month: ClinicMonth;
   inactive_resources: InactiveResource[];
 }

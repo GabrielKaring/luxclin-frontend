@@ -1017,7 +1017,11 @@ const routes: Record<string, Handler> = {
     ok(res, PROFESSIONAL_DASHBOARD),
   ),
 
-  "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, (_ctx, res) => ok(res, CLINIC_DASHBOARD)),
+  "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, ({ role }, res) => {
+    const seesRevenue = role !== null && FINANCIAL_MANAGERS.includes(role);
+    const revenue = seesRevenue ? CLINIC_DASHBOARD.today.revenue : null;
+    return ok(res, { ...CLINIC_DASHBOARD, today: { ...CLINIC_DASHBOARD.today, revenue } });
+  }),
 
   "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
     const from = search.get("date");

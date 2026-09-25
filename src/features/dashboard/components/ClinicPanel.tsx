@@ -16,7 +16,14 @@ import {
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
 import { failureMessage, isForbidden } from "../lib/errors";
 import { appointmentsLabel } from "../lib/header";
-import { occupancySub, occupancyValue, pendingDelta, totalDelta } from "../lib/indicators";
+import {
+  occupancySub,
+  occupancyValue,
+  pendingDelta,
+  percentDelta,
+  pointsDelta,
+  totalDelta,
+} from "../lib/indicators";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
@@ -94,6 +101,10 @@ export function ClinicPanel({
   const { today: day, month } = data;
   const agendamentos = totalDelta(day.comparison);
   const pendentes = pendingDelta(day.by_status.scheduled, day.comparison);
+  const ocupacao = pointsDelta(day.occupancy?.comparison?.delta_points);
+  const procedimentos = percentDelta(month.comparison?.delta_percent);
+  const faturamentoDoDia = percentDelta(day.revenue?.delta_percent);
+  const periodoDoMes = formatPeriod(month.period);
 
   return (
     <div>
@@ -114,6 +125,8 @@ export function ClinicPanel({
             label="Taxa de ocupação"
             value={occupancyValue(day.occupancy)}
             sub={occupancySub(day.occupancy)}
+            delta={ocupacao?.label}
+            deltaDir={ocupacao?.dir}
           />
           <LuxStatCard
             label="Confirmações pendentes"
@@ -125,11 +138,16 @@ export function ClinicPanel({
           <LuxStatCard
             label="Procedimentos realizados"
             value={month.procedures_completed}
-            sub={formatPeriod(month.period)}
+            sub={
+              procedimentos ? `${periodoDoMes} · vs. mesmo período do mês anterior` : periodoDoMes
+            }
+            delta={procedimentos?.label}
+            deltaDir={procedimentos?.dir}
           />
           <ClinicFinancialCards
             date={day.date}
             period={month.period}
+            dayDelta={faturamentoDoDia}
             usesCommission={usesCommission}
             showsFinancial={showsFinancial}
           />

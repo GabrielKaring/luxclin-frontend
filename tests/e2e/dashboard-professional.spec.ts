@@ -55,7 +55,7 @@ test.describe("painel do profissional no dashboard", () => {
     await expect.soft(page.getByText(/· 6 atendimentos hoje$/)).toBeVisible();
     await expect.soft(statCard(page, "Atendimentos hoje")).toContainText("6");
     await expect.soft(statCard(page, "Atendimentos hoje")).toContainText("31/08/2026");
-    await expect.soft(statCard(page, "Agendados")).toContainText("1");
+    await expect.soft(statCard(page, "Pendentes")).toContainText("1");
     await expect.soft(statCard(page, "Confirmados")).toContainText("3");
     await expect.soft(statCard(page, "Em andamento")).toContainText("1");
     await expect.soft(statCard(page, "Concluídos")).toContainText("1");

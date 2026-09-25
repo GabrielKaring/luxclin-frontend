@@ -31,6 +31,32 @@ export function pendingDelta(
   };
 }
 
+const MINUS_SIGN = "−";
+
+function signOf(value: number): string {
+  if (value > 0) return "+";
+  if (value < 0) return MINUS_SIGN;
+
+  return "";
+}
+
+function signedDelta(value: number | null, unit: string): Delta | undefined {
+  if (value === null) return undefined;
+
+  return {
+    label: `${signOf(value)}${Math.abs(value)}${unit}`,
+    dir: value < 0 ? "down" : "up",
+  };
+}
+
+export function percentDelta(percent: number | null | undefined): Delta | undefined {
+  return signedDelta(percent ?? null, "%");
+}
+
+export function pointsDelta(points: number | null | undefined): Delta | undefined {
+  return signedDelta(points ?? null, " pt");
+}
+
 export function occupancyValue(occupancy: DashboardOccupancy | null): string {
   const rate = occupancy?.rate ?? null;
 

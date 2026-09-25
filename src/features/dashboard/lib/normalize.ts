@@ -2,9 +2,13 @@ import { toAppointmentStatus } from "@/shared/types/appointment";
 import type {
   AppointmentStatusCounts,
   ClinicDashboard,
+  ClinicMonth,
   DashboardComparison,
+  DashboardMonth,
   DashboardOccupancy,
   DashboardRevenue,
+  MonthComparison,
+  OccupancyComparison,
   RoomOccupancy,
   ClinicResourceType,
   InactiveResource,
@@ -110,6 +114,20 @@ function normalizeRoomOccupancy(room: unknown): RoomOccupancy | null {
   };
 }
 
+function normalizeOccupancyComparison(comparison: unknown): OccupancyComparison | null {
+  if (typeof comparison !== "object" || comparison === null) return null;
+
+  const data = comparison as Record<string, unknown>;
+
+  if (typeof data.date !== "string") return null;
+
+  return {
+    date: data.date,
+    rate: optionalCount(data.rate),
+    delta_points: optionalCount(data.delta_points),
+  };
+}
+
 function normalizeOccupancy(occupancy: unknown): DashboardOccupancy | null {
   if (typeof occupancy !== "object" || occupancy === null) return null;
 
@@ -122,6 +140,7 @@ function normalizeOccupancy(occupancy: unknown): DashboardOccupancy | null {
     rooms: Array.isArray(data.rooms)
       ? data.rooms.map(normalizeRoomOccupancy).filter((room): room is RoomOccupancy => room !== null)
       : [],
+    comparison: normalizeOccupancyComparison(data.comparison),
   };
 }
 
@@ -153,7 +172,7 @@ function normalizeToday(today: unknown): ClinicDashboard["today"] {
   };
 }
 
-function normalizeMonth(month: unknown): ClinicDashboard["month"] {
+function normalizeMonth(month: unknown): DashboardMonth {
   const data = record(month, "os indicadores do mês");
 
   return {
@@ -162,12 +181,34 @@ function normalizeMonth(month: unknown): ClinicDashboard["month"] {
   };
 }
 
+function normalizeMonthComparison(comparison: unknown): MonthComparison | null {
+  if (typeof comparison !== "object" || comparison === null) return null;
+
+  const data = comparison as Record<string, unknown>;
+  const procedures = optionalCount(data.procedures_completed);
+
+  if (typeof data.period !== "string" || procedures === null) return null;
+
+  return {
+    period: data.period,
+    procedures_completed: procedures,
+    delta_percent: optionalCount(data.delta_percent),
+  };
+}
+
+function normalizeClinicMonth(month: unknown): ClinicMonth {
+  return {
+    ...normalizeMonth(month),
+    comparison: normalizeMonthComparison(record(month, "os indicadores do mês").comparison),
+  };
+}
+
 export function normalizeClinicDashboard(data: unknown): ClinicDashboard {
   const payload = record(data, "o painel da clínica");
 
   return {
     today: normalizeToday(payload.today),
-    month: normalizeMonth(payload.month),
+    month: normalizeClinicMonth(payload.month),
     inactive_resources: list(payload.inactive_resources, "os recursos desativados").map(
       normalizeInactiveResource,
     ),

@@ -23,7 +23,7 @@ function DayIndicators({ data }: Readonly<{ data: ProfessionalDashboard }>) {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <LuxStatCard label="Atendimentos hoje" value={today.total} sub={formatDate(today.date)} />
-      <LuxStatCard label="Agendados" value={today.by_status.scheduled} />
+      <LuxStatCard label="Pendentes" value={today.by_status.scheduled} />
       <LuxStatCard label="Confirmados" value={today.by_status.confirmed} />
       <LuxStatCard label="Em andamento" value={today.by_status.in_progress} />
       <LuxStatCard label="Concluídos" value={today.by_status.completed} />

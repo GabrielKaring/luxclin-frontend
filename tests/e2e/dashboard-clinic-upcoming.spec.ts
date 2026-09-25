@@ -96,7 +96,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await expect.soft(section).not.toContainText("Hugo Em Andamento");
     await expect.soft(section).not.toContainText("Iara Concluída");
     await expect.soft(section).not.toContainText("15:00");
-    await expect.soft(section).toContainText("Agendado");
+    await expect.soft(section).toContainText("Pendente");
     await expect.soft(section).toContainText("Confirmado");
     await expect.soft(section).toContainText("60min");
     await expect.soft(section).toContainText("Limpeza de Pele");

@@ -1794,10 +1794,14 @@ export const CLINIC_DASHBOARD = {
       busy_minutes: 408,
       available_minutes: 600,
       rooms: [{ id: IDS.room, name: "Sala 1", rate: 68, busy_minutes: 408 }],
+      comparison: { date: "2026-08-30", rate: 64, delta_points: 4 },
     },
     revenue: { today: 1250.5, previous: 1000, delta_percent: 25 },
   },
-  month: PROFESSIONAL_DASHBOARD.month,
+  month: {
+    ...PROFESSIONAL_DASHBOARD.month,
+    comparison: { period: "2026-07", procedures_completed: 50, delta_percent: -16 },
+  },
   inactive_resources: [
     { type: "room", id: IDS.room, name: "Sala 1" },
     { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
