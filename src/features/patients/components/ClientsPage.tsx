@@ -176,6 +176,11 @@ function ClientRow({ client }: Readonly<{ client: Client }>) {
               >
                 {client.full_name}
               </Link>
+              {client.is_vip && (
+                <LuxBadge variant="primary" className="shrink-0">
+                  VIP
+                </LuxBadge>
+              )}
               {!client.is_active && (
                 <LuxBadge variant="danger" className="shrink-0">
                   Inativo

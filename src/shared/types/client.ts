@@ -13,6 +13,7 @@ export interface Client {
   guardian_name: string | null;
   guardian_cpf: string | null;
   is_active: boolean;
+  is_vip: boolean;
   created_at: string;
   updated_at: string;
 }

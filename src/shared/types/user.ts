@@ -56,6 +56,12 @@ export function hasSchedulingRole(roles: string[] | undefined): boolean {
   return (roles ?? []).some((role) => SCHEDULING_ROLES.includes(role as UserRole));
 }
 
+export const PATIENT_EDIT_ROLES: UserRole[] = ["owner", "admin", "receptionist"];
+
+export function hasPatientEditRole(roles: string[] | undefined): boolean {
+  return (roles ?? []).some((role) => PATIENT_EDIT_ROLES.includes(role as UserRole));
+}
+
 export function isProfessionalOnly(roles: string[] | undefined): boolean {
   return (roles ?? []).includes("professional") && !hasSchedulingRole(roles);
 }

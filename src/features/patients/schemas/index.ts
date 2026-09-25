@@ -37,6 +37,7 @@ export const clientSchema = z
       .optional()
       .or(z.literal(""))
       .refine((v) => !v || isValidCpf(v), "CPF do responsável inválido"),
+    is_vip: z.boolean(),
   })
   .superRefine((data, ctx) => {
     if (data.birth_date && ageFrom(data.birth_date) < 18) {

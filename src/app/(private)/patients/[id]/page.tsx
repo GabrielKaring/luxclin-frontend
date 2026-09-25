@@ -1,7 +1,11 @@
 import { ClientProfile } from "@/features/patients/components/ClientProfile";
 import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
-import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
+import {
+  hasMedicalRecordsRole,
+  hasPatientEditRole,
+  hasPrivilegedRole,
+} from "@/shared/types/user";
 
 export const metadata = { title: "Paciente · Luxclin" };
 
@@ -18,6 +22,7 @@ export default async function Page({ params }: Readonly<{ params: Promise<{ id: 
   return (
     <ClientProfile
       clientId={id}
+      canEdit={hasPatientEditRole(roles)}
       canDeactivate={hasPrivilegedRole(roles)}
       canViewRecord={hasMedicalRecordsRole(roles)}
     />

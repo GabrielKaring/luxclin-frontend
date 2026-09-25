@@ -504,6 +504,7 @@ export const CLIENTS = [
     guardian_name: null,
     guardian_cpf: null,
     is_active: true,
+    is_vip: true,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
   },
@@ -520,6 +521,7 @@ export const CLIENTS = [
     guardian_name: null,
     guardian_cpf: null,
     is_active: false,
+    is_vip: false,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
   },
@@ -555,12 +557,6 @@ export const CLIENT_APPOINTMENTS = [
   },
 ];
 
-/**
- * Instantes a 23:30 no fuso da clínica (America/Manaus), que no fuso do browser
- * (America/Sao_Paulo) já caem no dia, e no caso do first_visit no mês, seguinte.
- * O stub devolve o mesmo resumo para qualquer paciente e não o deriva de
- * CLIENT_APPOINTMENTS: a contagem e a soma são da API.
- */
 export const CLIENT_SUMMARY = {
   completed_sessions: 7,
   first_visit: "2024-02-01T03:30:00.000000Z",

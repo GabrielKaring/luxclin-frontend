@@ -24,6 +24,7 @@ export function LuxPatientIdentityCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-h1">{client.full_name}</h1>
+            {client.is_vip && <LuxBadge variant="primary">VIP</LuxBadge>}
             {!client.is_active && <LuxBadge variant="danger">Inativo</LuxBadge>}
           </div>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-neutral-600">

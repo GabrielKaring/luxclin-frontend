@@ -258,6 +258,7 @@ const CADASTROS: ContractCase[] = [
       birth_date: "1990-01-01",
       phone: "(11) 90000-0001",
       gender: "female",
+      is_vip: true,
     },
     expectedStatus: 200,
   },

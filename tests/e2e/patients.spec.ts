@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedAuth } from "./fixtures/auth";
+import { seedAuth, switchAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { IDS } from "./stub/fixtures";
 
@@ -336,6 +336,21 @@ test.describe("clientes — perfil", () => {
     await expect(page.getByRole("tab")).toHaveText([/^Dados cadastrais$/, /^Agendamentos/]);
   });
 
+  test("o botão Editar do perfil aparece para dono, admin e recepção, e não para o profissional", async ({
+    page,
+    context,
+  }) => {
+    const expected = { owner: 1, admin: 1, receptionist: 1, professional: 0 } as const;
+
+    for (const [role, count] of Object.entries(expected)) {
+      await switchAuth(context, { role: role as keyof typeof expected });
+      await page.goto(`/patients/${IDS.client}`);
+
+      await expect(page.getByRole("heading", { level: 1, name: "Paciente E2E" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Editar", exact: true }), role).toHaveCount(count);
+    }
+  });
+
   test("atendimento em andamento é listado na aba com o rótulo do seu status", async ({
     page,
     context,
@@ -533,5 +548,34 @@ test.describe("clientes — cadastro", () => {
     await page.getByRole("button", { name: "Cadastrar paciente" }).click();
 
     await expect(page.getByText("Já existe um cliente com este CPF.")).toBeVisible();
+  });
+
+  test("paciente menor de idade exige o responsável, e o cadastro envia o nome e o CPF dele", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const posts: Record<string, unknown>[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/proxy/api/v1/clients") {
+        posts.push(request.postDataJSON());
+      }
+    });
+    await page.goto("/patients");
+
+    await fillClientForm(page);
+    await page.getByLabel("Data de nascimento *").fill("2015-06-10");
+    await page.getByRole("button", { name: "Cadastrar paciente" }).click();
+
+    await expect(page.getByText("Obrigatório para menores de 18 anos")).toHaveCount(2);
+    expect(posts).toHaveLength(0);
+
+    await page.getByLabel("Nome do responsável *").fill("João Silva");
+    await page.getByLabel("CPF do responsável *").fill("11144477735");
+    await page.getByRole("button", { name: "Cadastrar paciente" }).click();
+
+    await expect(page.getByText("Paciente cadastrado com sucesso.")).toBeVisible();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({ guardian_name: "João Silva", guardian_cpf: "11144477735" });
   });
 });
