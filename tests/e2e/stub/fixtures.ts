@@ -28,6 +28,8 @@ export type Fault =
   | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable"
+  | "dashboard-activity-empty"
+  | "dashboard-activity-unavailable"
   | "revenue-by-procedure-empty"
   | "revenue-by-procedure-forbidden"
   | "revenue-by-procedure-unavailable"
@@ -58,6 +60,8 @@ const FAULTS: readonly Fault[] = [
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "dashboard-activity-empty",
+  "dashboard-activity-unavailable",
   "revenue-by-procedure-empty",
   "revenue-by-procedure-forbidden",
   "revenue-by-procedure-unavailable",
@@ -1807,6 +1811,164 @@ export const CLINIC_DASHBOARD = {
     { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
   ],
 };
+
+export const ACTIVITY_NOW = "2026-08-31T15:00:00.000Z";
+
+export const ACTIVITY_LIMIT_MAX = 20;
+
+type ActivityFixture = {
+  id: number;
+  occurredAt: string;
+  actor: { kind: "system" | "client" | "staff"; name: string | null };
+  action: string;
+  appointmentId: string;
+  startsAt: string;
+  clientName: string | null;
+  procedureName: string | null;
+};
+
+function activityEntry(entry: ActivityFixture): Record<string, unknown> {
+  return {
+    id: entry.id,
+    occurred_at: entry.occurredAt,
+    actor: entry.actor,
+    action: entry.action,
+    appointment: {
+      id: entry.appointmentId,
+      starts_at: entry.startsAt,
+      client_name: entry.clientName,
+      procedure_name: entry.procedureName,
+    },
+  };
+}
+
+const STAFF_ACTOR = { kind: "staff", name: "Ana Lima" } as const;
+const SYSTEM_ACTOR = { kind: "system", name: null } as const;
+
+const ACTIVITY_FIXTURES: ActivityFixture[] = [
+  {
+    id: 1012,
+    occurredAt: "2026-08-31T14:48:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "confirmed",
+    appointmentId: IDS.appointmentUpcoming,
+    startsAt: "2026-08-31T17:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1011,
+    occurredAt: "2026-08-31T13:55:00.000000Z",
+    actor: { kind: "client", name: "Maria Silva" },
+    action: "rescheduled",
+    appointmentId: IDS.appointmentUpcoming,
+    startsAt: "2026-08-31T17:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1010,
+    occurredAt: "2026-08-31T12:10:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "checked_in",
+    appointmentId: IDS.appointmentInProgress,
+    startsAt: "2026-08-31T13:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: null,
+  },
+  {
+    id: 1009,
+    occurredAt: "2026-08-30T20:00:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "completed",
+    appointmentId: IDS.appointmentCompletedRecent,
+    startsAt: "2026-08-30T17:00:00.000000Z",
+    clientName: null,
+    procedureName: "Peeling químico",
+  },
+  {
+    id: 1008,
+    occurredAt: "2026-08-30T15:30:00.000000Z",
+    actor: { kind: "staff", name: "Dra. E2E" },
+    action: "cancelled",
+    appointmentId: IDS.appointmentCancelled,
+    startsAt: "2026-09-02T13:00:00.000000Z",
+    clientName: "Joana Prado",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1007,
+    occurredAt: "2026-08-29T21:00:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "no_show",
+    appointmentId: IDS.appointmentPending,
+    startsAt: "2026-08-29T12:00:00.000000Z",
+    clientName: "Beatriz Almeida",
+    procedureName: "Massagem modeladora",
+  },
+  {
+    id: 1006,
+    occurredAt: "2026-08-28T18:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointment,
+    startsAt: "2026-08-03T12:00:00.000000Z",
+    clientName: "Paciente E2E",
+    procedureName: "Limpeza de Pele",
+  },
+  {
+    id: 1005,
+    occurredAt: "2026-08-28T12:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentCancelled,
+    startsAt: "2026-09-02T13:00:00.000000Z",
+    clientName: "Joana Prado",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1004,
+    occurredAt: "2026-08-27T16:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentPending,
+    startsAt: "2026-08-29T12:00:00.000000Z",
+    clientName: "Beatriz Almeida",
+    procedureName: "Massagem modeladora",
+  },
+  {
+    id: 1003,
+    occurredAt: "2026-08-26T14:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentCompletedRecent,
+    startsAt: "2026-08-30T17:00:00.000000Z",
+    clientName: null,
+    procedureName: "Peeling químico",
+  },
+  {
+    id: 1002,
+    occurredAt: "2026-08-25T13:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentInProgress,
+    startsAt: "2026-08-31T13:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: null,
+  },
+  {
+    id: 1001,
+    occurredAt: "2026-08-25T12:00:00.000000Z",
+    actor: { kind: "client", name: "Maria Silva" },
+    action: "created",
+    appointmentId: IDS.appointmentUpcoming,
+    startsAt: "2026-08-31T17:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: "Limpeza de pele",
+  },
+];
+
+export const DASHBOARD_ACTIVITY = ACTIVITY_FIXTURES.map(activityEntry);
 
 export const ROOM_OCCUPANCY = {
   date: "2026-08-31",

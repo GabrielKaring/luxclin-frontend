@@ -5,12 +5,25 @@ export interface Delta {
   dir: "up" | "down";
 }
 
+const MINUS_SIGN = "−";
+
+function signOf(value: number): string {
+  if (value > 0) return "+";
+  if (value < 0) return MINUS_SIGN;
+
+  return "";
+}
+
+function signedLabel(value: number, unit = ""): string {
+  return `${signOf(value)}${Math.abs(value)}${unit}`;
+}
+
 export function totalDelta(comparison: DashboardComparison | null): Delta | undefined {
   const percent = comparison?.delta_percent ?? null;
   if (percent === null) return undefined;
 
   return {
-    label: `${percent > 0 ? "+" : ""}${percent}%`,
+    label: signedLabel(percent, "%"),
     dir: percent < 0 ? "down" : "up",
   };
 }
@@ -26,25 +39,16 @@ export function pendingDelta(
   if (difference === 0) return undefined;
 
   return {
-    label: `${difference > 0 ? "+" : ""}${difference}`,
+    label: signedLabel(difference),
     dir: difference < 0 ? "down" : "up",
   };
 }
 
-const MINUS_SIGN = "−";
-
-function signOf(value: number): string {
-  if (value > 0) return "+";
-  if (value < 0) return MINUS_SIGN;
-
-  return "";
-}
-
 function signedDelta(value: number | null, unit: string): Delta | undefined {
-  if (value === null) return undefined;
+  if (value === null || value === 0) return undefined;
 
   return {
-    label: `${signOf(value)}${Math.abs(value)}${unit}`,
+    label: signedLabel(value, unit),
     dir: value < 0 ? "down" : "up",
   };
 }

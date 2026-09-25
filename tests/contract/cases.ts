@@ -982,6 +982,40 @@ const FINANCEIRO: ContractCase[] = [
   },
 ];
 
+const PAINEL: ContractCase[] = [
+  {
+    name: "atividade recente com o limite do painel",
+    method: "GET",
+    path: "/api/v1/dashboard/activity?limit=10",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "atividade recente com limite acima de 20",
+    method: "GET",
+    path: "/api/v1/dashboard/activity?limit=21",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "atividade recente com limite zero",
+    method: "GET",
+    path: "/api/v1/dashboard/activity?limit=0",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "atividade recente pedida pelo profissional",
+    method: "GET",
+    path: "/api/v1/dashboard/activity",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+];
+
 const LGPD: ContractCase[] = [
   {
     name: "solicitação LGPD sem autenticação",
@@ -1575,6 +1609,7 @@ export const CASES: readonly ContractCase[] = [
   ...AGENDA,
   ...PRONTUARIO,
   ...FINANCEIRO,
+  ...PAINEL,
   ...LGPD,
   ...SENHA,
   ...SESSAO,

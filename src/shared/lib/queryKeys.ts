@@ -22,6 +22,8 @@ export const REVENUE_BY_PROCEDURE_KEY = "financial-revenue-by-procedure";
 
 export const CLINIC_DASHBOARD_KEY = "clinic-dashboard";
 
+export const DASHBOARD_ACTIVITY_KEY = "dashboard-activity";
+
 export const PROFESSIONAL_DASHBOARD_KEY = "professional-dashboard";
 
 export const PORTAL_APPOINTMENTS_KEY = "portal-appointments";

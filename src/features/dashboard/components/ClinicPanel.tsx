@@ -24,6 +24,7 @@ import {
   pointsDelta,
   totalDelta,
 } from "../lib/indicators";
+import { ClinicActivity } from "./ClinicActivity";
 import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
@@ -161,6 +162,8 @@ export function ClinicPanel({
           <ClinicUpcoming date={day.date} timeZone={timeZone} />
           <ClinicRevenueChart period={month.period} showsFinancial={showsFinancial} />
         </div>
+
+        <ClinicActivity timeZone={timeZone} />
       </div>
     </div>
   );

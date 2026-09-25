@@ -92,3 +92,39 @@ export interface ClinicDashboard {
   month: ClinicMonth;
   inactive_resources: InactiveResource[];
 }
+
+export const ACTIVITY_ACTIONS = [
+  "created",
+  "rescheduled",
+  "confirmed",
+  "checked_in",
+  "completed",
+  "cancelled",
+  "no_show",
+] as const;
+
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+export const ACTIVITY_ACTOR_KINDS = ["system", "client", "staff"] as const;
+
+export type ActivityActorKind = (typeof ACTIVITY_ACTOR_KINDS)[number];
+
+export interface ActivityActor {
+  kind: ActivityActorKind;
+  name: string | null;
+}
+
+export interface ActivityAppointment {
+  id: string;
+  starts_at: string;
+  client_name: string | null;
+  procedure_name: string | null;
+}
+
+export interface AppointmentActivityEntry {
+  id: number;
+  occurred_at: string;
+  actor: ActivityActor;
+  action: ActivityAction;
+  appointment: ActivityAppointment;
+}

@@ -33,6 +33,8 @@ import {
   COMMISSIONS_PAID_AT,
   COMMISSION_OFF_PAID_AT,
   COMMISSION_OFF_PAID_PERIOD,
+  ACTIVITY_LIMIT_MAX,
+  DASHBOARD_ACTIVITY,
   EQUIPMENT,
   IDS,
   INVITE_TOKEN,
@@ -275,6 +277,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const INTEGER = /^-?\d+$/;
+
+const DEFAULT_ACTIVITY_LIMIT = 10;
 
 /** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
 function isProfessionalId(value: string): boolean {
@@ -1021,6 +1027,32 @@ const routes: Record<string, Handler> = {
     const seesRevenue = role !== null && FINANCIAL_MANAGERS.includes(role);
     const revenue = seesRevenue ? CLINIC_DASHBOARD.today.revenue : null;
     return ok(res, { ...CLINIC_DASHBOARD, today: { ...CLINIC_DASHBOARD.today, revenue } });
+  }),
+
+  "GET /api/v1/dashboard/activity": guard(CLINIC_MANAGERS, ({ fault, search }, res) => {
+    const requested = search.get("limit") ?? "";
+    let limit = DEFAULT_ACTIVITY_LIMIT;
+
+    if (requested !== "") {
+      if (!INTEGER.test(requested)) {
+        return invalidField(res, "limit", "O campo limit deve ser um número inteiro.");
+      }
+      limit = Number(requested);
+      if (limit < 1) return invalidField(res, "limit", "O campo limit deve ser no mínimo 1.");
+      if (limit > ACTIVITY_LIMIT_MAX) {
+        return invalidField(
+          res,
+          "limit",
+          `O campo limit não pode ser maior que ${ACTIVITY_LIMIT_MAX}.`,
+        );
+      }
+    }
+
+    if (fault === "dashboard-activity-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar a atividade recente.");
+    }
+
+    return ok(res, fault === "dashboard-activity-empty" ? [] : DASHBOARD_ACTIVITY.slice(0, limit));
   }),
 
   "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
