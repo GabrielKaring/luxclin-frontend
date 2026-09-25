@@ -13,6 +13,10 @@ export interface MaintenanceWindow {
   created_at: string;
 }
 
+export interface ScheduledMaintenanceWindow extends MaintenanceWindow {
+  flagged_for_review: number;
+}
+
 export interface PaginatedMaintenanceWindows {
   data: MaintenanceWindow[];
   meta: {

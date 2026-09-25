@@ -21,6 +21,7 @@ import { ClinicFinancialCards } from "./ClinicFinancialCards";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
 import { ClinicRevenueChart } from "./ClinicRevenueChart";
+import { ClinicReviewBanner } from "./ClinicReviewBanner";
 import { ClinicUpcoming } from "./ClinicUpcoming";
 
 interface ClinicPanelProps {
@@ -99,6 +100,7 @@ export function ClinicPanel({
       {header(`${today} · ${appointmentsLabel(day.total)}`)}
 
       <div className="space-y-6">
+        <ClinicReviewBanner />
         <ClinicInactiveResources resources={data.inactive_resources} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <LuxStatCard

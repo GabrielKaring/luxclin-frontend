@@ -24,6 +24,7 @@ import {
   CLIENT_SUMMARY,
   CLINIC_DASHBOARD,
   CLINIC_ID,
+  CLINIC_OFFSET,
   CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
   CLINIC_TIMEZONE,
@@ -402,6 +403,34 @@ function overlapsRange(appointment: StubRange, from: string, to: string): boolea
   const startDay = appointment.starts_at.slice(0, 10);
   const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
   return startDay <= to && endDay >= from;
+}
+
+const EXPLICIT_OFFSET = /(Z|[+-]\d{2}:\d{2})$/i;
+
+function clinicInstant(value: string): string {
+  return new Date(EXPLICIT_OFFSET.test(value) ? value : `${value}${CLINIC_OFFSET}`).toISOString();
+}
+
+const REVIEWABLE_STATUSES = ["pending", "confirmed"];
+
+// O backend só marca quem ainda não começou; o stub não aplica esse corte, porque
+// o relógio dele não é o que o teste fixa na página.
+function flaggedUnderRoomMaintenance(
+  appointments: readonly Record<string, unknown>[],
+  roomId: string,
+  startsAt: string,
+  endsAt: string,
+): number {
+  const from = Date.parse(startsAt);
+  const to = Date.parse(endsAt);
+
+  return appointments.filter(
+    (appointment) =>
+      appointment.room_id === roomId &&
+      REVIEWABLE_STATUSES.includes(String(appointment.status)) &&
+      Date.parse(String(appointment.starts_at)) < to &&
+      Date.parse(String(appointment.ends_at)) > from,
+  ).length;
 }
 
 const PORTAL_MAX_PER_PAGE = 50;
@@ -1096,7 +1125,7 @@ const routes: Record<string, Handler> = {
   ),
   "POST /api/v1/maintenance-windows": guard(
     ["owner", "admin"],
-    requireFields(["maintainable_type", "maintainable_id", "starts_at", "ends_at"], ({ body }, res) => {
+    requireFields(["maintainable_type", "maintainable_id", "starts_at", "ends_at"], ({ body, fault }, res) => {
       const sent = body as Record<string, string | null>;
       const type = sent.maintainable_type;
       if (type !== "room" && type !== "equipment") {
@@ -1106,15 +1135,23 @@ const routes: Record<string, Handler> = {
       const resource = pool.find((item) => item.id === sent.maintainable_id);
       if (!resource) return notFound(res);
 
+      const startsAt = clinicInstant(String(sent.starts_at));
+      const endsAt = clinicInstant(String(sent.ends_at));
+      const appointments = fault === "appointments-in-review" ? APPOINTMENTS_IN_REVIEW : APPOINTMENTS;
+
       return ok(
         res,
         {
           id: IDS.maintenanceCreated,
           resource: { type, id: resource.id, name: resource.name },
-          starts_at: new Date(String(sent.starts_at)).toISOString(),
-          ends_at: new Date(String(sent.ends_at)).toISOString(),
+          starts_at: startsAt,
+          ends_at: endsAt,
           notes: sent.notes ?? null,
           created_at: new Date().toISOString(),
+          flagged_for_review:
+            type === "room"
+              ? flaggedUnderRoomMaintenance(appointments, resource.id, startsAt, endsAt)
+              : 0,
         },
         201,
       );
