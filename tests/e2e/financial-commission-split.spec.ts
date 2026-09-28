@@ -188,7 +188,7 @@ test("clínica sem comissão vê só o faturamento, sem as fatias nem o resultad
   await expect(statCard(page, TOTAL_LABEL)).toContainText("R$ 60,00");
   await expect.soft(statCard(page, PAID_LABEL)).toContainText(ZERO);
   await expect.soft(statCard(page, OPEN_LABEL)).toContainText("R$ 60,00");
-  await expect.soft(statCard(page, NET_LABEL)).toContainText("R$ 4.140,00");
+  await expect.soft(statCard(page, NET_LABEL)).toContainText("R$ 3.940,00");
 });
 
 test("fatia ilegível ou ausente recusa o consolidado inteiro em vez de exibir zero", async ({

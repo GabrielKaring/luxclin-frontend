@@ -33,6 +33,9 @@ export type Fault =
   | "revenue-by-procedure-empty"
   | "revenue-by-procedure-forbidden"
   | "revenue-by-procedure-unavailable"
+  | "revenue-by-professional-empty"
+  | "revenue-by-professional-forbidden"
+  | "revenue-by-professional-unavailable"
   | "revenue-daily-empty"
   | "revenue-daily-forbidden"
   | "revenue-daily-unavailable"
@@ -65,6 +68,9 @@ const FAULTS: readonly Fault[] = [
   "revenue-by-procedure-empty",
   "revenue-by-procedure-forbidden",
   "revenue-by-procedure-unavailable",
+  "revenue-by-professional-empty",
+  "revenue-by-professional-forbidden",
+  "revenue-by-professional-unavailable",
   "revenue-daily-empty",
   "revenue-daily-forbidden",
   "revenue-daily-unavailable",
@@ -1515,6 +1521,12 @@ export function commissionsWithModeOff(period: string): readonly StubCommission[
 
 export const GROSS_REVENUE = "4200.00";
 
+export const PRIOR_GROSS_REVENUE = "4000.00";
+
+function clinicGrossFor(period: string): number {
+  return Number(period === PRIOR_PERIOD ? PRIOR_GROSS_REVENUE : GROSS_REVENUE);
+}
+
 type StubFinancialSummary = {
   period: string;
   gross_revenue: string;
@@ -1542,7 +1554,7 @@ export function financialSummaryFor(
         (sum, item) => sum + Number(item.price || 0),
         0,
       )
-    : Number(GROSS_REVENUE);
+    : clinicGrossFor(period);
 
   return {
     period,
@@ -1605,6 +1617,7 @@ export function revenueDailyFor(
 export type StubProcedureRevenue = {
   procedure_id: string;
   name: string;
+  category: string | null;
   is_deleted: boolean;
   revenue: number;
   appointments_count: number;
@@ -1613,6 +1626,19 @@ export type StubProcedureRevenue = {
 function procedureId(index: number): string {
   return `cccccccc-cccc-4ccc-8ccc-cccccccccc${String(index).padStart(2, "0")}`;
 }
+
+const PROCEDURE_REVENUE_CATEGORY: Record<number, string | null> = {
+  1: "facial",
+  2: "injectable",
+  3: "facial",
+  4: "injectable",
+  5: "body",
+  6: null,
+  7: "body",
+  10: "facial",
+  11: "facial",
+  12: "facial",
+};
 
 function procedureRevenue(
   index: number,
@@ -1624,6 +1650,7 @@ function procedureRevenue(
   return {
     procedure_id: procedureId(index),
     name,
+    category: PROCEDURE_REVENUE_CATEGORY[index] ?? null,
     is_deleted: deleted,
     revenue,
     appointments_count: appointments,
@@ -1673,7 +1700,7 @@ const PROCEDURE_REVENUE_OF: Record<string, readonly StubProcedureRevenue[]> = {
 export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
   procedureRevenue(1, "Peeling de diamante", 2500, 8),
   procedureRevenue(3, "Limpeza de pele profunda", 1100, 7),
-  procedureRevenue(5, "Drenagem linfática", 600, 4),
+  procedureRevenue(5, "Drenagem linfática", 400, 4),
 ];
 
 /**
@@ -1709,6 +1736,56 @@ export function revenueByProcedureFor(
   if (!professionalId) return PROCEDURE_REVENUE;
 
   return PROCEDURE_REVENUE_OF[professionalId] ?? [];
+}
+
+export type StubProfessionalRevenue = {
+  professional_id: string;
+  name: string;
+  is_deleted: boolean;
+  sessions: number;
+  gross_revenue: number;
+  commissions: number | null;
+};
+
+export const DISMISSED_PROFESSIONAL = {
+  id: "33333333-3333-4333-8333-333333333336",
+  name: "Dr. Caio E2E",
+};
+
+type ProfessionalGross = { id: string; name: string; deleted: boolean; sessions: number; gross: number };
+
+const PROFESSIONAL_GROSS: readonly ProfessionalGross[] = [
+  { id: IDS.professional, name: USERS.professional.name, deleted: false, sessions: 10, gross: 2150 },
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL, deleted: false, sessions: 12, gross: 1600 },
+  { ...DISMISSED_PROFESSIONAL, deleted: true, sessions: 3, gross: 450 },
+];
+
+const PRIOR_PROFESSIONAL_GROSS: readonly ProfessionalGross[] = [
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL, deleted: false, sessions: 11, gross: 3200 },
+  { ...DISMISSED_PROFESSIONAL, deleted: true, sessions: 4, gross: 500 },
+  { id: IDS.professional, name: USERS.professional.name, deleted: false, sessions: 1, gross: 300 },
+];
+
+export function revenueByProfessionalFor(
+  period: string,
+  withoutCommission = false,
+  empty = false,
+): readonly StubProfessionalRevenue[] {
+  if (empty) return [];
+
+  const rows = period === PRIOR_PERIOD ? PRIOR_PROFESSIONAL_GROSS : PROFESSIONAL_GROSS;
+  const commissions = commissionsFor(period);
+
+  return rows.map((row) => ({
+    professional_id: row.id,
+    name: row.name,
+    is_deleted: row.deleted,
+    sessions: row.sessions,
+    gross_revenue: row.gross,
+    commissions: withoutCommission
+      ? null
+      : commissionsOf(commissions, row.id).reduce((sum, item) => sum + Number(item.amount || 0), 0),
+  }));
 }
 
 export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";

@@ -12,7 +12,12 @@ import {
 import { isAutoRetryable } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
-export function useFinancialSummary(period: string, professionalId = "", staleTime?: number) {
+export function useFinancialSummary(
+  period: string,
+  professionalId = "",
+  staleTime?: number,
+  enabled = true,
+) {
   return useQuery<FinancialSummary>({
     queryKey: [FINANCIAL_SUMMARY_KEY, period, professionalId],
     queryFn: async () => {
@@ -33,6 +38,7 @@ export function useFinancialSummary(period: string, professionalId = "", staleTi
       return normalizeSummary(body.data);
     },
     ...(staleTime !== undefined && { staleTime }),
+    enabled,
     retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }

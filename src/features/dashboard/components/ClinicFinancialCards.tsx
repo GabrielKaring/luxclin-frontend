@@ -9,7 +9,7 @@ import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
 import { LuxRetryButton, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
-import type { Delta } from "../lib/indicators";
+import type { Delta } from "@/shared/lib/delta";
 
 const EMPTY = "—";
 const FAILED_SUB = "Não foi possível carregar";

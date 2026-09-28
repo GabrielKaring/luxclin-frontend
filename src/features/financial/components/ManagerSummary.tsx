@@ -5,6 +5,13 @@ import { formatPeriod } from "@/shared/lib/period";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { FinancialSummary } from "@/shared/types/financial";
 import { LuxLoadFailed, LuxStatCard } from "@/shared/ui";
+import type { PreviousSummary } from "../hooks/usePreviousSummary";
+import {
+  commissionRate,
+  commissionRateDelta,
+  formatCommissionRate,
+  grossRevenueDelta,
+} from "../lib/comparison";
 
 const EMPTY = "—";
 
@@ -36,20 +43,34 @@ function subtitle(period: string, usesCommission: boolean, filtered: boolean): s
 
 interface ManagerSummaryProps {
   summary?: FinancialSummary;
+  previous?: PreviousSummary;
   period: string;
   isError: boolean;
   error?: unknown;
   usesCommission: boolean;
+  showCommissionRate?: boolean;
   filtered?: boolean;
   professionalName?: string;
 }
 
+function comparisonOf(summary?: FinancialSummary, previous?: PreviousSummary) {
+  if (!summary || !previous) return undefined;
+
+  return {
+    gross: grossRevenueDelta(summary, previous.summary),
+    rate: commissionRateDelta(summary, previous.summary),
+    sub: `vs. ${formatPeriod(previous.period)}`,
+  };
+}
+
 export function ManagerSummary({
   summary,
+  previous,
   period,
   isError,
   error,
   usesCommission,
+  showCommissionRate = false,
   filtered = false,
   professionalName,
 }: Readonly<ManagerSummaryProps>) {
@@ -68,6 +89,7 @@ export function ManagerSummary({
 
   const value = (amount: number | undefined) =>
     amount === undefined ? EMPTY : formatCurrency(amount);
+  const comparison = comparisonOf(summary, previous);
 
   return (
     <section className="space-y-3">
@@ -81,13 +103,33 @@ export function ManagerSummary({
       <div
         className={cn(
           "grid gap-4",
-          usesCommission ? "sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5" : "sm:max-w-xs",
+          usesCommission
+            ? cn(
+                "sm:grid-cols-2 lg:grid-cols-3",
+                showCommissionRate ? "2xl:grid-cols-6" : "2xl:grid-cols-5",
+              )
+            : "sm:max-w-xs",
         )}
       >
-        <LuxStatCard label="Faturamento bruto" value={value(summary?.gross_revenue)} />
+        <LuxStatCard
+          label="Faturamento bruto"
+          value={value(summary?.gross_revenue)}
+          delta={comparison?.gross?.label}
+          deltaDir={comparison?.gross?.dir}
+          sub={comparison?.gross && comparison.sub}
+        />
         {usesCommission && (
           <>
             <LuxStatCard label="Comissões do período" value={value(summary?.total_commissions)} />
+            {showCommissionRate && (
+              <LuxStatCard
+                label="Comissão média"
+                value={summary ? formatCommissionRate(commissionRate(summary)) : EMPTY}
+                delta={comparison?.rate?.label}
+                deltaDir={comparison?.rate?.dir}
+                sub={comparison?.rate && comparison.sub}
+              />
+            )}
             <LuxStatCard
               label="Comissões pagas"
               value={value(summary?.paid_commissions)}

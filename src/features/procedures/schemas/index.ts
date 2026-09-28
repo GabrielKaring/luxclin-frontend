@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROCEDURE_CATEGORY_VALUES } from "@/shared/lib/procedure-category";
+import { PROCEDURE_CATEGORY_VALUES } from "@/shared/types/procedure";
 
 export const procedureSchema = z
   .object({

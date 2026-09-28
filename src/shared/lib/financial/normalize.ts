@@ -8,6 +8,7 @@ import type {
   DailyRevenue,
   FinancialSummary,
   ProcedureRevenue,
+  ProfessionalRevenue,
 } from "@/shared/types/financial";
 import { FinancialPayloadError } from "./errors";
 
@@ -119,11 +120,18 @@ export function normalizeDailyRevenue(series: ApiDailyRevenue[]): DailyRevenue[]
 export interface ApiProcedureRevenue {
   procedure_id: string;
   name: string;
+  category?: string | null;
   is_deleted?: boolean;
   revenue: string | number;
 }
 
 const BY_PROCEDURE = "no faturamento por procedimento";
+
+function categoryOf(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+
+  return trimmed ? trimmed : null;
+}
 
 export function normalizeProcedureRevenue(rows: ApiProcedureRevenue[]): ProcedureRevenue[] {
   return rows.map((row) => {
@@ -135,8 +143,43 @@ export function normalizeProcedureRevenue(rows: ApiProcedureRevenue[]): Procedur
     return {
       procedure_id: row.procedure_id,
       name: row.name,
+      category: categoryOf(row.category),
       is_deleted: row.is_deleted === true,
       revenue: toAmount("faturamento do procedimento", row.revenue, BY_PROCEDURE),
+    };
+  });
+}
+
+export interface ApiProfessionalRevenue {
+  professional_id: string;
+  name: string;
+  is_deleted?: boolean;
+  sessions: string | number;
+  gross_revenue: string | number;
+  commissions: string | number | null;
+}
+
+const BY_PROFESSIONAL = "na repartição por profissional";
+
+export function normalizeProfessionalRevenue(
+  rows: ApiProfessionalRevenue[],
+): ProfessionalRevenue[] {
+  return rows.map((row) => {
+    if (!row.professional_id?.trim()) {
+      throw new FinancialPayloadError("identificador do profissional", BY_PROFESSIONAL);
+    }
+    if (!row.name?.trim()) throw new FinancialPayloadError("nome do profissional", BY_PROFESSIONAL);
+
+    return {
+      professional_id: row.professional_id,
+      name: row.name,
+      is_deleted: row.is_deleted === true,
+      sessions: toAmount("atendimentos do profissional", row.sessions, BY_PROFESSIONAL),
+      gross_revenue: toAmount("faturamento do profissional", row.gross_revenue, BY_PROFESSIONAL),
+      commissions:
+        row.commissions === null
+          ? null
+          : toAmount("repasse do profissional", row.commissions, BY_PROFESSIONAL),
     };
   });
 }

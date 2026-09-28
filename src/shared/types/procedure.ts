@@ -8,13 +8,16 @@ export interface ProcedureEquipment {
   name: string;
 }
 
-export type ProcedureCategory =
-  | "facial"
-  | "body"
-  | "technology"
-  | "injectable"
-  | "evaluation"
-  | "other";
+export const PROCEDURE_CATEGORY_VALUES = [
+  "facial",
+  "body",
+  "technology",
+  "injectable",
+  "evaluation",
+  "other",
+] as const;
+
+export type ProcedureCategory = (typeof PROCEDURE_CATEGORY_VALUES)[number];
 
 export interface Procedure {
   id: string;

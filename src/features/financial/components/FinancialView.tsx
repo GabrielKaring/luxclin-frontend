@@ -13,6 +13,7 @@ import {
 } from "@/shared/ui";
 import { useCommissions } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
+import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "@/shared/lib/financial/errors";
 import { ClosePeriodAction } from "./ClosePeriodAction";
@@ -184,6 +185,7 @@ function ClinicRevenueCard({
   showCommissions,
 }: Readonly<{ period: string; professionalId: string; showCommissions: boolean }>) {
   const { data, isError, error } = useFinancialSummary(period, professionalId);
+  const previous = usePreviousSummary(period, professionalId);
   const professionalName = useProfessionalName(professionalId);
 
   if (isError && isForbidden(error)) return <ModuleAccessDenied />;
@@ -191,6 +193,7 @@ function ClinicRevenueCard({
   return (
     <ManagerSummary
       summary={data}
+      previous={previous}
       period={period}
       isError={isError}
       error={error}

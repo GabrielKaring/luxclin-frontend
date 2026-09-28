@@ -1,13 +1,4 @@
-import type { ProcedureCategory } from "@/shared/types/procedure";
-
-export const PROCEDURE_CATEGORY_VALUES = [
-  "facial",
-  "body",
-  "technology",
-  "injectable",
-  "evaluation",
-  "other",
-] as const satisfies readonly ProcedureCategory[];
+import { PROCEDURE_CATEGORY_VALUES, type ProcedureCategory } from "@/shared/types/procedure";
 
 export const PROCEDURE_CATEGORY_LABELS: Readonly<Record<ProcedureCategory, string>> = {
   facial: "Facial",
@@ -22,3 +13,7 @@ export const PROCEDURE_CATEGORY_OPTIONS: { value: ProcedureCategory; label: stri
   PROCEDURE_CATEGORY_VALUES.map((value) => ({ value, label: PROCEDURE_CATEGORY_LABELS[value] }));
 
 export const NO_PROCEDURE_CATEGORY_LABEL = "Sem categoria";
+
+export function isProcedureCategory(value: unknown): value is ProcedureCategory {
+  return PROCEDURE_CATEGORY_VALUES.some((category) => category === value);
+}

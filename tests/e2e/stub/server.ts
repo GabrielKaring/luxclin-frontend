@@ -100,6 +100,7 @@ import {
   refreshTokenFor,
   renewsIntoStale,
   revenueByProcedureFor,
+  revenueByProfessionalFor,
   revenueDailyFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
@@ -1326,6 +1327,31 @@ const routes: Record<string, Handler> = {
       return ok(
         res,
         revenueByProcedureFor(period, professionalId, fault === "revenue-by-procedure-empty"),
+      );
+    },
+  ),
+
+  "GET /api/v1/financial/revenue-by-professional": guard(
+    FINANCIAL_MANAGERS,
+    ({ fault, search }, res) => {
+      if (fault === "revenue-by-professional-forbidden") {
+        return fail(res, 403, "FORBIDDEN", "Acesso negado.");
+      }
+      if (fault === "revenue-by-professional-unavailable") {
+        return fail(res, 500, "SERVER_ERROR", "Falha ao carregar a receita por profissional.");
+      }
+
+      const requestedPeriod = search.get("period") ?? "";
+      if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+      const period = requestedPeriod || currentPeriod();
+
+      return ok(
+        res,
+        revenueByProfessionalFor(
+          period,
+          fault === "clinic-without-commission",
+          fault === "revenue-by-professional-empty",
+        ),
       );
     },
   ),

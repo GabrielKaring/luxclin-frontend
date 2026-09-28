@@ -153,9 +153,11 @@ test("sem comissão, o gestor alcança o extrato e os números dos meses que ger
     .soft(page.getByRole("cell", { name: "Drenagem linfática", exact: true }))
     .toBeVisible();
   await expect.soft(page.getByRole("columnheader", { name: "Profissional" })).toBeVisible();
-  await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
+  await expect.soft(statCard(page, "Faturamento bruto")).toContainText("R$ 4.000,00");
+  await expect.soft(statCard(page, "Faturamento bruto")).toContainText("vs. junho de 2026");
   await expect.soft(statCard(page, "Comissões do período")).toContainText("R$ 60,00");
-  await expect.soft(statCard(page, "Resultado líquido")).toContainText("R$ 4.140,00");
+  await expect.soft(statCard(page, "Resultado líquido")).toContainText("R$ 3.940,00");
+  await expect.soft(page.getByText("Comissão média", { exact: true })).toHaveCount(0);
   await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 60,00");
   await expect.soft(statCard(page, "Estado do período")).toContainText("Em aberto");
   await expect.soft(page.getByText(CLINIC_WITHOUT_COMMISSION)).toHaveCount(0);
@@ -183,6 +185,7 @@ test("sem comissão, o gestor alcança o extrato e os números dos meses que ger
     "2026-08",
     "2026-07",
     "2026-06",
+    "2026-05",
   ]);
 });
 

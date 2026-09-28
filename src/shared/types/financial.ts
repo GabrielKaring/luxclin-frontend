@@ -46,8 +46,18 @@ export interface DailyRevenue {
 export interface ProcedureRevenue {
   procedure_id: string;
   name: string;
+  category: string | null;
   is_deleted: boolean;
   revenue: number;
+}
+
+export interface ProfessionalRevenue {
+  professional_id: string;
+  name: string;
+  is_deleted: boolean;
+  sessions: number;
+  gross_revenue: number;
+  commissions: number | null;
 }
 
 export interface CommissionsClosed {
