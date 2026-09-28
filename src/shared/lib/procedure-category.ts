@@ -15,5 +15,7 @@ export const PROCEDURE_CATEGORY_OPTIONS: { value: ProcedureCategory; label: stri
 export const NO_PROCEDURE_CATEGORY_LABEL = "Sem categoria";
 
 export function isProcedureCategory(value: unknown): value is ProcedureCategory {
-  return PROCEDURE_CATEGORY_VALUES.some((category) => category === value);
+  const values: readonly unknown[] = PROCEDURE_CATEGORY_VALUES;
+
+  return values.includes(value);
 }

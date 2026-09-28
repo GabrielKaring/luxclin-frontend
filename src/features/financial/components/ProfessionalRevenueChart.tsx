@@ -78,11 +78,11 @@ function Split({ rows, period, withCommissions }: Readonly<SplitProps>) {
         <div aria-hidden className="flex gap-4 text-caption text-neutral-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-xs bg-primary-600" />
-            Repasse
+            <span>Repasse</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-xs bg-primary-100" />
-            Retido pela clínica
+            <span>Retido pela clínica</span>
           </span>
         </div>
       )}

@@ -90,6 +90,7 @@ export function ManagerSummary({
   const value = (amount: number | undefined) =>
     amount === undefined ? EMPTY : formatCurrency(amount);
   const comparison = comparisonOf(summary, previous);
+  const wideColumns = showCommissionRate ? "2xl:grid-cols-6" : "2xl:grid-cols-5";
 
   return (
     <section className="space-y-3">
@@ -103,12 +104,7 @@ export function ManagerSummary({
       <div
         className={cn(
           "grid gap-4",
-          usesCommission
-            ? cn(
-                "sm:grid-cols-2 lg:grid-cols-3",
-                showCommissionRate ? "2xl:grid-cols-6" : "2xl:grid-cols-5",
-              )
-            : "sm:max-w-xs",
+          usesCommission ? cn("sm:grid-cols-2 lg:grid-cols-3", wideColumns) : "sm:max-w-xs",
         )}
       >
         <LuxStatCard

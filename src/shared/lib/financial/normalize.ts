@@ -130,7 +130,7 @@ const BY_PROCEDURE = "no faturamento por procedimento";
 function categoryOf(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
 
-  return trimmed ? trimmed : null;
+  return trimmed || null;
 }
 
 export function normalizeProcedureRevenue(rows: ApiProcedureRevenue[]): ProcedureRevenue[] {
