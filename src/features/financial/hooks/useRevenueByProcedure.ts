@@ -35,3 +35,5 @@ export function useRevenueByProcedure(period: string, professionalId = "") {
     retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
+
+export type RevenueByProcedureQuery = ReturnType<typeof useRevenueByProcedure>;

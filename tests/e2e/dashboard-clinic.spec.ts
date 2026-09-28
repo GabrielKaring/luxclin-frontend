@@ -23,6 +23,21 @@ function gate(): [Promise<void>, () => void] {
   return [waiting, release];
 }
 
+async function serveDashboard(page: Page, payload: unknown): Promise<void> {
+  await page.route(
+    (url) => url.pathname === CLINIC_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: payload }),
+      });
+    },
+  );
+}
+
 const LOAD_FAILED = "Não foi possível carregar os indicadores da clínica";
 
 const TERMINAL_MESSAGE =
@@ -53,13 +68,20 @@ test.describe("painel da clínica no dashboard", () => {
     await page.goto("/dashboard");
 
     await expect(statCard(page, "Agendamentos hoje")).toHaveText("Agendamentos hoje6+50%31/08/2026");
-    await expect.soft(statCard(page, "Taxa de ocupação")).toHaveText("Taxa de ocupação68%1 sala");
+    await expect
+      .soft(statCard(page, "Taxa de ocupação"))
+      .toHaveText("Taxa de ocupação68%+4 pt1 sala");
     await expect
       .soft(statCard(page, "Confirmações pendentes"))
-      .toHaveText("Confirmações pendentes1-2");
+      .toHaveText("Confirmações pendentes1−2");
     await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("42");
     await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("agosto de 2026");
+    await expect.soft(statCard(page, "Procedimentos realizados")).toContainText("−16%");
+    await expect
+      .soft(statCard(page, "Procedimentos realizados"))
+      .toContainText("vs. mesmo período do mês anterior");
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 0,00");
+    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("+25%");
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("31/08/2026");
     await expect.soft(statCard(page, "Faturamento mensal")).toContainText("R$ 4.200,00");
     await expect.soft(statCard(page, "Total de comissões")).toContainText("R$ 575,00");
@@ -92,6 +114,68 @@ test.describe("painel da clínica no dashboard", () => {
     await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
     await expect.soft(page.getByRole("heading", { name: LOAD_FAILED })).toHaveCount(0);
   });
+
+  test("agendamentos e ocupação abaixo do dia de comparação mostram a variação com o sinal de menos", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const { occupancy, comparison } = CLINIC_DASHBOARD.today;
+    await serveDashboard(page, {
+      ...CLINIC_DASHBOARD,
+      today: {
+        ...CLINIC_DASHBOARD.today,
+        comparison: { ...comparison, delta_percent: -20 },
+        occupancy: { ...occupancy, comparison: { ...occupancy.comparison, delta_points: -3 } },
+      },
+    });
+
+    await page.goto("/dashboard");
+
+    await expect(statCard(page, "Taxa de ocupação")).toHaveText("Taxa de ocupação68%−3 pt1 sala");
+    await expect
+      .soft(statCard(page, "Agendamentos hoje"))
+      .toHaveText("Agendamentos hoje6−20%31/08/2026");
+  });
+
+  for (const { variation, delta } of [
+    { variation: "sem variação calculada", delta: null },
+    { variation: "com variação zero", delta: 0 },
+  ]) {
+    test(`${variation}, agendamentos, ocupação, procedimentos e faturamento do dia ficam sem delta e sem legenda`, async ({
+      page,
+      context,
+    }) => {
+      await seedAuth(context, { role: "admin" });
+      const { today, month } = CLINIC_DASHBOARD;
+      await serveDashboard(page, {
+        ...CLINIC_DASHBOARD,
+        today: {
+          ...today,
+          comparison: { ...today.comparison, delta_percent: delta },
+          occupancy: {
+            ...today.occupancy,
+            comparison: { ...today.occupancy.comparison, delta_points: delta },
+          },
+          revenue: { ...today.revenue, delta_percent: delta },
+        },
+        month: { ...month, comparison: { ...month.comparison, delta_percent: delta } },
+      });
+
+      await page.goto("/dashboard");
+
+      await expect(statCard(page, "Taxa de ocupação")).toHaveText("Taxa de ocupação68%1 sala");
+      await expect
+        .soft(statCard(page, "Agendamentos hoje"))
+        .toHaveText("Agendamentos hoje631/08/2026");
+      await expect
+        .soft(statCard(page, "Procedimentos realizados"))
+        .toHaveText("Procedimentos realizados42agosto de 2026");
+      await expect
+        .soft(statCard(page, "Faturamento do dia"))
+        .toHaveText("Faturamento do diaR$ 0,0031/08/2026");
+    });
+  }
 
   test("clínica que não trabalha com comissão perde só o card de comissões", async ({
     page,
@@ -244,6 +328,7 @@ test.describe("painel da clínica no dashboard", () => {
 
     await expect(statCard(page, "Faturamento mensal")).toContainText("R$ 9.900,00");
     await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 1.250,50");
+    await expect.soft(statCard(page, "Faturamento do dia")).not.toContainText("%");
     await expect.soft(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
   });
 

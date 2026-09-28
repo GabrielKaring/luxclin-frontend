@@ -1,18 +1,8 @@
+import { type Delta, deltaOf } from "@/shared/lib/delta";
 import type { DashboardComparison, DashboardOccupancy } from "@/shared/types/dashboard";
 
-export interface Delta {
-  label: string;
-  dir: "up" | "down";
-}
-
 export function totalDelta(comparison: DashboardComparison | null): Delta | undefined {
-  const percent = comparison?.delta_percent ?? null;
-  if (percent === null) return undefined;
-
-  return {
-    label: `${percent > 0 ? "+" : ""}${percent}%`,
-    dir: percent < 0 ? "down" : "up",
-  };
+  return percentDelta(comparison?.delta_percent);
 }
 
 export function pendingDelta(
@@ -21,14 +11,21 @@ export function pendingDelta(
 ): Delta | undefined {
   if (comparison === null) return undefined;
 
-  const difference = pending - comparison.by_status.scheduled;
+  return signedDelta(pending - comparison.by_status.scheduled, "");
+}
 
-  if (difference === 0) return undefined;
+function signedDelta(value: number | null, unit: string): Delta | undefined {
+  if (value === null) return undefined;
 
-  return {
-    label: `${difference > 0 ? "+" : ""}${difference}`,
-    dir: difference < 0 ? "down" : "up",
-  };
+  return deltaOf(value, `${Math.abs(value)}${unit}`);
+}
+
+export function percentDelta(percent: number | null | undefined): Delta | undefined {
+  return signedDelta(percent ?? null, "%");
+}
+
+export function pointsDelta(points: number | null | undefined): Delta | undefined {
+  return signedDelta(points ?? null, " pt");
 }
 
 export function occupancyValue(occupancy: DashboardOccupancy | null): string {

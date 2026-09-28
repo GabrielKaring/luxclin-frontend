@@ -1,9 +1,19 @@
+import { todayDate } from "./datetime";
+
 export function toPeriod(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
 export function currentPeriod(reference = new Date()): string {
   return toPeriod(reference.getFullYear(), reference.getMonth() + 1);
+}
+
+export function currentPeriodAt(timeZone?: string): string {
+  return todayDate(timeZone).slice(0, 7);
+}
+
+export function isClosedPeriod(period: string, timeZone?: string): boolean {
+  return period < currentPeriodAt(timeZone);
 }
 
 export function parsePeriod(period: string): { year: number; month: number } {

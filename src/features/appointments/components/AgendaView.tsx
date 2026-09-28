@@ -18,7 +18,7 @@ import {
   useRoomOptions,
 } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
-import { useAppointmentsInReview } from "../hooks/useAppointments";
+import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
 import { useAppointmentSelection } from "../hooks/useAppointmentSelection";
 import { useConfirmPresence } from "../hooks/useConfirmPresence";
 import { todayDate } from "@/shared/lib/datetime";

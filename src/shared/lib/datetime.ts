@@ -163,6 +163,28 @@ export function instantAt(date: string, time: string, timeZone?: string): string
 
 const HOUR_IN_MS = 60 * 60 * 1000;
 
+const RELATIVE_UNITS: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
+  ["day", 24 * HOUR_IN_MS],
+  ["hour", HOUR_IN_MS],
+  ["minute", 60 * 1000],
+];
+
+let relativeFormatter: Intl.RelativeTimeFormat | undefined;
+
+export function relativeTimeLabel(instant: string, now = Date.now()): string {
+  const elapsed = now - new Date(instant).getTime();
+
+  if (Number.isNaN(elapsed)) return "";
+
+  const unit = RELATIVE_UNITS.find(([, size]) => elapsed >= size);
+
+  if (!unit) return "agora";
+
+  relativeFormatter ??= new Intl.RelativeTimeFormat("pt-BR", { style: "short", numeric: "always" });
+
+  return relativeFormatter.format(-Math.floor(elapsed / unit[1]), unit[0]).replace(/\.$/, "");
+}
+
 export function withinNextHours(instant: string, hours: number, now = Date.now()): boolean {
   const at = new Date(instant).getTime();
 

@@ -28,9 +28,14 @@ export type Fault =
   | "commissions-paid"
   | "commissions-unavailable"
   | "commissions-unreadable"
+  | "dashboard-activity-empty"
+  | "dashboard-activity-unavailable"
   | "revenue-by-procedure-empty"
   | "revenue-by-procedure-forbidden"
   | "revenue-by-procedure-unavailable"
+  | "revenue-by-professional-empty"
+  | "revenue-by-professional-forbidden"
+  | "revenue-by-professional-unavailable"
   | "revenue-daily-empty"
   | "revenue-daily-forbidden"
   | "revenue-daily-unavailable"
@@ -58,9 +63,14 @@ const FAULTS: readonly Fault[] = [
   "commissions-paid",
   "commissions-unavailable",
   "commissions-unreadable",
+  "dashboard-activity-empty",
+  "dashboard-activity-unavailable",
   "revenue-by-procedure-empty",
   "revenue-by-procedure-forbidden",
   "revenue-by-procedure-unavailable",
+  "revenue-by-professional-empty",
+  "revenue-by-professional-forbidden",
+  "revenue-by-professional-unavailable",
   "revenue-daily-empty",
   "revenue-daily-forbidden",
   "revenue-daily-unavailable",
@@ -420,6 +430,7 @@ export const IDS = {
   appointmentCancelled: "55555555-5555-4555-8555-55555555555a",
   appointmentInProgress: "55555555-5555-4555-8555-55555555555b",
   appointmentCompletedRecent: "55555555-5555-4555-8555-55555555555c",
+  appointmentNoShow: "55555555-5555-4555-8555-55555555555d",
   appointmentUnknown: "55555555-5555-4555-8555-5555555555ff",
   clientInactive: "66666666-6666-4666-8666-666666666666",
   equipment: "77777777-7777-4777-8777-777777777777",
@@ -526,6 +537,27 @@ export const CLIENTS = [
     updated_at: "2026-08-01T12:00:00",
   },
 ];
+
+const CLIENT_LIST_FIELDS: Record<
+  string,
+  { completed_sessions: number; last_visit: string | null; is_new: boolean }
+> = {
+  [IDS.client]: {
+    completed_sessions: 7,
+    last_visit: "2026-08-16T03:30:00.000000Z",
+    is_new: false,
+  },
+  [IDS.clientInactive]: {
+    completed_sessions: 0,
+    last_visit: null,
+    is_new: true,
+  },
+};
+
+export const CLIENT_LIST_ITEMS = CLIENTS.map((client) => ({
+  ...client,
+  ...CLIENT_LIST_FIELDS[client.id],
+}));
 
 export const CLIENT_APPOINTMENTS = [
   {
@@ -674,11 +706,22 @@ export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
 export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
 
+export const PROCEDURE_CATEGORY_LABELS: Record<string, string> = {
+  facial: "Facial",
+  body: "Corporal",
+  technology: "Tecnologia",
+  injectable: "Injetáveis",
+  evaluation: "Avaliação",
+  other: "Outros",
+};
+
 export const PROCEDURES = [
   {
     id: IDS.procedure,
     name: "Limpeza de Pele",
     description: "Limpeza de pele profunda",
+    category: "facial" as string | null,
+    category_label: "Facial" as string | null,
     duration_minutes: 60,
     price: "150.00",
     commission_type: "percentage",
@@ -1478,6 +1521,12 @@ export function commissionsWithModeOff(period: string): readonly StubCommission[
 
 export const GROSS_REVENUE = "4200.00";
 
+export const PRIOR_GROSS_REVENUE = "4000.00";
+
+function clinicGrossFor(period: string): number {
+  return Number(period === PRIOR_PERIOD ? PRIOR_GROSS_REVENUE : GROSS_REVENUE);
+}
+
 type StubFinancialSummary = {
   period: string;
   gross_revenue: string;
@@ -1505,7 +1554,7 @@ export function financialSummaryFor(
         (sum, item) => sum + Number(item.price || 0),
         0,
       )
-    : Number(GROSS_REVENUE);
+    : clinicGrossFor(period);
 
   return {
     period,
@@ -1568,6 +1617,7 @@ export function revenueDailyFor(
 export type StubProcedureRevenue = {
   procedure_id: string;
   name: string;
+  category: string | null;
   is_deleted: boolean;
   revenue: number;
   appointments_count: number;
@@ -1576,6 +1626,19 @@ export type StubProcedureRevenue = {
 function procedureId(index: number): string {
   return `cccccccc-cccc-4ccc-8ccc-cccccccccc${String(index).padStart(2, "0")}`;
 }
+
+const PROCEDURE_REVENUE_CATEGORY: Record<number, string | null> = {
+  1: "facial",
+  2: "injectable",
+  3: "facial",
+  4: "injectable",
+  5: "body",
+  6: null,
+  7: "body",
+  10: "facial",
+  11: "facial",
+  12: "facial",
+};
 
 function procedureRevenue(
   index: number,
@@ -1587,6 +1650,7 @@ function procedureRevenue(
   return {
     procedure_id: procedureId(index),
     name,
+    category: PROCEDURE_REVENUE_CATEGORY[index] ?? null,
     is_deleted: deleted,
     revenue,
     appointments_count: appointments,
@@ -1636,7 +1700,7 @@ const PROCEDURE_REVENUE_OF: Record<string, readonly StubProcedureRevenue[]> = {
 export const PRIOR_PROCEDURE_REVENUE: readonly StubProcedureRevenue[] = [
   procedureRevenue(1, "Peeling de diamante", 2500, 8),
   procedureRevenue(3, "Limpeza de pele profunda", 1100, 7),
-  procedureRevenue(5, "Drenagem linfática", 600, 4),
+  procedureRevenue(5, "Drenagem linfática", 400, 4),
 ];
 
 /**
@@ -1672,6 +1736,56 @@ export function revenueByProcedureFor(
   if (!professionalId) return PROCEDURE_REVENUE;
 
   return PROCEDURE_REVENUE_OF[professionalId] ?? [];
+}
+
+export type StubProfessionalRevenue = {
+  professional_id: string;
+  name: string;
+  is_deleted: boolean;
+  sessions: number;
+  gross_revenue: number;
+  commissions: number | null;
+};
+
+export const DISMISSED_PROFESSIONAL = {
+  id: "33333333-3333-4333-8333-333333333336",
+  name: "Dr. Caio E2E",
+};
+
+type ProfessionalGross = { id: string; name: string; deleted: boolean; sessions: number; gross: number };
+
+const PROFESSIONAL_GROSS: readonly ProfessionalGross[] = [
+  { id: IDS.professional, name: USERS.professional.name, deleted: false, sessions: 10, gross: 2150 },
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL, deleted: false, sessions: 12, gross: 1600 },
+  { ...DISMISSED_PROFESSIONAL, deleted: true, sessions: 3, gross: 450 },
+];
+
+const PRIOR_PROFESSIONAL_GROSS: readonly ProfessionalGross[] = [
+  { id: IDS.professionalSecond, name: OTHER_PROFESSIONAL, deleted: false, sessions: 11, gross: 3200 },
+  { ...DISMISSED_PROFESSIONAL, deleted: true, sessions: 4, gross: 500 },
+  { id: IDS.professional, name: USERS.professional.name, deleted: false, sessions: 1, gross: 300 },
+];
+
+export function revenueByProfessionalFor(
+  period: string,
+  withoutCommission = false,
+  empty = false,
+): readonly StubProfessionalRevenue[] {
+  if (empty) return [];
+
+  const rows = period === PRIOR_PERIOD ? PRIOR_PROFESSIONAL_GROSS : PROFESSIONAL_GROSS;
+  const commissions = commissionsFor(period);
+
+  return rows.map((row) => ({
+    professional_id: row.id,
+    name: row.name,
+    is_deleted: row.deleted,
+    sessions: row.sessions,
+    gross_revenue: row.gross,
+    commissions: withoutCommission
+      ? null
+      : commissionsOf(commissions, row.id).reduce((sum, item) => sum + Number(item.amount || 0), 0),
+  }));
 }
 
 export const COMMISSIONS_PAID_AT = "2026-08-31T21:15:00.000Z";
@@ -1794,15 +1908,177 @@ export const CLINIC_DASHBOARD = {
       busy_minutes: 408,
       available_minutes: 600,
       rooms: [{ id: IDS.room, name: "Sala 1", rate: 68, busy_minutes: 408 }],
+      comparison: { date: "2026-08-30", rate: 64, delta_points: 4 },
     },
     revenue: { today: 1250.5, previous: 1000, delta_percent: 25 },
   },
-  month: PROFESSIONAL_DASHBOARD.month,
+  month: {
+    ...PROFESSIONAL_DASHBOARD.month,
+    comparison: { period: "2026-07", procedures_completed: 50, delta_percent: -16 },
+  },
   inactive_resources: [
     { type: "room", id: IDS.room, name: "Sala 1" },
     { type: "equipment", id: IDS.equipment, name: "Laser CO2" },
   ],
 };
+
+export const ACTIVITY_NOW = "2026-08-31T15:00:00.000Z";
+
+export const ACTIVITY_LIMIT_MAX = 20;
+
+type ActivityFixture = {
+  id: number;
+  occurredAt: string;
+  actor: { kind: "system" | "client" | "staff"; name: string | null };
+  action: string;
+  appointmentId: string;
+  startsAt: string;
+  clientName: string | null;
+  procedureName: string | null;
+};
+
+function activityEntry(entry: ActivityFixture): Record<string, unknown> {
+  return {
+    id: entry.id,
+    occurred_at: entry.occurredAt,
+    actor: entry.actor,
+    action: entry.action,
+    appointment: {
+      id: entry.appointmentId,
+      starts_at: entry.startsAt,
+      client_name: entry.clientName,
+      procedure_name: entry.procedureName,
+    },
+  };
+}
+
+const STAFF_ACTOR = { kind: "staff", name: "Ana Lima" } as const;
+const SYSTEM_ACTOR = { kind: "system", name: null } as const;
+
+const ACTIVITY_FIXTURES: ActivityFixture[] = [
+  {
+    id: 1012,
+    occurredAt: "2026-08-31T14:48:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "confirmed",
+    appointmentId: IDS.appointmentUpcoming,
+    startsAt: "2026-08-31T17:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1011,
+    occurredAt: "2026-08-31T13:55:00.000000Z",
+    actor: { kind: "client", name: "Maria Silva" },
+    action: "rescheduled",
+    appointmentId: IDS.appointmentUpcoming,
+    startsAt: "2026-08-31T17:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1010,
+    occurredAt: "2026-08-31T12:10:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "checked_in",
+    appointmentId: IDS.appointmentInProgress,
+    startsAt: "2026-08-31T13:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: null,
+  },
+  {
+    id: 1009,
+    occurredAt: "2026-08-30T20:00:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "completed",
+    appointmentId: IDS.appointmentCompletedRecent,
+    startsAt: "2026-08-30T17:00:00.000000Z",
+    clientName: null,
+    procedureName: "Peeling químico",
+  },
+  {
+    id: 1008,
+    occurredAt: "2026-08-30T15:30:00.000000Z",
+    actor: { kind: "staff", name: "Dra. E2E" },
+    action: "cancelled",
+    appointmentId: IDS.appointmentCancelled,
+    startsAt: "2026-09-02T13:00:00.000000Z",
+    clientName: "Joana Prado",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1007,
+    occurredAt: "2026-08-29T21:00:00.000000Z",
+    actor: STAFF_ACTOR,
+    action: "no_show",
+    appointmentId: IDS.appointmentNoShow,
+    startsAt: "2026-08-29T12:00:00.000000Z",
+    clientName: "Beatriz Almeida",
+    procedureName: "Massagem modeladora",
+  },
+  {
+    id: 1006,
+    occurredAt: "2026-08-28T18:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointment,
+    startsAt: "2026-08-03T12:00:00.000000Z",
+    clientName: "Paciente E2E",
+    procedureName: "Limpeza de Pele",
+  },
+  {
+    id: 1005,
+    occurredAt: "2026-08-28T12:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentCancelled,
+    startsAt: "2026-09-02T13:00:00.000000Z",
+    clientName: "Joana Prado",
+    procedureName: "Limpeza de pele",
+  },
+  {
+    id: 1004,
+    occurredAt: "2026-08-27T16:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentNoShow,
+    startsAt: "2026-08-29T12:00:00.000000Z",
+    clientName: "Beatriz Almeida",
+    procedureName: "Massagem modeladora",
+  },
+  {
+    id: 1003,
+    occurredAt: "2026-08-26T14:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentCompletedRecent,
+    startsAt: "2026-08-30T17:00:00.000000Z",
+    clientName: null,
+    procedureName: "Peeling químico",
+  },
+  {
+    id: 1002,
+    occurredAt: "2026-08-25T13:00:00.000000Z",
+    actor: SYSTEM_ACTOR,
+    action: "created",
+    appointmentId: IDS.appointmentInProgress,
+    startsAt: "2026-08-31T13:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: null,
+  },
+  {
+    id: 1001,
+    occurredAt: "2026-08-25T12:00:00.000000Z",
+    actor: { kind: "client", name: "Maria Silva" },
+    action: "created",
+    appointmentId: IDS.appointmentUpcoming,
+    startsAt: "2026-08-31T17:00:00.000000Z",
+    clientName: "Maria Silva",
+    procedureName: "Limpeza de pele",
+  },
+];
+
+export const DASHBOARD_ACTIVITY = ACTIVITY_FIXTURES.map(activityEntry);
 
 export const ROOM_OCCUPANCY = {
   date: "2026-08-31",

@@ -78,7 +78,7 @@ test.describe("home do portal do cliente", () => {
     await expect.soft(destaque).toContainText("às 08:00");
     await expect.soft(destaque).toContainText("30 min");
     await expect.soft(destaque).toContainText("Dra. E2E");
-    await expect.soft(destaque).toContainText("Agendado");
+    await expect.soft(destaque).toContainText("Pendente");
     await expect.soft(destaque).not.toContainText("Limpeza de Pele");
 
     const agendar = page.getByRole("link", { name: "Agendar outro procedimento" });

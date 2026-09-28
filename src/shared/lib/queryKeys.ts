@@ -20,7 +20,11 @@ export const REVENUE_DAILY_KEY = "financial-revenue-daily";
 
 export const REVENUE_BY_PROCEDURE_KEY = "financial-revenue-by-procedure";
 
+export const REVENUE_BY_PROFESSIONAL_KEY = "financial-revenue-by-professional";
+
 export const CLINIC_DASHBOARD_KEY = "clinic-dashboard";
+
+export const DASHBOARD_ACTIVITY_KEY = "dashboard-activity";
 
 export const PROFESSIONAL_DASHBOARD_KEY = "professional-dashboard";
 

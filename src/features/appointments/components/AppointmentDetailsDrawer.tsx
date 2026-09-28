@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
 import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
-import { canConfirmPresence, canMarkNoShow, isOpen } from "../lib/eligibility";
+import { isOpen } from "@/shared/lib/appointments/eligibility";
+import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
 import {
   useCancelAppointment,
   useCheckInAppointment,

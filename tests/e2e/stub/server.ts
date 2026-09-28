@@ -15,15 +15,19 @@ import {
   CLIENT_NOTES,
   DOCUMENT_CATEGORY_LABELS,
   MAINTENANCE_WINDOWS,
+  PROCEDURE_CATEGORY_LABELS,
   ROOM_OCCUPANCY,
+  ACTIVITY_LIMIT_MAX,
   APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
   AVAILABILITY,
   CLIENTS,
   CLIENT_APPOINTMENTS,
+  CLIENT_LIST_ITEMS,
   CLIENT_SUMMARY,
   CLINIC_DASHBOARD,
   CLINIC_ID,
+  CLINIC_OFFSET,
   CLINIC_PRODUCT_VOCABULARY,
   CLINIC_SETTINGS,
   CLINIC_TIMEZONE,
@@ -32,6 +36,7 @@ import {
   COMMISSIONS_PAID_AT,
   COMMISSION_OFF_PAID_AT,
   COMMISSION_OFF_PAID_PERIOD,
+  DASHBOARD_ACTIVITY,
   EQUIPMENT,
   IDS,
   INVITE_TOKEN,
@@ -95,6 +100,7 @@ import {
   refreshTokenFor,
   renewsIntoStale,
   revenueByProcedureFor,
+  revenueByProfessionalFor,
   revenueDailyFor,
   roleFromAuthHeader,
   roleFromRefreshToken,
@@ -275,6 +281,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const INTEGER = /^-?\d+$/;
+
+const DEFAULT_ACTIVITY_LIMIT = 10;
+
 /** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
 function isProfessionalId(value: string): boolean {
   return value === "" || UUID.test(value);
@@ -375,6 +385,28 @@ function presentAlert(id: string, input: AlertInput, createdAt: string) {
   return { id, ...input, label: CLIENT_ALERT_LABELS[input.type], created_at: createdAt };
 }
 
+function saveProcedure(res: ServerResponse, body: unknown, status: number, id?: string): void {
+  const sent = (body ?? {}) as { category?: unknown };
+  const category = sent.category === undefined || sent.category === "" ? null : sent.category;
+  if (
+    category !== null &&
+    (typeof category !== "string" || !Object.hasOwn(PROCEDURE_CATEGORY_LABELS, category))
+  ) {
+    return invalid(res, { category: ["O valor do campo categoria é inválido."] });
+  }
+
+  ok(
+    res,
+    {
+      ...created(PROCEDURES[0], body),
+      ...(id ? { id } : {}),
+      category,
+      category_label: category === null ? null : PROCEDURE_CATEGORY_LABELS[category],
+    },
+    status,
+  );
+}
+
 function canAddPhotos(status: string, role: Role | null): boolean {
   if (!role || status === "finalized") return false;
 
@@ -402,6 +434,34 @@ function overlapsRange(appointment: StubRange, from: string, to: string): boolea
   const startDay = appointment.starts_at.slice(0, 10);
   const endDay = (appointment.ends_at ?? appointment.starts_at).slice(0, 10);
   return startDay <= to && endDay >= from;
+}
+
+const EXPLICIT_OFFSET = /(Z|[+-]\d{2}:\d{2})$/i;
+
+function clinicInstant(value: string): string {
+  return new Date(EXPLICIT_OFFSET.test(value) ? value : `${value}${CLINIC_OFFSET}`).toISOString();
+}
+
+const REVIEWABLE_STATUSES = ["pending", "confirmed"];
+
+// O backend só marca quem ainda não começou; o stub não aplica esse corte, porque
+// o relógio dele não é o que o teste fixa na página.
+function flaggedUnderRoomMaintenance(
+  appointments: readonly Record<string, unknown>[],
+  roomId: string,
+  startsAt: string,
+  endsAt: string,
+): number {
+  const from = Date.parse(startsAt);
+  const to = Date.parse(endsAt);
+
+  return appointments.filter(
+    (appointment) =>
+      appointment.room_id === roomId &&
+      REVIEWABLE_STATUSES.includes(String(appointment.status)) &&
+      Date.parse(String(appointment.starts_at)) < to &&
+      Date.parse(String(appointment.ends_at)) > from,
+  ).length;
 }
 
 const PORTAL_MAX_PER_PAGE = 50;
@@ -988,7 +1048,37 @@ const routes: Record<string, Handler> = {
     ok(res, PROFESSIONAL_DASHBOARD),
   ),
 
-  "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, (_ctx, res) => ok(res, CLINIC_DASHBOARD)),
+  "GET /api/v1/dashboard": guard(CLINIC_MANAGERS, ({ role }, res) => {
+    const seesRevenue = role !== null && FINANCIAL_MANAGERS.includes(role);
+    const revenue = seesRevenue ? CLINIC_DASHBOARD.today.revenue : null;
+    return ok(res, { ...CLINIC_DASHBOARD, today: { ...CLINIC_DASHBOARD.today, revenue } });
+  }),
+
+  "GET /api/v1/dashboard/activity": guard(CLINIC_MANAGERS, ({ fault, search }, res) => {
+    const requested = search.get("limit") ?? "";
+    let limit = DEFAULT_ACTIVITY_LIMIT;
+
+    if (requested !== "") {
+      if (!INTEGER.test(requested)) {
+        return invalidField(res, "limit", "O campo limit deve ser um número inteiro.");
+      }
+      limit = Number(requested);
+      if (limit < 1) return invalidField(res, "limit", "O campo limit deve ser no mínimo 1.");
+      if (limit > ACTIVITY_LIMIT_MAX) {
+        return invalidField(
+          res,
+          "limit",
+          `O campo limit não pode ser maior que ${ACTIVITY_LIMIT_MAX}.`,
+        );
+      }
+    }
+
+    if (fault === "dashboard-activity-unavailable") {
+      return fail(res, 500, "SERVER_ERROR", "Falha ao carregar a atividade recente.");
+    }
+
+    return ok(res, fault === "dashboard-activity-empty" ? [] : DASHBOARD_ACTIVITY.slice(0, limit));
+  }),
 
   "GET /api/v1/appointments": guard(SCHEDULING, ({ search, fault }, res) => {
     const from = search.get("date");
@@ -1031,7 +1121,7 @@ const routes: Record<string, Handler> = {
   "GET /api/v1/clients": ({ search }, res) => {
     const active = search.get("active");
     const term = search.get("search")?.toLowerCase();
-    let items = CLIENTS;
+    let items = CLIENT_LIST_ITEMS;
     if (active !== null) items = items.filter((c) => String(c.is_active) === active);
     if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
     return paginated(res, items);
@@ -1080,7 +1170,7 @@ const routes: Record<string, Handler> = {
   "POST /api/v1/procedures": guard(
     ["owner", "admin"],
     requireFields(["name", "duration_minutes", "price", "commission_type", "commission_value"], ({ body }, res) =>
-      ok(res, { ...created(PROCEDURES[0], body), id: IDS.procedure }, 201),
+      saveProcedure(res, body, 201, IDS.procedure),
     ),
   ),
 
@@ -1096,7 +1186,7 @@ const routes: Record<string, Handler> = {
   ),
   "POST /api/v1/maintenance-windows": guard(
     ["owner", "admin"],
-    requireFields(["maintainable_type", "maintainable_id", "starts_at", "ends_at"], ({ body }, res) => {
+    requireFields(["maintainable_type", "maintainable_id", "starts_at", "ends_at"], ({ body, fault }, res) => {
       const sent = body as Record<string, string | null>;
       const type = sent.maintainable_type;
       if (type !== "room" && type !== "equipment") {
@@ -1106,15 +1196,23 @@ const routes: Record<string, Handler> = {
       const resource = pool.find((item) => item.id === sent.maintainable_id);
       if (!resource) return notFound(res);
 
+      const startsAt = clinicInstant(String(sent.starts_at));
+      const endsAt = clinicInstant(String(sent.ends_at));
+      const appointments = fault === "appointments-in-review" ? APPOINTMENTS_IN_REVIEW : APPOINTMENTS;
+
       return ok(
         res,
         {
           id: IDS.maintenanceCreated,
           resource: { type, id: resource.id, name: resource.name },
-          starts_at: new Date(String(sent.starts_at)).toISOString(),
-          ends_at: new Date(String(sent.ends_at)).toISOString(),
+          starts_at: startsAt,
+          ends_at: endsAt,
           notes: sent.notes ?? null,
           created_at: new Date().toISOString(),
+          flagged_for_review:
+            type === "room"
+              ? flaggedUnderRoomMaintenance(appointments, resource.id, startsAt, endsAt)
+              : 0,
         },
         201,
       );
@@ -1229,6 +1327,31 @@ const routes: Record<string, Handler> = {
       return ok(
         res,
         revenueByProcedureFor(period, professionalId, fault === "revenue-by-procedure-empty"),
+      );
+    },
+  ),
+
+  "GET /api/v1/financial/revenue-by-professional": guard(
+    FINANCIAL_MANAGERS,
+    ({ fault, search }, res) => {
+      if (fault === "revenue-by-professional-forbidden") {
+        return fail(res, 403, "FORBIDDEN", "Acesso negado.");
+      }
+      if (fault === "revenue-by-professional-unavailable") {
+        return fail(res, 500, "SERVER_ERROR", "Falha ao carregar a receita por profissional.");
+      }
+
+      const requestedPeriod = search.get("period") ?? "";
+      if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
+      const period = requestedPeriod || currentPeriod();
+
+      return ok(
+        res,
+        revenueByProfessionalFor(
+          period,
+          fault === "clinic-without-commission",
+          fault === "revenue-by-professional-empty",
+        ),
       );
     },
   ),
@@ -1681,7 +1804,7 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
   {
     method: "PUT",
     pattern: /^\/api\/v1\/procedures\/[^/]+$/,
-    handler: ({ body }, res) => ok(res, created(PROCEDURES[0], body)),
+    handler: ({ body }, res) => saveProcedure(res, body, 200),
   },
   {
     method: "DELETE",

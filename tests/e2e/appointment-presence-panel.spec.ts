@@ -128,7 +128,7 @@ test.describe("confirmação de presença pelo painel de detalhes", () => {
 
     await page.goto("/appointments");
     await openPanel(page, UPCOMING);
-    await expect(panel(page, UPCOMING.patient).getByText("Agendado", { exact: true })).toBeVisible();
+    await expect(panel(page, UPCOMING.patient).getByText("Pendente", { exact: true })).toBeVisible();
 
     await action(page, UPCOMING.patient, "Confirmar presença").click();
 

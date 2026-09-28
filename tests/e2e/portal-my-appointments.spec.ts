@@ -113,7 +113,7 @@ test.describe("meus agendamentos", () => {
     await expect.soft(proximo).toContainText("às 08:00");
     await expect.soft(proximo).toContainText("30 min");
     await expect.soft(proximo).toContainText("Dra. E2E");
-    await expect.soft(proximo).toContainText("Agendado");
+    await expect.soft(proximo).toContainText("Pendente");
 
     const distante = item(page, "Limpeza de Pele");
     await expect.soft(distante).toContainText("25 de ago");

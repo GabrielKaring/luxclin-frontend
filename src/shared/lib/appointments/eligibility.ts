@@ -1,0 +1,9 @@
+import type { Appointment } from "@/shared/types/appointment";
+
+export function isOpen(appointment: Appointment): boolean {
+  return appointment.status === "scheduled" || appointment.status === "confirmed";
+}
+
+export function needsReview(appointment: Appointment): boolean {
+  return !!appointment.review_reason && isOpen(appointment);
+}

@@ -1,9 +1,18 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
-import type { PaginatedMaintenanceWindows } from "@/shared/types/maintenance";
+import { calendarDate } from "@/shared/lib/datetime";
+import { AGENDA_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import type {
+  MaintenanceWindow,
+  PaginatedMaintenanceWindows,
+  ScheduledMaintenanceWindow,
+} from "@/shared/types/maintenance";
+import { scheduledMessage } from "../lib/maintenance";
 import type { MaintenanceSchema } from "../schemas";
 
 const MAINTENANCE_KEY = "maintenance-windows";
@@ -27,9 +36,11 @@ function invalidateMaintenance(queryClient: ReturnType<typeof useQueryClient>) {
 
 export function useScheduleMaintenance() {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const timeZone = useClinicTimezone();
 
   return useMutation({
-    mutationFn: async (data: MaintenanceSchema) => {
+    mutationFn: async (data: MaintenanceSchema): Promise<ScheduledMaintenanceWindow> => {
       const response = await api("/api/proxy/api/v1/maintenance-windows", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -39,11 +50,28 @@ export function useScheduleMaintenance() {
         const error = await response.json().catch(() => ({}));
         throw new Error(parseApiError(error, "Erro ao agendar a manutenção."));
       }
-      return response.json();
+      const body = (await response.json()) as {
+        data: MaintenanceWindow & Partial<Pick<ScheduledMaintenanceWindow, "flagged_for_review">>;
+      };
+      return { ...body.data, flagged_for_review: body.data.flagged_for_review ?? 0 };
     },
-    onSuccess: () => {
+    onSuccess: (scheduled) => {
       invalidateMaintenance(queryClient);
-      toast.success("Manutenção agendada.");
+      const flagged = scheduled.flagged_for_review;
+      if (flagged === 0) {
+        toast.success(scheduledMessage(flagged));
+        return;
+      }
+
+      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CLINIC_DASHBOARD_KEY] });
+      const date = calendarDate(scheduled.starts_at, timeZone);
+      toast.success(scheduledMessage(flagged), {
+        action: {
+          label: "Ver na agenda",
+          onClick: () => router.push(`/appointments?date=${date}`),
+        },
+      });
     },
     onError: (err: Error) => toast.error(err.message),
   });

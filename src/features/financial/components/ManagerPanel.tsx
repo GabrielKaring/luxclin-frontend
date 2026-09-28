@@ -2,6 +2,7 @@
 
 import { useCommissionsSummary } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
+import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "@/shared/lib/financial/errors";
 import { ClosePeriodNote } from "./ClosePeriodAction";
@@ -15,6 +16,7 @@ interface ManagerPanelProps {
 export function ManagerPanel({ period, professionalId }: Readonly<ManagerPanelProps>) {
   const { data, isError, error } = useFinancialSummary(period, professionalId);
   const totals = useCommissionsSummary(period);
+  const previous = usePreviousSummary(period, professionalId);
   const professionalName = useProfessionalName(professionalId);
 
   if (isError && isForbidden(error)) return null;
@@ -23,10 +25,12 @@ export function ManagerPanel({ period, professionalId }: Readonly<ManagerPanelPr
     <div className="space-y-4">
       <ManagerSummary
         summary={data}
+        previous={previous}
         period={period}
         isError={isError}
         error={error}
         usesCommission
+        showCommissionRate
         filtered={Boolean(professionalId)}
         professionalName={professionalName}
       />

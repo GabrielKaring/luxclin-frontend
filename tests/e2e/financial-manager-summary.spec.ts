@@ -14,13 +14,14 @@ const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
 
 const NOW = new Date("2026-08-11T10:00:00.000-03:00");
 
-// Faturamento de 4200,00 do stub contra as comissões de cada mês (575,00 em
-// agosto, 60,00 em julho).
+// Faturamento do stub contra as comissões de cada mês (4200,00 e 575,00 em
+// agosto, 4000,00 e 60,00 em julho).
 const GROSS = "R$ 4.200,00";
 const AUGUST_COMMISSIONS = "R$ 575,00";
 const AUGUST_NET = "R$ 3.625,00";
+const JULY_GROSS = "R$ 4.000,00";
 const JULY_COMMISSIONS = "R$ 60,00";
-const JULY_NET = "R$ 4.140,00";
+const JULY_NET = "R$ 3.940,00";
 
 const summarySection = (page: Page): Locator =>
   page.getByRole("heading", { name: "Resumo da clínica", exact: true });
@@ -90,7 +91,7 @@ test("trocar o mês recalcula o consolidado junto com o extrato", async ({ page,
   await expect(monthSelect(page)).toHaveText("julho");
   await expect(statCard(page, "Comissões do período")).toContainText(JULY_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).toContainText(JULY_NET);
-  await expect.soft(statCard(page, "Faturamento bruto")).toContainText(GROSS);
+  await expect.soft(statCard(page, "Faturamento bruto")).toContainText(JULY_GROSS);
   await expect.soft(page.getByText(/Consolidado de julho de 2026/)).toBeVisible();
   await expect.soft(statCard(page, "Comissões do período")).not.toContainText(AUGUST_COMMISSIONS);
   await expect.soft(statCard(page, "Resultado líquido")).not.toContainText(AUGUST_NET);
@@ -98,7 +99,7 @@ test("trocar o mês recalcula o consolidado junto com o extrato", async ({ page,
   await expect
     .soft(page.getByRole("cell", { name: "Drenagem linfática", exact: true }))
     .toBeVisible();
-  expect.soft(calls.map((params) => params.get("period"))).toEqual(["2026-07"]);
+  expect.soft(calls.map((params) => params.get("period")).sort()).toEqual(["2026-06", "2026-07"]);
 });
 
 test("o consolidado é da gestão: o proprietário vê e o profissional não", async ({

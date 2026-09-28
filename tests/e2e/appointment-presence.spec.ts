@@ -98,7 +98,7 @@ function confirmButton(page: Page, patient: string): Locator {
 }
 
 function statusBadge(page: Page): Locator {
-  return page.getByRole("dialog").getByText(/^(Agendado|Confirmado|Falta|Cancelado)$/);
+  return page.getByRole("dialog").getByText(/^(Pendente|Confirmado|Falta|Cancelado)$/);
 }
 
 const REFERENCE = { offset: 60, patient: "Referência Confirmada" };
@@ -236,7 +236,7 @@ test.describe("atalho de confirmar presença na grade", () => {
     await expect.soft(confirmButton(page, TARGET.patient)).toBeVisible();
 
     await targetBlock(page).click();
-    await expect(statusBadge(page)).toHaveText("Agendado");
+    await expect(statusBadge(page)).toHaveText("Pendente");
   });
 
   test("mutation em voo desabilita o atalho e um segundo clique não repete a chamada", async ({
@@ -329,7 +329,7 @@ test.describe("atalho de confirmar presença na lista mobile", () => {
     expect(await tabTo(page, card), "Tabs gastos até focar o card").toBeGreaterThan(0);
 
     await page.keyboard.press("Enter");
-    await expect(statusBadge(page)).toHaveText("Agendado");
+    await expect(statusBadge(page)).toHaveText("Pendente");
     expect.soft(confirmed).toEqual([]);
     await expect.soft(page.getByText("Presença confirmada.")).toBeHidden();
 
@@ -339,7 +339,7 @@ test.describe("atalho de confirmar presença na lista mobile", () => {
     // Espaço também aciona: é o contrato do botão nativo, que uma div com
     // handler de clique não cumpre.
     await card.press(" ");
-    await expect(statusBadge(page)).toHaveText("Agendado");
+    await expect(statusBadge(page)).toHaveText("Pendente");
   });
 });
 

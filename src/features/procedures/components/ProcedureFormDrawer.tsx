@@ -13,8 +13,13 @@ import {
 } from "@/shared/ui";
 import type { Procedure } from "@/shared/types/procedure";
 import { useEquipmentOptions, useProfessionalOptions } from "@/shared/api/lookups";
+import { NO_PROCEDURE_CATEGORY_LABEL, PROCEDURE_CATEGORY_OPTIONS } from "@/shared/lib/procedure-category";
 import { procedureSchema, type ProcedureSchema } from "../schemas";
-import { useCreateProcedure, useUpdateProcedure } from "../hooks/useProcedures";
+import {
+  showProcedureFieldErrors,
+  useCreateProcedure,
+  useUpdateProcedure,
+} from "../hooks/useProcedures";
 import { ProcedureLinkPicker } from "./ProcedureLinkPicker";
 
 const FORM_ID = "procedure-form";
@@ -41,6 +46,7 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
     defaultValues: {
       name: procedure?.name ?? "",
       description: procedure?.description ?? "",
+      category: procedure?.category ?? "",
       duration_minutes: procedure?.duration_minutes ?? 60,
       price: Number(procedure?.price ?? 0),
       commission_type: procedure?.commission_type ?? "percentage",
@@ -60,7 +66,9 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
         await createProcedure.mutateAsync(data);
       }
       onClose();
-    } catch {}
+    } catch (error) {
+      showProcedureFieldErrors(error, form.setError);
+    }
   }
 
   const isPending = createProcedure.isPending || updateProcedure.isPending;
@@ -111,6 +119,15 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
             <p className="text-body-sm text-danger-fg">{errors.description.message}</p>
           )}
         </div>
+
+        <ControlledSelect
+          control={form.control}
+          name="category"
+          label="Categoria"
+          options={PROCEDURE_CATEGORY_OPTIONS}
+          emptyLabel={NO_PROCEDURE_CATEGORY_LABEL}
+          error={errors.category?.message}
+        />
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">

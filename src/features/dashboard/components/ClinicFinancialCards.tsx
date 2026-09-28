@@ -9,6 +9,7 @@ import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
 import { LuxRetryButton, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
+import type { Delta } from "@/shared/lib/delta";
 
 const EMPTY = "—";
 const FAILED_SUB = "Não foi possível carregar";
@@ -20,6 +21,7 @@ function failedSub(waitSeconds: number | undefined): string {
 interface ClinicFinancialCardsProps {
   date: string;
   period: string;
+  dayDelta?: Delta;
   usesCommission: boolean;
   showsFinancial: boolean;
 }
@@ -35,10 +37,11 @@ interface SourceState {
 export function ClinicFinancialCards({
   date,
   period,
+  dayDelta,
   usesCommission,
   showsFinancial,
 }: Readonly<ClinicFinancialCardsProps>) {
-  const summary = useFinancialSummary(period, "", DASHBOARD_STALE_TIME);
+  const summary = useFinancialSummary(period, "", { staleTime: DASHBOARD_STALE_TIME });
   const daily = useRevenueDaily(period, "", DASHBOARD_STALE_TIME);
 
   if (summary.isPending || daily.isPending) {
@@ -88,12 +91,15 @@ export function ClinicFinancialCards({
   });
 
   const dayRevenue = daily.data?.find((point) => point.date === date)?.revenue;
+  const shownDayDelta = day.failed ? undefined : dayDelta;
 
   return (
     <>
       <LuxStatCard
         label="Faturamento do dia"
         {...card(day, dayRevenue, formatDate(date), false)}
+        delta={shownDayDelta?.label}
+        deltaDir={shownDayDelta?.dir}
       />
       <LuxStatCard
         label="Faturamento mensal"

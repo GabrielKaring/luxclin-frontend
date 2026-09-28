@@ -9,7 +9,7 @@ import {
   LuxEmptyState,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { needsReview } from "../lib/eligibility";
+import { needsReview } from "@/shared/lib/appointments/eligibility";
 import { agendaHours } from "../lib/hours";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
 import { formatTime, hourAt, weekdayOf } from "@/shared/lib/datetime";

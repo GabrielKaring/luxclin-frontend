@@ -3,7 +3,7 @@ import { seedAuth } from "./fixtures/auth";
 import { atClinic, IDS } from "./stub/fixtures";
 
 // O backend devolve para `pending` o agendamento que voltou para revisão, e a UI
-// mapeia `pending` para "Agendado". Então os dois agendamentos deste dia têm o
+// mapeia `pending` para "Pendente". Então os dois agendamentos deste dia têm o
 // MESMO status: só a marca de revisão os separa.
 const DAY = "2026-08-03";
 
@@ -103,7 +103,7 @@ test.describe("marcador de revisão na agenda", () => {
     await expect.soft(legend.getByText("Em revisão")).toBeVisible();
 
     for (const status of [
-      "Agendado",
+      "Pendente",
       "Confirmado",
       "Em andamento",
       "Concluído",
@@ -124,10 +124,10 @@ test.describe("marcador de revisão na agenda", () => {
     const inReview = atTime(page, "09:00");
     const awaiting = atTime(page, "10:00");
 
-    // Os dois chegam como `pending` e aparecem como "Agendado": o status não
+    // Os dois chegam como `pending` e aparecem como "Pendente": o status não
     // distingue nada aqui.
-    await expect.soft(inReview.getByText("Agendado")).toBeVisible();
-    await expect.soft(awaiting.getByText("Agendado")).toBeVisible();
+    await expect.soft(inReview.getByText("Pendente")).toBeVisible();
+    await expect.soft(awaiting.getByText("Pendente")).toBeVisible();
 
     const label = inReview.getByText("Em revisão");
     await expect.soft(label).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("motivo da revisão no detalhe do agendamento", () => {
     await expect.soft(details.getByText("Em revisão")).toHaveCount(0);
     await expect.soft(details.getByText(/revisão/i)).toHaveCount(0);
 
-    await expect.soft(details.getByText("Agendado")).toBeVisible();
+    await expect.soft(details.getByText("Pendente")).toBeVisible();
     await expect.soft(detailValue(details, "Horário")).toHaveText("10:00");
     await expect.soft(detailValue(details, "Procedimento")).toHaveText("—");
     await expect.soft(detailValue(details, "Profissional")).toHaveText("Dra. E2E");

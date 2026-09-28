@@ -15,7 +15,7 @@ import {
   LuxChartTooltipContent,
   type ChartConfig,
 } from "@/shared/ui/charts";
-import { useRevenueByProcedure } from "../hooks/useRevenueByProcedure";
+import type { RevenueByProcedureQuery } from "../hooks/useRevenueByProcedure";
 import { FinancialPayloadError, isForbidden } from "@/shared/lib/financial/errors";
 import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 
@@ -64,16 +64,15 @@ function colorFor(slice: Slice, index: number): string {
 interface ProcedureRevenueChartProps {
   period: string;
   professionalId: string;
+  revenue: RevenueByProcedureQuery;
 }
 
 export function ProcedureRevenueChart({
   period,
   professionalId,
+  revenue,
 }: Readonly<ProcedureRevenueChartProps>) {
-  const { data, isPending, isError, error, refetch } = useRevenueByProcedure(
-    period,
-    professionalId,
-  );
+  const { data, isPending, isError, error, refetch } = revenue;
 
   if (isError && isForbidden(error)) return null;
 

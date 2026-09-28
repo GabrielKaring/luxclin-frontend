@@ -663,7 +663,7 @@ test.describe("o status exibido na agenda depois de salvar", () => {
 
     await saveButton(page).click();
 
-    await expect(statusOnList(page, "Agendado")).toBeVisible();
+    await expect(statusOnList(page, "Pendente")).toBeVisible();
     await expect(statusOnList(page, "Confirmado")).toBeHidden();
   });
 

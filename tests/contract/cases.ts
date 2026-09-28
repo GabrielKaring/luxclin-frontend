@@ -980,6 +980,70 @@ const FINANCEIRO: ContractCase[] = [
     expectedStatus: 403,
     expectedCode: "FORBIDDEN",
   },
+  {
+    name: "receita por profissional sem período",
+    method: "GET",
+    path: "/api/v1/financial/revenue-by-professional",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "receita por profissional com período explícito",
+    method: "GET",
+    path: "/api/v1/financial/revenue-by-professional?period=2026-09",
+    role: "owner",
+    expectedStatus: 200,
+  },
+  {
+    name: "receita por profissional com mês fora de 1 a 12",
+    method: "GET",
+    path: "/api/v1/financial/revenue-by-professional?period=2026-13",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "receita por profissional pedida pelo profissional",
+    method: "GET",
+    path: "/api/v1/financial/revenue-by-professional?period=2026-09",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+];
+
+const PAINEL: ContractCase[] = [
+  {
+    name: "atividade recente com o limite do painel",
+    method: "GET",
+    path: "/api/v1/dashboard/activity?limit=10",
+    role: "admin",
+    expectedStatus: 200,
+  },
+  {
+    name: "atividade recente com limite acima de 20",
+    method: "GET",
+    path: "/api/v1/dashboard/activity?limit=21",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "atividade recente com limite zero",
+    method: "GET",
+    path: "/api/v1/dashboard/activity?limit=0",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "atividade recente pedida pelo profissional",
+    method: "GET",
+    path: "/api/v1/dashboard/activity",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
 ];
 
 const LGPD: ContractCase[] = [
@@ -1575,6 +1639,7 @@ export const CASES: readonly ContractCase[] = [
   ...AGENDA,
   ...PRONTUARIO,
   ...FINANCEIRO,
+  ...PAINEL,
   ...LGPD,
   ...SENHA,
   ...SESSAO,

@@ -86,9 +86,34 @@ async function flushPendingRetries(page: Page): Promise<void> {
   await page.evaluate(() => undefined);
 }
 
+const NEIGHBOR_CHARTS = ["Composição da receita", "Repartição por profissional"];
+
+async function waitNeighborCharts(page: Page): Promise<void> {
+  for (const title of NEIGHBOR_CHARTS) {
+    await expect(sectionWith(page, title)).toBeVisible();
+    await expect(sectionWith(page, title).locator(".animate-pulse")).toHaveCount(0);
+  }
+
+  let lastWidth = -1;
+  await expect
+    .poll(
+      async () => {
+        const width = await chart(page)
+          .locator(".recharts-surface")
+          .evaluate((node) => node.getBoundingClientRect().width);
+        const settled = width === lastWidth;
+        lastWidth = width;
+        return settled;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+}
+
 type Rect = { y: number; width: number };
 
 async function drawnBars(page: Page): Promise<Rect[]> {
+  await waitNeighborCharts(page);
   await expect(bars(page).first()).toBeAttached();
 
   return chart(page)
@@ -117,6 +142,7 @@ const labelOf = (row: { name: string; is_deleted?: unknown }): string =>
   row.is_deleted === true ? `${row.name} (excluído)` : row.name;
 
 async function hoverBar(page: Page, index: number): Promise<void> {
+  await waitNeighborCharts(page);
   const bar = bars(page).nth(index);
   await bar.scrollIntoViewIfNeeded();
   const box = await bar.boundingBox();
@@ -397,7 +423,7 @@ test("período sem atendimento concluído explica a ausência em vez de desenhar
 
   await expect(emptyTitle(page)).toBeVisible();
   await expect
-    .soft(page.getByText("Nenhum atendimento foi concluído em agosto de 2026.", { exact: true }))
+    .soft(chart(page).getByText("Nenhum atendimento foi concluído em agosto de 2026.", { exact: true }))
     .toBeVisible();
   await expect.soft(bars(page)).toHaveCount(0);
   await expect.soft(chartFailed(page)).toHaveCount(0);
@@ -441,7 +467,7 @@ test("o gráfico acompanha o filtro por profissional, e o vazio filtrado fala de
   await expect(emptyTitle(page)).toBeVisible();
   await expect
     .soft(
-      page.getByText("Este profissional não concluiu atendimento em agosto de 2026.", {
+      chart(page).getByText("Este profissional não concluiu atendimento em agosto de 2026.", {
         exact: true,
       }),
     )
@@ -478,7 +504,7 @@ test("falha na carga avisa só nesta seção, e tentar novamente refaz a busca d
     .soft(chart(page).getByText("O restante do painel continua disponível."))
     .toBeVisible();
   await expect.soft(chart(page).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
-  await expect.soft(retryButton(page)).toHaveCount(1);
+  await expect.soft(retryButton(page)).toHaveCount(2);
   await expect.soft(bars(page)).toHaveCount(0);
 
   await expect.soft(dailyChart(page).locator(".recharts-surface")).toBeVisible();

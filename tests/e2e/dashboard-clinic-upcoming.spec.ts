@@ -44,6 +44,17 @@ async function stubAgenda(page: Page, items: StubAppointment[]): Promise<void> {
   );
 }
 
+const GRID_WINDOW_DAYS = 7;
+
+function reviewScan(params: URLSearchParams): boolean {
+  const date = params.get("date");
+  const to = params.get("to");
+
+  if (!date || !to) return false;
+
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000 > GRID_WINDOW_DAYS;
+}
+
 const cardTimes = (section: Locator) => section.getByText(/^\d{2}:\d{2}$/);
 
 const upcomingSection = (page: Page) =>
@@ -85,7 +96,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
     await expect.soft(section).not.toContainText("Hugo Em Andamento");
     await expect.soft(section).not.toContainText("Iara Concluída");
     await expect.soft(section).not.toContainText("15:00");
-    await expect.soft(section).toContainText("Agendado");
+    await expect.soft(section).toContainText("Pendente");
     await expect.soft(section).toContainText("Confirmado");
     await expect.soft(section).toContainText("60min");
     await expect.soft(section).toContainText("Limpeza de Pele");
@@ -101,7 +112,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
 
     let reads = 0;
     await page.route(
-      (url) => url.pathname === "/api/proxy/api/v1/appointments",
+      (url) => url.pathname === "/api/proxy/api/v1/appointments" && !reviewScan(url.searchParams),
       async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
         reads += 1;
@@ -169,7 +180,7 @@ test.describe("próximas 4 horas no painel da clínica", () => {
 
     let attempts = 0;
     await page.route(
-      (url) => url.pathname === "/api/proxy/api/v1/appointments",
+      (url) => url.pathname === "/api/proxy/api/v1/appointments" && !reviewScan(url.searchParams),
       async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
         attempts += 1;
