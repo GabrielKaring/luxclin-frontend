@@ -55,6 +55,13 @@ function requireText(field: string, value: unknown): string {
   return value;
 }
 
+function optionalText(field: string, value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") throw new AnalyticsPayloadError(field);
+
+  return value.trim() ? value : null;
+}
+
 function requireDate(value: string): string {
   if (!DATE.test(value)) throw new AnalyticsPayloadError("data de cálculo");
 
@@ -88,8 +95,8 @@ export function normalizeAgeBandRecommendation(
   return {
     age_band: requireText("faixa etária", payload.age_band),
     feature_date: requireDate(payload.feature_date),
-    feature_version: payload.feature_version,
-    model_version: payload.model_version,
+    feature_version: requireText("versão das features", payload.feature_version),
+    model_version: requireText("versão do modelo", payload.model_version),
     low_confidence: payload.low_confidence === true,
     recommendations: normalizeRecommendations(payload.recommendations),
   };
@@ -100,12 +107,12 @@ export function normalizeClientRecommendation(
 ): ClientRecommendation {
   return {
     client_id: requireText("identificador da paciente", payload.client_id),
-    age_band: payload.age_band?.trim() ? payload.age_band : null,
+    age_band: optionalText("faixa etária", payload.age_band),
     missing_age: payload.missing_age === true,
     below_minimum_age: payload.below_minimum_age === true,
     feature_date: requireDate(payload.feature_date),
-    feature_version: payload.feature_version,
-    model_version: payload.model_version,
+    feature_version: requireText("versão das features", payload.feature_version),
+    model_version: requireText("versão do modelo", payload.model_version),
     low_confidence: payload.low_confidence === true,
     recommendations: normalizeRecommendations(payload.recommendations),
   };

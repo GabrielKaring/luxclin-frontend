@@ -108,6 +108,7 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxConfirmDialog` | Diálogo de confirmação de ação destrutiva; `confirmDisabled` trava até a digitação exigida |
 | `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário |
 | `LuxSuggestInput` | Campo com sugestões do vocabulário da clínica |
+| `LuxClientSearch` | Busca de paciente com lista de resultados clicáveis (`{id, name}`); recebe o termo, os resultados e os estados de busca por props, e é alimentado pelo `useClientSearch` |
 | `LuxPhotoLightbox` | Ampliação de foto do antes e depois |
 | `LuxclinMark`, `LuxclinWordmark` | Símbolo e assinatura da marca |
 
