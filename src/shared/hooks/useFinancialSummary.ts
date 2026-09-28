@@ -12,11 +12,15 @@ import {
 import { isAutoRetryable } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
+interface FinancialSummaryOptions {
+  staleTime?: number;
+  enabled?: boolean;
+}
+
 export function useFinancialSummary(
   period: string,
   professionalId = "",
-  staleTime?: number,
-  enabled = true,
+  { staleTime, enabled = true }: FinancialSummaryOptions = {},
 ) {
   return useQuery<FinancialSummary>({
     queryKey: [FINANCIAL_SUMMARY_KEY, period, professionalId],

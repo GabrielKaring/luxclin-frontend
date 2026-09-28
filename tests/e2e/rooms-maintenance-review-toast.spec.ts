@@ -62,4 +62,27 @@ test.describe("aviso de revisão ao agendar manutenção de sala", () => {
       .filter({ hasText: "Manutenção agendada." });
     await expect(toast).toHaveText("Manutenção agendada.");
   });
+
+  test("resposta sem a contagem de marcados avisa só que a manutenção foi agendada, sem abrir a agenda", async ({
+    page,
+  }) => {
+    await page.route("**/api/proxy/api/v1/maintenance-windows", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+
+      const response = await route.fetch();
+      const { data } = await response.json();
+      delete data.flagged_for_review;
+
+      return route.fulfill({ response, json: { data } });
+    });
+
+    await scheduleRoomMaintenance(page, "2026-09-09T08:00", "2026-09-09T12:00");
+
+    const toast = page
+      .getByRole("region", { name: /Notifications/ })
+      .getByRole("listitem")
+      .filter({ hasText: "Manutenção agendada." });
+    await expect(toast).toHaveText("Manutenção agendada.");
+    await expect.soft(seeInAgenda(page)).toHaveCount(0);
+  });
 });

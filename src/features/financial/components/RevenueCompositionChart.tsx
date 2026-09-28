@@ -38,8 +38,6 @@ function categoryColor(category: ProcedureCategory): string {
   return CATEGORY_PALETTE[index % CATEGORY_PALETTE.length];
 }
 
-const UNKNOWN_CATEGORY_COLOR = "var(--color-primary-200)";
-
 interface Slice {
   id: string;
   label: string;
@@ -52,15 +50,13 @@ function sliceOf(category: string | null): Omit<Slice, "revenue"> {
     return { id: "", label: NO_PROCEDURE_CATEGORY_LABEL, color: CHART_NEUTRAL };
   }
 
-  if (isProcedureCategory(category)) {
-    return {
-      id: category,
-      label: PROCEDURE_CATEGORY_LABELS[category],
-      color: categoryColor(category),
-    };
-  }
+  const known: ProcedureCategory = isProcedureCategory(category) ? category : "other";
 
-  return { id: category, label: category, color: UNKNOWN_CATEGORY_COLOR };
+  return {
+    id: known,
+    label: PROCEDURE_CATEGORY_LABELS[known],
+    color: categoryColor(known),
+  };
 }
 
 function byCategory(rows: ProcedureRevenue[]): Slice[] {

@@ -109,6 +109,30 @@ test("a composição soma a receita por categoria e junta o que não tem categor
   await expect.soft(sectionWith(page, COMPOSITION).locator(".recharts-pie-sector")).toHaveCount(4);
 });
 
+test("categoria fora das conhecidas entra em Outros, somada à categoria outros, sem expor o valor cru", async ({
+  page,
+  context,
+}) => {
+  await page.route(isByProcedure, async (route) => {
+    const response = await route.fetch();
+    const { data } = await response.json();
+    const [first] = data;
+    const extra = [
+      { ...first, procedure_id: `${first.procedure_id}-laser`, category: "laser", revenue: 250 },
+      { ...first, procedure_id: `${first.procedure_id}-outros`, category: "other", revenue: 150 },
+    ];
+
+    return route.fulfill({ response, json: { data: [...data, ...extra] } });
+  });
+
+  await openPanel(page, context);
+
+  await expect(categoryRows(page)).toHaveCount(AUGUST_BY_CATEGORY.length + 1);
+  await expect.soft(categoryRows(page).filter({ hasText: "Outros" })).toHaveCount(1);
+  await expect.soft(categoryRows(page).filter({ hasText: "Outros" })).toContainText("R$ 400,00");
+  await expect.soft(sectionWith(page, COMPOSITION)).not.toContainText("laser");
+});
+
 test("as barras mostram bruto e repasse de cada profissional, com o desligado identificado, e ignoram o filtro", async ({
   page,
   context,

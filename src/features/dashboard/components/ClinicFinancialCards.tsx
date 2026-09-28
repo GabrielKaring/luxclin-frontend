@@ -41,7 +41,7 @@ export function ClinicFinancialCards({
   usesCommission,
   showsFinancial,
 }: Readonly<ClinicFinancialCardsProps>) {
-  const summary = useFinancialSummary(period, "", DASHBOARD_STALE_TIME);
+  const summary = useFinancialSummary(period, "", { staleTime: DASHBOARD_STALE_TIME });
   const daily = useRevenueDaily(period, "", DASHBOARD_STALE_TIME);
 
   if (summary.isPending || daily.isPending) {

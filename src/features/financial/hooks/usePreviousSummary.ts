@@ -16,7 +16,7 @@ export function usePreviousSummary(
 ): PreviousSummary | undefined {
   const closed = isClosedPeriod(period, useClinicTimezone());
   const previousPeriod = shiftPeriod(period, -1);
-  const { data } = useFinancialSummary(previousPeriod, professionalId, undefined, closed);
+  const { data } = useFinancialSummary(previousPeriod, professionalId, { enabled: closed });
 
   if (!closed || !data) return undefined;
 

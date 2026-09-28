@@ -8,6 +8,7 @@ import { calendarDate } from "@/shared/lib/datetime";
 import { AGENDA_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type {
+  MaintenanceWindow,
   PaginatedMaintenanceWindows,
   ScheduledMaintenanceWindow,
 } from "@/shared/types/maintenance";
@@ -49,8 +50,10 @@ export function useScheduleMaintenance() {
         const error = await response.json().catch(() => ({}));
         throw new Error(parseApiError(error, "Erro ao agendar a manutenção."));
       }
-      const body = (await response.json()) as { data: ScheduledMaintenanceWindow };
-      return body.data;
+      const body = (await response.json()) as {
+        data: MaintenanceWindow & Partial<Pick<ScheduledMaintenanceWindow, "flagged_for_review">>;
+      };
+      return { ...body.data, flagged_for_review: body.data.flagged_for_review ?? 0 };
     },
     onSuccess: (scheduled) => {
       invalidateMaintenance(queryClient);
