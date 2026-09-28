@@ -1046,6 +1046,64 @@ const PAINEL: ContractCase[] = [
   },
 ];
 
+const RECOMENDACAO: ContractCase[] = [
+  {
+    name: "faixas etárias que recebem recomendação, pedidas pelo owner",
+    method: "GET",
+    path: "/api/v1/analytics/age-bands",
+    role: "owner",
+    expectedStatus: 200,
+  },
+  {
+    name: "faixas etárias pedidas pelo profissional",
+    method: "GET",
+    path: "/api/v1/analytics/age-bands",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+  {
+    name: "propensão da faixa de menor de idade, que não recebe recomendação",
+    method: "GET",
+    path: "/api/v1/analytics/procedure-propensity?age_band=0-17",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "propensão sem a faixa etária",
+    method: "GET",
+    path: "/api/v1/analytics/procedure-propensity",
+    role: "admin",
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "propensão por faixa pedida pelo profissional",
+    method: "GET",
+    path: "/api/v1/analytics/procedure-propensity?age_band=25-34",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+  {
+    name: "propensão de uma paciente inexistente",
+    method: "GET",
+    path: `/api/v1/analytics/procedure-propensity/clients/${UNKNOWN_ID}`,
+    role: "admin",
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+  {
+    name: "propensão por paciente pedida pelo profissional",
+    method: "GET",
+    path: "/api/v1/analytics/procedure-propensity/clients/{client}",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+];
+
 const LGPD: ContractCase[] = [
   {
     name: "solicitação LGPD sem autenticação",
@@ -1640,6 +1698,7 @@ export const CASES: readonly ContractCase[] = [
   ...PRONTUARIO,
   ...FINANCEIRO,
   ...PAINEL,
+  ...RECOMENDACAO,
   ...LGPD,
   ...SENHA,
   ...SESSAO,
