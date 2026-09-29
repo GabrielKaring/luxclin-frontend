@@ -1,22 +1,13 @@
-import { Sparkles } from "lucide-react";
 import type { ProcedureRecommendation } from "@/shared/types/analytics";
-import { LuxEmptyState } from "@/shared/ui";
 import { formatSharePercent } from "../lib/recommendation";
+import { NoRecommendationData } from "./RecommendationStates";
 
 interface RecommendationListProps {
   recommendations: readonly ProcedureRecommendation[];
 }
 
 export function RecommendationList({ recommendations }: Readonly<RecommendationListProps>) {
-  if (recommendations.length === 0) {
-    return (
-      <LuxEmptyState
-        icon={<Sparkles className="size-6" />}
-        title="Ainda não há dados suficientes para este recorte"
-        message="Escolha outra paciente ou outra faixa etária."
-      />
-    );
-  }
+  if (recommendations.length === 0) return <NoRecommendationData />;
 
   return (
     <ol aria-label="Procedimentos recomendados" className="flex flex-col divide-y divide-neutral-100">

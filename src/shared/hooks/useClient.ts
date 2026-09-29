@@ -10,7 +10,7 @@ export function useClient(id: string) {
   return useQuery<{ data: Client }>({
     queryKey: [CLIENT_KEY, id],
     queryFn: async () => {
-      const response = await api(`/api/proxy/api/v1/clients/${id}`);
+      const response = await api(`/api/proxy/api/v1/clients/${encodeURIComponent(id)}`);
       if (response.status === 404) throw new ClientNotFoundError();
       if (!response.ok) throw new Error("Erro ao carregar paciente.");
       return response.json();

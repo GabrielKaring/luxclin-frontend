@@ -4,9 +4,14 @@ import { UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useClientSearch } from "@/shared/hooks/useClientSearch";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
-import { LuxClientSearch, LuxEmptyState } from "@/shared/ui";
+import { LuxClientSearch, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { useClientPropensity } from "../hooks/useClientPropensity";
 import { ClientRecommendationResult } from "./ClientRecommendationResult";
+import {
+  RecommendationFailure,
+  RecommendationPrompt,
+  RecommendationSkeleton,
+} from "./RecommendationStates";
 
 export interface SelectedClient {
   id: string;
@@ -37,7 +42,11 @@ export function ClientRecommendationPanel({
         selectedId={selected?.id}
       />
 
-      {selected && <SelectedClientRecommendation key={selected.id} client={selected} />}
+      {selected ? (
+        <SelectedClientRecommendation key={selected.id} client={selected} />
+      ) : (
+        <RecommendationPrompt message="Busque a paciente pelo nome para ver as recomendações." />
+      )}
     </div>
   );
 }
@@ -57,7 +66,32 @@ function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedCli
     );
   }
 
-  if (!name || !propensity.data) return null;
+  if (confirmation.isError) {
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar a paciente"
+        action={
+          <LuxRetryButton isFetching={confirmation.isFetching} onRetry={confirmation.refetch} />
+        }
+      />
+    );
+  }
 
-  return <ClientRecommendationResult clientName={name} recommendation={propensity.data} />;
+  if (!name) return <RecommendationSkeleton label="Carregando a paciente" />;
+
+  if (propensity.data) {
+    return <ClientRecommendationResult clientName={name} recommendation={propensity.data} />;
+  }
+
+  if (propensity.isError) {
+    return (
+      <RecommendationFailure
+        error={propensity.error}
+        isFetching={propensity.isFetching}
+        onRetry={propensity.refetch}
+      />
+    );
+  }
+
+  return <RecommendationSkeleton label="Carregando as recomendações" />;
 }

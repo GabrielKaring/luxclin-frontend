@@ -1,4 +1,5 @@
 import { LuxAccessDenied, LuxPageHeader } from "@/shared/ui";
+import { ACCESS_DENIED_MESSAGE } from "../lib/recommendation";
 import { AnalyticsView } from "./AnalyticsView";
 
 interface AnalyticsScreenProps {
@@ -11,7 +12,7 @@ export function AnalyticsScreen({ canView, initialClientId }: Readonly<Analytics
     return (
       <div>
         <LuxPageHeader title="Recomendações" />
-        <LuxAccessDenied message="Você não tem acesso a esta área." />
+        <LuxAccessDenied message={ACCESS_DENIED_MESSAGE} />
       </div>
     );
   }

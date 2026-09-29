@@ -7,6 +7,8 @@ export const RECOMMENDATION_MODES = [
   { value: "age-band", label: "Por faixa etária" },
 ] as const satisfies readonly { value: RecommendationMode; label: string }[];
 
+export const ACCESS_DENIED_MESSAGE = "Você não tem acesso a esta área.";
+
 export function ageBandProfileTitle(band: AgeBand): string {
   return `Perfil da faixa ${band}`;
 }
