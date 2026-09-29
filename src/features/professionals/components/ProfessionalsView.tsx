@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Search, UserCog } from "lucide-react";
+import { Search, UserCog, UserPlus } from "lucide-react";
 import { useProfessionalOptions } from "@/shared/api/lookups";
 import { HttpLoadError } from "@/shared/lib/http-error";
 import {
+  Button,
   Input,
   LuxAccessUnconfirmed,
   LuxCardGridSkeleton,
@@ -27,10 +28,21 @@ import {
   tabCounts,
   type TeamTab,
 } from "../lib/filters";
+import { jobTitleSuggestions } from "../lib/job-titles";
+import { ProfessionalFormDrawer } from "./ProfessionalFormDrawer";
 import { ProfessionalsGrid } from "./ProfessionalsGrid";
 import { ProfessionalsIndicators } from "./ProfessionalsIndicators";
 
 const TITLE = "Profissionais";
+
+function NewProfessionalButton({ onClick }: Readonly<{ onClick: () => void }>) {
+  return (
+    <Button onClick={onClick}>
+      <UserPlus />
+      Novo profissional
+    </Button>
+  );
+}
 
 function isForbidden(error: unknown): boolean {
   return error instanceof HttpLoadError && error.status === 403;
@@ -47,6 +59,7 @@ function subtitle(professionals: readonly Professional[] | undefined): string | 
 export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission: boolean }>) {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<TeamTab>("all");
+  const [drawer, setDrawer] = useState<{ professional?: Professional } | null>(null);
   const team = useProfessionalOptions();
   const metrics = useTeamMetrics();
 
@@ -60,10 +73,16 @@ export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission:
   }
 
   const counts = team.data ? tabCounts(team.data) : undefined;
+  const openCreate = () => setDrawer({});
+  const openEdit = (professional: Professional) => setDrawer({ professional });
 
   return (
     <div>
-      <LuxPageHeader title={TITLE} subtitle={subtitle(team.data)} />
+      <LuxPageHeader
+        title={TITLE}
+        subtitle={subtitle(team.data)}
+        actions={<NewProfessionalButton onClick={openCreate} />}
+      />
 
       <ProfessionalsIndicators metrics={metrics} usesCommission={usesCommission} />
 
@@ -84,6 +103,7 @@ export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission:
             icon={<UserCog className="size-6" />}
             title="Nenhum profissional cadastrado"
             message="Cadastre a equipe para distribuir os atendimentos na agenda e acompanhar a produção de cada profissional."
+            action={<NewProfessionalButton onClick={openCreate} />}
           />
         )}
 
@@ -118,11 +138,20 @@ export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission:
                 usesCommission={usesCommission}
                 search={search}
                 onClearSearch={() => setSearch("")}
+                onEdit={openEdit}
               />
             </TabsContent>
           </Tabs>
         )}
       </div>
+
+      {drawer && (
+        <ProfessionalFormDrawer
+          professional={drawer.professional}
+          jobTitleSuggestions={jobTitleSuggestions(team.data)}
+          onClose={() => setDrawer(null)}
+        />
+      )}
     </div>
   );
 }

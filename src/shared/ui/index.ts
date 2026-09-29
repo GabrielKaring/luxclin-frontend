@@ -48,6 +48,12 @@ export {
   SelectSeparator,
 } from "./primitives/select";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "./primitives/dropdown-menu";
 export { LuxSegmentedControl } from "./primitives/lux-segmented-control";
 export { Textarea } from "./primitives/textarea";
 

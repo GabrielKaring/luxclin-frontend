@@ -13,6 +13,7 @@ interface ProfessionalsGridProps {
   usesCommission: boolean;
   search: string;
   onClearSearch: () => void;
+  onEdit: (professional: Professional) => void;
 }
 
 export function ProfessionalsGrid({
@@ -21,6 +22,7 @@ export function ProfessionalsGrid({
   usesCommission,
   search,
   onClearSearch,
+  onEdit,
 }: Readonly<ProfessionalsGridProps>) {
   if (professionals.length === 0) {
     const term = search.trim();
@@ -51,6 +53,7 @@ export function ProfessionalsGrid({
           professional={professional}
           metrics={metrics.isPending ? null : cardMetrics(byId.get(professional.id))}
           usesCommission={usesCommission}
+          onEdit={onEdit}
         />
       ))}
     </div>

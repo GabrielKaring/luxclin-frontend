@@ -752,6 +752,34 @@ export const PROCEDURES = [
   },
 ];
 
+export const CATALOG_IDS = {
+  drainage: "22222222-2222-4222-8222-2222222222c1",
+  cryolipolysis: "22222222-2222-4222-8222-2222222222c2",
+};
+
+export const PROCEDURE_CATALOG = [
+  PROCEDURES[0],
+  {
+    ...PROCEDURES[0],
+    id: CATALOG_IDS.drainage,
+    name: "Drenagem Linfática",
+    category: "body",
+    category_label: "Corporal",
+    equipment: [],
+    professionals: [],
+  },
+  {
+    ...PROCEDURES[0],
+    id: CATALOG_IDS.cryolipolysis,
+    name: "Criolipólise",
+    category: "technology",
+    category_label: "Tecnologia",
+    is_active: false,
+    equipment: [],
+    professionals: [],
+  },
+];
+
 export const ROOMS = [
   { id: IDS.room, name: "Sala 1", capacity: 2, is_active: true, created_at: "2026-08-01T12:00:00" },
 ];

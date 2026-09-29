@@ -4,6 +4,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import type { Professional } from "@/shared/types/professional";
 import { PASSWORD_MESSAGES, passwordSchema } from "@/shared/lib/password";
 import {
   ADDENDUM_ON_CREATE,
@@ -61,6 +62,7 @@ import {
   PRIVACY_REQUESTS,
   PRIVACY_REQUEST_IDS,
   PROCEDURES,
+  PROCEDURE_CATALOG,
   PROFESSIONALS,
   PROFESSIONALS_ROSTER,
   PROFESSIONAL_DASHBOARD,
@@ -420,6 +422,70 @@ function canAddPhotos(status: string, role: Role | null): boolean {
 
 function invalidProfessional(res: ServerResponse): void {
   invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
+}
+
+const KNOWN_PROFESSIONALS: readonly Professional[] = [...PROFESSIONALS_ROSTER, ...TEAM_WITH_REVIEW];
+
+const CREATED_PROFESSIONAL_ID = "33333333-3333-4333-8333-3333333333c1";
+
+type ProfessionalForm = {
+  name?: string;
+  email?: string;
+  job_title?: string;
+  council_registration?: string | null;
+  procedure_ids?: unknown;
+  is_active?: boolean;
+};
+
+function professionalFormErrors(sent: ProfessionalForm, checkEmail: boolean): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  if (checkEmail && KNOWN_PROFESSIONALS.some((person) => person.email === sent.email)) {
+    errors.email = ["E-mail já está em uso."];
+  }
+  const ids = Array.isArray(sent.procedure_ids) ? sent.procedure_ids : [];
+  ids.forEach((id, index) => {
+    if (!PROCEDURE_CATALOG.some((procedure) => procedure.id === id && procedure.is_active)) {
+      errors[`procedure_ids.${index}`] = ["Procedimento não encontrado ou inativo."];
+    }
+  });
+  return errors;
+}
+
+function linkedProfile(sent: ProfessionalForm): Pick<Professional, "procedure_ids" | "specialties"> {
+  const ids = Array.isArray(sent.procedure_ids) ? (sent.procedure_ids as string[]) : [];
+  const categories = new Set(
+    PROCEDURE_CATALOG.filter((procedure) => ids.includes(procedure.id)).map((procedure) => procedure.category),
+  );
+  const specialties = Object.entries(PROCEDURE_CATEGORY_LABELS)
+    .filter(([value]) => categories.has(value))
+    .map(([value, label]) => ({ value, label }) as Professional["specialties"][number]);
+
+  return { procedure_ids: ids, specialties };
+}
+
+// Sem estado: salvar não muda o que o GET /professionals devolve depois. A spec
+// que precisa da listagem atualizada reflete a resposta da mutation por page.route.
+function saveProfessional(
+  res: ServerResponse,
+  sent: ProfessionalForm,
+  base: Professional,
+  status: number,
+): void {
+  const errors = professionalFormErrors(sent, status === 201);
+  if (Object.keys(errors).length > 0) return invalid(res, errors);
+
+  ok(
+    res,
+    {
+      ...base,
+      name: sent.name ?? base.name,
+      job_title: sent.job_title ?? null,
+      council_registration: sent.council_registration || null,
+      is_active: sent.is_active ?? base.is_active,
+      ...linkedProfile(sent),
+    },
+    status,
+  );
 }
 
 function weakPassword(password: string, confirmation: string | undefined): string | null {
@@ -1120,6 +1186,32 @@ const routes: Record<string, Handler> = {
 
     return ok(res, fault === "appointments-in-review" ? TEAM_WITH_REVIEW : TEAM);
   }),
+  "POST /api/v1/professionals": guard(
+    ["owner", "admin"],
+    requireFields(["name", "email", "job_title"], ({ body }, res) => {
+      const sent = body as ProfessionalForm;
+      return saveProfessional(
+        res,
+        sent,
+        {
+          id: CREATED_PROFESSIONAL_ID,
+          name: String(sent.name),
+          email: String(sent.email),
+          is_owner: false,
+          is_active: true,
+          pending_activation: true,
+          job_title: null,
+          council_registration: null,
+          specialties: [],
+          procedure_ids: [],
+          upcoming_appointments_count: 0,
+          current_absence: null,
+          next_absence: null,
+        },
+        201,
+      );
+    }),
+  ),
 
   "GET /api/v1/clients": ({ search }, res) => {
     const active = search.get("active");
@@ -1163,11 +1255,12 @@ const routes: Record<string, Handler> = {
     }),
   ),
 
-  "GET /api/v1/procedures": ({ search }, res) => {
+  "GET /api/v1/procedures": ({ search, fault }, res) => {
     const term = search.get("search")?.toLowerCase();
-    const items = term
-      ? PROCEDURES.filter((p) => p.name.toLowerCase().includes(term))
-      : PROCEDURES;
+    const active = search.get("active");
+    let items = fault === "professionals-roster" ? PROCEDURE_CATALOG : PROCEDURES;
+    if (term) items = items.filter((p) => p.name.toLowerCase().includes(term));
+    if (active !== null) items = items.filter((p) => String(p.is_active) === active);
     return paginated(res, items);
   },
   "POST /api/v1/procedures": guard(
@@ -1822,6 +1915,18 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     pattern: /^\/api\/v1\/equipment\/[^/]+\/activate$/,
     handler: guard(["owner", "admin"], (ctx, res) =>
       ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: true }),
+    ),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/professionals\/[^/]+$/,
+    handler: guard(
+      ["owner", "admin"],
+      requireFields(["name", "job_title"], (ctx, res) => {
+        const target = KNOWN_PROFESSIONALS.find((person) => person.id === segment(ctx.path, -1));
+        if (!target) return notFound(res);
+        return saveProfessional(res, ctx.body as ProfessionalForm, target, 200);
+      }),
     ),
   },
   // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois
