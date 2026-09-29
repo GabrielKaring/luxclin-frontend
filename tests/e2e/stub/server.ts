@@ -62,6 +62,7 @@ import {
   PRIVACY_REQUEST_IDS,
   PROCEDURES,
   PROFESSIONALS,
+  PROFESSIONALS_ROSTER,
   PROFESSIONAL_DASHBOARD,
   RECORD_BY_APPOINTMENT,
   RECORD_STATES,
@@ -1113,9 +1114,12 @@ const routes: Record<string, Handler> = {
   ),
 
   // A agenda com revisões traz mais um profissional, para que o filtro recorte a conta.
-  "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) =>
-    ok(res, fault === "appointments-in-review" ? TEAM_WITH_REVIEW : TEAM),
-  ),
+  "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) => {
+    if (fault === "professionals-roster") return ok(res, PROFESSIONALS_ROSTER);
+    if (fault === "professionals-empty") return ok(res, []);
+
+    return ok(res, fault === "appointments-in-review" ? TEAM_WITH_REVIEW : TEAM);
+  }),
 
   "GET /api/v1/clients": ({ search }, res) => {
     const active = search.get("active");

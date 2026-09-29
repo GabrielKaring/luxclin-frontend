@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { CalendarDays, Receipt } from "lucide-react";
+import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { cn } from "@/shared/lib/utils";
+import { avatarColor, Button, Card, LuxAvatar, LuxBadge, LuxSkeleton } from "@/shared/ui";
+import type { Professional } from "@/shared/types/professional";
+import type { CardMetrics } from "../lib/metrics";
+import { professionalStatus, roleLine } from "../lib/status";
+
+interface ProfessionalCardProps {
+  professional: Professional;
+  metrics: CardMetrics | null;
+  usesCommission: boolean;
+}
+
+export function ProfessionalCard({
+  professional,
+  metrics,
+  usesCommission,
+}: Readonly<ProfessionalCardProps>) {
+  const timeZone = useClinicTimezone();
+  const status = professionalStatus(professional, timeZone);
+  const role = roleLine(professional);
+  const query = `?professional=${encodeURIComponent(professional.id)}`;
+
+  const figures = [
+    { label: "Sessões · mês", value: metrics?.sessions },
+    { label: "Receita · mês", value: metrics?.revenue },
+    ...(usesCommission ? [{ label: "Repasse · mês", value: metrics?.commissions }] : []),
+  ];
+
+  return (
+    <Card className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex items-start gap-3.5">
+        <LuxAvatar name={professional.name} size="lg" color={avatarColor(professional.name)} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-h3 truncate">{professional.name}</h3>
+            <LuxBadge variant={status.variant} dot>
+              {status.label}
+            </LuxBadge>
+          </div>
+          {role && <p className="text-body-sm mt-0.5 text-neutral-600">{role}</p>}
+          {professional.specialties.length > 0 && (
+            <ul aria-label="Especialidades" className="mt-2 flex flex-wrap gap-1.5">
+              {professional.specialties.map((specialty) => (
+                <li key={specialty.value}>
+                  <LuxBadge variant="neutral">{specialty.label}</LuxBadge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <dl
+        className={cn(
+          "grid gap-3 border-t border-neutral-100 pt-4",
+          usesCommission ? "grid-cols-3" : "grid-cols-2",
+        )}
+      >
+        {figures.map((figure) => (
+          <div key={figure.label} className="min-w-0">
+            <dt className="text-caption">{figure.label}</dt>
+            <dd className="lux-num text-body font-bold">
+              {figure.value ?? <LuxSkeleton className="mt-1 h-4 w-12" />}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-auto flex gap-2">
+        <Button asChild variant="secondary" size="sm" className="flex-1">
+          <Link
+            href={`/appointments${query}`}
+            aria-label={`Ver agenda de ${professional.name}`}
+          >
+            <CalendarDays />
+            Ver agenda
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm" className="flex-1">
+          <Link href={`/financial${query}`} aria-label={`Financeiro de ${professional.name}`}>
+            <Receipt />
+            Financeiro
+          </Link>
+        </Button>
+      </div>
+    </Card>
+  );
+}

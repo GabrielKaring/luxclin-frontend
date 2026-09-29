@@ -1,12 +1,12 @@
 "use client";
 
 import { Users } from "lucide-react";
+import { useRevenueByProfessional } from "@/shared/hooks/useRevenueByProfessional";
 import { isForbidden } from "@/shared/lib/financial/errors";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { ProfessionalRevenue } from "@/shared/types/financial";
 import { LuxEmptyState } from "@/shared/ui";
-import { useRevenueByProfessional } from "../hooks/useRevenueByProfessional";
 import { FinancialChartCard } from "./FinancialChartCard";
 
 function subtitleOf(period: string, filtered: boolean): string {

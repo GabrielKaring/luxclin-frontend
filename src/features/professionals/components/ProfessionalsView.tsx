@@ -1,0 +1,128 @@
+"use client";
+
+import { useState } from "react";
+import { Search, UserCog } from "lucide-react";
+import { useProfessionalOptions } from "@/shared/api/lookups";
+import { HttpLoadError } from "@/shared/lib/http-error";
+import {
+  Input,
+  LuxAccessUnconfirmed,
+  LuxCardGridSkeleton,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/ui";
+import type { Professional } from "@/shared/types/professional";
+import { useTeamMetrics } from "../hooks/useTeamMetrics";
+import {
+  filterTeam,
+  isTeamTab,
+  TEAM_TAB_LABELS,
+  TEAM_TABS,
+  tabCounts,
+  type TeamTab,
+} from "../lib/filters";
+import { ProfessionalsGrid } from "./ProfessionalsGrid";
+import { ProfessionalsIndicators } from "./ProfessionalsIndicators";
+
+const TITLE = "Profissionais";
+
+function isForbidden(error: unknown): boolean {
+  return error instanceof HttpLoadError && error.status === 403;
+}
+
+function subtitle(professionals: readonly Professional[] | undefined): string | undefined {
+  if (!professionals) return undefined;
+
+  const active = professionals.filter((professional) => professional.is_active).length;
+
+  return `${professionals.length} na equipe · ${active} ${active === 1 ? "ativo" : "ativos"}`;
+}
+
+export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission: boolean }>) {
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState<TeamTab>("all");
+  const team = useProfessionalOptions();
+  const metrics = useTeamMetrics();
+
+  if (team.isError && isForbidden(team.error)) {
+    return (
+      <div>
+        <LuxPageHeader title={TITLE} />
+        <LuxAccessUnconfirmed />
+      </div>
+    );
+  }
+
+  const counts = team.data ? tabCounts(team.data) : undefined;
+
+  return (
+    <div>
+      <LuxPageHeader title={TITLE} subtitle={subtitle(team.data)} />
+
+      <ProfessionalsIndicators metrics={metrics} usesCommission={usesCommission} />
+
+      <div className="mt-6">
+        {team.isPending && (
+          <LuxCardGridSkeleton label="Carregando profissionais" rows={4} className="lg:grid-cols-2" />
+        )}
+
+        {team.isError && (
+          <LuxLoadFailed
+            title="Não foi possível carregar os profissionais"
+            action={<LuxRetryButton isFetching={team.isFetching} onRetry={team.refetch} />}
+          />
+        )}
+
+        {team.data?.length === 0 && (
+          <LuxEmptyState
+            icon={<UserCog className="size-6" />}
+            title="Nenhum profissional cadastrado"
+            message="Cadastre a equipe para distribuir os atendimentos na agenda e acompanhar a produção de cada profissional."
+          />
+        )}
+
+        {team.data && team.data.length > 0 && (
+          <Tabs value={tab} onValueChange={(value) => isTeamTab(value) && setTab(value)}>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative w-full max-w-sm">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
+                <Input
+                  type="search"
+                  aria-label="Buscar profissional"
+                  placeholder="Buscar por nome, função, registro ou especialidade"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              <TabsList aria-label="Situação do profissional">
+                {TEAM_TABS.map((value) => (
+                  <TabsTrigger key={value} value={value}>
+                    {TEAM_TAB_LABELS[value]}
+                    <span className="lux-num ml-1.5">{counts?.[value]}</span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+
+            <TabsContent value={tab} className="pt-6">
+              <ProfessionalsGrid
+                professionals={filterTeam(team.data, tab, search)}
+                metrics={metrics.current}
+                usesCommission={usesCommission}
+                search={search}
+                onClearSearch={() => setSearch("")}
+              />
+            </TabsContent>
+          </Tabs>
+        )}
+      </div>
+    </div>
+  );
+}

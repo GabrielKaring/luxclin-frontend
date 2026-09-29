@@ -22,6 +22,8 @@ export type Fault =
   | "clinic-timezone-unknown"
   | "clinic-timezone-equivalent"
   | "onboarding-pending"
+  | "professionals-empty"
+  | "professionals-roster"
   | "close-rejected"
   | "close-unavailable"
   | "close-without-commission"
@@ -61,6 +63,8 @@ const FAULTS: readonly Fault[] = [
   "clinic-timezone-unknown",
   "clinic-timezone-equivalent",
   "onboarding-pending",
+  "professionals-empty",
+  "professionals-roster",
   "close-rejected",
   "close-unavailable",
   "close-without-commission",
@@ -1209,6 +1213,64 @@ export const TEAM_OWNER = professionalResource(
 export const TEAM = [TEAM_PROFESSIONAL, TEAM_OWNER];
 
 export const TEAM_WITH_REVIEW = [TEAM_PROFESSIONAL, TEAM_PROFESSIONAL_IN_REVIEW, TEAM_OWNER];
+
+export const ROSTER_IDS = {
+  onLeave: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+  invited: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+  inactive: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+};
+
+const ALL_DAY_ABSENCE_ENDING_OCT_5 = {
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+  starts_at: "2026-09-20T04:00:00.000Z",
+  ends_at: "2026-10-06T04:00:00.000Z",
+  reason: "Férias",
+};
+
+const FUTURE_ABSENCE = {
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+  starts_at: "2026-11-02T04:00:00.000Z",
+  ends_at: "2026-11-05T04:00:00.000Z",
+  reason: null,
+};
+
+/**
+ * Equipe com um profissional em cada situação da listagem, na ordem por nome
+ * que o backend devolve. Fica fora do `TEAM` porque as specs de agenda contam
+ * as colunas da grade pela posição.
+ */
+export const PROFESSIONALS_ROSTER: readonly Professional[] = [
+  professionalResource(
+    { id: ROSTER_IDS.onLeave, name: "Ana Ausente", email: "ana.ausente@luxclin.app.br" },
+    {
+      pending_activation: true,
+      job_title: "Esteticista",
+      specialties: [{ value: "facial", label: "Facial" }],
+      current_absence: ALL_DAY_ABSENCE_ENDING_OCT_5,
+    },
+  ),
+  professionalResource(
+    { id: ROSTER_IDS.invited, name: "Bruno Convidado", email: "bruno.convidado@luxclin.app.br" },
+    { pending_activation: true, council_registration: "CRM 999", next_absence: FUTURE_ABSENCE },
+  ),
+  professionalResource(
+    { id: ROSTER_IDS.inactive, name: "Carla Inativa", email: "carla.inativa@luxclin.app.br" },
+    {
+      is_active: false,
+      pending_activation: true,
+      job_title: "Fisioterapeuta",
+      council_registration: "CREFITO 777",
+      specialties: [
+        { value: "body", label: "Corporal" },
+        { value: "technology", label: "Tecnologia" },
+      ],
+      upcoming_appointments_count: 2,
+      current_absence: ALL_DAY_ABSENCE_ENDING_OCT_5,
+    },
+  ),
+  TEAM_PROFESSIONAL,
+  TEAM_OWNER,
+];
 
 function reviewAppointment(
   id: string,
