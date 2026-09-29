@@ -22,9 +22,9 @@ export function useClientPropensity(clientId: string | null) {
         throw await analyticsLoadError(response, "Erro ao carregar as recomendações da paciente.");
       }
 
-      const body = (await response.json()) as { data: ApiClientRecommendation };
+      const body = (await response.json()) as { data?: ApiClientRecommendation | null } | null;
 
-      return normalizeClientRecommendation(body.data);
+      return normalizeClientRecommendation(body?.data);
     },
     enabled: Boolean(clientId),
     retry: (count, error) => isAutoRetryable(error) && count < 1,

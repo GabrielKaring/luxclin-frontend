@@ -1,5 +1,4 @@
 import type {
-  AgeBand,
   AgeBandRecommendation,
   ClientRecommendation,
   ProcedureRecommendation,
@@ -24,16 +23,16 @@ interface ApiRecommendationSnapshot {
   feature_version: string;
   model_version: string;
   low_confidence: boolean;
-  recommendations: ApiProcedureRecommendation[] | null;
+  recommendations: (ApiProcedureRecommendation | null)[] | null;
 }
 
 export interface ApiAgeBandRecommendation extends ApiRecommendationSnapshot {
-  age_band: AgeBand;
+  age_band: string;
 }
 
 export interface ApiClientRecommendation extends ApiRecommendationSnapshot {
   client_id: string;
-  age_band: AgeBand | null;
+  age_band: string | null;
   missing_age: boolean;
   below_minimum_age: boolean;
 }
@@ -68,7 +67,19 @@ function requireDate(value: string): string {
   return value;
 }
 
-function normalizeRecommendation(row: ApiProcedureRecommendation): ProcedureRecommendation {
+function requireObject<T extends object>(field: string, value: T | null | undefined): T {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new AnalyticsPayloadError(field);
+  }
+
+  return value;
+}
+
+function normalizeRecommendation(
+  item: ApiProcedureRecommendation | null | undefined,
+): ProcedureRecommendation {
+  const row = requireObject("procedimento recomendado", item);
+
   return {
     procedure_id: requireText("identificador do procedimento", row.procedure_id),
     procedure_name: requireText("nome do procedimento", row.procedure_name),
@@ -82,7 +93,7 @@ function normalizeRecommendation(row: ApiProcedureRecommendation): ProcedureReco
 }
 
 function normalizeRecommendations(
-  rows: ApiProcedureRecommendation[] | null,
+  rows: (ApiProcedureRecommendation | null)[] | null,
 ): ProcedureRecommendation[] {
   if (rows === null || rows === undefined) return [];
   if (!Array.isArray(rows)) throw new AnalyticsPayloadError("recomendações");
@@ -93,8 +104,10 @@ function normalizeRecommendations(
 }
 
 export function normalizeAgeBandRecommendation(
-  payload: ApiAgeBandRecommendation,
+  data: ApiAgeBandRecommendation | null | undefined,
 ): AgeBandRecommendation {
+  const payload = requireObject("dados", data);
+
   return {
     age_band: requireText("faixa etária", payload.age_band),
     feature_date: requireDate(payload.feature_date),
@@ -106,8 +119,10 @@ export function normalizeAgeBandRecommendation(
 }
 
 export function normalizeClientRecommendation(
-  payload: ApiClientRecommendation,
+  data: ApiClientRecommendation | null | undefined,
 ): ClientRecommendation {
+  const payload = requireObject("dados", data);
+
   return {
     client_id: requireText("identificador da paciente", payload.client_id),
     age_band: optionalText("faixa etária", payload.age_band),
@@ -121,7 +136,7 @@ export function normalizeClientRecommendation(
   };
 }
 
-export function normalizeAgeBands(bands: unknown): AgeBand[] {
+export function normalizeAgeBands(bands: unknown): string[] {
   if (!Array.isArray(bands)) throw new AnalyticsPayloadError("faixas etárias");
 
   return bands.map((band) => requireText("faixa etária", band));

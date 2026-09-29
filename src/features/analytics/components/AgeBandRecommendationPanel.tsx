@@ -1,6 +1,5 @@
 "use client";
 
-import type { AgeBand } from "@/shared/types/analytics";
 import { useAgeBandPropensity } from "../hooks/useAgeBandPropensity";
 import { useAgeBands } from "../hooks/useAgeBands";
 import { AgeBandRecommendationResult } from "./AgeBandRecommendationResult";
@@ -12,8 +11,8 @@ import {
 } from "./RecommendationStates";
 
 interface AgeBandRecommendationPanelProps {
-  value: AgeBand | null;
-  onValueChange: (band: AgeBand) => void;
+  value: string | null;
+  onValueChange: (band: string) => void;
 }
 
 export function AgeBandRecommendationPanel({
@@ -47,7 +46,7 @@ export function AgeBandRecommendationPanel({
   );
 }
 
-function SelectedAgeBandRecommendation({ band }: Readonly<{ band: AgeBand }>) {
+function SelectedAgeBandRecommendation({ band }: Readonly<{ band: string }>) {
   const propensity = useAgeBandPropensity(band);
 
   if (propensity.data) return <AgeBandRecommendationResult recommendation={propensity.data} />;

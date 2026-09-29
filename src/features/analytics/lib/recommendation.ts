@@ -1,4 +1,4 @@
-import type { AgeBand, ClientRecommendation } from "@/shared/types/analytics";
+import type { ClientRecommendation } from "@/shared/types/analytics";
 
 export type RecommendationMode = "client" | "age-band";
 
@@ -9,7 +9,7 @@ export const RECOMMENDATION_MODES = [
 
 export const ACCESS_DENIED_MESSAGE = "Você não tem acesso a esta área.";
 
-export function ageBandProfileTitle(band: AgeBand): string {
+export function ageBandProfileTitle(band: string): string {
   return `Perfil da faixa ${band}`;
 }
 

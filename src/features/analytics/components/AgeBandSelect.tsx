@@ -1,7 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import type { AgeBand } from "@/shared/types/analytics";
 import {
   Label,
   LuxSkeleton,
@@ -23,9 +22,9 @@ export function AgeBandSelectSkeleton() {
 }
 
 interface AgeBandSelectProps {
-  bands: readonly AgeBand[];
-  value: AgeBand | null;
-  onValueChange: (band: AgeBand) => void;
+  bands: readonly string[];
+  value: string | null;
+  onValueChange: (band: string) => void;
 }
 
 export function AgeBandSelect({ bands, value, onValueChange }: Readonly<AgeBandSelectProps>) {

@@ -296,13 +296,25 @@ test.describe("estados do painel de recomendações", () => {
     await expect(ageBandSelect(page)).toBeVisible();
   });
 
+  const clientSnapshot = (recommendations: unknown) => ({
+    client_id: IDS.client,
+    feature_date: "2026-09-27",
+    feature_version: "v2",
+    model_version: "age-band-popularity-0.1.0",
+    age_band: "35-44",
+    missing_age: false,
+    below_minimum_age: false,
+    low_confidence: false,
+    recommendations,
+  });
+
   const UNREADABLE_RECOMMENDATIONS: {
     name: string;
-    recommendations: unknown;
+    data: unknown;
   }[] = [
     {
       name: "pontuação em texto",
-      recommendations: [
+      data: clientSnapshot([
         {
           procedure_id: IDS.procedure,
           procedure_name: "Limpeza de Pele",
@@ -313,15 +325,23 @@ test.describe("estados do painel de recomendações", () => {
             summary: "47.1% fizeram.",
           },
         },
-      ],
+      ]),
     },
     {
       name: "lista de recomendações em forma de objeto",
-      recommendations: { procedure_id: IDS.procedure },
+      data: clientSnapshot({ procedure_id: IDS.procedure }),
+    },
+    {
+      name: "item nulo na lista de recomendações",
+      data: clientSnapshot([null]),
+    },
+    {
+      name: "dados nulos",
+      data: null,
     },
   ];
 
-  for (const { name, recommendations } of UNREADABLE_RECOMMENDATIONS) {
+  for (const { name, data } of UNREADABLE_RECOMMENDATIONS) {
     test(`propensão ilegível por ${name} mostra serviço indisponível sem oferecer Tentar novamente`, async ({
       page,
       context,
@@ -329,19 +349,7 @@ test.describe("estados do painel de recomendações", () => {
       await page.route(pathIs(CLIENT_PROPENSITY_PATH), (route) =>
         route.fulfill({
           contentType: "application/json",
-          body: JSON.stringify({
-            data: {
-              client_id: IDS.client,
-              feature_date: "2026-09-27",
-              feature_version: "v2",
-              model_version: "age-band-popularity-0.1.0",
-              age_band: "35-44",
-              missing_age: false,
-              below_minimum_age: false,
-              low_confidence: false,
-              recommendations,
-            },
-          }),
+          body: JSON.stringify({ data }),
         }),
       );
       await openAsAdmin(page, context, `/analytics?client=${IDS.client}`);

@@ -75,13 +75,12 @@ export function LuxClientSearch({
         />
       </div>
 
-      <p
+      <output
         id={statusId}
-        role="status"
-        className={cn("text-caption", isError && "text-danger-fg", !status && "sr-only")}
+        className={cn("block text-caption", isError && "text-danger-fg", !status && "sr-only")}
       >
         {status}
-      </p>
+      </output>
 
       {options.length > 0 && (
         <ul

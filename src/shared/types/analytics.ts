@@ -1,5 +1,3 @@
-export type AgeBand = string;
-
 export interface RecommendationEvidence {
   share_percent: number;
   sample_size: number;
@@ -22,12 +20,12 @@ interface RecommendationSnapshot {
 }
 
 export interface AgeBandRecommendation extends RecommendationSnapshot {
-  age_band: AgeBand;
+  age_band: string;
 }
 
 export interface ClientRecommendation extends RecommendationSnapshot {
   client_id: string;
-  age_band: AgeBand | null;
+  age_band: string | null;
   missing_age: boolean;
   below_minimum_age: boolean;
 }

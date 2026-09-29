@@ -9,9 +9,9 @@ import {
 } from "@/shared/lib/analytics/normalize";
 import { isAutoRetryable } from "@/shared/lib/http-error";
 import { AGE_BAND_PROPENSITY_KEY } from "@/shared/lib/queryKeys";
-import type { AgeBand, AgeBandRecommendation } from "@/shared/types/analytics";
+import type { AgeBandRecommendation } from "@/shared/types/analytics";
 
-export function useAgeBandPropensity(ageBand: AgeBand | null) {
+export function useAgeBandPropensity(ageBand: string | null) {
   return useQuery<AgeBandRecommendation>({
     queryKey: [AGE_BAND_PROPENSITY_KEY, ageBand],
     queryFn: async () => {
@@ -22,9 +22,9 @@ export function useAgeBandPropensity(ageBand: AgeBand | null) {
         throw await analyticsLoadError(response, "Erro ao carregar as recomendações da faixa.");
       }
 
-      const body = (await response.json()) as { data: ApiAgeBandRecommendation };
+      const body = (await response.json()) as { data?: ApiAgeBandRecommendation | null } | null;
 
-      return normalizeAgeBandRecommendation(body.data);
+      return normalizeAgeBandRecommendation(body?.data);
     },
     enabled: Boolean(ageBand),
     retry: (count, error) => isAutoRetryable(error) && count < 1,

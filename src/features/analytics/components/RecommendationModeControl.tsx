@@ -1,5 +1,3 @@
-"use client";
-
 import { LuxSegmentedControl } from "@/shared/ui";
 import { RECOMMENDATION_MODES, type RecommendationMode } from "../lib/recommendation";
 

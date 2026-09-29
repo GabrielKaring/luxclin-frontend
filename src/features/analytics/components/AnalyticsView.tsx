@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
-import type { AgeBand } from "@/shared/types/analytics";
 import { CARD_FRAME, LuxPageHeader } from "@/shared/ui";
 import type { RecommendationMode } from "../lib/recommendation";
 import { AgeBandRecommendationPanel } from "./AgeBandRecommendationPanel";
@@ -19,7 +18,7 @@ export function AnalyticsView({ initialClientId }: Readonly<AnalyticsViewProps>)
   const [client, setClient] = useState<SelectedClient | null>(
     initialClientId ? { id: initialClientId, name: null } : null,
   );
-  const [ageBand, setAgeBand] = useState<AgeBand | null>(null);
+  const [ageBand, setAgeBand] = useState<string | null>(null);
 
   function changeMode(next: RecommendationMode) {
     if (next !== "client") setClient(null);

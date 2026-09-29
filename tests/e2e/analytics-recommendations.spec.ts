@@ -115,6 +115,22 @@ test.describe("recomendação por paciente", () => {
     await expect(page.getByText(CLINICAL_NOTICE)).toBeVisible();
   });
 
+  test("busca sem resultado anuncia Nenhuma paciente encontrada como status que descreve o campo", async ({
+    page,
+    context,
+  }) => {
+    await openAs(page, context, "admin", "/analytics");
+
+    await page.getByLabel("Buscar paciente").fill("Inexistente");
+
+    const status = page.getByRole("status").filter({ hasText: "Nenhuma paciente encontrada." });
+    await expect(status).toBeVisible();
+    await expect(page.getByLabel("Buscar paciente")).toHaveAttribute(
+      "aria-describedby",
+      (await status.getAttribute("id")) ?? "",
+    );
+  });
+
   test("a lista segue a propensão decrescente mesmo quando a API devolve fora de ordem", async ({
     page,
     context,
