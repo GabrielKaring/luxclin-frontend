@@ -481,3 +481,55 @@ async function refreshOnReturn(page: Page): Promise<void> {
     window.dispatchEvent(new Event("visibilitychange"));
   });
 }
+
+test.describe("profissional informado na URL do financeiro", () => {
+  const filteredCalls = (calls: Call[]): Call[] =>
+    calls.filter((call) => call.params.get("professional_id"));
+
+  test("abre o resumo e o extrato já recortados pelo profissional da URL", async ({ page, context }) => {
+    const calls = trackRequests(page);
+    await serveProfessionals(page, () => EVERYONE);
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(NOW);
+    await page.goto(`${FINANCIAL_URL}?professional=${FIRST.id}`);
+
+    await expect(professionalHeading(page, FIRST.name)).toBeVisible();
+    await expect.soft(professionalFilter(page)).toHaveText(FIRST.name);
+    await expect.soft(statCard(page, "Faturamento bruto")).toContainText(FIRST_GROSS);
+    await expect.soft(clinicHeading(page)).toHaveCount(0);
+    await expect(moneyRows(page)).toHaveCount(2);
+    const summaries = calls.filter((call) => call.path === SUMMARY_PATH);
+    expect(summaries.length).toBeGreaterThan(0);
+    expect.soft(summaries.map((call) => call.params.get("professional_id"))).toEqual(
+      summaries.map(() => FIRST.id),
+    );
+  });
+
+  test("valor que não é uuid é ignorado e o painel abre com os números da clínica", async ({
+    page,
+    context,
+  }) => {
+    const calls = trackRequests(page);
+    await serveProfessionals(page, () => EVERYONE);
+    await seedAuth(context, { role: "admin" });
+    await page.clock.setFixedTime(NOW);
+    await page.goto(`${FINANCIAL_URL}?professional=dra-e2e`);
+
+    await expect(clinicHeading(page)).toBeVisible();
+    await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
+    await expect.soft(professionalFilter(page)).toHaveText("Todos os profissionais");
+    await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
+    expect(filteredCalls(calls), "buscas com o valor da URL").toEqual([]);
+  });
+
+  test("o profissional ignora o profissional da URL e vê o próprio extrato", async ({ page, context }) => {
+    const calls = trackRequests(page);
+    await seedAuth(context, { role: "professional" });
+    await page.clock.setFixedTime(NOW);
+    await page.goto(`${FINANCIAL_URL}?professional=${SECOND.id}`);
+
+    await expect(moneyRows(page)).toHaveCount(OWN_COMMISSIONS.length);
+    await expect.soft(professionalFilter(page)).toHaveCount(0);
+    expect(filteredCalls(calls), "buscas recortadas pelo profissional da URL").toEqual([]);
+  });
+});
