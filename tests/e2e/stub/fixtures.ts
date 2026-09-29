@@ -1,3 +1,5 @@
+import type { Professional } from "@/shared/types/professional";
+
 export type Role =
   | "owner"
   | "admin"
@@ -1163,6 +1165,50 @@ export const APPOINTMENTS = [
 export const REVIEW_TODAY = "2026-09-07";
 
 export const PROFESSIONAL_IN_REVIEW = { id: IDS.professionalSecond, name: "Dr. Bento E2E" };
+
+function professionalResource(
+  person: { id: string; name: string; email: string },
+  overrides: Partial<Professional> = {},
+): Professional {
+  return {
+    ...person,
+    is_owner: false,
+    is_active: true,
+    pending_activation: false,
+    job_title: null,
+    council_registration: null,
+    specialties: [],
+    procedure_ids: [],
+    upcoming_appointments_count: 0,
+    current_absence: null,
+    next_absence: null,
+    ...overrides,
+  };
+}
+
+const TEAM_PROFESSIONAL = professionalResource(
+  { ...PROFESSIONALS[0], email: "dra.e2e@luxclin.app.br" },
+  {
+    job_title: "Biomédica esteta",
+    council_registration: "CRBM 12345",
+    specialties: [{ value: "facial", label: "Facial" }],
+    procedure_ids: [IDS.procedure],
+  },
+);
+
+const TEAM_PROFESSIONAL_IN_REVIEW = professionalResource(
+  { ...PROFESSIONAL_IN_REVIEW, email: "bento.e2e@luxclin.app.br" },
+  { job_title: "Dermatologista" },
+);
+
+export const TEAM_OWNER = professionalResource(
+  { id: USERS.owner.id, name: USERS.owner.name, email: USERS.owner.email },
+  { is_owner: true },
+);
+
+export const TEAM = [TEAM_PROFESSIONAL, TEAM_OWNER];
+
+export const TEAM_WITH_REVIEW = [TEAM_PROFESSIONAL, TEAM_PROFESSIONAL_IN_REVIEW, TEAM_OWNER];
 
 function reviewAppointment(
   id: string,

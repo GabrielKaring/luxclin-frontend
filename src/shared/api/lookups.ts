@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
+import type { Professional } from "@/shared/types/professional";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
 export interface LookupOption {
@@ -11,7 +12,7 @@ export interface LookupOption {
   name: string;
 }
 
-export type ProfessionalOption = LookupOption;
+export type ProfessionalOption = Professional;
 
 export function useClientOptions() {
   return useQuery<Client[]>({

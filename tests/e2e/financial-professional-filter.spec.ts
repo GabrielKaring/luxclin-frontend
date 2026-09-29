@@ -7,6 +7,7 @@ import {
   OTHER_PROFESSIONAL,
   OWN_COMMISSIONS,
   PROFESSIONAL_WITHOUT_COMMISSIONS,
+  USERS,
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
 
@@ -174,6 +175,20 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
     calls.slice(beforeClearing).filter((call) => call.params.get("professional_id")),
     "buscas recortadas depois de limpar o filtro",
   ).toEqual([]);
+});
+
+test("o dono da clínica é uma opção do filtro e recorta o resumo para ele", async ({
+  page,
+  context,
+}) => {
+  const calls = trackRequests(page);
+  await openPanel(page, context);
+  await expect(clinicHeading(page)).toBeVisible();
+
+  await filterBy(page, USERS.owner.name);
+
+  await expect(professionalHeading(page, USERS.owner.name)).toBeVisible();
+  expect.soft(lastOf(calls, SUMMARY_PATH)?.params.get("professional_id")).toBe(USERS.owner.id);
 });
 
 test("o filtro recorta o consolidado do outro profissional sem misturar com o primeiro", async ({

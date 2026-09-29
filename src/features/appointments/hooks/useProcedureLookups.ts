@@ -3,17 +3,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
-import type { ProfessionalOption } from "@/shared/api/lookups";
+import type { LookupOption } from "@/shared/api/lookups";
 import type { Room } from "@/shared/types/room";
 
 export function useProcedureProfessionals(procedureId?: string) {
-  return useQuery<ProfessionalOption[]>({
+  return useQuery<LookupOption[]>({
     queryKey: ["procedures", procedureId, "professionals"],
     enabled: !!procedureId,
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/procedures/${procedureId}/professionals`);
       if (!response.ok) throw new Error("Erro ao carregar os profissionais do procedimento.");
-      const body = (await response.json()) as { data: ProfessionalOption[] };
+      const body = (await response.json()) as { data: LookupOption[] };
       return body.data;
     },
   });

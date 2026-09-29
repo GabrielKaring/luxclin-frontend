@@ -63,13 +63,14 @@ import {
   PROCEDURES,
   PROFESSIONALS,
   PROFESSIONAL_DASHBOARD,
-  PROFESSIONAL_IN_REVIEW,
   RECORD_BY_APPOINTMENT,
   RECORD_STATES,
   ROLE_PERMISSIONS,
   ROOMS,
   SEED_PASSWORD,
   STAFF,
+  TEAM,
+  TEAM_WITH_REVIEW,
   TIMELINE,
   UNREADABLE_COMMISSIONS,
   USERS,
@@ -1111,14 +1112,9 @@ const routes: Record<string, Handler> = {
     ),
   ),
 
-  // A agenda com revisões tem dois profissionais, para que o filtro recorte a conta.
+  // A agenda com revisões traz mais um profissional, para que o filtro recorte a conta.
   "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) =>
-    ok(
-      res,
-      fault === "appointments-in-review"
-        ? [...PROFESSIONALS, PROFESSIONAL_IN_REVIEW]
-        : PROFESSIONALS,
-    ),
+    ok(res, fault === "appointments-in-review" ? TEAM_WITH_REVIEW : TEAM),
   ),
 
   "GET /api/v1/clients": ({ search }, res) => {

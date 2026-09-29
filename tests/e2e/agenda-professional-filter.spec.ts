@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { APPOINTMENTS, IDS, PROFESSIONAL_IN_REVIEW, PROFESSIONALS, REVIEW_TODAY, atClinic } from "./stub/fixtures";
+import { APPOINTMENTS, IDS, PROFESSIONAL_IN_REVIEW, PROFESSIONALS, REVIEW_TODAY, USERS, atClinic } from "./stub/fixtures";
 
 const NOW = new Date(`${REVIEW_TODAY}T12:00:00Z`);
 
@@ -70,6 +70,28 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
   expect.soft(calls.filter((call) => call.date !== "2026-09-09")).toEqual([
     { date: REVIEW_TODAY, professionalId: null },
   ]);
+});
+
+test("o dono da clínica é uma opção do filtro de profissional e recorta a agenda para a coluna dele", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  const calls = trackDayCalls(page);
+  await page.goto("/appointments");
+  await page.getByRole("button", { name: "Dia", exact: true }).click();
+  await expect.soft(columnHeader(page, USERS.owner.name)).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Filtrar por profissional" }).click();
+  await page.getByRole("option", { name: USERS.owner.name, exact: true }).click();
+
+  await expect(columnHeader(page, USERS.owner.name)).toBeVisible();
+  await expect.soft(columnHeader(page, PROFESSIONALS[0].name)).toHaveCount(0);
+  await expect
+    .poll(() => calls.at(-1))
+    .toEqual({ date: REVIEW_TODAY, professionalId: USERS.owner.id });
 });
 
 test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a consulta", async ({
