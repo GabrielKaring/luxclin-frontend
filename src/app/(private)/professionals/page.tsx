@@ -42,5 +42,10 @@ export default async function ProfessionalsPage() {
     );
   }
 
-  return <ProfessionalsView usesCommission={result.user.usesCommission} />;
+  return (
+    <ProfessionalsView
+      usesCommission={result.user.usesCommission}
+      currentUserEmail={result.user.email}
+    />
+  );
 }

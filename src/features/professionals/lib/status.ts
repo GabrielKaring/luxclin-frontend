@@ -1,17 +1,14 @@
-import { calendarDate } from "@/shared/lib/datetime";
 import type { LuxBadgeVariant } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
+import { lastAbsenceDay } from "./absences";
 
 export interface ProfessionalStatus {
   label: string;
   variant: LuxBadgeVariant;
 }
 
-const LAST_INSTANT_OFFSET_MS = 1;
-
 function lastDayOf(endsAt: string, timeZone?: string): string {
-  const lastInstant = new Date(endsAt).getTime() - LAST_INSTANT_OFFSET_MS;
-  const [, month, day] = calendarDate(lastInstant, timeZone).split("-");
+  const [, month, day] = lastAbsenceDay(endsAt, timeZone).split("-");
 
   return `${day}/${month}`;
 }
@@ -32,6 +29,13 @@ export function professionalStatus(
   if (professional.pending_activation) return { label: "Convite pendente", variant: "warning" };
 
   return { label: "Ativo", variant: "success" };
+}
+
+export function canChangeActive(professional: Professional, currentUserEmail: string): boolean {
+  return (
+    !professional.is_owner &&
+    professional.email.trim().toLowerCase() !== currentUserEmail.trim().toLowerCase()
+  );
 }
 
 export function roleLine(professional: Professional): string | null {

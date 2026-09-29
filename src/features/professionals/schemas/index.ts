@@ -35,3 +35,39 @@ export const editProfessionalSchema = z.object({
 });
 
 export type ProfessionalSchema = z.infer<typeof createProfessionalSchema>;
+
+export const absenceSchema = z
+  .object({
+    all_day: z.boolean(),
+    start_date: z.string().min(1, "Informe o início da ausência."),
+    end_date: z.string().min(1, "Informe o fim da ausência."),
+    start_time: z.string(),
+    end_time: z.string(),
+    reason: z.string().max(255, "Motivo deve ter no máximo 255 caracteres"),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.all_day) {
+      if (!data.start_time) {
+        ctx.addIssue({ code: "custom", path: ["start_time"], message: "Informe o horário de início." });
+      }
+      if (!data.end_time) {
+        ctx.addIssue({ code: "custom", path: ["end_time"], message: "Informe o horário de fim." });
+      }
+    }
+
+    if (!data.start_date || !data.end_date) return;
+
+    const startsAt = `${data.start_date} ${data.all_day ? "" : data.start_time}`;
+    const endsAt = `${data.end_date} ${data.all_day ? "" : data.end_time}`;
+    const endsBeforeStart = data.all_day ? endsAt < startsAt : endsAt <= startsAt;
+
+    if (endsBeforeStart && (data.all_day || (data.start_time && data.end_time))) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["end_date"],
+        message: "O fim da ausência precisa ser depois do início.",
+      });
+    }
+  });
+
+export type AbsenceSchema = z.infer<typeof absenceSchema>;

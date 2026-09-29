@@ -5,6 +5,7 @@ import { Button, LuxEmptyState } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
 import type { TeamMetrics } from "../hooks/useTeamMetrics";
 import { cardMetrics, revenueById } from "../lib/metrics";
+import type { ProfessionalActions } from "./ProfessionalActionsMenu";
 import { ProfessionalCard } from "./ProfessionalCard";
 
 interface ProfessionalsGridProps {
@@ -13,7 +14,7 @@ interface ProfessionalsGridProps {
   usesCommission: boolean;
   search: string;
   onClearSearch: () => void;
-  onEdit: (professional: Professional) => void;
+  actions: ProfessionalActions;
 }
 
 export function ProfessionalsGrid({
@@ -22,7 +23,7 @@ export function ProfessionalsGrid({
   usesCommission,
   search,
   onClearSearch,
-  onEdit,
+  actions,
 }: Readonly<ProfessionalsGridProps>) {
   if (professionals.length === 0) {
     const term = search.trim();
@@ -53,7 +54,7 @@ export function ProfessionalsGrid({
           professional={professional}
           metrics={metrics.isPending ? null : cardMetrics(byId.get(professional.id))}
           usesCommission={usesCommission}
-          onEdit={onEdit}
+          actions={actions}
         />
       ))}
     </div>

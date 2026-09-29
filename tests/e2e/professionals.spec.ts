@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
-import { CATALOG_IDS, IDS, ROSTER_IDS, type Fault, type Role } from "./stub/fixtures";
+import { CATALOG_IDS, FUTURE_ABSENCE, IDS, ROSTER_IDS, type Fault, type Role } from "./stub/fixtures";
 
 const PAGE_URL = "/professionals";
 const TEAM_ENDPOINT = "/api/proxy/api/v1/professionals";
@@ -740,5 +740,238 @@ test.describe("vínculo entre profissionais e procedimentos", () => {
       proceduresGroup(professionalDrawer).getByRole("checkbox", { name: "Drenagem Linfática" }),
     ).toBeChecked();
     expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument)).toBe(true);
+  });
+});
+
+async function openActions(page: Page, name: string): Promise<Locator> {
+  await page.getByRole("button", { name: `Ações de ${name}`, exact: true }).click();
+  return page.getByRole("menu");
+}
+
+const cardBehindDrawer = (page: Page, name: string): Locator =>
+  page
+    .getByRole("link", { name: `Ver agenda de ${name}`, exact: true, includeHidden: true })
+    .locator(`xpath=${CARD_OF_AGENDA_LINK}`);
+
+test.describe("desativação e reativação", () => {
+  test("desativar pede confirmação com os agendamentos futuros que vão para revisão, envia só is_active e o card passa a Inativo", async ({
+    page,
+    context,
+  }) => {
+    await reflectSavedInTeam(page);
+    await openAs(page, context, { fault: "professionals-roster" });
+
+    await (await openActions(page, "Bruno Convidado")).getByRole("menuitem", { name: "Desativar" }).click();
+    const dialog = page.getByRole("dialog", { name: "Desativar profissional" });
+    await expect(
+      dialog.getByText("2 agendamentos futuros irão para revisão. Reativar o profissional não os devolve.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    const put = teamRequest(page, "PUT", `${TEAM_ENDPOINT}/${ROSTER_IDS.invited}`);
+    await dialog.getByRole("button", { name: "Desativar" }).click();
+
+    expect((await put).postDataJSON()).toEqual({ is_active: false });
+    await expect(dialog).toBeHidden();
+    await expect(card(page, "Bruno Convidado").getByText("Inativo", { exact: true })).toBeVisible();
+    await expect
+      .soft(page.getByText("Profissional desativado. 2 agendamentos foram marcados para revisão.", { exact: true }))
+      .toBeVisible();
+  });
+
+  test("reativar pede confirmação simples, sem aviso de agendamentos, e o card deixa de ser Inativo", async ({
+    page,
+    context,
+  }) => {
+    await reflectSavedInTeam(page);
+    await openAs(page, context, { fault: "professionals-roster" });
+
+    await (await openActions(page, "Carla Inativa")).getByRole("menuitem", { name: "Reativar" }).click();
+    const dialog = page.getByRole("dialog", { name: "Reativar profissional" });
+    await expect(dialog).toBeVisible();
+    await expect.soft(dialog).not.toContainText("agendamento");
+
+    const put = teamRequest(page, "PUT", `${TEAM_ENDPOINT}/${ROSTER_IDS.inactive}`);
+    await dialog.getByRole("button", { name: "Reativar" }).click();
+
+    expect((await put).postDataJSON()).toEqual({ is_active: true });
+    const reactivated = card(page, "Carla Inativa");
+    await expect(reactivated.getByText("Em ausência até 05/10", { exact: true })).toBeVisible();
+    await expect.soft(reactivated.getByText("Inativo", { exact: true })).toHaveCount(0);
+  });
+
+  test("desativar e reativar não aparecem no card do owner nem no de quem está logado", async ({ page, context }) => {
+    await openAs(page, context, { fault: "me-in-team" });
+
+    for (const name of ["Dra. E2E", "Owner E2E"]) {
+      const menu = await openActions(page, name);
+      await expect.soft(menu.getByRole("menuitem"), name).toHaveText(["Editar", "Ausências"]);
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+    }
+  });
+});
+
+type Absence = { id: string; starts_at: string; ends_at: string; reason: string | null };
+
+async function reflectAbsenceInTeam(page: Page, professionalId: string): Promise<void> {
+  const absencesPath = `${TEAM_ENDPOINT}/${professionalId}/absences`;
+  let saved: Absence | null = null;
+  await page.route(
+    (url) => url.pathname.startsWith(TEAM_ENDPOINT),
+    async (route) => {
+      const request = route.request();
+      const { pathname } = new URL(request.url());
+      const response = await route.fetch();
+      if (request.method() === "POST" && pathname === absencesPath && response.ok()) {
+        const body = await response.json();
+        saved = body.data;
+        return route.fulfill({ response, json: body });
+      }
+      if (request.method() === "DELETE" && pathname.startsWith(`${absencesPath}/`) && response.ok()) {
+        saved = null;
+      }
+      const current = saved;
+      if (request.method() !== "GET") return route.fulfill({ response });
+      if (pathname === absencesPath) {
+        const { data } = (await response.json()) as { data: Absence[] };
+        return route.fulfill({ response, json: { data: current ? [...data, current] : data } });
+      }
+      if (pathname !== TEAM_ENDPOINT) return route.fulfill({ response });
+      const { data } = (await response.json()) as { data: { id: string }[] };
+      const team = data.map((person) => (person.id === professionalId ? { ...person, current_absence: current } : person));
+      return route.fulfill({ response, json: { data: team } });
+    },
+  );
+}
+
+async function openAbsences(page: Page, name: string): Promise<Locator> {
+  await (await openActions(page, name)).getByRole("menuitem", { name: "Ausências" }).click();
+  const drawer = page.getByRole("dialog", { name: "Ausências" });
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
+async function startAbsence(page: Page, name: string): Promise<Locator> {
+  const drawer = await openAbsences(page, name);
+  await drawer.getByRole("button", { name: "Registrar ausência" }).click();
+  return page.getByRole("dialog", { name: "Registrar ausência" });
+}
+
+function absenceRequest(page: Page, method: "POST" | "PUT", path: string) {
+  return page.waitForRequest((request) => request.method() === method && new URL(request.url()).pathname === path);
+}
+
+test.describe("ausências", () => {
+  test("registrar ausência de dia inteiro envia do primeiro dia à meia-noite depois do último, lista e marca o card, e excluir volta a Ativo", async ({
+    page,
+    context,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-10-14T15:00:00Z"));
+    await reflectAbsenceInTeam(page, IDS.professional);
+    await openAs(page, context, { fault: "professionals-roster" });
+    await expect(card(page, "Dra. E2E").getByText("Ativo", { exact: true })).toBeVisible();
+
+    const drawer = await openAbsences(page, "Dra. E2E");
+    await expect(drawer.getByText("Nenhuma ausência registrada", { exact: true })).toBeVisible();
+    await drawer.getByRole("button", { name: "Registrar ausência" }).click();
+    const form = page.getByRole("dialog", { name: "Registrar ausência" });
+
+    await expect(form.getByRole("switch", { name: "Dia inteiro" })).toBeChecked();
+    await expect.soft(form.getByLabel("Horário de início")).toHaveCount(0);
+    await form.getByLabel(/^Primeiro dia/).fill("2026-10-14");
+    await form.getByLabel(/^Último dia/).fill("2026-10-16");
+    await form.getByLabel("Motivo").fill("Congresso");
+
+    const posted = absenceRequest(page, "POST", `${TEAM_ENDPOINT}/${IDS.professional}/absences`);
+    await form.getByRole("button", { name: "Salvar" }).click();
+    expect((await posted).postDataJSON()).toEqual({
+      starts_at: "2026-10-14 00:00:00",
+      ends_at: "2026-10-17 00:00:00",
+      reason: "Congresso",
+    });
+
+    const list = drawer.getByRole("list", { name: "Ausências" });
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list.getByText("14/10/2026 a 16/10/2026", { exact: true })).toBeVisible();
+    await expect.soft(list.getByText("Congresso", { exact: true })).toBeVisible();
+    const onLeave = cardBehindDrawer(page, "Dra. E2E");
+    await expect(onLeave.getByText("Em ausência até 16/10", { exact: true })).toBeVisible();
+
+    await list.getByRole("button", { name: "Excluir ausência de 14/10/2026 a 16/10/2026" }).click();
+    await page.getByRole("dialog", { name: "Excluir ausência" }).getByRole("button", { name: "Excluir" }).click();
+
+    await expect(onLeave.getByText("Ativo", { exact: true })).toBeVisible();
+    await expect.soft(drawer.getByText("Nenhuma ausência registrada", { exact: true })).toBeVisible();
+  });
+
+  test("editar abre a ausência preenchida no fuso da clínica e, com horário, envia início e fim na hora escolhida", async ({
+    page,
+    context,
+  }) => {
+    await openAs(page, context, { fault: "professionals-roster" });
+    const drawer = await openAbsences(page, "Bruno Convidado");
+
+    await drawer.getByRole("button", { name: "Editar ausência de 02/11/2026 a 04/11/2026" }).click();
+    const form = page.getByRole("dialog", { name: "Editar ausência" });
+    await expect(form.getByRole("switch", { name: "Dia inteiro" })).toBeChecked();
+    await expect.soft(form.getByLabel(/^Primeiro dia/)).toHaveValue("2026-11-02");
+    await expect.soft(form.getByLabel(/^Último dia/)).toHaveValue("2026-11-04");
+
+    await form.getByRole("switch", { name: "Dia inteiro" }).click();
+    await form.getByLabel(/^Fim/).fill("2026-11-02");
+    await form.getByLabel("Horário de início").fill("14:00");
+    await form.getByLabel("Horário de fim").fill("18:00");
+
+    const put = absenceRequest(page, "PUT", `${TEAM_ENDPOINT}/${ROSTER_IDS.invited}/absences/${FUTURE_ABSENCE.id}`);
+    await form.getByRole("button", { name: "Salvar" }).click();
+
+    expect((await put).postDataJSON()).toEqual({
+      starts_at: "2026-11-02 14:00:00",
+      ends_at: "2026-11-02 18:00:00",
+      reason: null,
+    });
+    await expect(page.getByRole("dialog", { name: "Ausências" })).toBeVisible();
+  });
+
+  test("ausência sobre agendamentos mostra quantos são e o Ver na agenda abre a agenda do profissional no primeiro dia", async ({
+    page,
+    context,
+  }) => {
+    await openAs(page, context, { fault: "professionals-roster" });
+    const form = await startAbsence(page, "Bruno Convidado");
+
+    await form.getByLabel(/^Primeiro dia/).fill("2026-10-13");
+    await form.getByLabel(/^Último dia/).fill("2026-10-14");
+    await form.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(
+      form.getByText(
+        "Existem 2 agendamentos deste profissional no período. Remarque-os antes de registrar a ausência.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+
+    await form.getByRole("button", { name: "Ver na agenda" }).click();
+    await expect(page).toHaveURL(`/appointments?professional=${ROSTER_IDS.invited}&date=2026-10-13`, {
+      timeout: 15_000,
+    });
+  });
+
+  test("ausência sobreposta a outra volta com o erro do servidor no campo do início, sem sair do formulário", async ({
+    page,
+    context,
+  }) => {
+    await openAs(page, context, { fault: "professionals-roster" });
+    const form = await startAbsence(page, "Bruno Convidado");
+
+    await form.getByLabel(/^Primeiro dia/).fill("2026-11-03");
+    await form.getByLabel(/^Último dia/).fill("2026-11-03");
+    await form.getByRole("button", { name: "Salvar" }).click();
+
+    await expect(field(form, /^Primeiro dia/)).toContainText("O profissional já tem uma ausência nesse período.");
+    await expect.soft(form.getByLabel(/^Primeiro dia/)).toHaveAttribute("aria-invalid", "true");
+    await expect.soft(page.getByRole("dialog", { name: "Registrar ausência" })).toBeVisible();
   });
 });

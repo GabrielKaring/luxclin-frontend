@@ -29,9 +29,13 @@ import {
   type TeamTab,
 } from "../lib/filters";
 import { jobTitleSuggestions } from "../lib/job-titles";
+import { canChangeActive } from "../lib/status";
+import { AbsencesDrawer } from "./AbsencesDrawer";
+import type { ProfessionalActions } from "./ProfessionalActionsMenu";
 import { ProfessionalFormDrawer } from "./ProfessionalFormDrawer";
 import { ProfessionalsGrid } from "./ProfessionalsGrid";
 import { ProfessionalsIndicators } from "./ProfessionalsIndicators";
+import { ProfessionalStatusDialog } from "./ProfessionalStatusDialog";
 
 const TITLE = "Profissionais";
 
@@ -56,10 +60,20 @@ function subtitle(professionals: readonly Professional[] | undefined): string | 
   return `${professionals.length} na equipe · ${active} ${active === 1 ? "ativo" : "ativos"}`;
 }
 
-export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission: boolean }>) {
+interface ProfessionalsViewProps {
+  usesCommission: boolean;
+  currentUserEmail: string;
+}
+
+export function ProfessionalsView({
+  usesCommission,
+  currentUserEmail,
+}: Readonly<ProfessionalsViewProps>) {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<TeamTab>("all");
   const [drawer, setDrawer] = useState<{ professional?: Professional } | null>(null);
+  const [absencesOf, setAbsencesOf] = useState<Professional | null>(null);
+  const [statusOf, setStatusOf] = useState<Professional | null>(null);
   const team = useProfessionalOptions();
   const metrics = useTeamMetrics();
 
@@ -74,7 +88,12 @@ export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission:
 
   const counts = team.data ? tabCounts(team.data) : undefined;
   const openCreate = () => setDrawer({});
-  const openEdit = (professional: Professional) => setDrawer({ professional });
+  const actions: ProfessionalActions = {
+    onEdit: (professional) => setDrawer({ professional }),
+    onAbsences: setAbsencesOf,
+    onToggleActive: setStatusOf,
+    canToggleActive: (professional) => canChangeActive(professional, currentUserEmail),
+  };
 
   return (
     <div>
@@ -138,7 +157,7 @@ export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission:
                 usesCommission={usesCommission}
                 search={search}
                 onClearSearch={() => setSearch("")}
-                onEdit={openEdit}
+                actions={actions}
               />
             </TabsContent>
           </Tabs>
@@ -151,6 +170,14 @@ export function ProfessionalsView({ usesCommission }: Readonly<{ usesCommission:
           jobTitleSuggestions={jobTitleSuggestions(team.data)}
           onClose={() => setDrawer(null)}
         />
+      )}
+
+      {absencesOf && (
+        <AbsencesDrawer professional={absencesOf} onClose={() => setAbsencesOf(null)} />
+      )}
+
+      {statusOf && (
+        <ProfessionalStatusDialog professional={statusOf} onClose={() => setStatusOf(null)} />
       )}
     </div>
   );

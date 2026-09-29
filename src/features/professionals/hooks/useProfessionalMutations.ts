@@ -4,6 +4,7 @@ import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-q
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors } from "@/shared/api";
+import { AGENDA_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { Professional } from "@/shared/types/professional";
 import type { ProfessionalSchema } from "../schemas";
 
@@ -104,6 +105,47 @@ export function useCreateProfessional() {
       toast.success(`Convite enviado para ${professional.email}`);
     },
     onError: notifySaveError,
+  });
+}
+
+function flaggedMessage(flagged: number): string {
+  if (flagged === 0) return "Profissional desativado.";
+
+  return flagged === 1
+    ? "Profissional desativado. 1 agendamento foi marcado para revisão."
+    : `Profissional desativado. ${flagged} agendamentos foram marcados para revisão.`;
+}
+
+export function useSetProfessionalActive() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      const response = await api(`/api/proxy/api/v1/professionals/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: isActive }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(body, "Erro ao alterar a situação do profissional."));
+      }
+      const body = (await response.json()) as { data: Professional & { flagged_for_review?: number } };
+      return body.data.flagged_for_review ?? 0;
+    },
+    onSuccess: (flagged, { isActive }) => {
+      invalidateTeamAndProcedures(queryClient);
+      if (isActive) {
+        toast.success("Profissional reativado.");
+        return;
+      }
+      if (flagged > 0) {
+        queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
+        queryClient.invalidateQueries({ queryKey: [CLINIC_DASHBOARD_KEY] });
+      }
+      toast.success(flaggedMessage(flagged));
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 }
 

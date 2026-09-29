@@ -8,20 +8,20 @@ import { avatarColor, Button, Card, LuxAvatar, LuxBadge, LuxSkeleton } from "@/s
 import type { Professional } from "@/shared/types/professional";
 import type { CardMetrics } from "../lib/metrics";
 import { professionalStatus, roleLine } from "../lib/status";
-import { ProfessionalActionsMenu } from "./ProfessionalActionsMenu";
+import { type ProfessionalActions, ProfessionalActionsMenu } from "./ProfessionalActionsMenu";
 
 interface ProfessionalCardProps {
   professional: Professional;
   metrics: CardMetrics | null;
   usesCommission: boolean;
-  onEdit: (professional: Professional) => void;
+  actions: ProfessionalActions;
 }
 
 export function ProfessionalCard({
   professional,
   metrics,
   usesCommission,
-  onEdit,
+  actions,
 }: Readonly<ProfessionalCardProps>) {
   const timeZone = useClinicTimezone();
   const status = professionalStatus(professional, timeZone);
@@ -56,7 +56,7 @@ export function ProfessionalCard({
             </ul>
           )}
         </div>
-        <ProfessionalActionsMenu professional={professional} onEdit={onEdit} />
+        <ProfessionalActionsMenu professional={professional} actions={actions} />
       </div>
 
       <dl
