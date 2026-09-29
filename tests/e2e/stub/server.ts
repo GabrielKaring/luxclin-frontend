@@ -18,6 +18,9 @@ import {
   PROCEDURE_CATEGORY_LABELS,
   ROOM_OCCUPANCY,
   ACTIVITY_LIMIT_MAX,
+  AGE_BANDS,
+  ageBandRecommendationFor,
+  clientRecommendationFor,
   APPOINTMENTS_IN_REVIEW,
   APPOINTMENT_STATES,
   AVAILABILITY,
@@ -1356,6 +1359,18 @@ const routes: Record<string, Handler> = {
     },
   ),
 
+  "GET /api/v1/analytics/age-bands": guard(FINANCIAL_MANAGERS, (_ctx, res) => ok(res, AGE_BANDS)),
+
+  "GET /api/v1/analytics/procedure-propensity": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
+    const band = search.get("age_band");
+    if (!band) return invalidField(res, "age_band", "O campo age_band é obrigatório.");
+    if (!(AGE_BANDS as readonly string[]).includes(band)) {
+      return invalidField(res, "age_band", "A faixa etária informada não recebe recomendação.");
+    }
+
+    return ok(res, ageBandRecommendationFor(band, fault));
+  }),
+
   "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ search }, res) => {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
@@ -1642,6 +1657,16 @@ const routes: Record<string, Handler> = {
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
 // ignora o id capturado. Testadas por ordem, após as rotas exatas.
 const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/analytics\/procedure-propensity\/clients\/[^/]+$/,
+    handler: guard(FINANCIAL_MANAGERS, ({ fault, path }, res) => {
+      const clientId = segment(path, -1);
+      if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
+
+      return ok(res, clientRecommendationFor(clientId, fault));
+    }),
+  },
   // Portal — cancelamento pelo próprio cliente, com a janela de 24h. A recusa é
   // fiel ao backend, mas o cancelamento aceito não é gravado: a lista relida
   // depois continua mostrando o agendamento de pé. Estado global aqui vazaria

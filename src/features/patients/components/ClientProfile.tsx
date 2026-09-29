@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Ban, UserX, FileText } from "lucide-react";
+import { ArrowLeft, Pencil, Ban, UserX, FileText, Sparkles } from "lucide-react";
 import {
   Button,
   LuxEmptyState,
@@ -36,11 +36,13 @@ export function ClientProfile({
   canEdit,
   canDeactivate,
   canViewRecord,
+  canViewRecommendations,
 }: Readonly<{
   clientId: string;
   canEdit: boolean;
   canDeactivate: boolean;
   canViewRecord: boolean;
+  canViewRecommendations: boolean;
 }>) {
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
@@ -92,6 +94,14 @@ export function ClientProfile({
                 <Link href={`/patients/${client.id}/records`}>
                   <FileText className="size-4" />
                   Abrir prontuário
+                </Link>
+              </Button>
+            )}
+            {canViewRecommendations && (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/analytics?client=${encodeURIComponent(client.id)}`}>
+                  <Sparkles className="size-4" />
+                  Ver recomendações
                 </Link>
               </Button>
             )}

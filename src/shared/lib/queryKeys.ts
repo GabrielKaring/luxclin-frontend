@@ -1,3 +1,7 @@
+export const AGE_BANDS_KEY = "analytics-age-bands";
+
+export const AGE_BAND_PROPENSITY_KEY = "analytics-age-band-propensity";
+
 export const AGENDA_KEY = "appointments";
 
 export const APPLIED_PRODUCTS_KEY = "applied-products";
@@ -11,6 +15,10 @@ export const CLIENT_KEY = "client";
 export const CLIENT_APPOINTMENTS_KEY = "client-appointments";
 
 export const CLIENT_SUMMARY_KEY = "client-summary";
+
+export const CLIENT_PROPENSITY_KEY = "analytics-client-propensity";
+
+export const CLIENT_SEARCH_KEY = ["clients", "search"] as const;
 
 export const CLINIC_SETTINGS_KEY = "clinic-settings";
 

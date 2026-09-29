@@ -446,6 +446,7 @@ test.describe("allowlist de rotas privadas", () => {
     "/equipment",
     "/procedures",
     "/financial",
+    "/analytics",
     "/settings",
     "/portal",
   ];

@@ -30,6 +30,10 @@ export type Fault =
   | "commissions-unreadable"
   | "dashboard-activity-empty"
   | "dashboard-activity-unavailable"
+  | "propensity-below-minimum-age"
+  | "propensity-empty"
+  | "propensity-low-confidence"
+  | "propensity-missing-age"
   | "revenue-by-procedure-empty"
   | "revenue-by-procedure-forbidden"
   | "revenue-by-procedure-unavailable"
@@ -65,6 +69,10 @@ const FAULTS: readonly Fault[] = [
   "commissions-unreadable",
   "dashboard-activity-empty",
   "dashboard-activity-unavailable",
+  "propensity-below-minimum-age",
+  "propensity-empty",
+  "propensity-low-confidence",
+  "propensity-missing-age",
   "revenue-by-procedure-empty",
   "revenue-by-procedure-forbidden",
   "revenue-by-procedure-unavailable",
@@ -2211,3 +2219,91 @@ export const DOCUMENT_CATEGORY_LABELS: Record<string, string> = {
   prescription: "Receita",
   other: "Outro",
 };
+
+export const AGE_BANDS = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+
+const CLIENT_AGE_BAND = "35-44";
+
+const RECOMMENDATION_SNAPSHOT = {
+  feature_date: "2026-09-27",
+  feature_version: "v2",
+  model_version: "age-band-popularity-0.1.0",
+} as const;
+
+const PROPENSITY_PROCEDURES = [
+  { procedure_id: IDS.procedure, procedure_name: "Limpeza de Pele" },
+  { procedure_id: IDS.procedureSecond, procedure_name: "Massagem Relaxante" },
+  { procedure_id: IDS.procedureThird, procedure_name: "Drenagem Linfática" },
+];
+
+const COHORT_SHARES: Record<string, readonly number[]> = {
+  "18-24": [38.5, 21.2, 9.6],
+  "25-34": [42.3, 30.8, 15.4],
+  "35-44": [47.1, 35.3, 23.5],
+  "45-54": [36.4, 40.9, 27.3],
+  "55-64": [25, 45, 30],
+  "65+": [18.2, 54.5, 36.4],
+  geral: [40, 34.3, 20],
+};
+
+const COHORT_SIZES: Record<string, number> = {
+  "18-24": 52,
+  "25-34": 52,
+  "35-44": 34,
+  "45-54": 22,
+  "55-64": 20,
+  "65+": 11,
+  geral: 191,
+};
+
+function cohortRecommendations(cohort: string) {
+  const sampleSize = COHORT_SIZES[cohort];
+  const population =
+    cohort === "geral" ? `das ${sampleSize} pacientes desta clínica` : `das ${sampleSize} pacientes de ${cohort} anos nesta clínica`;
+
+  return PROPENSITY_PROCEDURES.map((procedure, index) => {
+    const share = COHORT_SHARES[cohort][index];
+
+    return {
+      ...procedure,
+      propensity_score: Math.round(share * 100) / 10_000,
+      evidence: {
+        share_percent: share,
+        sample_size: sampleSize,
+        summary: `${share.toFixed(1)}% ${population} realizaram ${procedure.procedure_name}.`,
+      },
+    };
+  }).sort((a, b) => b.propensity_score - a.propensity_score);
+}
+
+export function ageBandRecommendationFor(band: string, fault: Fault | null) {
+  return {
+    age_band: band,
+    ...RECOMMENDATION_SNAPSHOT,
+    low_confidence: fault === "propensity-low-confidence",
+    recommendations: fault === "propensity-empty" ? [] : cohortRecommendations(band),
+  };
+}
+
+// A faixa por paciente vem do snapshot do serviço de ML, não do birth_date do
+// cadastro: todas as pacientes conhecidas caem em CLIENT_AGE_BAND, e os casos
+// de idade (sem idade, abaixo da mínima, faixa sem amostra) só existem pela falha pedida.
+export function clientRecommendationFor(clientId: string, fault: Fault | null) {
+  const fallsBackToClinic =
+    fault === "propensity-missing-age" || fault === "propensity-low-confidence";
+  const belowMinimumAge = fault === "propensity-below-minimum-age";
+  const servedBand = fallsBackToClinic || belowMinimumAge ? null : CLIENT_AGE_BAND;
+
+  return {
+    client_id: clientId,
+    ...RECOMMENDATION_SNAPSHOT,
+    age_band: servedBand,
+    missing_age: fault === "propensity-missing-age",
+    below_minimum_age: belowMinimumAge,
+    low_confidence: fallsBackToClinic,
+    recommendations:
+      belowMinimumAge || fault === "propensity-empty"
+        ? []
+        : cohortRecommendations(servedBand ?? "geral"),
+  };
+}
