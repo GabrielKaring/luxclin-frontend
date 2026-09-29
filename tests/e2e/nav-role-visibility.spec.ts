@@ -19,7 +19,7 @@ async function openDashboardAs(
   await page.goto("/dashboard");
 }
 
-const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas e equipamentos"] as const;
+const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas e equipamentos", "Recomendações"] as const;
 
 const PRIVILEGED: Role[] = ["admin", "owner"];
 const NON_PRIVILEGED: Role[] = ["receptionist", "professional"];

@@ -25,6 +25,7 @@ export default async function Page({ params }: Readonly<{ params: Promise<{ id: 
       canEdit={hasPatientEditRole(roles)}
       canDeactivate={hasPrivilegedRole(roles)}
       canViewRecord={hasMedicalRecordsRole(roles)}
+      canViewRecommendations={hasPrivilegedRole(roles)}
     />
   );
 }

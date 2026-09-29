@@ -7,6 +7,7 @@ import {
   UserCog,
   DoorOpen,
   Settings,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { PRIVILEGED_ROLES, SCHEDULING_ROLES, type UserRole } from "@/shared/types/user";
@@ -49,6 +50,7 @@ export const NAV: NavGroup[] = [
         withoutFeature: { label: "Financeiro", roles: PRIVILEGED_ROLES } },
       { href: "/professionals",label: "Profissionais",         icon: UserCog,    roles: PRIVILEGED_ROLES },
       { href: "/rooms",        label: "Salas e equipamentos",  icon: DoorOpen,   roles: PRIVILEGED_ROLES },
+      { href: "/analytics",    label: "Recomendações",         icon: Sparkles,   roles: PRIVILEGED_ROLES },
     ],
   },
   {
