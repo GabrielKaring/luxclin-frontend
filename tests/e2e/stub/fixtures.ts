@@ -34,7 +34,6 @@ export type Fault =
   | "propensity-empty"
   | "propensity-low-confidence"
   | "propensity-missing-age"
-  | "propensity-unavailable"
   | "revenue-by-procedure-empty"
   | "revenue-by-procedure-forbidden"
   | "revenue-by-procedure-unavailable"
@@ -74,7 +73,6 @@ const FAULTS: readonly Fault[] = [
   "propensity-empty",
   "propensity-low-confidence",
   "propensity-missing-age",
-  "propensity-unavailable",
   "revenue-by-procedure-empty",
   "revenue-by-procedure-forbidden",
   "revenue-by-procedure-unavailable",
@@ -2224,7 +2222,7 @@ export const DOCUMENT_CATEGORY_LABELS: Record<string, string> = {
 
 export const AGE_BANDS = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
 
-export const CLIENT_AGE_BAND = "35-44";
+const CLIENT_AGE_BAND = "35-44";
 
 const RECOMMENDATION_SNAPSHOT = {
   feature_date: "2026-09-27",

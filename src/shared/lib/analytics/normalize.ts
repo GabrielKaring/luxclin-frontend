@@ -84,7 +84,10 @@ function normalizeRecommendation(row: ApiProcedureRecommendation): ProcedureReco
 function normalizeRecommendations(
   rows: ApiProcedureRecommendation[] | null,
 ): ProcedureRecommendation[] {
-  return (rows ?? [])
+  if (rows === null || rows === undefined) return [];
+  if (!Array.isArray(rows)) throw new AnalyticsPayloadError("recomendações");
+
+  return rows
     .map(normalizeRecommendation)
     .sort((a, b) => b.propensity_score - a.propensity_score);
 }

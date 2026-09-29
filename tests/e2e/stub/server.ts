@@ -276,15 +276,6 @@ function notFound(res: ServerResponse): void {
   fail(res, 404, "NOT_FOUND", "Recurso não encontrado.");
 }
 
-function serviceUnavailable(res: ServerResponse): void {
-  fail(
-    res,
-    503,
-    "SERVICE_UNAVAILABLE",
-    "O serviço de recomendação está indisponível. Tente novamente em instantes.",
-  );
-}
-
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1376,7 +1367,6 @@ const routes: Record<string, Handler> = {
     if (!(AGE_BANDS as readonly string[]).includes(band)) {
       return invalidField(res, "age_band", "A faixa etária informada não recebe recomendação.");
     }
-    if (fault === "propensity-unavailable") return serviceUnavailable(res);
 
     return ok(res, ageBandRecommendationFor(band, fault));
   }),
@@ -1673,7 +1663,6 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     handler: guard(FINANCIAL_MANAGERS, ({ fault, path }, res) => {
       const clientId = segment(path, -1);
       if (!CLIENTS.some((client) => client.id === clientId)) return notFound(res);
-      if (fault === "propensity-unavailable") return serviceUnavailable(res);
 
       return ok(res, clientRecommendationFor(clientId, fault));
     }),

@@ -296,43 +296,77 @@ test.describe("estados do painel de recomendações", () => {
     await expect(ageBandSelect(page)).toBeVisible();
   });
 
-  test("resposta ilegível da propensão mostra serviço indisponível sem oferecer Tentar novamente", async ({
+  const UNREADABLE_RECOMMENDATIONS: {
+    name: string;
+    recommendations: unknown;
+  }[] = [
+    {
+      name: "pontuação em texto",
+      recommendations: [
+        {
+          procedure_id: IDS.procedure,
+          procedure_name: "Limpeza de Pele",
+          propensity_score: "alto",
+          evidence: {
+            share_percent: 47.1,
+            sample_size: 34,
+            summary: "47.1% fizeram.",
+          },
+        },
+      ],
+    },
+    {
+      name: "lista de recomendações em forma de objeto",
+      recommendations: { procedure_id: IDS.procedure },
+    },
+  ];
+
+  for (const { name, recommendations } of UNREADABLE_RECOMMENDATIONS) {
+    test(`propensão ilegível por ${name} mostra serviço indisponível sem oferecer Tentar novamente`, async ({
+      page,
+      context,
+    }) => {
+      await page.route(pathIs(CLIENT_PROPENSITY_PATH), (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            data: {
+              client_id: IDS.client,
+              feature_date: "2026-09-27",
+              feature_version: "v2",
+              model_version: "age-band-popularity-0.1.0",
+              age_band: "35-44",
+              missing_age: false,
+              below_minimum_age: false,
+              low_confidence: false,
+              recommendations,
+            },
+          }),
+        }),
+      );
+      await openAsAdmin(page, context, `/analytics?client=${IDS.client}`);
+
+      await expect(page.getByText(UNAVAILABLE)).toBeVisible();
+      await expect(retryButton(page)).toHaveCount(0);
+      await expect(recommendationItems(page)).toHaveCount(0);
+    });
+  }
+
+  test("trocar para faixa etária descarta a paciente do endereço e voltar para Por paciente pede nova escolha", async ({
     page,
     context,
   }) => {
-    await page.route(pathIs(CLIENT_PROPENSITY_PATH), (route) =>
-      route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({
-          data: {
-            client_id: IDS.client,
-            feature_date: "2026-09-27",
-            feature_version: "v2",
-            model_version: "age-band-popularity-0.1.0",
-            age_band: "35-44",
-            missing_age: false,
-            below_minimum_age: false,
-            low_confidence: false,
-            recommendations: [
-              {
-                procedure_id: IDS.procedure,
-                procedure_name: "Limpeza de Pele",
-                propensity_score: "alto",
-                evidence: {
-                  share_percent: 47.1,
-                  sample_size: 34,
-                  summary: "47.1% fizeram.",
-                },
-              },
-            ],
-          },
-        }),
-      }),
-    );
     await openAsAdmin(page, context, `/analytics?client=${IDS.client}`);
+    await expect(resultTitle(page)).toHaveText("Paciente E2E");
 
-    await expect(page.getByText(UNAVAILABLE)).toBeVisible();
-    await expect(retryButton(page)).toHaveCount(0);
+    await ageBandModeButton(page).click();
+    await expect(ageBandSelect(page)).toBeVisible();
+    await page.getByRole("button", { name: "Por paciente" }).click();
+
+    await expect(page.getByText(PROMPT)).toBeVisible();
+    await expect(
+      resultTitle(page).filter({ hasText: "Paciente E2E" }),
+    ).toHaveCount(0);
     await expect(recommendationItems(page)).toHaveCount(0);
   });
 });

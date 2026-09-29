@@ -10,7 +10,7 @@ import type { PaginatedClients } from "@/shared/types/client";
 import { useSearchFilter } from "./useSearchFilter";
 
 export function useClientSearch() {
-  const { search, setSearch, debouncedSearch, clearSearch } = useSearchFilter();
+  const { search, setSearch, debouncedSearch } = useSearchFilter();
   const term = debouncedSearch.trim();
 
   const query = useQuery<LookupOption[]>({
@@ -35,5 +35,5 @@ export function useClientSearch() {
     retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 
-  return { search, setSearch, term, clearSearch, query };
+  return { search, setSearch, term, query };
 }

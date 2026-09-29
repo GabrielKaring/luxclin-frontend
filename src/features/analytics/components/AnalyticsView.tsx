@@ -21,6 +21,11 @@ export function AnalyticsView({ initialClientId }: Readonly<AnalyticsViewProps>)
   );
   const [ageBand, setAgeBand] = useState<AgeBand | null>(null);
 
+  function changeMode(next: RecommendationMode) {
+    if (next !== "client") setClient(null);
+    setMode(next);
+  }
+
   return (
     <div>
       <LuxPageHeader title="Recomendações" />
@@ -29,7 +34,7 @@ export function AnalyticsView({ initialClientId }: Readonly<AnalyticsViewProps>)
         aria-label="Recomendação de procedimentos"
         className={cn(CARD_FRAME, "space-y-5 p-5")}
       >
-        <RecommendationModeControl value={mode} onValueChange={setMode} />
+        <RecommendationModeControl value={mode} onValueChange={changeMode} />
 
         {mode === "client" ? (
           <ClientRecommendationPanel selected={client} onSelect={setClient} />
