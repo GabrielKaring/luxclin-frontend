@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { useProfessionalOptions, type ProfessionalOption } from "@/shared/api/lookups";
-import type { AgendaFilters } from "../components/AgendaToolbar";
+
+export interface AgendaFilters {
+  professionalId: string;
+  roomId: string;
+  equipmentId: string;
+}
 
 const NO_PROFESSIONALS: ProfessionalOption[] = [];
 

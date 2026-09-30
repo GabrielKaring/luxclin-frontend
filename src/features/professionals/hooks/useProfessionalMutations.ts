@@ -4,7 +4,7 @@ import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-q
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors } from "@/shared/api";
-import { AGENDA_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
+import { AGENDA_KEY, AVAILABILITY_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { Professional } from "@/shared/types/professional";
 import type { ProfessionalSchema } from "../schemas";
 
@@ -135,6 +135,7 @@ export function useSetProfessionalActive() {
     },
     onSuccess: (flagged, { isActive }) => {
       invalidateTeamAndProcedures(queryClient);
+      queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
       if (isActive) {
         toast.success("Profissional reativado.");
         return;

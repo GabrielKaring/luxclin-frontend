@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Search, UserCog, UserPlus } from "lucide-react";
 import { useProfessionalOptions } from "@/shared/api/lookups";
-import { HttpLoadError } from "@/shared/lib/http-error";
 import {
   Button,
   Input,
@@ -20,6 +19,7 @@ import {
 } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
 import { useTeamMetrics } from "../hooks/useTeamMetrics";
+import { isForbidden } from "../lib/errors";
 import {
   filterTeam,
   isTeamTab,
@@ -46,10 +46,6 @@ function NewProfessionalButton({ onClick }: Readonly<{ onClick: () => void }>) {
       Novo profissional
     </Button>
   );
-}
-
-function isForbidden(error: unknown): boolean {
-  return error instanceof HttpLoadError && error.status === 403;
 }
 
 function subtitle(professionals: readonly Professional[] | undefined): string | undefined {
@@ -107,7 +103,11 @@ export function ProfessionalsView({
 
       <div className="mt-6">
         {team.isPending && (
-          <LuxCardGridSkeleton label="Carregando profissionais" rows={4} className="lg:grid-cols-2" />
+          <LuxCardGridSkeleton
+            label="Carregando profissionais"
+            rows={4}
+            className="sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2"
+          />
         )}
 
         {team.isError && (
@@ -117,7 +117,7 @@ export function ProfessionalsView({
           />
         )}
 
-        {team.data?.length === 0 && (
+        {!team.isError && team.data?.length === 0 && (
           <LuxEmptyState
             icon={<UserCog className="size-6" />}
             title="Nenhum profissional cadastrado"
@@ -126,7 +126,7 @@ export function ProfessionalsView({
           />
         )}
 
-        {team.data && team.data.length > 0 && (
+        {!team.isError && team.data && team.data.length > 0 && (
           <Tabs value={tab} onValueChange={(value) => isTeamTab(value) && setTab(value)}>
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative w-full max-w-sm">

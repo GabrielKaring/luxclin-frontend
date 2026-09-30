@@ -4,7 +4,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors } from "@/shared/api";
-import { HttpLoadError } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalAbsence } from "@/shared/types/professional";
 import { absencePayload, absenceStartDate } from "../lib/absences";
@@ -43,7 +43,7 @@ function absencesPath(professionalId: string, absenceId?: string): string {
   return absenceId ? `${base}/${absenceId}` : base;
 }
 
-export function absencesKey(professionalId: string) {
+function absencesKey(professionalId: string) {
   return ["professionals", professionalId, "absences"] as const;
 }
 
@@ -56,6 +56,7 @@ export function useProfessionalAbsences(professionalId: string) {
       const body = (await response.json()) as { data: ProfessionalAbsence[] };
       return body.data;
     },
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
 

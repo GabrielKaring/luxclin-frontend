@@ -213,7 +213,7 @@ const appointmentOf = (page: Page, patient: string) =>
 const UNKNOWN_PROFESSIONAL_ID = "99999999-9999-4999-8999-999999999999";
 
 test.describe("profissional informado na URL da agenda", () => {
-  test("abre a semana já filtrada pelo profissional da URL e limpar o filtro devolve a agenda inteira", async ({
+  test("abre a semana já filtrada pelo profissional da URL, limpar o filtro devolve a agenda inteira, e com data na URL abre a semana dessa data sem trocar para a visão do dia", async ({
     page,
     context,
   }) => {
@@ -236,25 +236,15 @@ test.describe("profissional informado na URL da agenda", () => {
     await expect(appointmentOf(page, "Ana Revisada")).toBeVisible();
     await expect.soft(professionalFilter).toHaveText("Profissionais");
     expect.soft(calls.at(-1)).toEqual({ date: REVIEW_TODAY, to: "2026-09-13", professionalId: null });
-  });
 
-  test("com data e profissional na URL abre a semana dessa data filtrada, sem trocar para a visão do dia", async ({
-    page,
-    context,
-  }) => {
-    await seedAuth(context, { role: "admin", fault: "appointments-in-review" });
-    await page.clock.setFixedTime(NOW);
-
-    const calls = trackWeekCalls(page);
+    calls.length = 0;
     await page.goto(`/appointments?professional=${PROFESSIONAL_IN_REVIEW.id}&date=2026-09-23`);
 
     await expect(appointmentOf(page, "Bento Revisado")).toBeVisible();
     await expect
       .soft(page.getByRole("button", { name: "Semana", exact: true }))
       .toHaveAttribute("aria-pressed", "true");
-    await expect
-      .soft(page.getByRole("combobox", { name: "Filtrar por profissional" }))
-      .toHaveText(PROFESSIONAL_IN_REVIEW.name);
+    await expect.soft(professionalFilter).toHaveText(PROFESSIONAL_IN_REVIEW.name);
     expect.soft(calls).toContainEqual({
       date: "2026-09-21",
       to: "2026-09-27",

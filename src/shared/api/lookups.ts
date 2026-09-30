@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import { HttpLoadError } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { Professional } from "@/shared/types/professional";
@@ -37,6 +37,7 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
       const body = (await response.json()) as { data: ProfessionalOption[] };
       return body.data;
     },
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
 

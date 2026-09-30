@@ -1171,7 +1171,7 @@ const TEAM_PROFESSIONAL_IN_REVIEW = professionalResource(
   { job_title: "Dermatologista" },
 );
 
-export const TEAM_OWNER = professionalResource(
+const TEAM_OWNER = professionalResource(
   { id: USERS.owner.id, name: USERS.owner.name, email: USERS.owner.email },
   { is_owner: true },
 );

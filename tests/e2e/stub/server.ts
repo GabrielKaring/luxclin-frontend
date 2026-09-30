@@ -468,7 +468,6 @@ function saveProfessional(
       name: sent.name ?? base.name,
       job_title: sent.job_title ?? null,
       council_registration: sent.council_registration || null,
-      is_active: sent.is_active ?? base.is_active,
       ...linkedProfile(sent),
     },
     status,

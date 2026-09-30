@@ -45,9 +45,7 @@ export function FinancialView({
   initialProfessionalId,
 }: Readonly<FinancialViewProps>) {
   const [period, setPeriod] = useState(currentPeriod);
-  const [professionalId, setProfessionalId] = useState(() =>
-    isManager ? (initialProfessionalId ?? "") : "",
-  );
+  const [professionalId, setProfessionalId] = useState(initialProfessionalId ?? "");
 
   const panel = {
     isManager,

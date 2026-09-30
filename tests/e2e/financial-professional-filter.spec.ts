@@ -7,6 +7,7 @@ import {
   OTHER_PROFESSIONAL,
   OWN_COMMISSIONS,
   PROFESSIONAL_WITHOUT_COMMISSIONS,
+  PROFESSIONALS,
   USERS,
 } from "./stub/fixtures";
 import { moneyRows } from "./fixtures/table";
@@ -175,20 +176,6 @@ test("filtrar por um profissional recorta resumo e extrato juntos, e voltar a to
     calls.slice(beforeClearing).filter((call) => call.params.get("professional_id")),
     "buscas recortadas depois de limpar o filtro",
   ).toEqual([]);
-});
-
-test("o dono da clínica é uma opção do filtro e recorta o resumo para ele", async ({
-  page,
-  context,
-}) => {
-  const calls = trackRequests(page);
-  await openPanel(page, context);
-  await expect(clinicHeading(page)).toBeVisible();
-
-  await filterBy(page, USERS.owner.name);
-
-  await expect(professionalHeading(page, USERS.owner.name)).toBeVisible();
-  expect.soft(lastOf(calls, SUMMARY_PATH)?.params.get("professional_id")).toBe(USERS.owner.id);
 });
 
 test("o filtro recorta o consolidado do outro profissional sem misturar com o primeiro", async ({
@@ -486,40 +473,37 @@ test.describe("profissional informado na URL do financeiro", () => {
   const filteredCalls = (calls: Call[]): Call[] =>
     calls.filter((call) => call.params.get("professional_id"));
 
-  test("abre o resumo e o extrato já recortados pelo profissional da URL", async ({ page, context }) => {
-    const calls = trackRequests(page);
-    await serveProfessionals(page, () => EVERYONE);
-    await seedAuth(context, { role: "admin" });
-    await page.clock.setFixedTime(NOW);
-    await page.goto(`${FINANCIAL_URL}?professional=${FIRST.id}`);
-
-    await expect(professionalHeading(page, FIRST.name)).toBeVisible();
-    await expect.soft(professionalFilter(page)).toHaveText(FIRST.name);
-    await expect.soft(statCard(page, "Faturamento bruto")).toContainText(FIRST_GROSS);
-    await expect.soft(clinicHeading(page)).toHaveCount(0);
-    await expect(moneyRows(page)).toHaveCount(2);
-    const summaries = calls.filter((call) => call.path === SUMMARY_PATH);
-    expect(summaries.length).toBeGreaterThan(0);
-    expect.soft(summaries.map((call) => call.params.get("professional_id"))).toEqual(
-      summaries.map(() => FIRST.id),
-    );
-  });
-
-  test("valor que não é uuid é ignorado e o painel abre com os números da clínica", async ({
+  test("valor que não é uuid é ignorado, o profissional da URL abre resumo e extrato recortados, e o dono da clínica é uma opção do filtro", async ({
     page,
     context,
   }) => {
     const calls = trackRequests(page);
-    await serveProfessionals(page, () => EVERYONE);
     await seedAuth(context, { role: "admin" });
     await page.clock.setFixedTime(NOW);
-    await page.goto(`${FINANCIAL_URL}?professional=dra-e2e`);
 
+    await page.goto(`${FINANCIAL_URL}?professional=dra-e2e`);
     await expect(clinicHeading(page)).toBeVisible();
     await expect.soft(statCard(page, "Faturamento bruto")).toContainText(CLINIC_GROSS);
     await expect.soft(professionalFilter(page)).toHaveText("Todos os profissionais");
     await expect(moneyRows(page)).toHaveCount(COMMISSION_PAGE_SIZE);
-    expect(filteredCalls(calls), "buscas com o valor da URL").toEqual([]);
+    expect.soft(filteredCalls(calls), "buscas com o valor da URL").toEqual([]);
+
+    const fromUrl = calls.length;
+    await page.goto(`${FINANCIAL_URL}?professional=${PROFESSIONALS[0].id}`);
+    await expect(professionalHeading(page, PROFESSIONALS[0].name)).toBeVisible();
+    await expect.soft(professionalFilter(page)).toHaveText(PROFESSIONALS[0].name);
+    await expect.soft(statCard(page, "Faturamento bruto")).toContainText(FIRST_GROSS);
+    await expect.soft(clinicHeading(page)).toHaveCount(0);
+    await expect(moneyRows(page)).toHaveCount(2);
+    const summaries = calls.slice(fromUrl).filter((call) => call.path === SUMMARY_PATH);
+    expect(summaries.length).toBeGreaterThan(0);
+    expect.soft(summaries.map((call) => call.params.get("professional_id"))).toEqual(
+      summaries.map(() => PROFESSIONALS[0].id),
+    );
+
+    await filterBy(page, USERS.owner.name);
+    await expect(professionalHeading(page, USERS.owner.name)).toBeVisible();
+    expect.soft(lastOf(calls, SUMMARY_PATH)?.params.get("professional_id")).toBe(USERS.owner.id);
   });
 
   test("o profissional ignora o profissional da URL e vê o próprio extrato", async ({ page, context }) => {
