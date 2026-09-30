@@ -14,6 +14,7 @@ export type ContractCase = {
   readonly form?: () => FormData;
   readonly expectedStatus: number;
   readonly expectedCode?: string;
+  readonly compareFirstItem?: boolean;
 };
 
 const PNG =
@@ -94,6 +95,15 @@ const VALIDATION: ContractCase[] = [
     expectedStatus: 422,
     expectedCode: "VALIDATION_ERROR",
   },
+  {
+    name: "profissional sem nenhum campo",
+    method: "POST",
+    path: "/api/v1/professionals",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
 ];
 
 const NON_JSON_CONTENT_TYPE: ContractCase[] = [
@@ -116,6 +126,14 @@ const FORBIDDEN: ContractCase[] = [
     path: "/api/v1/users",
     role: "professional",
     body: {},
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+  {
+    name: "profissional tentando listar a equipe",
+    method: "GET",
+    path: "/api/v1/professionals",
+    role: "professional",
     expectedStatus: 403,
     expectedCode: "FORBIDDEN",
   },
@@ -211,6 +229,22 @@ const CADASTROS: ContractCase[] = [
     role: "admin",
     body: { name: "{newName}", email: "{newUserEmail}", role: "receptionist" },
     expectedStatus: 201,
+  },
+  {
+    name: "profissional cadastrado com convite",
+    method: "POST",
+    path: "/api/v1/professionals",
+    role: "admin",
+    body: { name: "{newName}", email: "{newProfessionalEmail}", job_title: "Biomédica esteta" },
+    expectedStatus: 201,
+  },
+  {
+    name: "equipe de profissionais listada",
+    method: "GET",
+    path: "/api/v1/professionals",
+    role: "admin",
+    expectedStatus: 200,
+    compareFirstItem: true,
   },
   {
     name: "sala cadastrada",

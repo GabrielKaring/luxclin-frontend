@@ -13,19 +13,20 @@ const NO_PROFESSIONALS: ProfessionalOption[] = [];
 
 export function useAgendaFilters(initialProfessionalId: string | undefined, enabled: boolean) {
   const [filters, setFilters] = useState<AgendaFilters>(() => ({
-    professionalId: enabled ? (initialProfessionalId ?? "") : "",
+    professionalId: initialProfessionalId ?? "",
     roomId: "",
     equipmentId: "",
   }));
   const { data: professionals, isError } = useProfessionalOptions({ enabled });
 
   const { professionalId } = filters;
-  const known = professionals
-    ? professionals.some((professional) => professional.id === professionalId)
-    : !isError;
+  const confirmingProfessional = enabled && !!professionalId && !professionals && !isError;
+  const known =
+    enabled && !!professionals?.some((professional) => professional.id === professionalId);
 
   return {
     filters: !professionalId || known ? filters : { ...filters, professionalId: "" },
+    confirmingProfessional,
     setFilters,
     professionals: professionals ?? NO_PROFESSIONALS,
   };

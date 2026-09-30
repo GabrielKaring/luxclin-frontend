@@ -14,6 +14,7 @@ export type FixtureName =
   | "newName"
   | "updateName"
   | "newUserEmail"
+  | "newProfessionalEmail"
   | "freeSlot"
   | "rescheduleSlot"
   | "appointmentToReschedule"
@@ -65,6 +66,7 @@ export const STUB_FIXTURES: Fixtures = {
   newName: "Cadastro do contrato",
   updateName: "Cadastro revisado do contrato",
   newUserEmail: "cadastro-contrato@luxclin.app.br",
+  newProfessionalEmail: "profissional-convidado@luxclin.app.br",
   freeSlot: "2026-09-10T14:00:00",
   rescheduleSlot: "2026-09-10T15:00:00",
   appointmentToReschedule: IDS.appointmentUpcoming,
@@ -293,6 +295,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       newName: `Cadastro do contrato ${stamp}`,
       updateName: `Cadastro revisado do contrato ${stamp}`,
       newUserEmail: `cadastro-contrato-${stamp}@luxclin.app.br`,
+      newProfessionalEmail: `profissional-convidado-${stamp}@luxclin.app.br`,
       freeSlot: slotAt(11),
       rescheduleSlot: slotAt(12),
       appointmentToReschedule,

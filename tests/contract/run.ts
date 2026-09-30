@@ -28,6 +28,7 @@ type Observed = {
   readonly contentType: string;
   readonly attachment: string;
   readonly dataKeys: readonly string[];
+  readonly itemKeys: readonly string[];
   readonly envelopeKeys: readonly string[];
   readonly metaKeys: readonly string[];
   readonly bom: boolean;
@@ -149,6 +150,7 @@ async function observe(
     contentType: (response.headers.get("content-type") ?? "").split(";")[0].trim(),
     attachment: attachmentShape(response.headers.get("content-disposition")),
     dataKeys: topLevelKeys(record.data),
+    itemKeys: Array.isArray(record.data) ? topLevelKeys(record.data[0]) : [],
     envelopeKeys: Object.keys(record).sort(),
     metaKeys: topLevelKeys(record.meta),
     bom: bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf,
@@ -169,7 +171,8 @@ function routeFamily(path: string): string {
     .join("/");
 }
 
-function comparableBody(observed: Observed): boolean {
+function comparableBody(observed: Observed, testCase: ContractCase): boolean {
+  if (testCase.compareFirstItem) return observed.itemKeys.length > 0;
   return observed.dataKeys.length > 0 && observed.dataKeys[0] !== "(lista)";
 }
 
@@ -191,7 +194,7 @@ function reportCoverage(observed: Map<ContractCase, Observed>, inventory: readon
     entry.statuses.add(testCase.expectedStatus);
 
     const api = observed.get(testCase);
-    if (testCase.expectedStatus < 300 && api && comparableBody(api)) entry.corpoComparado = true;
+    if (testCase.expectedStatus < 300 && api && comparableBody(api, testCase)) entry.corpoComparado = true;
     byRoute.set(key, entry);
   }
 
@@ -280,6 +283,16 @@ function compare(stub: Observed, api: Observed, testCase: ContractCase): Diverge
       field: "campos em data",
       stub: stub.dataKeys.join(", ") || "(nenhum)",
       api: api.dataKeys.join(", ") || "(nenhum)",
+    });
+  }
+  if (
+    testCase.compareFirstItem &&
+    (api.itemKeys.length === 0 || stub.itemKeys.join(",") !== api.itemKeys.join(","))
+  ) {
+    found.push({
+      field: "campos do primeiro item da lista",
+      stub: stub.itemKeys.join(", ") || "(lista vazia)",
+      api: api.itemKeys.join(", ") || "(lista vazia)",
     });
   }
   if (stub.envelopeKeys.join(",") !== api.envelopeKeys.join(",")) {

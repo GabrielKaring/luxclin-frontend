@@ -50,7 +50,10 @@ export function AgendaView({
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
   const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
-  const { filters, setFilters, professionals } = useAgendaFilters(initialProfessionalId, canManage);
+  const { filters, confirmingProfessional, setFilters, professionals } = useAgendaFilters(
+    initialProfessionalId,
+    canManage,
+  );
   const { professionalId, roomId, equipmentId } = filters;
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
@@ -65,6 +68,7 @@ export function AgendaView({
     professionalId,
     undefined,
     period.last,
+    { enabled: !confirmingProfessional },
   );
   const appointments = useMemo(
     () =>
@@ -73,7 +77,9 @@ export function AgendaView({
       ),
     [data, roomId, equipmentId],
   );
-  const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
+  const { data: inReview } = useAppointmentsInReview(professionalId, {
+    enabled: canManage && !confirmingProfessional,
+  });
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }
     : null;

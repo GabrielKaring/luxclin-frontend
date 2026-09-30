@@ -247,7 +247,7 @@ test.describe("indicadores do mês", () => {
 });
 
 test.describe("estados da listagem", () => {
-  test("mostra skeletons enquanto carrega e, se a listagem falha, o Tentar novamente traz os cards", async ({
+  test("mostra skeletons enquanto carrega, se a listagem falha o Tentar novamente traz os cards, e se a releitura depois de salvar falha só o erro fica no lugar dos cards", async ({
     page,
     context,
   }) => {
@@ -283,15 +283,26 @@ test.describe("estados da listagem", () => {
     await page.getByRole("button", { name: "Tentar novamente" }).click();
     await expect(cardNames(page)).toHaveText(["Dra. E2E", "Owner E2E"]);
     await expect.soft(page.getByText(LOAD_FAILED)).toHaveCount(0);
+
+    failing = true;
+    const drawer = await openEditDrawer(page, "Dra. E2E");
+    await drawer.getByLabel(/^Função/).fill("Dermatologista");
+    await drawer.getByRole("button", { name: "Salvar" }).click();
+    await expect(drawer).toBeHidden();
+
+    await expect(page.getByText(LOAD_FAILED)).toBeVisible({ timeout: 10_000 });
+    await expect.soft(cardNames(page)).toHaveCount(0);
   });
 
-  test("a listagem recusada com 403 mostra acesso não confirmado, e não o erro genérico", async ({
+  test("a listagem recusada com 403 mostra acesso não confirmado, sem erro genérico e sem pedir de novo", async ({
     page,
     context,
   }) => {
-    await page.route(onEndpoint(TEAM_ENDPOINT), (route) =>
-      route.fulfill({ status: 403, json: apiError("FORBIDDEN", "Acesso negado.") }),
-    );
+    let requests = 0;
+    await page.route(onEndpoint(TEAM_ENDPOINT), (route) => {
+      requests += 1;
+      return route.fulfill({ status: 403, json: apiError("FORBIDDEN", "Acesso negado.") });
+    });
     await openAs(page, context);
 
     await expect(page.getByRole("heading", { name: UNCONFIRMED, exact: true })).toBeVisible({
@@ -299,12 +310,18 @@ test.describe("estados da listagem", () => {
     });
     await expect.soft(page.getByText(LOAD_FAILED)).toHaveCount(0);
     await expect.soft(cardNames(page)).toHaveCount(0);
+    expect.soft(requests).toBe(1);
   });
 
-  test("sem ninguém cadastrado, mostra o estado vazio no lugar da busca e das abas, com o atalho para cadastrar", async ({
+  test("sem ninguém cadastrado, mostra o estado vazio no lugar da busca e das abas, com o atalho para cadastrar, e se a releitura depois do cadastro falha só o erro aparece", async ({
     page,
     context,
   }) => {
+    let failing = false;
+    await page.route(onEndpoint(TEAM_ENDPOINT), (route) => {
+      if (!failing || route.request().method() !== "GET") return route.fallback();
+      return route.fulfill({ status: 500, json: apiError("SERVER_ERROR", "Falha ao carregar os profissionais.") });
+    });
     await openAs(page, context, { fault: "professionals-empty" });
 
     const empty = page.getByRole("heading", { name: "Nenhum profissional cadastrado", exact: true });
@@ -314,7 +331,18 @@ test.describe("estados da listagem", () => {
     await expect.soft(page.getByRole("tab")).toHaveCount(0);
 
     await empty.locator("..").getByRole("button", { name: "Novo profissional", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Novo profissional" })).toBeVisible();
+    const drawer = page.getByRole("dialog", { name: "Novo profissional" });
+    await expect(drawer).toBeVisible();
+
+    failing = true;
+    await drawer.getByLabel(/^Nome completo/).fill("Helena Nova");
+    await drawer.getByLabel(/^E-mail/).fill("helena.nova@luxclin.app.br");
+    await drawer.getByLabel(/^Função/).fill("Podóloga");
+    await drawer.getByRole("button", { name: "Cadastrar" }).click();
+    await expect(drawer).toBeHidden();
+
+    await expect(page.getByText(LOAD_FAILED)).toBeVisible({ timeout: 10_000 });
+    await expect.soft(empty).toHaveCount(0);
   });
 });
 
@@ -774,7 +802,7 @@ test.describe("ausências", () => {
     await expect.soft(drawer.getByText("Nenhuma ausência registrada", { exact: true })).toBeVisible();
   });
 
-  test("editar abre a ausência no fuso da clínica e envia o horário escolhido, e registrar sobre outra ausência ou sobre agendamentos volta com o erro no início ou com a contagem e o Ver na agenda no primeiro dia", async ({
+  test("editar abre a ausência no fuso da clínica e envia o horário escolhido, e registrar sobre outra ausência ou sobre agendamentos volta com o erro no início ou com a contagem e o Ver na agenda no primeiro dia, que some ao mudar o período", async ({
     page,
     context,
   }) => {
@@ -808,16 +836,32 @@ test.describe("ausências", () => {
     await expect(field(form, /^Primeiro dia/)).toContainText("O profissional já tem uma ausência nesse período.");
     await expect.soft(form.getByLabel(/^Primeiro dia/)).toHaveAttribute("aria-invalid", "true");
 
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(onEndpoint(`${TEAM_ENDPOINT}/${ROSTER_IDS.invited}/absences`), async (route) => {
+      await held;
+      return route.fallback();
+    });
     await form.getByLabel(/^Primeiro dia/).fill("2026-10-13");
     await form.getByLabel(/^Último dia/).fill("2026-10-14");
     await form.getByRole("button", { name: "Salvar" }).click();
-    await expect(
-      form.getByText(
-        "Existem 2 agendamentos deste profissional no período. Remarque-os antes de registrar a ausência.",
-        { exact: true },
-      ),
-    ).toBeVisible();
+    await expect.soft(form.getByRole("switch", { name: "Dia inteiro" })).toBeDisabled();
+    release();
+    const conflict = form.getByText(
+      "Existem 2 agendamentos deste profissional no período. Remarque-os antes de registrar a ausência.",
+      { exact: true },
+    );
+    await expect(conflict).toBeVisible();
 
+    await form.getByLabel("Motivo").fill("Congresso");
+    await expect.soft(conflict).toBeVisible();
+    await form.getByLabel(/^Último dia/).fill("2026-10-15");
+    await expect.soft(conflict).toHaveCount(0);
+
+    await form.getByLabel(/^Último dia/).fill("2026-10-14");
+    await form.getByRole("button", { name: "Salvar" }).click();
     await form.getByRole("button", { name: "Ver na agenda" }).click();
     await expect(page).toHaveURL(`/appointments?professional=${ROSTER_IDS.invited}&date=2026-10-13`, {
       timeout: 15_000,

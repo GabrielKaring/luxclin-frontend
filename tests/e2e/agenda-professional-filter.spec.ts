@@ -212,6 +212,16 @@ const appointmentOf = (page: Page, patient: string) =>
 
 const UNKNOWN_PROFESSIONAL_ID = "99999999-9999-4999-8999-999999999999";
 
+function trackAppointmentFilters(page: Page): (string | null)[] {
+  const filters: (string | null)[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() !== "GET" || url.pathname !== "/api/proxy/api/v1/appointments") return;
+    filters.push(url.searchParams.get("professional_id"));
+  });
+  return filters;
+}
+
 test.describe("profissional informado na URL da agenda", () => {
   test("abre a semana já filtrada pelo profissional da URL, limpar o filtro devolve a agenda inteira, e com data na URL abre a semana dessa data sem trocar para a visão do dia", async ({
     page,
@@ -221,6 +231,7 @@ test.describe("profissional informado na URL da agenda", () => {
     await page.clock.setFixedTime(NOW);
 
     const calls = trackWeekCalls(page);
+    const filters = trackAppointmentFilters(page);
     await page.goto(`/appointments?professional=${PROFESSIONAL_IN_REVIEW.id}`);
 
     const professionalFilter = page.getByRole("combobox", { name: "Filtrar por profissional" });
@@ -228,7 +239,7 @@ test.describe("profissional informado na URL da agenda", () => {
     await expect(page.getByText(/· nenhum agendamento$/)).toBeVisible();
     await expect.soft(appointmentOf(page, "Ana Revisada")).toHaveCount(0);
     expect(calls.length).toBeGreaterThan(0);
-    expect.soft(calls.filter((call) => call.professionalId !== PROFESSIONAL_IN_REVIEW.id)).toEqual([]);
+    expect.soft(filters.filter((id) => id !== PROFESSIONAL_IN_REVIEW.id)).toEqual([]);
 
     await professionalFilter.click();
     await page.getByRole("option", { name: "Todos os profissionais" }).click();
@@ -261,6 +272,7 @@ test.describe("profissional informado na URL da agenda", () => {
     await page.clock.setFixedTime(NOW);
 
     const calls = trackWeekCalls(page);
+    const filters = trackAppointmentFilters(page);
     const professionalFilter = page.getByRole("combobox", { name: "Filtrar por profissional" });
 
     await page.goto(`/appointments?professional=${UNKNOWN_PROFESSIONAL_ID}`);
@@ -268,6 +280,7 @@ test.describe("profissional informado na URL da agenda", () => {
     await expect(appointmentOf(page, "Ana Revisada")).toBeVisible();
     await expect.soft(professionalFilter).toHaveText("Profissionais");
     expect.soft(calls.at(-1)?.professionalId).toBeNull();
+    expect.soft(filters).not.toContain(UNKNOWN_PROFESSIONAL_ID);
 
     const beforeInvalid = calls.length;
     await page.goto("/appointments?professional=dra-e2e");

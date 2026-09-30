@@ -51,7 +51,8 @@ export function AbsenceForm({
   });
 
   const allDay = form.watch("all_day");
-  const errors = form.formState.errors;
+  const { errors, isSubmitting } = form.formState;
+  const clearConflict = () => setConflict(null);
 
   async function submit(data: AbsenceSchema) {
     setConflict(null);
@@ -95,12 +96,14 @@ export function AbsenceForm({
         <LuxToggle
           label="Dia inteiro"
           checked={allDay}
-          onCheckedChange={(checked) =>
+          disabled={isSubmitting}
+          onCheckedChange={(checked) => {
+            clearConflict();
             form.setValue("all_day", checked, {
               shouldDirty: true,
               shouldValidate: form.formState.isSubmitted,
-            })
-          }
+            });
+          }}
         />
       </div>
 
@@ -111,7 +114,7 @@ export function AbsenceForm({
             id="absence-start-date"
             type="date"
             aria-invalid={!!errors.start_date}
-            {...form.register("start_date")}
+            {...form.register("start_date", { onChange: clearConflict })}
           />
           {!allDay && (
             <Input
@@ -119,7 +122,7 @@ export function AbsenceForm({
               type="time"
               aria-label="Horário de início"
               aria-invalid={!!errors.start_time}
-              {...form.register("start_time")}
+              {...form.register("start_time", { onChange: clearConflict })}
             />
           )}
           <FieldError message={errors.start_date?.message ?? errors.start_time?.message} />
@@ -130,7 +133,7 @@ export function AbsenceForm({
             id="absence-end-date"
             type="date"
             aria-invalid={!!errors.end_date}
-            {...form.register("end_date")}
+            {...form.register("end_date", { onChange: clearConflict })}
           />
           {!allDay && (
             <Input
@@ -138,7 +141,7 @@ export function AbsenceForm({
               type="time"
               aria-label="Horário de fim"
               aria-invalid={!!errors.end_time}
-              {...form.register("end_time")}
+              {...form.register("end_time", { onChange: clearConflict })}
             />
           )}
           <FieldError message={errors.end_date?.message ?? errors.end_time?.message} />
