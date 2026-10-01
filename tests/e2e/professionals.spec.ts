@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
-import { CATALOG_IDS, FUTURE_ABSENCE, IDS, ROSTER_IDS, type Fault, type Role } from "./stub/fixtures";
+import { CATALOG_IDS, FUTURE_ABSENCE, IDS, ROSTER_IDS, USERS, type Fault, type Role } from "./stub/fixtures";
 
 const PAGE_URL = "/professionals";
 const TEAM_ENDPOINT = "/api/proxy/api/v1/professionals";
@@ -10,6 +10,8 @@ const PROCEDURES_ENDPOINT = "/api/proxy/api/v1/procedures";
 const AVAILABILITY_ENDPOINT = "/api/proxy/api/v1/appointments/availability";
 const ROSTER_BY_NAME = ["Ana Ausente", "Bruno Convidado", "Carla Inativa", "Dra. E2E", "Owner E2E"];
 const MID_AUGUST = new Date("2026-08-15T15:00:00Z");
+const LAST_EVENING_OF_AUGUST_AT_CLINIC = new Date("2026-08-31T23:00:00-03:00");
+const PREVIOUS_CLINIC_MONTH = "2026-07";
 const LOAD_FAILED = "Não foi possível carregar os profissionais";
 const UNCONFIRMED = "Não conseguimos confirmar seu acesso";
 const MONTH_INDICATORS = ["Sessões no mês", "Receita gerada", "Repasse no mês", "Ticket médio"];
@@ -227,6 +229,41 @@ test.describe("indicadores do mês", () => {
     for (const label of MONTH_INDICATORS) {
       await expect.soft(indicator(page, label).getByText(/%/), label).toHaveCount(0);
     }
+  });
+
+  test("com receita no mês e nada no mês anterior, os números aparecem sem variação", async ({ page, context }) => {
+    await page.clock.setFixedTime(MID_AUGUST);
+    await page.route(onEndpoint(METRICS_ENDPOINT), (route) => {
+      if (new URL(route.request().url()).searchParams.get("period") !== PREVIOUS_CLINIC_MONTH) return route.fallback();
+      return route.fulfill({ json: { data: [] } });
+    });
+    await openAs(page, context);
+
+    await expect(indicator(page, "Sessões no mês").getByText("25", { exact: true })).toBeVisible();
+    await expect.soft(indicator(page, "Receita gerada").getByText("R$ 4.200,00", { exact: true })).toBeVisible();
+    for (const label of MONTH_INDICATORS) {
+      await expect.soft(indicator(page, label).getByText(/%/), label).toHaveCount(0);
+    }
+  });
+
+  test.describe("com o aparelho num fuso já no mês seguinte", () => {
+    test.use({ timezoneId: "Asia/Tokyo" });
+
+    test("na virada do mês, os indicadores pedem o mês que ainda corre no fuso da clínica e o anterior a ele", async ({
+      page,
+      context,
+    }) => {
+      await page.clock.setFixedTime(LAST_EVENING_OF_AUGUST_AT_CLINIC);
+      const periods = new Set<string>();
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.pathname === METRICS_ENDPOINT) periods.add(url.searchParams.get("period") ?? "");
+      });
+      await openAs(page, context);
+
+      await expect(indicator(page, "Sessões no mês").getByText("25", { exact: true })).toBeVisible();
+      expect([...periods].sort()).toEqual([PREVIOUS_CLINIC_MONTH, "2026-08"]);
+    });
   });
 
   test("se só as métricas falham, os cards continuam com traço e um aviso de indicadores indisponíveis", async ({
@@ -635,6 +672,69 @@ test("o vínculo salvo no profissional aparece no drawer do procedimento, e o sa
 function slotPicker(page: Page, placeholder: string): Locator {
   return page.getByRole("dialog").getByRole("combobox").filter({ hasText: new RegExp(`^${placeholder}$`) });
 }
+
+async function reflectProcedureInScheduling(page: Page): Promise<void> {
+  const names = new Map<string, string>();
+  const linked = new Map<string, string[]>();
+  await page.route(onEndpoint(TEAM_ENDPOINT), async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { data: { id: string; name: string }[] };
+    for (const person of body.data) names.set(person.id, person.name);
+    return route.fulfill({ response, json: body });
+  });
+  await page.route(
+    (url) => url.pathname.startsWith(`${PROCEDURES_ENDPOINT}/`),
+    async (route) => {
+      const request = route.request();
+      const segments = new URL(request.url()).pathname.slice(PROCEDURES_ENDPOINT.length + 1).split("/");
+      if (request.method() === "PUT" && segments.length === 1) {
+        const response = await route.fetch();
+        const { professional_ids } = request.postDataJSON() as { professional_ids: string[] };
+        if (response.ok()) linked.set(segments[0], professional_ids);
+        return route.fulfill({ response });
+      }
+      const ids = linked.get(segments[0]);
+      if (request.method() !== "GET" || segments[1] !== "professionals" || !ids) return route.fallback();
+      return route.fulfill({ json: { data: ids.map((id) => ({ id, name: names.get(id) ?? id })) } });
+    },
+  );
+}
+
+async function professionalsOfferedForSkinCleansing(page: Page): Promise<Locator> {
+  await sidebarLink(page, "Agenda").click();
+  await page.getByRole("button", { name: "Novo agendamento" }).click();
+  await slotPicker(page, "Selecione o procedimento").click();
+  await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
+  await page.getByLabel("Data *").fill("2026-08-03");
+  await slotPicker(page, "Selecione o profissional").click();
+  return page.getByRole("option");
+}
+
+test("vincular o owner a um procedimento pelo formulário passa a oferecê-lo na agenda para esse procedimento, sem recarregar", async ({
+  page,
+  context,
+}) => {
+  await reflectProcedureInScheduling(page);
+  await seedAuth(context, { role: "admin" });
+  await page.goto("/procedures");
+  await expect(page.getByRole("button", { name: "Editar Limpeza de Pele" })).toBeVisible();
+  await markSameDocument(page);
+
+  await expect(await professionalsOfferedForSkinCleansing(page)).toHaveText(["Dra. E2E"]);
+  await page.keyboard.press("Escape");
+  await closeAppointmentDrawer(page);
+
+  await sidebarLink(page, "Procedimentos").click();
+  await page.getByRole("button", { name: "Editar Limpeza de Pele" }).click();
+  const procedureDrawer = page.getByRole("dialog");
+  await procedureDrawer.getByRole("checkbox", { name: USERS.owner.name, exact: true }).check();
+  await procedureDrawer.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Procedimento salvo com sucesso.")).toBeVisible();
+
+  await expect(await professionalsOfferedForSkinCleansing(page)).toHaveText(["Dra. E2E", USERS.owner.name]);
+  expect(await stillSameDocument(page)).toBe(true);
+  await page.unrouteAll({ behavior: "wait" });
+});
 
 async function querySlotsOfDraE2E(page: Page): Promise<void> {
   await sidebarLink(page, "Agenda").click();
