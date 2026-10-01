@@ -208,6 +208,7 @@ test("só a sessão que aceita foto oferece o envio pela aba, e ele vai para o p
     `/api/proxy/api/v1/appointments/${IDS.appointmentDraft}/records/${IDS.recordDraft}/photos`,
   );
   await expect(page.getByText("Fotos enviadas.")).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("a aba financeira lista os atendimentos concluídos com valor e resume o total numa página única", async ({
