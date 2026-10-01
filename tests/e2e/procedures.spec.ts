@@ -674,7 +674,10 @@ test.describe("procedimentos — edição", () => {
       name: "Laser Antigo E2E (fora do catálogo)",
     });
     await expect(foraDoCatalogo).toBeChecked();
-    await expect.soft(drawer.getByRole("checkbox", { name: "Laser CO2" })).not.toBeChecked();
+    await expect.soft(drawer.getByText("(fora do catálogo)")).toHaveClass(/\btext-neutral-600\b/);
+    await expect
+      .soft(drawer.getByRole("checkbox", { name: "Laser CO2", exact: true }))
+      .not.toBeChecked();
 
     await drawer.getByRole("button", { name: "Salvar" }).click();
 

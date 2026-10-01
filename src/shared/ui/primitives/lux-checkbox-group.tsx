@@ -14,7 +14,7 @@ interface LuxCheckboxGroupProps<T extends LuxCheckboxGroupOption> {
   options: readonly T[];
   selected: readonly string[];
   onChange: (ids: string[]) => void;
-  optionSuffix?: (option: T) => ReactNode;
+  optionHint?: (option: T) => string | undefined;
   listClassName?: string;
   status?: ReactNode;
   error?: string;
@@ -25,7 +25,7 @@ export function LuxCheckboxGroup<T extends LuxCheckboxGroupOption>({
   options,
   selected,
   onChange,
-  optionSuffix,
+  optionHint,
   listClassName,
   status,
   error,
@@ -45,18 +45,22 @@ export function LuxCheckboxGroup<T extends LuxCheckboxGroupOption>({
             listClassName,
           )}
         >
-          {options.map((option) => (
-            <label key={option.id} className="flex items-center gap-3">
-              <Checkbox
-                checked={selected.includes(option.id)}
-                onCheckedChange={(checked) => toggle(option.id, checked === true)}
-              />
-              <span className="text-body-sm">
-                {option.name}
-                {optionSuffix?.(option)}
-              </span>
-            </label>
-          ))}
+          {options.map((option) => {
+            const hint = optionHint?.(option);
+
+            return (
+              <label key={option.id} className="flex items-center gap-3">
+                <Checkbox
+                  checked={selected.includes(option.id)}
+                  onCheckedChange={(checked) => toggle(option.id, checked === true)}
+                />
+                <span className="text-body-sm">
+                  {option.name}
+                  {hint && <span className="text-neutral-600"> ({hint})</span>}
+                </span>
+              </label>
+            );
+          })}
         </div>
       )}
       {error && <p className="text-body-sm text-danger-fg">{error}</p>}

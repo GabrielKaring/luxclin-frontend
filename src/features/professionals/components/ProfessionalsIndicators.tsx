@@ -69,16 +69,13 @@ export function ProfessionalsIndicators({
   return (
     <div className="space-y-3">
       {current.isError && (
-        <div
-          role="status"
-          className="text-body-sm flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-bg p-3 text-warning-fg"
-        >
+        <output className="text-body-sm flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-bg p-3 text-warning-fg">
           <AlertTriangle className="size-4 shrink-0" />
           <span className="flex-1">
             Indicadores indisponíveis. Os números do mês não puderam ser carregados.
           </span>
           <LuxRetryButton size="sm" isFetching={current.isFetching} onRetry={current.refetch} />
-        </div>
+        </output>
       )}
       <div className={grid}>
         {indicators.map((indicator) => {

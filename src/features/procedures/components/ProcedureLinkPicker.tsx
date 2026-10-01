@@ -39,9 +39,7 @@ export function ProcedureLinkPicker({
         visible.length === 0 &&
         catalogLoaded && <p className="text-body-sm text-neutral-600">{emptyMessage}</p>
       }
-      optionSuffix={(option) =>
-        retiredIds.has(option.id) && <span className="text-neutral-600"> (fora do catálogo)</span>
-      }
+      optionHint={(option) => (retiredIds.has(option.id) ? "fora do catálogo" : undefined)}
     />
   );
 }

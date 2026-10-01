@@ -235,7 +235,8 @@ test.describe("indicadores do mês", () => {
   }) => {
     await openAs(page, context, { fault: "revenue-by-professional-unavailable" });
 
-    await expect(page.getByRole("status").filter({ hasText: "Indicadores indisponíveis" })).toBeVisible({
+    const unavailable = page.getByRole("status").filter({ hasText: "Indicadores indisponíveis" });
+    await expect(unavailable).toBeVisible({
       timeout: 10_000,
     });
     for (const label of MONTH_INDICATORS) {
@@ -243,6 +244,10 @@ test.describe("indicadores do mês", () => {
     }
     await expect.soft(figure(card(page, "Dra. E2E"), "Receita · mês")).toHaveText("—");
     await expect.soft(page.getByText(LOAD_FAILED)).toHaveCount(0);
+
+    const refetch = page.waitForRequest((req) => onEndpoint(METRICS_ENDPOINT)(new URL(req.url())));
+    await unavailable.getByRole("button", { name: "Tentar novamente" }).click();
+    await refetch;
   });
 });
 
