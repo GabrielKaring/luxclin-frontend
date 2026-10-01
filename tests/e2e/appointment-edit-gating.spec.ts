@@ -1,8 +1,10 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth, switchAuth } from "./fixtures/auth";
-import { IDS, accessTokenFor, type Role } from "./stub/fixtures";
+import { IDS, TEAM, accessTokenFor, type Role } from "./stub/fixtures";
 
 const BEFORE_START = "2026-08-03T12:00:00Z";
+const GRID_HOURS = 11;
+const OCCUPIED_SLOTS = 1;
 const STARTS_AT = "2026-08-03T14:00:00Z";
 const ENDS_AT = "2026-08-03T15:00:00Z";
 
@@ -307,8 +309,7 @@ test.describe("criação de agendamento", () => {
     }) => {
       await openAgendaAs(page, context, role);
 
-      // 08h–18h (11 linhas) menos a linha das 10:00, ocupada pelo agendamento.
-      await expect(freeSlots(page)).toHaveCount(10);
+      await expect(freeSlots(page)).toHaveCount(GRID_HOURS * TEAM.length - OCCUPIED_SLOTS);
     });
   }
 

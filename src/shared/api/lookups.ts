@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
+import type { Professional } from "@/shared/types/professional";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
 export interface LookupOption {
@@ -11,7 +13,7 @@ export interface LookupOption {
   name: string;
 }
 
-export type ProfessionalOption = LookupOption;
+export type ProfessionalOption = Professional;
 
 export function useClientOptions() {
   return useQuery<Client[]>({
@@ -31,10 +33,11 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
     enabled,
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/professionals");
-      if (!response.ok) throw new Error("Erro ao carregar profissionais.");
+      if (!response.ok) throw new HttpLoadError(response.status, "Erro ao carregar profissionais.");
       const body = (await response.json()) as { data: ProfessionalOption[] };
       return body.data;
     },
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
 

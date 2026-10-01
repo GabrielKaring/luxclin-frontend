@@ -12,13 +12,10 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import {
-  useEquipmentOptions,
-  useProfessionalOptions,
-  useRoomOptions,
-} from "@/shared/api/lookups";
+import { useEquipmentOptions, useRoomOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
+import { useAgendaFilters } from "../hooks/useAgendaFilters";
 import { useAppointmentSelection } from "../hooks/useAppointmentSelection";
 import { useConfirmPresence } from "../hooks/useConfirmPresence";
 import { todayDate } from "@/shared/lib/datetime";
@@ -27,13 +24,11 @@ import { agendaPeriod, type AgendaRange } from "../lib/period";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { isForbidden } from "@/shared/lib/appointments/errors";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
-import { AgendaToolbar, type AgendaFilters } from "./AgendaToolbar";
+import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaCalendar } from "./AgendaCalendar";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
-
-const NO_FILTERS: AgendaFilters = { professionalId: "", roomId: "", equipmentId: "" };
 
 interface AgendaViewProps {
   canManage: boolean;
@@ -41,6 +36,7 @@ interface AgendaViewProps {
   canOpenMedicalRecord?: boolean;
   initialDate?: string;
   initialAppointmentId?: string;
+  initialProfessionalId?: string;
 }
 
 export function AgendaView({
@@ -49,17 +45,20 @@ export function AgendaView({
   canOpenMedicalRecord,
   initialDate,
   initialAppointmentId,
+  initialProfessionalId,
 }: Readonly<AgendaViewProps>) {
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
   const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
-  const [filters, setFilters] = useState<AgendaFilters>(NO_FILTERS);
+  const { filters, confirmingProfessional, setFilters, professionals } = useAgendaFilters(
+    initialProfessionalId,
+    canManage,
+  );
   const { professionalId, roomId, equipmentId } = filters;
   const [createOpen, setCreateOpen] = useState(false);
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
   const [editing, setEditing] = useState<Appointment | null>(null);
 
-  const { data: professionals = [] } = useProfessionalOptions({ enabled: canManage });
   const { data: rooms = [] } = useRoomOptions({ enabled: canFilterResources });
   const { data: equipment = [] } = useEquipmentOptions({ enabled: canFilterResources });
   const period = useMemo(() => agendaPeriod(range, date), [range, date]);
@@ -69,6 +68,7 @@ export function AgendaView({
     professionalId,
     undefined,
     period.last,
+    { enabled: !confirmingProfessional },
   );
   const appointments = useMemo(
     () =>
@@ -77,7 +77,9 @@ export function AgendaView({
       ),
     [data, roomId, equipmentId],
   );
-  const { data: inReview } = useAppointmentsInReview(professionalId, { enabled: canManage });
+  const { data: inReview } = useAppointmentsInReview(professionalId, {
+    enabled: canManage && !confirmingProfessional,
+  });
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }
     : null;

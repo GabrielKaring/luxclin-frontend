@@ -28,6 +28,7 @@ import { financialSubtitle, financialTitle } from "../lib/labels";
 interface FinancialViewProps {
   isManager: boolean;
   usesCommission: boolean;
+  initialProfessionalId?: string;
 }
 
 interface PanelProps {
@@ -38,9 +39,13 @@ interface PanelProps {
   onProfessionalChange: (professionalId: string) => void;
 }
 
-export function FinancialView({ isManager, usesCommission }: Readonly<FinancialViewProps>) {
+export function FinancialView({
+  isManager,
+  usesCommission,
+  initialProfessionalId,
+}: Readonly<FinancialViewProps>) {
   const [period, setPeriod] = useState(currentPeriod);
-  const [professionalId, setProfessionalId] = useState("");
+  const [professionalId, setProfessionalId] = useState(initialProfessionalId ?? "");
 
   const panel = {
     isManager,

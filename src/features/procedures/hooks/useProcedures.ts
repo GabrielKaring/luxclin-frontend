@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors } from "@/shared/api";
@@ -57,6 +57,11 @@ function notifySaveError(err: Error) {
   if (!(err instanceof ProcedureSaveError) || err.notify) toast.error(err.message);
 }
 
+function invalidateProceduresAndTeam(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["procedures"] });
+  queryClient.invalidateQueries({ queryKey: ["professionals"] });
+}
+
 function toPayload(data: ProcedureSchema) {
   return {
     ...data,
@@ -95,7 +100,7 @@ export function useCreateProcedure() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento criado com sucesso.");
     },
     onError: notifySaveError,
@@ -116,7 +121,7 @@ export function useUpdateProcedure() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento salvo com sucesso.");
     },
     onError: notifySaveError,
@@ -137,7 +142,7 @@ export function useDeactivateProcedure() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento inativado com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
@@ -158,7 +163,7 @@ export function useActivateProcedure() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento reativado com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
@@ -179,7 +184,7 @@ export function useDeleteProcedure() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento excluído com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),

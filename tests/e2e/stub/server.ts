@@ -4,6 +4,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import type { Professional, ProfessionalAbsence } from "@/shared/types/professional";
 import { PASSWORD_MESSAGES, passwordSchema } from "@/shared/lib/password";
 import {
   ADDENDUM_ON_CREATE,
@@ -61,15 +62,19 @@ import {
   PRIVACY_REQUESTS,
   PRIVACY_REQUEST_IDS,
   PROCEDURES,
+  PROCEDURE_CATALOG,
   PROFESSIONALS,
+  PROFESSIONALS_ROSTER,
   PROFESSIONAL_DASHBOARD,
-  PROFESSIONAL_IN_REVIEW,
+  ROSTER_APPOINTMENTS,
   RECORD_BY_APPOINTMENT,
   RECORD_STATES,
   ROLE_PERMISSIONS,
   ROOMS,
   SEED_PASSWORD,
   STAFF,
+  TEAM,
+  TEAM_WITH_REVIEW,
   TIMELINE,
   UNREADABLE_COMMISSIONS,
   USERS,
@@ -148,11 +153,6 @@ function raw(res: ServerResponse, body: unknown, status = 200): void {
   send(res, status, body);
 }
 
-/**
- * Arquivo CSV como o export do backend devolve: BOM UTF-8 à frente dos bytes,
- * `text/csv; charset=utf-8` e o nome do arquivo no Content-Disposition SEM
- * aspas. Sem Content-Length — a resposta ainda passa pelo proxy do Next.
- */
 function csvFile(res: ServerResponse, filename: string, body: string): void {
   res.writeHead(200, {
     "Content-Type": "text/csv; charset=utf-8",
@@ -182,12 +182,6 @@ function paginated(res: ServerResponse, items: readonly unknown[]): void {
   });
 }
 
-/**
- * Fatia a coleção conforme `page`/`per_page`, como o paginador do backend:
- * `per_page` é limitado a `maxPerPage`, `current_page` reflete a página pedida
- * (fora de faixa devolve dados vazios) e `total` é o tamanho da coleção toda.
- * Sem `per_page` na query, a coleção inteira cabe numa página só.
- */
 function paginatedSlice(
   res: ServerResponse,
   items: readonly unknown[],
@@ -288,7 +282,6 @@ const INTEGER = /^-?\d+$/;
 
 const DEFAULT_ACTIVITY_LIMIT = 10;
 
-/** `professional_id` é opcional; vazio equivale a ausente, fora de uuid é recusa. */
 function isProfessionalId(value: string): boolean {
   return value === "" || UUID.test(value);
 }
@@ -420,6 +413,140 @@ function invalidProfessional(res: ServerResponse): void {
   invalid(res, { professional_id: ["O campo professional id deve ser um UUID válido."] });
 }
 
+const KNOWN_PROFESSIONALS: readonly Professional[] = [...PROFESSIONALS_ROSTER, ...TEAM_WITH_REVIEW];
+
+const CREATED_PROFESSIONAL_ID = "33333333-3333-4333-8333-3333333333c1";
+
+type ProfessionalForm = {
+  name?: string;
+  email?: string;
+  job_title?: string;
+  council_registration?: string | null;
+  procedure_ids?: unknown;
+  is_active?: boolean;
+};
+
+function professionalFormErrors(sent: ProfessionalForm, checkEmail: boolean): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  if (checkEmail && KNOWN_PROFESSIONALS.some((person) => person.email === sent.email)) {
+    errors.email = ["E-mail já está em uso."];
+  }
+  const ids = Array.isArray(sent.procedure_ids) ? sent.procedure_ids : [];
+  ids.forEach((id, index) => {
+    if (!PROCEDURE_CATALOG.some((procedure) => procedure.id === id && procedure.is_active)) {
+      errors[`procedure_ids.${index}`] = ["Procedimento não encontrado ou inativo."];
+    }
+  });
+  return errors;
+}
+
+function linkedProfile(sent: ProfessionalForm): Pick<Professional, "procedure_ids" | "specialties"> {
+  const ids = Array.isArray(sent.procedure_ids) ? (sent.procedure_ids as string[]) : [];
+  const categories = new Set(
+    PROCEDURE_CATALOG.filter((procedure) => ids.includes(procedure.id)).map((procedure) => procedure.category),
+  );
+  const specialties = Object.entries(PROCEDURE_CATEGORY_LABELS)
+    .filter(([value]) => categories.has(value))
+    .map(([value, label]) => ({ value, label }) as Professional["specialties"][number]);
+
+  return { procedure_ids: ids, specialties };
+}
+
+function saveProfessional(
+  res: ServerResponse,
+  sent: ProfessionalForm,
+  base: Professional,
+  status: number,
+): void {
+  const errors = professionalFormErrors(sent, status === 201);
+  if (Object.keys(errors).length > 0) return invalid(res, errors);
+
+  ok(
+    res,
+    {
+      ...base,
+      name: sent.name ?? base.name,
+      job_title: sent.job_title ?? null,
+      council_registration: sent.council_registration || null,
+      ...linkedProfile(sent),
+    },
+    status,
+  );
+}
+
+function changeActive(res: ServerResponse, target: Professional, isActive: boolean): void {
+  ok(res, {
+    ...target,
+    is_active: isActive,
+    flagged_for_review: isActive ? 0 : target.upcoming_appointments_count,
+  });
+}
+
+const CREATED_ABSENCE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbc1";
+
+const CLINIC_WALL_TIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+
+const APPOINTMENTS_BLOCKING_ABSENCES: readonly Record<string, unknown>[] = [
+  ...APPOINTMENTS,
+  ...ROSTER_APPOINTMENTS,
+];
+
+type AbsenceForm = { starts_at?: unknown; ends_at?: unknown; reason?: unknown };
+
+// Sem estado: o que POST, PUT e DELETE gravam não volta no GET nem no current_absence da equipe, e o
+// DELETE não devolve 404 para ausência já excluída. A spec que precisa disso reflete por page.route.
+function pendingAbsences(professional: Professional): ProfessionalAbsence[] {
+  return [professional.current_absence, professional.next_absence].filter(
+    (absence): absence is ProfessionalAbsence => absence !== null,
+  );
+}
+
+function overlaps(range: { starts_at?: unknown; ends_at?: unknown }, from: string, to: string): boolean {
+  return Date.parse(String(range.starts_at)) < Date.parse(to) && Date.parse(String(range.ends_at)) > Date.parse(from);
+}
+
+function saveAbsence(
+  res: ServerResponse,
+  professional: Professional,
+  sent: AbsenceForm,
+  absenceId: string,
+  status: number,
+): void {
+  const errors: Record<string, string[]> = {};
+  if (typeof sent.starts_at !== "string" || !CLINIC_WALL_TIME.test(sent.starts_at)) {
+    errors.starts_at = ["Informe uma data válida para o início da ausência."];
+  }
+  if (typeof sent.ends_at !== "string" || !CLINIC_WALL_TIME.test(sent.ends_at)) {
+    errors.ends_at = ["Informe uma data válida para o fim da ausência."];
+  }
+  if (Object.keys(errors).length > 0) return invalid(res, errors);
+
+  const startsAt = clinicInstant(String(sent.starts_at).replace(" ", "T"));
+  const endsAt = clinicInstant(String(sent.ends_at).replace(" ", "T"));
+
+  const clashing = pendingAbsences(professional).some(
+    (absence) => absence.id !== absenceId && overlaps(absence, startsAt, endsAt),
+  );
+  if (clashing) return invalid(res, { starts_at: ["O profissional já tem uma ausência nesse período."] });
+
+  const appointmentsCount = APPOINTMENTS_BLOCKING_ABSENCES.filter(
+    (appointment) => appointment.professional_id === professional.id && overlaps(appointment, startsAt, endsAt),
+  ).length;
+  if (appointmentsCount > 0) {
+    return send(res, 409, {
+      error: true,
+      code: "RESOURCE_CONFLICT",
+      message: "O profissional tem agendamentos pendentes ou confirmados no período da ausência.",
+      conflict: "appointments",
+      suggestions: [],
+      appointments_count: appointmentsCount,
+    });
+  }
+
+  const reason = typeof sent.reason === "string" && sent.reason !== "" ? sent.reason : null;
+  ok(res, { id: absenceId, starts_at: startsAt, ends_at: endsAt, reason }, status);
+}
+
 function weakPassword(password: string, confirmation: string | undefined): string | null {
   if (password !== confirmation) return "The password field confirmation does not match.";
 
@@ -447,8 +574,6 @@ function clinicInstant(value: string): string {
 
 const REVIEWABLE_STATUSES = ["pending", "confirmed"];
 
-// O backend só marca quem ainda não começou; o stub não aplica esse corte, porque
-// o relógio dele não é o que o teste fixa na página.
 function flaggedUnderRoomMaintenance(
   appointments: readonly Record<string, unknown>[],
   roomId: string,
@@ -544,7 +669,6 @@ function portalFiltered(
     .filter((item) => !procedureId || item.procedure.id === procedureId);
 }
 
-/** O paginador do Laravel serializado dentro de `data` — os itens ficam em `data.data`. */
 function portalPaginated(
   res: ServerResponse,
   items: readonly unknown[],
@@ -620,9 +744,6 @@ const onboardingSessionCalls: string[] = [];
 
 const onboardingSteps = new Map<string, string>();
 
-// Grava o avanço da sessão e devolve o passo, como o backend responde a cada
-// etapa concluída. A tela ignora este corpo e relê o /me — que é justamente
-// quem lê este mapa.
 function advanceOnboarding(
   res: ServerResponse,
   session: OnboardingSession | null,
@@ -804,8 +925,6 @@ const routes: Record<string, Handler> = {
     }
     const role = roleFromRefreshToken(refresh_token);
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Sessão expirada.");
-    // O token carimbado volta inalterado para que a rotação não apague de qual
-    // teste vem cada renovação registrada acima.
     const renewed = sessionPayload(
       accessTokenFor(role),
       refreshTagFrom(refresh_token) ? (refresh_token ?? "") : refreshTokenFor(role),
@@ -823,7 +942,6 @@ const routes: Record<string, Handler> = {
     return send(res, 204);
   },
 
-  // Espelhos de inspeção do stub (não existem no backend real).
   "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
   "GET /__e2e/login-calls": (_ctx, res) => raw(res, { logins: loginForwardedFor }),
   "GET /__e2e/refresh-calls": (_ctx, res) => raw(res, { tokens: refreshCalls }),
@@ -847,8 +965,6 @@ const routes: Record<string, Handler> = {
     },
   ),
 
-  // Resposta única, exista ou não conta para o e-mail: diferenciar transformaria
-  // a rota pública num verificador de cadastro.
   "POST /api/v1/auth/forgot-password": ({ body }, res) => {
     const { email } = (body ?? {}) as { email?: string };
     const waitSeconds = throttledWaitFrom(email);
@@ -892,8 +1008,6 @@ const routes: Record<string, Handler> = {
     });
   },
 
-  // Pedido de novo link: resposta única, exista ou não cadastro para o e-mail —
-  // diferenciar transformaria a rota pública num verificador de contas.
   "POST /api/v1/onboarding/resend": requireFields(["email"], ({ body }, res) => {
     const { email } = (body ?? {}) as { email?: string };
 
@@ -1002,36 +1116,28 @@ const routes: Record<string, Handler> = {
         clinic: { timezone: CLINIC_TIMEZONE },
       });
     }
-    // Payload sem `clinic`: perfil que o backend devolve quando não há clínica
-    // resolvida para o usuário. Nada além do fuso pode se perder com isso.
+    if (fault === "me-in-team") {
+      return ok(res, { ...USERS[role], email: TEAM[0].email, clinic: { timezone: CLINIC_TIMEZONE } });
+    }
     if (fault === "me-without-clinic") {
       return ok(res, USERS[role]);
     }
-    // Clínica cujo fuso está gravado como nulo: o campo veio, vazio.
     if (fault === "clinic-timezone-null") {
       return ok(res, { ...USERS[role], clinic: { timezone: null } });
     }
-    // Fuso que o navegador não conhece — dado inválido chegando do backend.
     if (fault === "clinic-timezone-unknown") {
       return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_UNKNOWN } });
     }
-    // Fuso válido, diferente do dispositivo no nome e igual no que ele exibe.
     if (fault === "clinic-timezone-equivalent") {
       return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_EQUIVALENT } });
     }
-    // Clínica que não trabalha com comissão: flag desligada e, como o backend
-    // só manda o que a tela pediu, sem o fuso no payload.
     if (fault === "clinic-without-commission") {
       return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
     }
-    // Clínica cujo dono ainda não terminou o cadastro inicial. Sem sessão
-    // etiquetada, o dono está onde o convite o deixa: no primeiro passo.
     if (fault === "onboarding-pending") {
       const step = onboarding
         ? (onboardingSteps.get(onboarding.tag) ?? onboarding.step)
         : INVITE_NEXT_STEP;
-      // O CNPJ vem da compra, antes do cadastro; a clínica sem ele no payload
-      // é o caso em que o backend ainda não o tem.
       const document = onboarding?.document ? { document: onboarding.document } : {};
 
       return ok(res, {
@@ -1111,14 +1217,38 @@ const routes: Record<string, Handler> = {
     ),
   ),
 
-  // A agenda com revisões tem dois profissionais, para que o filtro recorte a conta.
-  "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) =>
-    ok(
-      res,
-      fault === "appointments-in-review"
-        ? [...PROFESSIONALS, PROFESSIONAL_IN_REVIEW]
-        : PROFESSIONALS,
-    ),
+  // A agenda com revisões traz mais um profissional, para que o filtro recorte a conta.
+  "GET /api/v1/professionals": guard(SCHEDULING, ({ fault }, res) => {
+    if (fault === "professionals-roster") return ok(res, PROFESSIONALS_ROSTER);
+    if (fault === "professionals-empty") return ok(res, []);
+
+    return ok(res, fault === "appointments-in-review" ? TEAM_WITH_REVIEW : TEAM);
+  }),
+  "POST /api/v1/professionals": guard(
+    ["owner", "admin"],
+    requireFields(["name", "email", "job_title"], ({ body }, res) => {
+      const sent = body as ProfessionalForm;
+      return saveProfessional(
+        res,
+        sent,
+        {
+          id: CREATED_PROFESSIONAL_ID,
+          name: String(sent.name),
+          email: String(sent.email),
+          is_owner: false,
+          is_active: true,
+          pending_activation: true,
+          job_title: null,
+          council_registration: null,
+          specialties: [],
+          procedure_ids: [],
+          upcoming_appointments_count: 0,
+          current_absence: null,
+          next_absence: null,
+        },
+        201,
+      );
+    }),
   ),
 
   "GET /api/v1/clients": ({ search }, res) => {
@@ -1163,11 +1293,12 @@ const routes: Record<string, Handler> = {
     }),
   ),
 
-  "GET /api/v1/procedures": ({ search }, res) => {
+  "GET /api/v1/procedures": ({ search, fault }, res) => {
     const term = search.get("search")?.toLowerCase();
-    const items = term
-      ? PROCEDURES.filter((p) => p.name.toLowerCase().includes(term))
-      : PROCEDURES;
+    const active = search.get("active");
+    let items = fault === "professionals-roster" ? PROCEDURE_CATALOG : PROCEDURES;
+    if (term) items = items.filter((p) => p.name.toLowerCase().includes(term));
+    if (active !== null) items = items.filter((p) => String(p.is_active) === active);
     return paginated(res, items);
   },
   "POST /api/v1/procedures": guard(
@@ -1823,6 +1954,55 @@ const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
     handler: guard(["owner", "admin"], (ctx, res) =>
       ok(res, { ...EQUIPMENT[0], id: segment(ctx.path, -2), is_active: true }),
     ),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/professionals\/[^/]+$/,
+    handler: guard(["owner", "admin"], (ctx, res) => {
+      const target = KNOWN_PROFESSIONALS.find((person) => person.id === segment(ctx.path, -1));
+      if (!target) return notFound(res);
+      const sent = (ctx.body ?? {}) as ProfessionalForm;
+      if (Object.keys(sent).join() === "is_active") return changeActive(res, target, sent.is_active === true);
+      return requireFields(["name", "job_title"], (_ctx, response) =>
+        saveProfessional(response, sent, target, 200),
+      )(ctx, res);
+    }),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/professionals\/[^/]+\/absences$/,
+    handler: guard(["owner", "admin"], (ctx, res) => {
+      const professional = KNOWN_PROFESSIONALS.find((person) => person.id === segment(ctx.path, -2));
+      if (!professional) return notFound(res);
+      return ok(res, pendingAbsences(professional));
+    }),
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/professionals\/[^/]+\/absences$/,
+    handler: guard(["owner", "admin"], (ctx, res) => {
+      const professional = KNOWN_PROFESSIONALS.find((person) => person.id === segment(ctx.path, -2));
+      if (!professional) return notFound(res);
+      return saveAbsence(res, professional, (ctx.body ?? {}) as AbsenceForm, CREATED_ABSENCE_ID, 201);
+    }),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/professionals\/[^/]+\/absences\/[^/]+$/,
+    handler: guard(["owner", "admin"], (ctx, res) => {
+      const professional = KNOWN_PROFESSIONALS.find((person) => person.id === segment(ctx.path, -3));
+      if (!professional) return notFound(res);
+      return saveAbsence(res, professional, (ctx.body ?? {}) as AbsenceForm, segment(ctx.path, -1), 200);
+    }),
+  },
+  {
+    method: "DELETE",
+    pattern: /^\/api\/v1\/professionals\/[^/]+\/absences\/[^/]+$/,
+    handler: guard(["owner", "admin"], (ctx, res) => {
+      const professional = KNOWN_PROFESSIONALS.find((person) => person.id === segment(ctx.path, -3));
+      if (!professional) return notFound(res);
+      return send(res, 204);
+    }),
   },
   // Procedimentos (as rotas /:id/professionals e /:id/rooms abaixo têm dois
   // segmentos e não colidem com este /:id).

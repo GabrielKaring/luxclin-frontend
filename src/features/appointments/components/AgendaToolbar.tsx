@@ -12,18 +12,13 @@ import {
 } from "@/shared/ui";
 import { todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import type { AgendaFilters } from "../hooks/useAgendaFilters";
 import { shiftPeriod, type AgendaRange } from "../lib/period";
 import { StatusLegend } from "./StatusLegend";
 
 interface Option {
   id: string;
   name: string;
-}
-
-export interface AgendaFilters {
-  professionalId: string;
-  roomId: string;
-  equipmentId: string;
 }
 
 interface AgendaToolbarProps {

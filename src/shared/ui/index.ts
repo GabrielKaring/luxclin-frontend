@@ -48,6 +48,12 @@ export {
   SelectSeparator,
 } from "./primitives/select";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "./primitives/dropdown-menu";
 export { LuxSegmentedControl } from "./primitives/lux-segmented-control";
 export { Textarea } from "./primitives/textarea";
 
@@ -59,6 +65,7 @@ export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
 export { LuxTable, LuxTh, LuxTr, LuxTd } from "./primitives/lux-table";
 export { LuxToggle } from "./primitives/lux-toggle";
+export { LuxCheckboxGroup } from "./primitives/lux-checkbox-group";
 export { LuxMeter } from "./primitives/lux-meter";
 export type { LuxMeterTone } from "./primitives/lux-meter";
 export { LuxPagination } from "./primitives/lux-pagination";

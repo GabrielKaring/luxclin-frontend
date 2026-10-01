@@ -1,3 +1,5 @@
+import type { Professional } from "@/shared/types/professional";
+
 export type Role =
   | "owner"
   | "admin"
@@ -11,6 +13,7 @@ export const REFRESH_PREFIX = "e2e.refresh.";
 export type Fault =
   | "appointments-in-review"
   | "me-forbidden"
+  | "me-in-team"
   | "me-nameless"
   | "me-professional-and-admin"
   | "me-unavailable"
@@ -20,6 +23,8 @@ export type Fault =
   | "clinic-timezone-unknown"
   | "clinic-timezone-equivalent"
   | "onboarding-pending"
+  | "professionals-empty"
+  | "professionals-roster"
   | "close-rejected"
   | "close-unavailable"
   | "close-without-commission"
@@ -50,6 +55,7 @@ export type Fault =
 const FAULTS: readonly Fault[] = [
   "appointments-in-review",
   "me-forbidden",
+  "me-in-team",
   "me-nameless",
   "me-professional-and-admin",
   "me-unavailable",
@@ -59,6 +65,8 @@ const FAULTS: readonly Fault[] = [
   "clinic-timezone-unknown",
   "clinic-timezone-equivalent",
   "onboarding-pending",
+  "professionals-empty",
+  "professionals-roster",
   "close-rejected",
   "close-unavailable",
   "close-without-commission",
@@ -105,22 +113,10 @@ export function atClinic(day: string, time: string): string {
   return `${day}T${time}:00${CLINIC_OFFSET}`;
 }
 
-/**
- * Fuso que o ICU não conhece. Serve para o caso em que o backend devolve um
- * identificador que o navegador recusa — sem tratamento, o `Intl` lança
- * `RangeError` e derruba a tela em vez de cair no fuso do dispositivo.
- */
 export const CLINIC_TIMEZONE_UNKNOWN = "Marte/Olympus";
 
-/**
- * Fuso diferente do dispositivo dos testes (`America/Sao_Paulo`) por
- * identificador, mas idêntico por valor: hoje ambos são UTC-3 o ano inteiro.
- * É o par que separa "comparei o que a tela mostra" de "comparei o nome do
- * fuso" na hora de decidir se cabe dizer de quem é o relógio.
- */
 export const CLINIC_TIMEZONE_EQUIVALENT = "America/Fortaleza";
 
-// Credenciais aceitas no login (espelham o TestUsersSeeder do backend).
 export const LOGIN_CREDENTIALS: Record<string, Role> = {
   "owner@luxclin.app.br": "owner",
   "admin@luxclin.app.br": "admin",
@@ -244,21 +240,10 @@ export function refreshStatusFrom(token: string | undefined): number | null {
 
 export const REVOKED_REFRESH_TOKEN = `${REFRESH_PREFIX}revoked`;
 
-/**
- * Access token que nenhum papel reconhece: `GET /me` responde 401 com ele. É o
- * que o refresh abaixo devolve, e o que faz a sessão continuar não identificada
- * depois de uma renovação bem-sucedida.
- */
 export const UNRECOGNIZED_ACCESS_TOKEN = `${ACCESS_PREFIX}nao-reconhecido`;
 
 const STALE_RENEWAL_PREFIX = `${REFRESH_PREFIX}stale.`;
 
-/**
- * Refresh token que renova sempre, mas para uma sessão que o backend segue não
- * identificando — o cenário em que o ciclo "renova e tenta de novo" só termina
- * se alguém o interromper. O rótulo mantém a contagem de renovações atribuível
- * a um teste só.
- */
 export function refreshTokenRenewingIntoStale(tag: string): string {
   return `${STALE_RENEWAL_PREFIX}${tag}`;
 }
@@ -269,12 +254,6 @@ export function renewsIntoStale(token: string | undefined): boolean {
 
 const TAG_SEPARATOR = "~";
 
-/**
- * Refresh token válido de um papel, carimbado com um rótulo exclusivo do teste.
- * O stub registra cada renovação pelo token recebido e devolve o token marcado
- * inalterado, então a contagem de chamadas continua atribuível a um caso só —
- * o que a contagem global não dá, com os workers dividindo o mesmo stub.
- */
 export function taggedRefreshToken(role: Role, tag: string): string {
   return `${REFRESH_PREFIX}${role}${TAG_SEPARATOR}${tag}`;
 }
@@ -295,8 +274,6 @@ export function refreshDelayFrom(token: string | undefined): number | null {
   return Number.isFinite(delay) && delay > 0 ? delay : null;
 }
 
-// Falha pedida pela sessão, se houver. Só o access token a carrega: o refresh
-// devolve um token limpo, o que também cobre a recuperação após a falha.
 export function faultFromAuthHeader(header: string | undefined): Fault | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
@@ -306,11 +283,6 @@ export function faultFromAuthHeader(header: string | undefined): Fault | null {
 
 const ONBOARDING_SEPARATOR = "~";
 
-/**
- * Conflito (409) que o backend devolve na gravação de um passo. `realStep` só
- * tem sentido no conflito de passo: é onde o cadastro realmente está, e o stub
- * passa a informá-lo no `/me` a partir da recusa.
- */
 export type OnboardingConflict = { conflict: string; realStep?: string | null };
 
 export type OnboardingSession = {
@@ -369,12 +341,6 @@ export function onboardingSessionFrom(header: string | undefined): OnboardingSes
 
 const ONBOARDING_RENEWAL_PREFIX = `${REFRESH_PREFIX}onboarding.`;
 
-/**
- * Refresh vivo de um cadastro em curso, cujo access token o `/me` já recusa: a
- * renovação devolve a sessão do dono no passo informado. É o cadastro
- * interrompido por mais tempo do que o access token dura. O rótulo mantém o
- * avanço e a contagem de renovações atribuíveis a um teste só.
- */
 export function refreshTokenRenewingIntoOnboarding(step: string, tag: string): string {
   return `${ONBOARDING_RENEWAL_PREFIX}${step}.${tag}`;
 }
@@ -451,7 +417,6 @@ export const IDS = {
   addendum: "99999999-9999-4999-8999-999999999992",
   recordNoAddenda: "99999999-9999-4999-8999-999999999993",
   recordDraft: "99999999-9999-4999-8999-999999999994",
-  // Id devolvido ao criar um prontuário: nasce rascunho, então aceita PUT.
   recordCreated: "99999999-9999-4999-8999-999999999995",
   photoBefore: "99999999-9999-4999-8999-99999999999a",
   photoAfter: "99999999-9999-4999-8999-99999999999b",
@@ -605,11 +570,6 @@ export const CLIENT_SUMMARY = {
   total_investment: 720,
 };
 
-/**
- * Instante de referência do portal. A regra de 24h e o recorte futuro/passado
- * dependem de "agora", então o stub congela o seu, e as specs congelam o relógio
- * do browser no mesmo ponto — sem isso a fixture venceria com o calendário.
- */
 export const PORTAL_NOW = "2026-08-19T12:00:00-03:00";
 
 export const PORTAL_PROFILE = {
@@ -619,11 +579,6 @@ export const PORTAL_PROFILE = {
   phone: "(48) 93333-2222",
 };
 
-/**
- * Agendamentos do cliente autenticado, em relação ao PORTAL_NOW: um futuro
- * acima da janela de 24h (cancelável), um futuro dentro dela (recusado no
- * cancelamento), um realizado e um já cancelado.
- */
 export const PORTAL_APPOINTMENTS = [
   {
     id: IDS.portalUpcoming,
@@ -663,10 +618,6 @@ export const PORTAL_APPOINTMENTS = [
   },
 ];
 
-/**
- * Procedimentos agendáveis pelo cliente (`GET /portal/procedures`): recorte sem
- * comissão nem `available_online`, ordenado por nome como o backend ordena.
- */
 export const PORTAL_PROCEDURES = [
   {
     id: IDS.procedure,
@@ -684,12 +635,6 @@ export const PORTAL_PROCEDURES = [
   },
 ];
 
-/**
- * Disponibilidade por dia (`GET /portal/availability`). O profissional vem
- * colado no horário: o cliente não escolhe quem atende, mas a criação exige o
- * `professional_id`, então é este valor que a confirmação devolve.
- * `PORTAL_CLOSED_DATE` é dia fora da grade — lista vazia, não erro.
- */
 export const PORTAL_AVAILABILITY_DATE = "2026-08-27";
 
 export const PORTAL_CLOSED_DATE = "2026-08-30";
@@ -709,7 +654,6 @@ export const PORTAL_AVAILABILITY = [
   },
 ];
 
-/** Horário que o stub recusa na criação, como slot tomado entre a consulta e a confirmação. */
 export const PORTAL_TAKEN_SLOT = "2026-08-27T10:00:00-03:00";
 
 export const PROFESSIONALS = [{ id: IDS.professional, name: "Dra. E2E" }];
@@ -743,6 +687,34 @@ export const PROCEDURES = [
     professionals: PROFESSIONALS,
     created_at: "2026-08-01T12:00:00",
     updated_at: "2026-08-01T12:00:00",
+  },
+];
+
+export const CATALOG_IDS = {
+  drainage: "22222222-2222-4222-8222-2222222222c1",
+  cryolipolysis: "22222222-2222-4222-8222-2222222222c2",
+};
+
+export const PROCEDURE_CATALOG = [
+  PROCEDURES[0],
+  {
+    ...PROCEDURES[0],
+    id: CATALOG_IDS.drainage,
+    name: "Drenagem Linfática",
+    category: "body",
+    category_label: "Corporal",
+    equipment: [],
+    professionals: [],
+  },
+  {
+    ...PROCEDURES[0],
+    id: CATALOG_IDS.cryolipolysis,
+    name: "Criolipólise",
+    category: "technology",
+    category_label: "Tecnologia",
+    is_active: false,
+    equipment: [],
+    professionals: [],
   },
 ];
 
@@ -1164,6 +1136,108 @@ export const REVIEW_TODAY = "2026-09-07";
 
 export const PROFESSIONAL_IN_REVIEW = { id: IDS.professionalSecond, name: "Dr. Bento E2E" };
 
+function professionalResource(
+  person: { id: string; name: string; email: string },
+  overrides: Partial<Professional> = {},
+): Professional {
+  return {
+    ...person,
+    is_owner: false,
+    is_active: true,
+    pending_activation: false,
+    job_title: null,
+    council_registration: null,
+    specialties: [],
+    procedure_ids: [],
+    upcoming_appointments_count: 0,
+    current_absence: null,
+    next_absence: null,
+    ...overrides,
+  };
+}
+
+const TEAM_PROFESSIONAL = professionalResource(
+  { ...PROFESSIONALS[0], email: "dra.e2e@luxclin.app.br" },
+  {
+    job_title: "Biomédica esteta",
+    council_registration: "CRBM 12345",
+    specialties: [{ value: "facial", label: "Facial" }],
+    procedure_ids: [IDS.procedure],
+  },
+);
+
+const TEAM_PROFESSIONAL_IN_REVIEW = professionalResource(
+  { ...PROFESSIONAL_IN_REVIEW, email: "bento.e2e@luxclin.app.br" },
+  { job_title: "Dermatologista" },
+);
+
+const TEAM_OWNER = professionalResource(
+  { id: USERS.owner.id, name: USERS.owner.name, email: USERS.owner.email },
+  { is_owner: true },
+);
+
+export const TEAM = [TEAM_PROFESSIONAL, TEAM_OWNER];
+
+export const TEAM_WITH_REVIEW = [TEAM_PROFESSIONAL, TEAM_PROFESSIONAL_IN_REVIEW, TEAM_OWNER];
+
+export const ROSTER_IDS = {
+  onLeave: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+  invited: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+  inactive: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+};
+
+const ALL_DAY_ABSENCE_ENDING_OCT_5 = {
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+  starts_at: "2026-09-20T04:00:00.000Z",
+  ends_at: "2026-10-06T04:00:00.000Z",
+  reason: "Férias",
+};
+
+export const FUTURE_ABSENCE = {
+  id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+  starts_at: "2026-11-02T04:00:00.000Z",
+  ends_at: "2026-11-05T04:00:00.000Z",
+  reason: null,
+};
+
+export const PROFESSIONALS_ROSTER: readonly Professional[] = [
+  professionalResource(
+    { id: ROSTER_IDS.onLeave, name: "Ana Ausente", email: "ana.ausente@luxclin.app.br" },
+    {
+      pending_activation: true,
+      job_title: "Esteticista",
+      specialties: [{ value: "facial", label: "Facial" }],
+      current_absence: ALL_DAY_ABSENCE_ENDING_OCT_5,
+    },
+  ),
+  professionalResource(
+    { id: ROSTER_IDS.invited, name: "Bruno Convidado", email: "bruno.convidado@luxclin.app.br" },
+    {
+      pending_activation: true,
+      council_registration: "CRM 999",
+      upcoming_appointments_count: 2,
+      next_absence: FUTURE_ABSENCE,
+    },
+  ),
+  professionalResource(
+    { id: ROSTER_IDS.inactive, name: "Carla Inativa", email: "carla.inativa@luxclin.app.br" },
+    {
+      is_active: false,
+      pending_activation: true,
+      job_title: "Fisioterapeuta",
+      council_registration: "CREFITO 777",
+      specialties: [
+        { value: "body", label: "Corporal" },
+        { value: "technology", label: "Tecnologia" },
+      ],
+      upcoming_appointments_count: 2,
+      current_absence: ALL_DAY_ABSENCE_ENDING_OCT_5,
+    },
+  ),
+  TEAM_PROFESSIONAL,
+  TEAM_OWNER,
+];
+
 function reviewAppointment(
   id: string,
   startsAt: string,
@@ -1199,11 +1273,6 @@ export const REVIEW_REASONS = {
   completed: "O procedimento mudou de duração depois da confirmação.",
 } as const;
 
-/**
- * Agenda de um mês com devoluções para revisão em situações distintas: duas em
- * aberto (que a agenda deve contar), duas em situação terminal e duas fora da
- * janela de 28 dias — nenhuma dessas quatro deve entrar na conta.
- */
 export const APPOINTMENTS_IN_REVIEW: Record<string, unknown>[] = [
   reviewAppointment("55555555-5555-4555-8555-5555555555b1", "2026-09-09T09:00:00", "Ana Revisada", {
     review_reason: REVIEW_REASONS.first,
@@ -1230,12 +1299,16 @@ export const APPOINTMENTS_IN_REVIEW: Record<string, unknown>[] = [
   }),
 ];
 
-/**
- * Situação do agendamento conhecida pelo stub. Confirmação e falta respondem
- * a partir dela — indexada por id, e não pelo relógio ou por estado mutável,
- * para que cada teste escolha o desfecho pelo id que usa. `upcoming` é um
- * pendente cujo horário de início ainda não chegou; id fora do mapa é 404.
- */
+export const ROSTER_APPOINTMENTS: Record<string, unknown>[] = [
+  reviewAppointment("66666666-6666-4666-8666-6666666666d1", "2026-10-14T09:00:00", "Paciente da Manhã", {
+    professional: { id: ROSTER_IDS.invited, name: "Bruno Convidado" },
+  }),
+  reviewAppointment("66666666-6666-4666-8666-6666666666d2", "2026-10-14T15:00:00", "Paciente da Tarde", {
+    status: "confirmed",
+    professional: { id: ROSTER_IDS.invited, name: "Bruno Convidado" },
+  }),
+];
+
 export type StubAppointmentState =
   | "pending"
   | "confirmed"

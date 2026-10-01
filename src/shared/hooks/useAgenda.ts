@@ -9,9 +9,16 @@ import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { Appointment } from "@/shared/types/appointment";
 
-export function useAgenda(date: string, professionalId?: string, staleTime?: number, to?: string) {
+export function useAgenda(
+  date: string,
+  professionalId?: string,
+  staleTime?: number,
+  to?: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery<Appointment[]>({
     queryKey: [AGENDA_KEY, date, to ?? date, professionalId || "all"],
+    enabled,
     queryFn: async () => {
       const params = new URLSearchParams({ date });
       if (to && to !== date) params.set("to", to);

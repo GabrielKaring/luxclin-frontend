@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { APPOINTMENTS, IDS, PROFESSIONAL_IN_REVIEW, PROFESSIONALS, REVIEW_TODAY, atClinic } from "./stub/fixtures";
+import { APPOINTMENTS, IDS, PROFESSIONAL_IN_REVIEW, PROFESSIONALS, REVIEW_TODAY, USERS, atClinic } from "./stub/fixtures";
 
 const NOW = new Date(`${REVIEW_TODAY}T12:00:00Z`);
 
@@ -70,6 +70,28 @@ test("selecionar um profissional e voltar para todos troca o conjunto exibido na
   expect.soft(calls.filter((call) => call.date !== "2026-09-09")).toEqual([
     { date: REVIEW_TODAY, professionalId: null },
   ]);
+});
+
+test("o dono da clínica é uma opção do filtro de profissional e recorta a agenda para a coluna dele", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin" });
+  await page.clock.setFixedTime(NOW);
+
+  const calls = trackDayCalls(page);
+  await page.goto("/appointments");
+  await page.getByRole("button", { name: "Dia", exact: true }).click();
+  await expect.soft(columnHeader(page, USERS.owner.name)).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Filtrar por profissional" }).click();
+  await page.getByRole("option", { name: USERS.owner.name, exact: true }).click();
+
+  await expect(columnHeader(page, USERS.owner.name)).toBeVisible();
+  await expect.soft(columnHeader(page, PROFESSIONALS[0].name)).toHaveCount(0);
+  await expect
+    .poll(() => calls.at(-1))
+    .toEqual({ date: REVIEW_TODAY, professionalId: USERS.owner.id });
 });
 
 test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a consulta", async ({
@@ -162,4 +184,110 @@ test("recepcionista filtra só por profissional e a agenda não busca salas nem 
   await page.getByRole("combobox", { name: "Filtrar por profissional" }).click();
   await expect(page.getByRole("option", { name: PROFESSIONALS[0].name, exact: true })).toBeVisible();
   expect(lookups).toEqual([]);
+});
+
+type GridCall = { date: string | null; to: string | null; professionalId: string | null };
+
+const WEEK_SPAN_DAYS = 6;
+
+function trackWeekCalls(page: Page): GridCall[] {
+  const calls: GridCall[] = [];
+
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() !== "GET" || url.pathname !== "/api/proxy/api/v1/appointments") return;
+    const date = url.searchParams.get("date");
+    const to = url.searchParams.get("to");
+    if (!date || !to) return;
+    const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000;
+    if (span !== WEEK_SPAN_DAYS) return;
+    calls.push({ date, to, professionalId: url.searchParams.get("professional_id") });
+  });
+
+  return calls;
+}
+
+const appointmentOf = (page: Page, patient: string) =>
+  page.getByRole("button", { name: new RegExp(`^\\d{2}:\\d{2} .*${patient}`) });
+
+const UNKNOWN_PROFESSIONAL_ID = "99999999-9999-4999-8999-999999999999";
+
+function trackAppointmentFilters(page: Page): (string | null)[] {
+  const filters: (string | null)[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() !== "GET" || url.pathname !== "/api/proxy/api/v1/appointments") return;
+    filters.push(url.searchParams.get("professional_id"));
+  });
+  return filters;
+}
+
+test.describe("profissional informado na URL da agenda", () => {
+  test("abre a semana já filtrada pelo profissional da URL, limpar o filtro devolve a agenda inteira, e com data na URL abre a semana dessa data sem trocar para a visão do dia", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", fault: "appointments-in-review" });
+    await page.clock.setFixedTime(NOW);
+
+    const calls = trackWeekCalls(page);
+    const filters = trackAppointmentFilters(page);
+    await page.goto(`/appointments?professional=${PROFESSIONAL_IN_REVIEW.id}`);
+
+    const professionalFilter = page.getByRole("combobox", { name: "Filtrar por profissional" });
+    await expect(professionalFilter).toHaveText(PROFESSIONAL_IN_REVIEW.name);
+    await expect(page.getByText(/· nenhum agendamento$/)).toBeVisible();
+    await expect.soft(appointmentOf(page, "Ana Revisada")).toHaveCount(0);
+    expect(calls.length).toBeGreaterThan(0);
+    expect.soft(filters.filter((id) => id !== PROFESSIONAL_IN_REVIEW.id)).toEqual([]);
+
+    await professionalFilter.click();
+    await page.getByRole("option", { name: "Todos os profissionais" }).click();
+
+    await expect(appointmentOf(page, "Ana Revisada")).toBeVisible();
+    await expect.soft(professionalFilter).toHaveText("Profissionais");
+    expect.soft(calls.at(-1)).toEqual({ date: REVIEW_TODAY, to: "2026-09-13", professionalId: null });
+
+    calls.length = 0;
+    await page.goto(`/appointments?professional=${PROFESSIONAL_IN_REVIEW.id}&date=2026-09-23`);
+
+    await expect(appointmentOf(page, "Bento Revisado")).toBeVisible();
+    await expect
+      .soft(page.getByRole("button", { name: "Semana", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expect.soft(professionalFilter).toHaveText(PROFESSIONAL_IN_REVIEW.name);
+    expect.soft(calls).toContainEqual({
+      date: "2026-09-21",
+      to: "2026-09-27",
+      professionalId: PROFESSIONAL_IN_REVIEW.id,
+    });
+    expect.soft(calls.filter((call) => call.professionalId !== PROFESSIONAL_IN_REVIEW.id)).toEqual([]);
+  });
+
+  test("profissional fora da lista ou valor que não é uuid abre a agenda sem filtro", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", fault: "appointments-in-review" });
+    await page.clock.setFixedTime(NOW);
+
+    const calls = trackWeekCalls(page);
+    const filters = trackAppointmentFilters(page);
+    const professionalFilter = page.getByRole("combobox", { name: "Filtrar por profissional" });
+
+    await page.goto(`/appointments?professional=${UNKNOWN_PROFESSIONAL_ID}`);
+
+    await expect(appointmentOf(page, "Ana Revisada")).toBeVisible();
+    await expect.soft(professionalFilter).toHaveText("Profissionais");
+    expect.soft(calls.at(-1)?.professionalId).toBeNull();
+    expect.soft(filters).not.toContain(UNKNOWN_PROFESSIONAL_ID);
+
+    const beforeInvalid = calls.length;
+    await page.goto("/appointments?professional=dra-e2e");
+
+    await expect(appointmentOf(page, "Ana Revisada")).toBeVisible();
+    await expect.soft(professionalFilter).toHaveText("Profissionais");
+    expect.soft(calls.length).toBeGreaterThan(beforeInvalid);
+    expect.soft(calls.slice(beforeInvalid).filter((call) => call.professionalId !== null)).toEqual([]);
+  });
 });

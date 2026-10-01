@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import { trackWrites } from "./fixtures/requests";
-import { IDS, PROCEDURES, PROFESSIONAL_IN_REVIEW, PROFESSIONALS } from "./stub/fixtures";
+import { IDS, PROCEDURES, PROFESSIONAL_IN_REVIEW, PROFESSIONALS, USERS } from "./stub/fixtures";
 
 test.describe("procedimentos — lista", () => {
   test("lista carrega o procedimento do stub com duração e preço", async ({
@@ -137,6 +137,31 @@ test.describe("procedimentos — cadastro", () => {
     await expect(
       page.getByText("Procedimento criado com sucesso."),
     ).toBeVisible();
+  });
+
+  test("o dono da clínica é oferecido entre os profissionais habilitados e vai no cadastro quando marcado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    const payloads: { professional_ids?: string[] }[] = [];
+    page.on("request", (req) => {
+      if (req.method() !== "POST") return;
+      if (new URL(req.url()).pathname !== "/api/proxy/api/v1/procedures") return;
+      payloads.push(req.postDataJSON());
+    });
+    await page.goto("/procedures");
+
+    await page.getByRole("button", { name: "Novo procedimento" }).click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByRole("checkbox", { name: USERS.owner.name, exact: true }).check();
+    await drawer.getByLabel("Nome *").fill("Peeling Químico");
+    await drawer.getByLabel("Duração (min) *").fill("45");
+    await drawer.getByLabel("Preço (R$) *").fill("200");
+    await drawer.getByRole("button", { name: "Criar procedimento" }).click();
+
+    await expect(page.getByText("Procedimento criado com sucesso.")).toBeVisible();
+    expect(payloads.map((payload) => payload.professional_ids)).toEqual([[USERS.owner.id]]);
   });
 
   test("nome vazio reprova na validação Zod (pt-BR) e não envia", async ({
@@ -649,7 +674,10 @@ test.describe("procedimentos — edição", () => {
       name: "Laser Antigo E2E (fora do catálogo)",
     });
     await expect(foraDoCatalogo).toBeChecked();
-    await expect.soft(drawer.getByRole("checkbox", { name: "Laser CO2" })).not.toBeChecked();
+    await expect.soft(drawer.getByText("(fora do catálogo)")).toHaveClass(/\btext-neutral-600\b/);
+    await expect
+      .soft(drawer.getByRole("checkbox", { name: "Laser CO2", exact: true }))
+      .not.toBeChecked();
 
     await drawer.getByRole("button", { name: "Salvar" }).click();
 
