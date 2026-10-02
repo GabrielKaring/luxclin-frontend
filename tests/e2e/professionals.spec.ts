@@ -507,6 +507,7 @@ test.describe("cadastro e edição", () => {
       .soft(created.getByRole("list", { name: "Especialidades" }).getByRole("listitem"))
       .toHaveText(["Facial", "Corporal"]);
     await expect.soft(page.getByText("6 na equipe · 5 ativos", { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: "wait" });
   });
 
   test("editar quem tem e-mail gravado fora do formato abre o drawer preenchido e somente leitura, salva sem enviar o e-mail e atualiza o card sem recarregar, e o cadastro com esse e-mail segue barrado", async ({
@@ -562,6 +563,7 @@ test.describe("cadastro e edição", () => {
 
     await expect(createDrawer.getByLabel(/^E-mail/)).toHaveAttribute("aria-invalid", "true");
     expect(posts).toHaveLength(0);
+    await page.unrouteAll({ behavior: "wait" });
   });
 });
 
@@ -811,6 +813,7 @@ test.describe("desativação e reativação", () => {
     await querySlotsOfDraE2E(page);
     await page.getByLabel("Horário *").click();
     await expect(page.getByRole("option", { name: "10:00" })).toBeVisible();
+    await page.unrouteAll({ behavior: "wait" });
   });
 
   test("desativar e reativar não aparecem no card do owner nem no de quem está logado", async ({ page, context }) => {
@@ -905,6 +908,7 @@ test.describe("ausências", () => {
 
     await expect(onLeave.getByText("Ativo", { exact: true })).toBeVisible();
     await expect.soft(drawer.getByText("Nenhuma ausência registrada", { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: "wait" });
   });
 
   test("editar abre a ausência no fuso da clínica e envia o horário escolhido, e registrar sobre outra ausência ou sobre agendamentos volta com o erro no início ou com a contagem e o Ver na agenda no primeiro dia, que some ao mudar o período", async ({
