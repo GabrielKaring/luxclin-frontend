@@ -1512,7 +1512,7 @@ const routes: Record<string, Handler> = {
     return ok(res, ageBandRecommendationFor(band, fault));
   }),
 
-  "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ search }, res) => {
+  "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
@@ -1520,10 +1520,28 @@ const routes: Record<string, Handler> = {
     if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
     const period = requestedPeriod || currentPeriod();
 
+    const format = search.get("format") ?? "csv";
+    if (format !== "csv" && format !== "pdf") {
+      return invalidField(res, "format", "O valor do campo format é inválido.");
+    }
+
+    const withoutCommission = fault === "clinic-without-commission";
+
+    if (format === "pdf") {
+      if (!withoutCommission) {
+        return invalidField(
+          res,
+          "format",
+          "O relatório em PDF está disponível apenas para clínica que não trabalha com comissão.",
+        );
+      }
+      return pdfFile(res, `relatorio-financeiro-${period}.pdf`, MEDICAL_RECORD_PDF);
+    }
+
     return csvFile(
       res,
       `relatorio-financeiro-${period}.csv`,
-      financialExportCsv(period, professionalId),
+      financialExportCsv(period, professionalId, withoutCommission),
     );
   }),
 

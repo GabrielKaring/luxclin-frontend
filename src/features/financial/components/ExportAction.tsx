@@ -1,27 +1,38 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, FileDown } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button } from "@/shared/ui";
-import { useFinancialExport } from "../hooks/useFinancialExport";
+import { useFinancialExport, type ExportFormat } from "../hooks/useFinancialExport";
 
 interface ExportActionProps {
   period: string;
   professionalId: string;
+  format?: ExportFormat;
 }
 
-export function ExportAction({ period, professionalId }: Readonly<ExportActionProps>) {
+const LABELS: Record<ExportFormat, string> = {
+  csv: "Exportar CSV",
+  pdf: "Exportar PDF",
+};
+
+export function ExportAction({
+  period,
+  professionalId,
+  format = "csv",
+}: Readonly<ExportActionProps>) {
   const exportReport = useFinancialExport();
   const hydrated = useHydrated();
+  const Icon = format === "pdf" ? FileDown : Download;
 
   return (
     <Button
       variant="outline"
-      onClick={() => exportReport.mutate({ period, professionalId })}
+      onClick={() => exportReport.mutate({ period, professionalId, format })}
       disabled={!hydrated || exportReport.isPending}
     >
-      <Download className="size-4" />
-      {exportReport.isPending ? "Exportando..." : "Exportar CSV"}
+      <Icon className="size-4" />
+      {exportReport.isPending ? "Exportando..." : LABELS[format]}
     </Button>
   );
 }

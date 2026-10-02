@@ -14,9 +14,12 @@ const MESSAGES: Record<string, string> = {
 
 const FALLBACK = "Não foi possível exportar o relatório. Tente novamente.";
 
+export type ExportFormat = "csv" | "pdf";
+
 interface ExportRequest {
   period: string;
   professionalId?: string;
+  format?: ExportFormat;
 }
 
 function exportErrorMessage(body: ApiErrorBody): string {
@@ -27,9 +30,10 @@ function exportErrorMessage(body: ApiErrorBody): string {
 
 export function useFinancialExport() {
   return useMutation<void, Error, ExportRequest>({
-    mutationFn: async ({ period, professionalId }: ExportRequest) => {
+    mutationFn: async ({ period, professionalId, format = "csv" }: ExportRequest) => {
       const params = new URLSearchParams({ period });
       if (professionalId) params.set("professional_id", professionalId);
+      if (format === "pdf") params.set("format", format);
 
       const response = await api(`/api/proxy/api/v1/financial/export?${params}`);
 
@@ -46,7 +50,7 @@ export function useFinancialExport() {
         await response.blob(),
         filenameFromDisposition(
           response.headers.get("Content-Disposition"),
-          `relatorio-financeiro-${period}.csv`,
+          `relatorio-financeiro-${period}.${format}`,
         ),
       );
     },

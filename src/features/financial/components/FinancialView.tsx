@@ -70,6 +70,9 @@ export function FinancialView({
           (isManager || offersStatement) && (
             <>
               {isManager && <ExportAction period={period} professionalId={professionalId} />}
+              {isManager && !usesCommission && (
+                <ExportAction period={period} professionalId={professionalId} format="pdf" />
+              )}
               {offersStatement && (
                 <CommissionsExportAction period={period} professionalId={panel.professionalId} />
               )}
