@@ -4,7 +4,9 @@ import { seedAuth } from "./fixtures/auth";
 import {
   COMMISSION_PROFESSIONALS,
   FINANCIAL_EXPORT_ATTENDANCE_COLUMNS,
+  FINANCIAL_EXPORT_COMMISSION_COLUMNS,
   OTHER_PROFESSIONAL,
+  PRIOR_PERIOD,
 } from "./stub/fixtures";
 
 const FINANCIAL_URL = "/financial";
@@ -23,7 +25,7 @@ const csvButton = (page: Page): Locator =>
   page.getByRole("main").getByRole("button", { name: "Exportar CSV", exact: true });
 
 const pdfButton = (page: Page): Locator =>
-  page.getByRole("main").getByRole("button", { name: "Exportar PDF", exact: true });
+  page.getByRole("main").getByRole("button", { name: "Exportar relatório em PDF", exact: true });
 
 const pendingButton = (page: Page): Locator =>
   page.getByRole("main").getByRole("button", { name: /Exportando/ });
@@ -163,7 +165,28 @@ test("na clínica com comissão a gestão exporta só o CSV, sem o relatório em
   await page.goto(FINANCIAL_URL);
 
   await expect(csvButton(page)).toBeEnabled();
-  await expect(page.getByRole("button", { name: /Exportar PDF/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /relatório em PDF/ })).toHaveCount(0);
+});
+
+test("no mês com comissão gravada, o CSV da clínica sem comissão sai no formato com comissão", async ({
+  page,
+  context,
+}) => {
+  const exports = trackPaths(page, EXPORT_PATH);
+  await openPanel(page, context);
+
+  await page.getByRole("button", { name: "Mês anterior" }).click();
+  await expect(page.getByRole("combobox", { name: "Mês" })).toHaveText("julho");
+
+  const csv = await downloadFrom(csvButton(page));
+
+  expect(csv.suggestedFilename()).toBe(`relatorio-financeiro-${PRIOR_PERIOD}.csv`);
+  expect.soft(exports.at(-1)?.get("period")).toBe(PRIOR_PERIOD);
+  const content = (await bytesOf(csv)).toString("utf8");
+  expect.soft(content).toContain("Comissões do período;60,00");
+  expect.soft(content).toContain("Resultado líquido;3940,00");
+  expect.soft(content).toContain(FINANCIAL_EXPORT_COMMISSION_COLUMNS);
+  expect.soft(content).not.toContain("Atendimentos do período");
 });
 
 test("PDF ainda exportando não trava a exportação em CSV", async ({ page, context }) => {

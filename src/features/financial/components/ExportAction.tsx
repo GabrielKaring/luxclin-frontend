@@ -13,7 +13,7 @@ interface ExportActionProps {
 
 const LABELS: Record<ExportFormat, string> = {
   csv: "Exportar CSV",
-  pdf: "Exportar PDF",
+  pdf: "Exportar relatório em PDF",
 };
 
 export function ExportAction({

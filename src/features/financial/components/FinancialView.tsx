@@ -16,10 +16,8 @@ import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "@/shared/lib/financial/errors";
-import { ClosePeriodAction } from "./ClosePeriodAction";
-import { CommissionsExportAction } from "./CommissionsExportAction";
 import { CommissionsExtract } from "./CommissionsExtract";
-import { ExportAction } from "./ExportAction";
+import { FinancialHeaderActions } from "./FinancialHeaderActions";
 import { ManagerCharts } from "./ManagerCharts";
 import { ManagerPanel } from "./ManagerPanel";
 import { ManagerSummary } from "./ManagerSummary";
@@ -58,7 +56,8 @@ export function FinancialView({
 
   const clinic = useCommissions(period, 1);
   const moduleDenied = usesCommission && clinic.isError && isForbidden(clinic.error);
-  const offersStatement = usesCommission && (!isManager || Boolean(professionalId));
+  const hasHistory = (clinic.data?.totals.commissions_count ?? 0) > 0;
+  const offersStatement = (usesCommission || hasHistory) && (!isManager || Boolean(professionalId));
 
   return (
     <div>
@@ -68,18 +67,15 @@ export function FinancialView({
         actions={
           !moduleDenied &&
           (isManager || offersStatement) && (
-            <>
-              {isManager && <ExportAction period={period} professionalId={professionalId} />}
-              {isManager && !usesCommission && (
-                <ExportAction period={period} professionalId={professionalId} format="pdf" />
-              )}
-              {offersStatement && (
-                <CommissionsExportAction period={period} professionalId={panel.professionalId} />
-              )}
-              {isManager && usesCommission && (
-                <ClosePeriodAction period={period} totals={clinic.data?.totals} />
-              )}
-            </>
+            <FinancialHeaderActions
+              isManager={isManager}
+              usesCommission={usesCommission}
+              offersStatement={offersStatement}
+              period={period}
+              professionalId={professionalId}
+              statementProfessionalId={panel.professionalId}
+              totals={clinic.data?.totals}
+            />
           )
         }
       />

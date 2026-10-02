@@ -34,7 +34,7 @@ export function CommissionsExportAction({
         aria-describedby={empty ? noteId : undefined}
       >
         <FileDown className="size-4" />
-        {exportStatement.isPending ? "Exportando..." : "Exportar PDF"}
+        {exportStatement.isPending ? "Exportando..." : "Exportar extrato em PDF"}
       </Button>
       {empty && (
         <p id={noteId} className="text-body-sm text-neutral-600">

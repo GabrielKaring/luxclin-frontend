@@ -1607,8 +1607,9 @@ const routes: Record<string, Handler> = {
     return raw(res, commissionsBody(items, period, currentPage, { ...closed, uses_commission: !modeOff }));
   }),
 
-  // A API real recusa com 422 o mês sem comissão do profissional e a clínica sem
-  // comissão; o stub entrega o PDF nesses casos, porque a tela não chega a pedir.
+  // A API real recusa com 422 o mês sem comissão do profissional e, na clínica sem
+  // comissão, o mês sem comissão gravada; o stub entrega o PDF nesses casos, porque
+  // a tela não chega a pedir.
   "GET /api/v1/commissions/export": guard(COMMISSION_VIEWERS, ({ role, search }, res) => {
     const period = search.get("period") ?? "";
     if (!PERIOD.test(period)) return invalidPeriod(res);

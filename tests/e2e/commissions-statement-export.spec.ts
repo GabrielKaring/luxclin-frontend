@@ -16,7 +16,14 @@ const OTHER = COMMISSION_PROFESSIONALS[1];
 const OTHER_STATEMENT = `extrato-comissoes-dra-helena-prado-${PERIOD}.pdf`;
 
 const statementButton = (page: Page): Locator =>
-  page.getByRole("main").getByRole("button", { name: /Exportar PDF|Exportando/ });
+  page.getByRole("main").getByRole("button", { name: /Exportar extrato em PDF|Exportando/ });
+
+const exportButtons = (page: Page): Locator =>
+  page.getByRole("main").getByRole("button", { name: /^Exportar/ });
+
+const monthSelect = (page: Page): Locator => page.getByRole("combobox", { name: "Mês" });
+
+const PRIOR_STATEMENT = `extrato-comissoes-profissional-e2e-${PRIOR_PERIOD}.pdf`;
 
 const professionalFilter = (page: Page): Locator =>
   page.getByRole("combobox", { name: "Filtrar por profissional" });
@@ -110,11 +117,11 @@ test.describe("profissional", () => {
     await download(page);
 
     await page.getByRole("button", { name: "Mês anterior" }).click();
-    await expect(page.getByRole("combobox", { name: "Mês" })).toHaveText("julho");
+    await expect(monthSelect(page)).toHaveText("julho");
     const file = await download(page);
 
     expect(calls.map((params) => params.get("period"))).toEqual([PERIOD, PRIOR_PERIOD]);
-    expect(file.suggestedFilename()).toBe(`extrato-comissoes-profissional-e2e-${PRIOR_PERIOD}.pdf`);
+    expect(file.suggestedFilename()).toBe(PRIOR_STATEMENT);
   });
 
   test("mês sem comissão trava o botão com o motivo associado e não pede o extrato", async ({
@@ -134,27 +141,81 @@ test.describe("profissional", () => {
     expect(calls, "extratos pedidos com o mês vazio").toEqual([]);
   });
 
-  const withoutStatement = [
-    {
-      situation: "na clínica que não trabalha com comissão",
-      fault: "clinic-without-commission",
-      settled: "Financeiro",
-    },
-    {
-      situation: "sem acesso ao módulo financeiro",
-      fault: "commissions-forbidden",
-      settled: "Você não tem acesso ao módulo financeiro",
-    },
-  ] as const;
+  test("não oferece o extrato em PDF sem acesso ao módulo financeiro", async ({ page, context }) => {
+    await loadPanel(page, context, { fault: "commissions-forbidden" });
 
-  for (const { situation, fault, settled } of withoutStatement) {
-    test(`não oferece o extrato em PDF ${situation}`, async ({ page, context }) => {
-      await loadPanel(page, context, { fault });
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("heading", { name: "Você não tem acesso ao módulo financeiro", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /extrato em PDF/ })).toHaveCount(0);
+  });
+});
 
-      await expect(page.getByRole("main").getByRole("heading", { name: settled, exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Exportar PDF/ })).toHaveCount(0);
-    });
-  }
+test.describe("clínica que não trabalha com comissão", () => {
+  test("o profissional não tem o extrato no mês sem comissão gravada e baixa o do mês que tem", async ({
+    page,
+    context,
+  }) => {
+    const calls = trackStatements(page);
+    await loadPanel(page, context, { fault: "clinic-without-commission" });
+
+    await expect(
+      page.getByRole("heading", { name: "Esta clínica não trabalha com comissão" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /extrato em PDF/ })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Mês anterior" }).click();
+    await expect(monthSelect(page)).toHaveText("julho");
+    const file = await download(page);
+
+    expect(file.suggestedFilename()).toBe(PRIOR_STATEMENT);
+    expect(calls).toHaveLength(1);
+    expect.soft(calls[0].get("period")).toBe(PRIOR_PERIOD);
+    expect.soft(calls[0].has("professional_id"), "professional_id na chamada do profissional").toBe(
+      false,
+    );
+  });
+
+  test("a gestão com profissional no filtro tem os três botões no mês com comissão gravada e só o extrato some no mês sem", async ({
+    page,
+    context,
+  }) => {
+    const calls = trackStatements(page);
+    const owner = COMMISSION_PROFESSIONALS[0];
+    await serveProfessionals(page);
+    await loadPanel(page, context, { role: "admin", fault: "clinic-without-commission" });
+
+    await professionalFilter(page).click();
+    await page.getByRole("option", { name: owner.name, exact: true }).click();
+    await expect(page.getByRole("heading", { name: `Resumo de ${owner.name}` })).toBeVisible();
+
+    await page.getByRole("button", { name: "Mês anterior" }).click();
+    await expect(monthSelect(page)).toHaveText("julho");
+
+    await expect(statementButton(page)).toHaveText("Exportar extrato em PDF");
+    await expect.soft(exportButtons(page)).toHaveCount(3);
+    for (const label of ["Exportar CSV", "Exportar relatório em PDF", "Exportar extrato em PDF"]) {
+      await expect
+        .soft(page.getByRole("main").getByRole("button", { name: label, exact: true }), label)
+        .toBeVisible();
+    }
+
+    const file = await download(page);
+
+    expect(file.suggestedFilename()).toBe(PRIOR_STATEMENT);
+    expect(calls).toHaveLength(1);
+    expect.soft(calls[0].get("professional_id")).toBe(owner.id);
+    expect.soft(calls[0].get("period")).toBe(PRIOR_PERIOD);
+
+    await page.getByRole("button", { name: "Próximo mês" }).click();
+    await expect(monthSelect(page)).toHaveText("agosto");
+    await expect(page.getByText("Comissões do período", { exact: true })).toHaveCount(0);
+
+    await expect(page.getByRole("button", { name: /extrato em PDF/ })).toHaveCount(0);
+    await expect.soft(exportButtons(page)).toHaveCount(2);
+  });
 });
 
 for (const role of ["admin", "owner"] as const) {
@@ -169,7 +230,7 @@ for (const role of ["admin", "owner"] as const) {
     await expect(
       page.getByRole("main").getByRole("button", { name: "Exportar CSV", exact: true }),
     ).toBeEnabled();
-    await expect(page.getByRole("button", { name: /Exportar PDF/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /extrato em PDF/ })).toHaveCount(0);
 
     await professionalFilter(page).click();
     await page.getByRole("option", { name: OTHER.name, exact: true }).click();
