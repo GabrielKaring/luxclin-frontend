@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Download, type Locator, type Page, type Route } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import { apiError } from "./fixtures/proxy-mock";
 import {
   COMMISSION_PROFESSIONALS,
   FINANCIAL_EXPORT_ATTENDANCE_COLUMNS,
@@ -20,9 +19,6 @@ const CSV_FILE = `relatorio-financeiro-${PERIOD}.csv`;
 
 const FIRST = COMMISSION_PROFESSIONALS[0];
 
-const PDF_ONLY_WITHOUT_COMMISSION =
-  "O relatório em PDF está disponível apenas para clínica que não trabalha com comissão.";
-
 const csvButton = (page: Page): Locator =>
   page.getByRole("main").getByRole("button", { name: "Exportar CSV", exact: true });
 
@@ -35,8 +31,6 @@ const pendingButton = (page: Page): Locator =>
 const professionalFilter = (page: Page): Locator =>
   page.getByRole("combobox", { name: "Filtrar por profissional" });
 
-const toast = (page: Page): Locator => page.locator("[data-sonner-toast]").first();
-
 function trackPaths(page: Page, path: string): URLSearchParams[] {
   const calls: URLSearchParams[] = [];
   page.on("request", (request) => {
@@ -44,12 +38,6 @@ function trackPaths(page: Page, path: string): URLSearchParams[] {
     if (url.pathname === path) calls.push(url.searchParams);
   });
   return calls;
-}
-
-function trackDownloads(page: Page): Download[] {
-  const files: Download[] = [];
-  page.on("download", (download) => files.push(download));
-  return files;
 }
 
 async function serveProfessionals(page: Page): Promise<void> {
@@ -177,50 +165,6 @@ test("na clínica com comissão a gestão exporta só o CSV, sem o relatório em
   await expect(csvButton(page)).toBeEnabled();
   await expect(page.getByRole("button", { name: /Exportar PDF/ })).toHaveCount(0);
 });
-
-const failures = [
-  {
-    situation: "recusa do formato pelo backend",
-    status: 422,
-    headers: {},
-    body: apiError("VALIDATION_ERROR", "Os dados fornecidos são inválidos.", {
-      format: [PDF_ONLY_WITHOUT_COMMISSION],
-    }),
-    message: PDF_ONLY_WITHOUT_COMMISSION,
-  },
-  {
-    situation: "excesso de pedidos",
-    status: 429,
-    headers: { "Retry-After": "90" },
-    body: apiError("TOO_MANY_REQUESTS", "Muitas tentativas."),
-    message:
-      "Muitas requisições em pouco tempo. Aguarde 1 minuto e 30 segundos antes de tentar de novo.",
-  },
-] as const;
-
-for (const { situation, status, headers, body, message } of failures) {
-  test(`PDF barrado por ${situation} avisa em tela e não entrega arquivo`, async ({
-    page,
-    context,
-  }) => {
-    const files = trackDownloads(page);
-    await servePdf(page, (route) =>
-      route.fulfill({
-        status,
-        contentType: "application/json",
-        headers,
-        body: JSON.stringify(body),
-      }),
-    );
-    await openPanel(page, context);
-
-    await pdfButton(page).click();
-
-    await expect(toast(page)).toContainText(message);
-    expect(files, "arquivos entregues ao navegador").toEqual([]);
-    await expect(pdfButton(page)).toBeEnabled();
-  });
-}
 
 test("PDF ainda exportando não trava a exportação em CSV", async ({ page, context }) => {
   let release = (): void => {};

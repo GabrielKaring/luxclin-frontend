@@ -84,6 +84,26 @@ test.describe("profissional", () => {
     );
   });
 
+  test("extrato com cabeçalho sem filename cai no nome do extrato com o período e a extensão pdf", async ({
+    page,
+    context,
+  }) => {
+    await page.route(
+      (url) => url.pathname === STATEMENT_PATH,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          headers: { "Content-Type": "application/pdf", "Content-Disposition": "attachment" },
+          body: "%PDF-1.4\n%%EOF\n",
+        }),
+    );
+    await loadPanel(page, context);
+
+    const file = await download(page);
+
+    expect(file.suggestedFilename()).toBe(`extrato-comissoes-${PERIOD}.pdf`);
+  });
+
   test("trocar o mês exporta o extrato do novo período", async ({ page, context }) => {
     const calls = trackStatements(page);
     await loadPanel(page, context);
