@@ -42,7 +42,8 @@ export type FixtureName =
   | "finalizedAppointment"
   | "draftRecord"
   | "finalizedRecord"
-  | "commissionPeriod";
+  | "commissionPeriod"
+  | "loggedProfessionalSlug";
 
 export type Fixtures = Readonly<Record<FixtureName, string>>;
 
@@ -101,6 +102,7 @@ export const STUB_FIXTURES: Fixtures = {
   draftRecord: IDS.recordDraft,
   finalizedRecord: IDS.recordNoAddenda,
   commissionPeriod: "2026-09",
+  loggedProfessionalSlug: slugOf(USERS.professional.name),
 };
 
 type Resource = { readonly id: string };
@@ -355,14 +357,26 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       draftRecord,
       finalizedRecord,
       commissionPeriod: slotAt(commissionSlot).slice(0, 7),
+      loggedProfessionalSlug: slugOf(seededProfessional.name),
     },
     client: titular,
   };
 }
 
-async function findSeededProfessional(api: string, token: string): Promise<Resource> {
+type StaffUser = Resource & { readonly name: string; readonly email: string };
+
+export function slugOf(name: string): string {
+  return name
+    .normalize("NFD")
+    .replaceAll(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
+}
+
+async function findSeededProfessional(api: string, token: string): Promise<StaffUser> {
   const { email } = SEEDED_PROFESSIONAL;
-  const users = await call<(Resource & { readonly email: string })[]>(
+  const users = await call<StaffUser[]>(
     api,
     token,
     "GET",
