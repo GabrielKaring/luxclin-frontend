@@ -16,9 +16,8 @@ import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
 import { isForbidden } from "@/shared/lib/financial/errors";
-import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExtract } from "./CommissionsExtract";
-import { ExportAction } from "./ExportAction";
+import { FinancialHeaderActions } from "./FinancialHeaderActions";
 import { ManagerCharts } from "./ManagerCharts";
 import { ManagerPanel } from "./ManagerPanel";
 import { ManagerSummary } from "./ManagerSummary";
@@ -57,6 +56,8 @@ export function FinancialView({
 
   const clinic = useCommissions(period, 1);
   const moduleDenied = usesCommission && clinic.isError && isForbidden(clinic.error);
+  const hasHistory = (clinic.data?.totals.commissions_count ?? 0) > 0;
+  const offersStatement = (usesCommission || hasHistory) && (!isManager || Boolean(professionalId));
 
   return (
     <div>
@@ -64,12 +65,17 @@ export function FinancialView({
         title={financialTitle(usesCommission)}
         subtitle={financialSubtitle(usesCommission, isManager)}
         actions={
-          isManager &&
-          !moduleDenied && (
-            <>
-              <ExportAction period={period} professionalId={professionalId} />
-              {usesCommission && <ClosePeriodAction period={period} totals={clinic.data?.totals} />}
-            </>
+          !moduleDenied &&
+          (isManager || offersStatement) && (
+            <FinancialHeaderActions
+              isManager={isManager}
+              usesCommission={usesCommission}
+              offersStatement={offersStatement}
+              period={period}
+              professionalId={professionalId}
+              statementProfessionalId={panel.professionalId}
+              totals={clinic.data?.totals}
+            />
           )
         }
       />

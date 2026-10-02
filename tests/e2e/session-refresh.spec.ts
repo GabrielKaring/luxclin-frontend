@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
 import {
   REVOKED_REFRESH_TOKEN,
@@ -265,7 +266,7 @@ test.describe("POST /api/auth/refresh-token", () => {
     context,
     request,
   }) => {
-    const refresh = delayedRefreshToken("admin", `concorrente-${test.info().testId}`, 500);
+    const refresh = delayedRefreshToken("admin", tagFor("concorrente"), 500);
     await seedCookies(context, { access: "stale-access-token", refresh });
 
     const [first, second] = await Promise.all([refreshToken(context), refreshToken(context)]);
@@ -293,7 +294,7 @@ test.describe("POST /api/auth/refresh-token", () => {
     context,
     request,
   }) => {
-    const refresh = taggedRefreshToken("admin", `retencao-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("retencao"));
     await seedCookies(context, { access: "stale-access-token", refresh });
 
     const first = await refreshToken(context);
@@ -324,7 +325,7 @@ test.describe("POST /api/auth/refresh-token", () => {
     ] as const) {
       const refresh = refreshTokenWithStatus(
         backendStatus,
-        `sem-retencao-${backendStatus}-${test.info().testId}`,
+        tagFor(`sem-retencao-${backendStatus}`),
       );
 
       for (const attempt of ["primeira", "segunda"] as const) {
@@ -652,7 +653,7 @@ test.describe("encerramento de sessão diante do par retido", () => {
     context,
     request,
   }) => {
-    const refresh = taggedRefreshToken("admin", `logout-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("logout"));
     await seedCookies(context, { access: accessTokenFor("admin"), refresh });
     await page.goto("/dashboard");
     await expect(page.getByRole("complementary").getByRole("button", { name: "Sair" })).toBeVisible();
@@ -668,18 +669,22 @@ test.describe("encerramento de sessão diante do par retido", () => {
     expect.soft(retained.status(), "dentro da janela").toBe(200);
     expect.soft(await refreshCallsWith(request, refresh), "dentro da janela").toBe(1);
 
-    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
-    await expect(page).toHaveURL(/\/login$/);
-    expect.soft(await cookieJar(context)).not.toHaveProperty(REFRESH_COOKIE);
-
-    await seedCookies(context, { access: "stale-access-token", refresh });
-    const presentedAt = Date.now();
-    const afterSignOut = await refreshToken(context);
-
-    expect.soft(presentedAt - startedAt, "janela de retenção ainda aberta").toBeLessThan(
-      RETENTION_MS,
+    const signedOut = page.waitForResponse(
+      (response) => response.headers()["x-action-redirect"]?.startsWith("/login") ?? false,
     );
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await signedOut;
+
+    const afterSignOut = await request.post("/api/auth/refresh-token", {
+      headers: { cookie: `${REFRESH_COOKIE}=${refresh}` },
+    });
+    const elapsed = Date.now() - startedAt;
+
+    expect.soft(elapsed, "janela de retenção ainda aberta").toBeLessThan(RETENTION_MS);
     expect.soft(afterSignOut.status(), "depois de sair").toBe(200);
-    expect(await refreshCallsWith(request, refresh), "depois de sair").toBe(2);
+    expect.soft(await refreshCallsWith(request, refresh), "depois de sair").toBe(2);
+
+    await expect(page).toHaveURL(/\/login$/);
+    expect(await cookieJar(context)).not.toHaveProperty(REFRESH_COOKIE);
   });
 });

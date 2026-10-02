@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import { seedAuth } from "./fixtures/auth";
 import {
   inviteToken,
@@ -55,10 +56,6 @@ async function refreshCallsWith(request: APIRequestContext, token: string): Prom
   const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
   const { tokens } = (await response.json()) as { tokens: string[] };
   return tokens.filter((value) => value === token).length;
-}
-
-function tagFor(name: string): string {
-  return `${name}-${test.info().testId}`;
 }
 
 test("cadastro parado além da hora renova a sessão e devolve o dono ao passo em que estava", async ({

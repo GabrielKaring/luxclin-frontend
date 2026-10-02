@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import { accessTokenFor, refreshTokenFor, taggedRefreshToken } from "./stub/fixtures";
 
 const ACCESS_COOKIE = "access_token";
@@ -70,7 +71,7 @@ test.describe("tela de renovação indisponível", () => {
   }) => {
     // Este é o estado real de quem chega aqui: o access token já saiu e o refresh
     // token ficou, porque a sessão não foi encerrada.
-    const refresh = taggedRefreshToken("admin", `retry-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("retry"));
     await seedCookies(context, { refresh });
     const visited = documentPaths(page);
 

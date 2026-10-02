@@ -41,11 +41,18 @@ export type FixtureName =
   | "recordedAppointment"
   | "finalizedAppointment"
   | "draftRecord"
-  | "finalizedRecord";
+  | "finalizedRecord"
+  | "commissionPeriod"
+  | "loggedProfessionalSlug";
 
 export type Fixtures = Readonly<Record<FixtureName, string>>;
 
 export type Credential = { readonly email: string; readonly password: string };
+
+export const SEEDED_PROFESSIONAL: Credential = {
+  email: "profissional@luxclin.app.br",
+  password: "password",
+};
 
 export type Provisioned = {
   readonly fixtures: Fixtures;
@@ -94,9 +101,13 @@ export const STUB_FIXTURES: Fixtures = {
   finalizedAppointment: IDS.appointmentNoAddenda,
   draftRecord: IDS.recordDraft,
   finalizedRecord: IDS.recordNoAddenda,
+  commissionPeriod: "2026-09",
+  loggedProfessionalSlug: slugOf(USERS.professional.name),
 };
 
 type Resource = { readonly id: string };
+
+type Assignment = { readonly professional: string; readonly procedure: string };
 
 type BusinessHour = {
   readonly weekday: number;
@@ -111,7 +122,7 @@ type ClinicSettings = {
   readonly business_hours: readonly BusinessHour[];
 };
 
-const SLOTS = 13;
+const SLOTS = 14;
 
 export const SEEDED_BUSINESS_HOURS: readonly BusinessHour[] = [0, 1, 2, 3, 4, 5, 6].map(
   (weekday) => ({ weekday, is_open: true, opening_time: "08:00", closing_time: "18:00" }),
@@ -159,6 +170,7 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
     phone: "(11) 90000-0000",
     gender: "female",
   });
+  const seededProfessional = await findSeededProfessional(api, token);
   const procedure = await call<Resource>(api, token, "POST", "/api/v1/procedures", {
     name: `Procedimento do contrato ${stamp}`,
     duration_minutes: 60,
@@ -168,25 +180,37 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
     professional_ids: [professional.id],
   });
 
-  const schedule = async (slot: number): Promise<string> => {
+  const commissionedProcedure = await call<Resource>(api, token, "POST", "/api/v1/procedures", {
+    name: `Procedimento comissionado do contrato ${stamp}`,
+    duration_minutes: 60,
+    price: 200,
+    commission_type: "percentage",
+    commission_value: 15,
+    professional_ids: [seededProfessional.id],
+  });
+
+  const schedule = async (
+    slot: number,
+    by: Assignment = { professional: professional.id, procedure: procedure.id },
+  ): Promise<string> => {
     const appointment = await call<Resource>(api, token, "POST", "/api/v1/appointments", {
       client_id: client.id,
-      professional_id: professional.id,
-      procedure_id: procedure.id,
+      professional_id: by.professional,
+      procedure_id: by.procedure,
       room_id: room.id,
       starts_at: slotAt(slot),
     });
     return appointment.id;
   };
 
-  const confirmed = async (slot: number): Promise<string> => {
-    const id = await schedule(slot);
+  const confirmed = async (slot: number, by?: Assignment): Promise<string> => {
+    const id = await schedule(slot, by);
     await call(api, token, "PATCH", `/api/v1/appointments/${id}/confirm`, {});
     return id;
   };
 
-  const start = async (slot: number): Promise<string> => {
-    const id = await confirmed(slot);
+  const start = async (slot: number, by?: Assignment): Promise<string> => {
+    const id = await confirmed(slot, by);
     await call(api, token, "PATCH", `/api/v1/appointments/${id}/check-in`, {});
     return id;
   };
@@ -210,6 +234,15 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
   const finalizedAppointment = await start(3);
   const finalizedRecord = await openRecord(finalizedAppointment);
   await call(api, token, "POST", `/api/v1/records/${finalizedRecord}/finalize`, {});
+
+  const commissionSlot = 13;
+  const commissionedRecord = await openRecord(
+    await start(commissionSlot, {
+      professional: seededProfessional.id,
+      procedure: commissionedProcedure.id,
+    }),
+  );
+  await call(api, token, "POST", `/api/v1/records/${commissionedRecord}/finalize`, {});
 
   const appointmentToConfirm = await schedule(4);
   const appointmentToCheckIn = await confirmed(5);
@@ -323,9 +356,37 @@ export async function provisionApiFixtures(api: string, token: string): Promise<
       finalizedAppointment,
       draftRecord,
       finalizedRecord,
+      commissionPeriod: slotAt(commissionSlot).slice(0, 7),
+      loggedProfessionalSlug: slugOf(seededProfessional.name),
     },
     client: titular,
   };
+}
+
+type StaffUser = Resource & { readonly name: string; readonly email: string };
+
+export function slugOf(name: string): string {
+  return name
+    .normalize("NFD")
+    .replaceAll(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
+}
+
+async function findSeededProfessional(api: string, token: string): Promise<StaffUser> {
+  const { email } = SEEDED_PROFESSIONAL;
+  const users = await call<StaffUser[]>(
+    api,
+    token,
+    "GET",
+    `/api/v1/users?search=${encodeURIComponent(email)}`,
+  );
+  const found = users.find((user) => user.email === email);
+  if (!found) {
+    throw new Error(`O setup do contrato não achou o profissional semeado ${email} em /api/v1/users.`);
+  }
+  return found;
 }
 
 async function call<T>(

@@ -1,6 +1,7 @@
 import { CASES, type ContractCase } from "./cases";
 import {
   provisionApiFixtures,
+  SEEDED_PROFESSIONAL,
   STUB_FIXTURES,
   type Credential,
   type FixtureName,
@@ -15,7 +16,7 @@ const API = process.env.API_URL ?? "http://localhost:8000";
 const CREDENTIALS: Partial<Record<Role, Credential>> = {
   owner: { email: "owner@luxclin.app.br", password: "password" },
   admin: { email: "admin@luxclin.app.br", password: "password" },
-  professional: { email: "profissional@luxclin.app.br", password: "password" },
+  professional: SEEDED_PROFESSIONAL,
 };
 
 type Side = "stub" | "api";
@@ -148,7 +149,7 @@ async function observe(
     detailKeys: Object.keys(details).sort(),
     envelope: "data" in record ? "data" : "error" in record ? "error" : "outro",
     contentType: (response.headers.get("content-type") ?? "").split(";")[0].trim(),
-    attachment: attachmentShape(response.headers.get("content-disposition")),
+    attachment: attachmentShape(response.headers.get("content-disposition"), fixtures),
     dataKeys: topLevelKeys(record.data),
     itemKeys: Array.isArray(record.data) ? topLevelKeys(record.data[0]) : [],
     envelopeKeys: Object.keys(record).sort(),
@@ -231,9 +232,10 @@ function reportCoverage(observed: Map<ContractCase, Observed>, inventory: readon
   }
 }
 
-function attachmentShape(header: string | null): string {
+function attachmentShape(header: string | null, fixtures: Fixtures): string {
   if (!header) return "(nenhum)";
   return header
+    .replaceAll(`-${fixtures.loggedProfessionalSlug}-`, "-{profissional}-")
     .replace(/\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g, "{data}")
     .replace(/\d{4}-(0[1-9]|1[0-2])/g, "{periodo}");
 }

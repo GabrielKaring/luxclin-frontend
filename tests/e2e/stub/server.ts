@@ -39,6 +39,7 @@ import {
   CLINIC_TIMEZONE_UNKNOWN,
   COMMISSIONS_PAID_AT,
   COMMISSION_OFF_PAID_AT,
+  COMMISSION_PROFESSIONALS,
   COMMISSION_OFF_PAID_PERIOD,
   DASHBOARD_ACTIVITY,
   EQUIPMENT,
@@ -167,6 +168,15 @@ function pdfFile(res: ServerResponse, filename: string, body: string): void {
     "Content-Disposition": `attachment; filename=${filename}`,
   });
   res.end(Buffer.from(body, "latin1"));
+}
+
+function slugOf(name: string): string {
+  return name
+    .normalize("NFD")
+    .replaceAll(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
 }
 
 
@@ -1502,7 +1512,7 @@ const routes: Record<string, Handler> = {
     return ok(res, ageBandRecommendationFor(band, fault));
   }),
 
-  "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ search }, res) => {
+  "GET /api/v1/financial/export": guard(FINANCIAL_MANAGERS, ({ fault, search }, res) => {
     const professionalId = search.get("professional_id") ?? "";
     if (!isProfessionalId(professionalId)) return invalidProfessional(res);
 
@@ -1510,10 +1520,28 @@ const routes: Record<string, Handler> = {
     if (!isPeriod(requestedPeriod)) return invalidPeriod(res);
     const period = requestedPeriod || currentPeriod();
 
+    const format = search.get("format") ?? "csv";
+    if (format !== "csv" && format !== "pdf") {
+      return invalidField(res, "format", "O valor do campo format é inválido.");
+    }
+
+    const withoutCommission = fault === "clinic-without-commission";
+
+    if (format === "pdf") {
+      if (!withoutCommission) {
+        return invalidField(
+          res,
+          "format",
+          "O relatório em PDF está disponível apenas para clínica que não trabalha com comissão.",
+        );
+      }
+      return pdfFile(res, `relatorio-financeiro-${period}.pdf`, MEDICAL_RECORD_PDF);
+    }
+
     return csvFile(
       res,
       `relatorio-financeiro-${period}.csv`,
-      financialExportCsv(period, professionalId),
+      financialExportCsv(period, professionalId, withoutCommission),
     );
   }),
 
@@ -1577,6 +1605,29 @@ const routes: Record<string, Handler> = {
           : {};
 
     return raw(res, commissionsBody(items, period, currentPage, { ...closed, uses_commission: !modeOff }));
+  }),
+
+  // A API real recusa com 422 o mês sem comissão do profissional e, na clínica sem
+  // comissão, o mês sem comissão gravada; o stub entrega o PDF nesses casos, porque
+  // a tela não chega a pedir.
+  "GET /api/v1/commissions/export": guard(COMMISSION_VIEWERS, ({ role, search }, res) => {
+    const period = search.get("period") ?? "";
+    if (!PERIOD.test(period)) return invalidPeriod(res);
+
+    const professionalId =
+      role === "professional" ? IDS.professional : (search.get("professional_id") ?? "");
+    if (!professionalId) {
+      return invalid(res, { professional_id: ["Informe o profissional do extrato."] });
+    }
+
+    const professional = COMMISSION_PROFESSIONALS.find(({ id }) => id === professionalId);
+    if (!professional) return invalidProfessional(res);
+
+    return pdfFile(
+      res,
+      `extrato-comissoes-${slugOf(professional.name)}-${period}.pdf`,
+      MEDICAL_RECORD_PDF,
+    );
   }),
 
   "POST /api/v1/portal/register": requireFields(

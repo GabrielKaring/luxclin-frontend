@@ -7,6 +7,7 @@ import {
   type Page,
   type Route,
 } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
 import {
@@ -645,7 +646,7 @@ test.describe("prontuário — envio de fotos com a sessão expirada", () => {
     context,
     request,
   }) => {
-    const refresh = taggedRefreshToken("admin", `upload-401-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("upload-401"));
     await seedSession(context, refresh);
     const renewals = trackRenewals(page);
     const attempts = { count: 0 };
@@ -671,7 +672,7 @@ test.describe("prontuário — envio de fotos com a sessão expirada", () => {
     context,
     request,
   }) => {
-    const refresh = delayedRefreshToken("admin", `upload-coalesce-${test.info().testId}`, 1_000);
+    const refresh = delayedRefreshToken("admin", tagFor("upload-coalesce"), 1_000);
     await seedSession(context, refresh);
     const renewals = trackRenewals(page);
     const uploads = { count: 0 };
@@ -710,7 +711,7 @@ test.describe("prontuário — envio de fotos com a sessão expirada", () => {
     page,
     context,
   }) => {
-    await seedSession(context, refreshTokenWithStatus(500, `upload-sem-renovacao-${test.info().testId}`));
+    await seedSession(context, refreshTokenWithStatus(500, tagFor("upload-sem-renovacao")));
     const attempts = { count: 0 };
     await stubPhotoUpload(page, async (route) => {
       attempts.count += 1;

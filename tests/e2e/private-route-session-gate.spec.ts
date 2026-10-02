@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import {
   accessTokenFor,
   refreshTokenFor,
@@ -44,10 +45,6 @@ async function refreshCallsWith(request: APIRequestContext, token: string): Prom
   const response = await request.get(`${STUB_URL}/__e2e/refresh-calls`);
   const { tokens } = (await response.json()) as { tokens: string[] };
   return tokens.filter((value) => value === token).length;
-}
-
-function tagFor(name: string): string {
-  return `${name}-${test.info().testId}`;
 }
 
 function documentPaths(page: Page): () => string[] {

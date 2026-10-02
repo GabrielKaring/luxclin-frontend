@@ -118,7 +118,7 @@ test("o profissional não tem a ação de exportar o relatório da clínica", as
   // Os filtros do painel renderizaram: o que falta ali é só a exportação.
   await expect(page.getByRole("combobox", { name: "Mês" })).toBeVisible();
   await expect(exportButton(page)).toHaveCount(0);
-  await expect.soft(page.getByRole("button", { name: /Exportar/i })).toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: /Exportar CSV/i })).toHaveCount(0);
   expect(calls, "exportações pedidas pela tela do profissional").toEqual([]);
 });
 

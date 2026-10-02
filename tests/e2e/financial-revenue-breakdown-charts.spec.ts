@@ -174,6 +174,25 @@ test("sem comissão na clínica as barras mostram só o bruto e a comissão méd
   await expect.soft(page.getByText("Comissão média", { exact: true })).toHaveCount(0);
 });
 
+test("sem comissão na clínica, o mês com comissão gravada mostra o repasse de cada profissional", async ({
+  page,
+  context,
+}) => {
+  await openPanel(page, context, { fault: "clinic-without-commission" });
+  await expect(professionalRows(page)).toHaveCount(AUGUST_BY_PROFESSIONAL.length);
+
+  await page.getByRole("button", { name: "Mês anterior" }).click();
+  await expect(page.getByRole("combobox", { name: "Mês" })).toHaveText("julho");
+
+  await expect(professionalRows(page).filter({ hasText: FIRST.name })).toContainText(
+    "Repasse R$ 60,00",
+  );
+  await expect
+    .soft(professionalRows(page).filter({ hasText: OTHER_PROFESSIONAL }))
+    .toContainText("Repasse R$ 0,00");
+  await expect.soft(sectionWith(page, SPLIT).getByText("Retido pela clínica")).toBeVisible();
+});
+
 test("mês sem receita por profissional explica a ausência no lugar das barras", async ({
   page,
   context,

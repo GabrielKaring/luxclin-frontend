@@ -5,6 +5,7 @@ import {
   type APIResponse,
   type BrowserContext,
 } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import {
   REVOKED_REFRESH_TOKEN,
   accessTokenFor,
@@ -103,7 +104,7 @@ test.describe("GET /api/auth/session-expired", () => {
     request,
     baseURL,
   }) => {
-    const refresh = taggedRefreshToken("admin", `brake-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("brake"));
     await seedCookies(context, { access: accessTokenFor("admin"), refresh, retry: "1" });
 
     const response = await passThrough(context, "/patients");
@@ -128,7 +129,7 @@ test.describe("GET /api/auth/session-expired", () => {
     request,
     baseURL,
   }) => {
-    const refresh = taggedRefreshToken("professional", `renew-${test.info().testId}`);
+    const refresh = taggedRefreshToken("professional", tagFor("renew"));
     await seedCookies(context, { access: "stale-access-token", refresh });
 
     const response = await passThrough(context, "/financial");
@@ -288,7 +289,7 @@ test.describe("GET /api/auth/session-expired", () => {
     request,
     baseURL,
   }) => {
-    const refresh = taggedRefreshToken("admin", `cycle-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("cycle"));
     await seedCookies(context, { access: accessTokenFor("admin"), refresh });
 
     const first = await passThrough(context, "/dashboard");
@@ -323,7 +324,7 @@ test.describe("origem da requisição", () => {
     request,
     baseURL,
   }) => {
-    const refresh = taggedRefreshToken("admin", `crossite-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("crossite"));
     await seedCookies(context, { access: "stale-access-token", refresh });
 
     const response = await passThrough(context, "/financial", "cross-site");
@@ -354,7 +355,7 @@ test.describe("origem da requisição", () => {
     const allowed = ["same-origin", "none", "same-site"];
 
     for (const site of allowed) {
-      const refresh = taggedRefreshToken("admin", `site-${site}-${test.info().testId}`);
+      const refresh = taggedRefreshToken("admin", tagFor(`site-${site}`));
       await context.clearCookies();
       await seedCookies(context, { access: "stale-access-token", refresh });
 
