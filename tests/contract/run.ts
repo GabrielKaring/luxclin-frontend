@@ -1,6 +1,7 @@
 import { CASES, type ContractCase } from "./cases";
 import {
   provisionApiFixtures,
+  SEEDED_PROFESSIONAL,
   STUB_FIXTURES,
   type Credential,
   type FixtureName,
@@ -15,7 +16,7 @@ const API = process.env.API_URL ?? "http://localhost:8000";
 const CREDENTIALS: Partial<Record<Role, Credential>> = {
   owner: { email: "owner@luxclin.app.br", password: "password" },
   admin: { email: "admin@luxclin.app.br", password: "password" },
-  professional: { email: "profissional@luxclin.app.br", password: "password" },
+  professional: SEEDED_PROFESSIONAL,
 };
 
 type Side = "stub" | "api";

@@ -1006,7 +1006,7 @@ const FINANCEIRO: ContractCase[] = [
   {
     name: "extrato de comissões em PDF pedido pelo profissional",
     method: "GET",
-    path: "/api/v1/commissions/export?period=2026-09",
+    path: "/api/v1/commissions/export?period={commissionPeriod}",
     role: "professional",
     expectedStatus: 200,
   },
