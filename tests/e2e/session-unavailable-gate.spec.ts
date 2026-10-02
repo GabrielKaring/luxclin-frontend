@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { tagFor } from "./fixtures/attempt-tag";
 import {
   REVOKED_REFRESH_TOKEN,
   accessTokenFor,
@@ -306,7 +307,7 @@ test.describe("troca de rota pelo router com a renovação indisponível", () =>
     await expect(title(page)).toBeVisible();
     const documentsBeforeRetry = documents.length;
 
-    const refresh = taggedRefreshToken("admin", `rsc-retry-${test.info().testId}`);
+    const refresh = taggedRefreshToken("admin", tagFor("rsc-retry"));
     await context.clearCookies({ name: REFRESH_COOKIE });
     await seedCookies(context, { refresh });
 
