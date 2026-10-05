@@ -60,6 +60,12 @@ const dateLabel = (page: Page) =>
 const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
 
+async function openDayViewOnClientClock(page: Page) {
+  await page.goto("/appointments");
+  await expect(dateLabel(page)).toContainText(" · ");
+  await page.getByRole("button", { name: "Dia", exact: true }).click();
+}
+
 const previousDay = (page: Page) => page.getByRole("button", { name: "Dia anterior" });
 const nextDay = (page: Page) => page.getByRole("button", { name: "Próximo dia" });
 const today = (page: Page) => page.getByRole("button", { name: "Hoje", exact: true });
@@ -79,8 +85,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
       "2026-08-15": [appointment("a2", "2026-08-15", "10", "Bruno Amanhã")],
     });
 
-    await page.goto("/appointments");
-    await page.getByRole("button", { name: "Dia", exact: true }).click();
+    await openDayViewOnClientClock(page);
 
     await expect(dateLabel(page)).toHaveText("Sexta-feira, 14 de agosto · 1 agendamento");
     await expect.soft(atTime(page, "09:00")).toHaveAccessibleName(/Ana Hoje/);
@@ -108,8 +113,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
     await page.clock.setFixedTime(new Date("2026-08-31T18:00:00Z")); // 14:00 na clínica
 
     const requested = await stubAgendaByDay(page, {});
-    await page.goto("/appointments");
-    await page.getByRole("button", { name: "Dia", exact: true }).click();
+    await openDayViewOnClientClock(page);
 
     await expect(dateLabel(page)).toHaveText("Segunda-feira, 31 de agosto · nenhum agendamento");
 
@@ -143,8 +147,7 @@ test.describe("dia da agenda no fuso da clínica", () => {
     await page.clock.setFixedTime(new Date("2018-11-02T15:00:00Z")); // 11:00 na clínica
 
     const requested = await stubAgendaByDay(page, {});
-    await page.goto("/appointments");
-    await page.getByRole("button", { name: "Dia", exact: true }).click();
+    await openDayViewOnClientClock(page);
 
     await expect(dateLabel(page)).toHaveText("Sexta-feira, 02 de novembro · nenhum agendamento");
 

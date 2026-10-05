@@ -154,6 +154,9 @@ test.describe("matriz de permissões da equipe", () => {
     const refused = cell(page, "Ver pacientes", "Recepcionista");
     await expect(refused).toHaveAttribute("aria-invalid", "true");
     await expect(refused).toHaveAccessibleDescription(OUTSIDE_MATRIX);
+    await expect(matrix(page).getByRole("alert")).toHaveText(
+      "Recepcionista não foi salvo: 1 permissão com erro.",
+    );
     await expect.soft(matrix(page).getByText(OUTSIDE_MATRIX)).toHaveCount(1);
   });
 
