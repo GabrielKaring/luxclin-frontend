@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { isForbidden } from "@/shared/lib/financial/errors";
+import { isForbidden } from "@/shared/lib/http-error";
 import { DailyRevenueChartSkeleton } from "@/shared/ui/charts/DailyRevenueChartSkeleton";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 

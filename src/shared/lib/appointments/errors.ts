@@ -1,16 +1,3 @@
-import { HttpLoadError } from "@/shared/lib/http-error";
-
-export class AgendaLoadError extends HttpLoadError {
-  constructor(status: number, message: string, retryAfterSeconds?: number) {
-    super(status, message, retryAfterSeconds);
-    this.name = "AgendaLoadError";
-  }
-}
-
-export function isForbidden(error: unknown): boolean {
-  return error instanceof AgendaLoadError && error.status === 403;
-}
-
 export type ConflictResource = "professional" | "room" | "equipment";
 
 export class AppointmentConflictError extends Error {

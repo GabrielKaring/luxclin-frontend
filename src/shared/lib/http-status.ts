@@ -1,5 +1,7 @@
 const RETRYABLE_CLIENT_STATUS = new Set([408, 429]);
 
+export const FORBIDDEN = 403;
+
 export const TOO_MANY_REQUESTS = 429;
 
 export function isRetryableStatus(status: number): boolean {

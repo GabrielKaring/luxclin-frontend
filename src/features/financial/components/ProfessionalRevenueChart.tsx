@@ -2,7 +2,7 @@
 
 import { Users } from "lucide-react";
 import { useRevenueByProfessional } from "@/shared/hooks/useRevenueByProfessional";
-import { isForbidden } from "@/shared/lib/financial/errors";
+import { isForbidden } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { ProfessionalRevenue } from "@/shared/types/financial";

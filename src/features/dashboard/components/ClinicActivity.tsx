@@ -4,7 +4,7 @@ import Link from "next/link";
 import { History } from "lucide-react";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { calendarDate, relativeTimeLabel } from "@/shared/lib/datetime";
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { cn, formatDate } from "@/shared/lib/utils";
 import type { AppointmentActivityEntry } from "@/shared/types/dashboard";
 import {
@@ -17,7 +17,6 @@ import {
 import { useDashboardActivity } from "../hooks/useDashboardActivity";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { activitySentence, REMOVED_PROCEDURE } from "../lib/activity";
-import { failureMessage, isForbidden } from "../lib/errors";
 
 const ACTIVITY_LIMIT = 10;
 const ROWS = [0, 1, 2, 3];

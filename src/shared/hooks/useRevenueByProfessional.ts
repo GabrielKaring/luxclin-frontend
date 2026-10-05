@@ -4,12 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { REVENUE_BY_PROFESSIONAL_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalRevenue } from "@/shared/types/financial";
-import { CommissionsLoadError } from "@/shared/lib/financial/errors";
 import {
   type ApiProfessionalRevenue,
   normalizeProfessionalRevenue,
 } from "@/shared/lib/financial/normalize";
-import { isAutoRetryable } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
 export function useRevenueByProfessional(
@@ -24,7 +23,7 @@ export function useRevenueByProfessional(
 
       const response = await api(`/api/proxy/api/v1/financial/revenue-by-professional?${params}`);
       if (!response.ok) {
-        throw new CommissionsLoadError(
+        throw new HttpLoadError(
           response.status,
           "Erro ao carregar a repartição por profissional.",
           parseRetryAfterSeconds(response),

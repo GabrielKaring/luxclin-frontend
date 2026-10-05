@@ -1,6 +1,6 @@
 "use client";
 
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
@@ -12,7 +12,6 @@ import {
   LuxStatCard,
 } from "@/shared/ui";
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
-import { failureMessage, isForbidden } from "../lib/errors";
 import { attendancesLabel } from "../lib/header";
 import { ProfessionalPanelSkeleton } from "./ProfessionalPanelSkeleton";
 import { UpcomingAppointments } from "./UpcomingAppointments";

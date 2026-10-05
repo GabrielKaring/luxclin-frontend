@@ -16,7 +16,7 @@ import { useCommissions } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
-import { isForbidden } from "@/shared/lib/financial/errors";
+import { isForbidden } from "@/shared/lib/http-error";
 import { CommissionsExtract } from "./CommissionsExtract";
 import { FinancialHeaderActions } from "./FinancialHeaderActions";
 import { ManagerCharts } from "./ManagerCharts";

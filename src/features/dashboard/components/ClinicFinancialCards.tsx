@@ -2,8 +2,7 @@
 
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { isForbidden } from "@/shared/lib/financial/errors";
-import { isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
+import { isForbidden, isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";

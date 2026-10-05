@@ -4,12 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { REVENUE_BY_PROCEDURE_KEY } from "@/shared/lib/queryKeys";
 import type { ProcedureRevenue } from "@/shared/types/financial";
-import { CommissionsLoadError } from "@/shared/lib/financial/errors";
 import {
   type ApiProcedureRevenue,
   normalizeProcedureRevenue,
 } from "@/shared/lib/financial/normalize";
-import { isAutoRetryable } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
 export function useRevenueByProcedure(period: string, professionalId = "") {
@@ -21,7 +20,7 @@ export function useRevenueByProcedure(period: string, professionalId = "") {
 
       const response = await api(`/api/proxy/api/v1/financial/revenue-by-procedure?${params}`);
       if (!response.ok) {
-        throw new CommissionsLoadError(
+        throw new HttpLoadError(
           response.status,
           "Erro ao carregar o faturamento por procedimento.",
           parseRetryAfterSeconds(response),

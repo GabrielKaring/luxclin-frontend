@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
@@ -15,7 +15,6 @@ import {
   LuxStatCard,
 } from "@/shared/ui";
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
-import { failureMessage, isForbidden } from "../lib/errors";
 import { appointmentsLabel } from "../lib/header";
 import {
   occupancySub,

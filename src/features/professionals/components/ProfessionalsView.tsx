@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search, UserCog, UserPlus } from "lucide-react";
 import { useProfessionalOptions } from "@/shared/api/lookups";
+import { isForbidden } from "@/shared/lib/http-error";
 import {
   Button,
   Input,
@@ -20,7 +21,6 @@ import {
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Professional } from "@/shared/types/professional";
 import { useTeamMetrics } from "../hooks/useTeamMetrics";
-import { isForbidden } from "../lib/errors";
 import {
   filterTeam,
   isTeamTab,
