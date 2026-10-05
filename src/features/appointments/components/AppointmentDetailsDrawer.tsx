@@ -20,6 +20,7 @@ import {
 } from "./AppointmentDetailsActions";
 import { formatTime, safeTimeZone } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useCan } from "@/shared/providers/permissions-provider";
 
 interface AppointmentDetailsDrawerProps {
   appointment: Appointment | null;
@@ -27,8 +28,6 @@ interface AppointmentDetailsDrawerProps {
   onOpenChange: (open: boolean) => void;
   onEdit?: (appointment: Appointment) => void;
   onReschedule?: (appointment: Appointment) => void;
-  canManage: boolean;
-  canOpenMedicalRecord?: boolean;
 }
 
 function recordHref(appointment: Appointment): string {
@@ -55,9 +54,11 @@ export function AppointmentDetailsDrawer({
   onOpenChange,
   onEdit,
   onReschedule,
-  canManage,
-  canOpenMedicalRecord,
 }: Readonly<AppointmentDetailsDrawerProps>) {
+  const canCreate = useCan("appointments.create");
+  const canEdit = useCan("appointments.edit");
+  const canCheckIn = useCan("appointments.check-in");
+  const canOpenMedicalRecord = useCan("medical-records.view");
   const timeZone = useClinicTimezone();
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
@@ -78,14 +79,16 @@ export function AppointmentDetailsDrawer({
   if (!appointment) return null;
 
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
-  const isActionable = canManage && !isPast && isOpen(appointment);
+  const isUpcoming = !isPast && isOpen(appointment);
+  const startsLater = new Date(appointment.scheduled_at) > new Date();
 
-  const showEdit = !!onEdit && isActionable && new Date(appointment.scheduled_at) > new Date();
-  const showConfirm = canManage && canConfirmPresence(appointment);
-  const showNoShow = canManage && canMarkNoShow(appointment);
-  const showReschedule = !!onReschedule && canManage && appointment.status === "no_show";
-
-  const showRecord = !!canOpenMedicalRecord && allowsMedicalRecord(appointment.status);
+  const showCheckIn = canCheckIn && isUpcoming;
+  const showCancel = canEdit && isUpcoming;
+  const showEdit = !!onEdit && canEdit && isUpcoming && startsLater;
+  const showConfirm = canEdit && canConfirmPresence(appointment);
+  const showNoShow = canEdit && canMarkNoShow(appointment);
+  const showReschedule = !!onReschedule && canCreate && appointment.status === "no_show";
+  const showRecord = canOpenMedicalRecord && allowsMedicalRecord(appointment.status);
 
   async function handleCancel() {
     if (!appointment) return;
@@ -133,7 +136,7 @@ export function AppointmentDetailsDrawer({
       subtitle={formatRange(appointment, timeZone)}
       footerLeading={
         <AppointmentDestructiveActions
-          isActionable={isActionable}
+          showCancel={showCancel}
           showNoShow={showNoShow}
           onNoShow={() => setMarkingNoShow(true)}
           onCancel={() => setCancelling(true)}
@@ -142,7 +145,7 @@ export function AppointmentDetailsDrawer({
       footer={
         <AppointmentDetailsActions
           recordHref={showRecord ? recordHref(appointment) : undefined}
-          isActionable={isActionable}
+          showCheckIn={showCheckIn}
           showEdit={showEdit}
           showConfirm={showConfirm}
           showReschedule={showReschedule}

@@ -23,7 +23,6 @@ interface ClinicFinancialCardsProps {
   period: string;
   dayDelta?: Delta;
   usesCommission: boolean;
-  showsFinancial: boolean;
 }
 
 interface SourceState {
@@ -39,14 +38,11 @@ export function ClinicFinancialCards({
   period,
   dayDelta,
   usesCommission,
-  showsFinancial,
 }: Readonly<ClinicFinancialCardsProps>) {
   const summary = useFinancialSummary(period, "", { staleTime: DASHBOARD_STALE_TIME });
   const daily = useRevenueDaily(period, "", DASHBOARD_STALE_TIME);
 
   if (summary.isPending || daily.isPending) {
-    if (!showsFinancial) return null;
-
     return (
       <>
         <LuxStatCardSkeleton />

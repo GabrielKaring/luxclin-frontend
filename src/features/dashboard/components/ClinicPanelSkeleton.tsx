@@ -1,3 +1,6 @@
+"use client";
+
+import { useCan } from "@/shared/providers/permissions-provider";
 import { LuxSkeleton, LuxStatCardSkeleton } from "@/shared/ui";
 
 const OPERATIONAL_CARDS = 4;
@@ -6,13 +9,10 @@ const ROWS = [0, 1, 2];
 
 interface ClinicPanelSkeletonProps {
   usesCommission: boolean;
-  showsFinancial: boolean;
 }
 
-export function ClinicPanelSkeleton({
-  usesCommission,
-  showsFinancial,
-}: Readonly<ClinicPanelSkeletonProps>) {
+export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkeletonProps>) {
+  const showsFinancial = useCan("financial.view-reports");
   const commissionCard = usesCommission ? 1 : 0;
   const financial = showsFinancial ? FINANCIAL_CARDS + commissionCard : 0;
   const cards = OPERATIONAL_CARDS + financial;

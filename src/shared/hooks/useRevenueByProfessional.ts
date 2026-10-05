@@ -12,9 +12,13 @@ import {
 import { isAutoRetryable } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
-export function useRevenueByProfessional(period: string) {
+export function useRevenueByProfessional(
+  period: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery<ProfessionalRevenue[]>({
     queryKey: [REVENUE_BY_PROFESSIONAL_KEY, period],
+    enabled,
     queryFn: async () => {
       const params = new URLSearchParams({ period });
 

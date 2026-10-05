@@ -88,9 +88,10 @@ A camada do meio existe porque o middleware não valida o token, só a presença
 ou revogado passava e a área logada renderizava sem usuário. Quem detecta é o `/me` no render, e
 quem age é um route handler — **layout server component não pode gravar cookie**.
 
-O gate é chamado no layout privado **e em cada página** que decide algo por papel. A repetição não é
-descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento, então navegação
-por link não passa pelo layout. Página privada nova que decida por papel precisa chamar
+O gate é chamado no layout privado **e em cada página** que decide algo por papel ou permissão. A
+repetição não é descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento,
+então navegação por link não passa pelo layout. Página privada nova que decida por papel ou
+permissão precisa chamar
 `requireSession()`.
 
 O `/me` também traz `permissions`, a matriz que a clínica configurou para o papel do usuário, e
@@ -99,7 +100,13 @@ O `/me` também traz `permissions`, a matriz que a clínica configurou para o pa
 que servem ao servidor e ao cliente, e `useCan(chave)` para client component, lido do
 `PermissionsProvider` que o layout privado monta com as permissões do `/me`
 (`src/shared/providers/permissions-provider.tsx`). O menu lateral decide cada item por permissão:
-cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Chave que
+cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Painel,
+agenda, financeiro, recomendações e profissionais seguem a mesma regra, sem flag de papel recebida
+por prop. No painel, em recomendações e em profissionais, a página server escolhe a tela com
+`can()` (o painel da clínica com `dashboard.view` vence o do profissional, que pede
+`appointments.view-own`); agenda e financeiro decidem dentro do client component. Em todas, cada
+ação dentro do client component pergunta ao `useCan`. Na agenda, criar, editar e fazer check-in são permissões separadas
+(`appointments.create`, `appointments.edit`, `appointments.check-in`), como nas rotas. Chave que
 o cliente não conhece conta como ausente, e `/me` sem o campo vale como lista vazia. Uma permissão
 alterada na matriz só aparece na tela quando o `/me` é lido de novo.
 

@@ -1,4 +1,5 @@
 import { ProfessionalsView } from "@/features/professionals/components/ProfessionalsView";
+import { can } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
 import {
   LuxAccessDenied,
@@ -6,7 +7,6 @@ import {
   LuxPageHeader,
   LuxProfileUnavailable,
 } from "@/shared/ui";
-import { hasPrivilegedRole } from "@/shared/types/user";
 
 export const metadata = { title: "Profissionais · Luxclin" };
 
@@ -33,7 +33,7 @@ export default async function ProfessionalsPage() {
     );
   }
 
-  if (!hasPrivilegedRole(result.user.roles)) {
+  if (!can(result.user.permissions, "professionals.view")) {
     return (
       <div>
         <LuxPageHeader title={TITLE} />

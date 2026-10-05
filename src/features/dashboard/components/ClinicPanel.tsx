@@ -5,6 +5,7 @@ import { CalendarPlus } from "lucide-react";
 import { isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
+import { useCan } from "@/shared/providers/permissions-provider";
 import {
   Button,
   LuxAccessDenied,
@@ -36,11 +37,12 @@ interface ClinicPanelProps {
   greeting: string;
   today: string;
   usesCommission: boolean;
-  showsFinancial: boolean;
   timeZone?: string;
 }
 
 function NewAppointmentAction() {
+  if (!useCan("appointments.create")) return null;
+
   return (
     <Button asChild>
       <Link href="/appointments">
@@ -55,9 +57,9 @@ export function ClinicPanel({
   greeting,
   today,
   usesCommission,
-  showsFinancial,
   timeZone,
 }: Readonly<ClinicPanelProps>) {
+  const showsFinancial = useCan("financial.view-reports");
   const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
 
   const header = (subtitle: string) => (
@@ -68,7 +70,7 @@ export function ClinicPanel({
     return (
       <div>
         {header(today)}
-        <ClinicPanelSkeleton usesCommission={usesCommission} showsFinancial={showsFinancial} />
+        <ClinicPanelSkeleton usesCommission={usesCommission} />
       </div>
     );
   }
@@ -145,13 +147,14 @@ export function ClinicPanel({
             delta={procedimentos?.label}
             deltaDir={procedimentos?.dir}
           />
-          <ClinicFinancialCards
-            date={day.date}
-            period={month.period}
-            dayDelta={faturamentoDoDia}
-            usesCommission={usesCommission}
-            showsFinancial={showsFinancial}
-          />
+          {showsFinancial && (
+            <ClinicFinancialCards
+              date={day.date}
+              period={month.period}
+              dayDelta={faturamentoDoDia}
+              usesCommission={usesCommission}
+            />
+          )}
         </div>
 
         <div
@@ -160,7 +163,7 @@ export function ClinicPanel({
           }
         >
           <ClinicUpcoming date={day.date} timeZone={timeZone} />
-          <ClinicRevenueChart period={month.period} showsFinancial={showsFinancial} />
+          {showsFinancial && <ClinicRevenueChart period={month.period} />}
         </div>
 
         <ClinicActivity timeZone={timeZone} />

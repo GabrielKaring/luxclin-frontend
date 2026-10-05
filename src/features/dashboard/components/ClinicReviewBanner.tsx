@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { LuxConflictBanner } from "@/shared/ui";
 import { reviewMessage, reviewTitle } from "../lib/review";
 
 export function ClinicReviewBanner() {
   const router = useRouter();
-  const { data } = useAppointmentsInReview();
+  const resolvesReview = useCan("appointments.edit");
+  const { data } = useAppointmentsInReview(undefined, { enabled: resolvesReview });
   const firstDate = data?.firstDate;
 
   if (!data || !firstDate) return null;

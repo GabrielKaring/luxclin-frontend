@@ -1,12 +1,12 @@
 "use client";
 
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { CommissionTotals } from "@/shared/types/financial";
 import { ClosePeriodAction } from "./ClosePeriodAction";
 import { CommissionsExportAction } from "./CommissionsExportAction";
 import { ExportAction } from "./ExportAction";
 
 interface FinancialHeaderActionsProps {
-  isManager: boolean;
   usesCommission: boolean;
   offersStatement: boolean;
   period: string;
@@ -16,7 +16,6 @@ interface FinancialHeaderActionsProps {
 }
 
 export function FinancialHeaderActions({
-  isManager,
   usesCommission,
   offersStatement,
   period,
@@ -24,16 +23,18 @@ export function FinancialHeaderActions({
   statementProfessionalId,
   totals,
 }: Readonly<FinancialHeaderActionsProps>) {
+  const viewsReports = useCan("financial.view-reports");
+
   return (
     <>
-      {isManager && <ExportAction period={period} professionalId={professionalId} />}
-      {isManager && !usesCommission && (
+      {viewsReports && <ExportAction period={period} professionalId={professionalId} />}
+      {viewsReports && !usesCommission && (
         <ExportAction period={period} professionalId={professionalId} format="pdf" />
       )}
       {offersStatement && (
         <CommissionsExportAction period={period} professionalId={statementProfessionalId} />
       )}
-      {isManager && usesCommission && <ClosePeriodAction period={period} totals={totals} />}
+      {viewsReports && usesCommission && <ClosePeriodAction period={period} totals={totals} />}
     </>
   );
 }

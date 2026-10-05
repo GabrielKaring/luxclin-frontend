@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { Professional } from "@/shared/types/professional";
 
 export interface ProfessionalActions {
@@ -26,6 +27,8 @@ export function ProfessionalActionsMenu({
   professional,
   actions,
 }: Readonly<ProfessionalActionsMenuProps>) {
+  if (!useCan("professionals.manage")) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

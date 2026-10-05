@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui";
 import { todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { AgendaFilters } from "../hooks/useAgendaFilters";
 import { shiftPeriod, type AgendaRange } from "../lib/period";
 import { StatusLegend } from "./StatusLegend";
@@ -26,8 +27,6 @@ interface AgendaToolbarProps {
   onDateChange: (date: string) => void;
   range: AgendaRange;
   onRangeChange: (range: AgendaRange) => void;
-  showFilters: boolean;
-  showResourceFilters: boolean;
   filters: AgendaFilters;
   onFiltersChange: (filters: AgendaFilters) => void;
   professionals: Option[];
@@ -88,14 +87,14 @@ export function AgendaToolbar({
   onDateChange,
   range,
   onRangeChange,
-  showFilters,
-  showResourceFilters,
   filters,
   onFiltersChange,
   professionals,
   rooms,
   equipment,
 }: Readonly<AgendaToolbarProps>) {
+  const showsProfessionalFilter = useCan("professionals.view");
+  const showsResourceFilters = useCan("resources.manage");
   const timeZone = useClinicTimezone();
   const nav = NAV_LABELS[range];
 
@@ -130,7 +129,7 @@ export function AgendaToolbar({
         onValueChange={onRangeChange}
       />
 
-      {showFilters && (
+      {showsProfessionalFilter && (
         <FilterSelect
           label="Filtrar por profissional"
           placeholder="Profissionais"
@@ -140,7 +139,7 @@ export function AgendaToolbar({
           onChange={(professionalId) => onFiltersChange({ ...filters, professionalId })}
         />
       )}
-      {showFilters && showResourceFilters && (
+      {showsResourceFilters && (
         <>
           <FilterSelect
             label="Filtrar por sala"

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Percent } from "lucide-react";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
+import { useCan } from "@/shared/providers/permissions-provider";
 import {
   LuxAccessDenied,
   LuxEmptyState,
@@ -25,13 +26,11 @@ import { ProfessionalFilter } from "./ProfessionalFilter";
 import { financialSubtitle, financialTitle } from "../lib/labels";
 
 interface FinancialViewProps {
-  isManager: boolean;
   usesCommission: boolean;
   initialProfessionalId?: string;
 }
 
 interface PanelProps {
-  isManager: boolean;
   period: string;
   onPeriodChange: (period: string) => void;
   professionalId: string;
@@ -39,41 +38,41 @@ interface PanelProps {
 }
 
 export function FinancialView({
-  isManager,
   usesCommission,
   initialProfessionalId,
 }: Readonly<FinancialViewProps>) {
+  const viewsReports = useCan("financial.view-reports");
+  const filtersProfessionals = useCan("professionals.view");
   const [period, setPeriod] = useState(currentPeriod);
   const [professionalId, setProfessionalId] = useState(initialProfessionalId ?? "");
+  const selectedId = viewsReports && filtersProfessionals ? professionalId : "";
 
   const panel = {
-    isManager,
     period,
     onPeriodChange: setPeriod,
-    professionalId: isManager ? professionalId : "",
+    professionalId: selectedId,
     onProfessionalChange: setProfessionalId,
   };
 
   const clinic = useCommissions(period, 1);
   const moduleDenied = usesCommission && clinic.isError && isForbidden(clinic.error);
   const hasHistory = (clinic.data?.totals.commissions_count ?? 0) > 0;
-  const offersStatement = (usesCommission || hasHistory) && (!isManager || Boolean(professionalId));
+  const offersStatement = (usesCommission || hasHistory) && (!viewsReports || Boolean(selectedId));
 
   return (
     <div>
       <LuxPageHeader
         title={financialTitle(usesCommission)}
-        subtitle={financialSubtitle(usesCommission, isManager)}
+        subtitle={financialSubtitle(usesCommission, viewsReports)}
         actions={
           !moduleDenied &&
-          (isManager || offersStatement) && (
+          (viewsReports || offersStatement) && (
             <FinancialHeaderActions
-              isManager={isManager}
               usesCommission={usesCommission}
               offersStatement={offersStatement}
               period={period}
-              professionalId={professionalId}
-              statementProfessionalId={panel.professionalId}
+              professionalId={selectedId}
+              statementProfessionalId={selectedId}
               totals={clinic.data?.totals}
             />
           )
@@ -86,16 +85,19 @@ export function FinancialView({
 }
 
 function PanelFilters({
-  isManager,
   period,
   onPeriodChange,
   professionalId,
   onProfessionalChange,
 }: Readonly<PanelProps>) {
+  const viewsReports = useCan("financial.view-reports");
+  const filtersProfessionals = useCan("professionals.view");
+  const showsFilter = viewsReports && filtersProfessionals;
+
   return (
     <div className="flex flex-wrap items-center gap-3">
       <LuxPeriodPicker value={period} onChange={onPeriodChange} />
-      {isManager && <ProfessionalFilter value={professionalId} onChange={onProfessionalChange} />}
+      {showsFilter && <ProfessionalFilter value={professionalId} onChange={onProfessionalChange} />}
     </div>
   );
 }
@@ -110,7 +112,8 @@ function ModuleAccessDenied() {
 }
 
 function CommissionsPanel(props: Readonly<PanelProps>) {
-  const { isManager, period, professionalId } = props;
+  const { period, professionalId } = props;
+  const viewsReports = useCan("financial.view-reports");
   const extract = useCommissions(period, 1, professionalId);
 
   if (extract.isError && isForbidden(extract.error)) return <ModuleAccessDenied />;
@@ -119,25 +122,26 @@ function CommissionsPanel(props: Readonly<PanelProps>) {
     <div className="space-y-6">
       <PanelFilters {...props} />
 
-      {isManager && <ManagerPanel period={period} professionalId={professionalId} />}
+      {viewsReports && <ManagerPanel period={period} professionalId={professionalId} />}
 
-      {isManager && <ManagerCharts period={period} professionalId={professionalId} />}
+      {viewsReports && <ManagerCharts period={period} professionalId={professionalId} />}
 
       <CommissionsExtract
         period={period}
         professionalId={professionalId}
-        showProfessional={isManager}
+        showProfessional={viewsReports}
       />
     </div>
   );
 }
 
 function RevenueView(props: Readonly<PanelProps>) {
-  const { isManager, period, professionalId } = props;
+  const { period, professionalId } = props;
+  const viewsReports = useCan("financial.view-reports");
   const history = useCommissions(period, 1);
   const forbidden = history.isError && isForbidden(history.error);
 
-  if (forbidden && !isManager) return <ModuleAccessDenied />;
+  if (forbidden && !viewsReports) return <ModuleAccessDenied />;
 
   const totals = history.data?.totals;
   const hasHistory = (totals?.commissions_count ?? 0) > 0;
@@ -147,7 +151,7 @@ function RevenueView(props: Readonly<PanelProps>) {
     <div className="space-y-6">
       <PanelFilters {...props} />
 
-      {isManager && (
+      {viewsReports && (
         <ClinicRevenueCard
           period={period}
           professionalId={professionalId}
@@ -155,9 +159,9 @@ function RevenueView(props: Readonly<PanelProps>) {
         />
       )}
 
-      {isManager && <ManagerCharts period={period} professionalId={professionalId} />}
+      {viewsReports && <ManagerCharts period={period} professionalId={professionalId} />}
 
-      {isManager && hasHistory && totals?.period_status !== "paid" && (
+      {viewsReports && hasHistory && totals?.period_status !== "paid" && (
         <p className="text-body-sm text-neutral-600">
           Com a remuneração por comissão desligada, este período fica só para consulta — não há
           fechamento a fazer.
@@ -168,7 +172,7 @@ function RevenueView(props: Readonly<PanelProps>) {
         <CommissionsExtract
           period={period}
           professionalId={professionalId}
-          showProfessional={isManager}
+          showProfessional={viewsReports}
         />
       )}
 
@@ -179,7 +183,7 @@ function RevenueView(props: Readonly<PanelProps>) {
         />
       )}
 
-      {!unread && !hasHistory && !isManager && (
+      {!unread && !hasHistory && !viewsReports && (
         <LuxEmptyState
           icon={<Percent className="size-6" />}
           title="Esta clínica não trabalha com comissão"

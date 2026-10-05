@@ -13,14 +13,12 @@ const DailyRevenueChart = dynamic(
 
 interface ClinicRevenueChartProps {
   period: string;
-  showsFinancial: boolean;
 }
 
-export function ClinicRevenueChart({ period, showsFinancial }: Readonly<ClinicRevenueChartProps>) {
+export function ClinicRevenueChart({ period }: Readonly<ClinicRevenueChartProps>) {
   const { isPending, error } = useRevenueDaily(period, "", DASHBOARD_STALE_TIME);
 
   if (isForbidden(error)) return null;
-  if (isPending && !showsFinancial) return null;
 
   if (isPending) return <DailyRevenueChartSkeleton />;
 
