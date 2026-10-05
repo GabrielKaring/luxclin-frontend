@@ -1,11 +1,12 @@
 import { ClientProfile } from "@/features/patients/components/ClientProfile";
+import { canAny } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
-import { LuxAccessUnconfirmed, LuxProfileUnavailable } from "@/shared/ui";
 import {
-  hasMedicalRecordsRole,
-  hasPatientEditRole,
-  hasPrivilegedRole,
-} from "@/shared/types/user";
+  LuxAccessDenied,
+  LuxAccessUnconfirmed,
+  LuxPageHeader,
+  LuxProfileUnavailable,
+} from "@/shared/ui";
 
 export const metadata = { title: "Paciente · Luxclin" };
 
@@ -17,15 +18,14 @@ export default async function Page({ params }: Readonly<{ params: Promise<{ id: 
 
   if (result.status === "unavailable") return <LuxProfileUnavailable />;
 
-  const { roles } = result.user;
+  if (!canAny(result.user.permissions, ["patients.view", "medical-records.view"])) {
+    return (
+      <div>
+        <LuxPageHeader title="Paciente" />
+        <LuxAccessDenied message="Seu perfil não tem acesso aos pacientes da clínica. Fale com um administrador da clínica se precisar dele." />
+      </div>
+    );
+  }
 
-  return (
-    <ClientProfile
-      clientId={id}
-      canEdit={hasPatientEditRole(roles)}
-      canDeactivate={hasPrivilegedRole(roles)}
-      canViewRecord={hasMedicalRecordsRole(roles)}
-      canViewRecommendations={hasPrivilegedRole(roles)}
-    />
-  );
+  return <ClientProfile clientId={id} />;
 }

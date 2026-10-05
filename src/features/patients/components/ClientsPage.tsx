@@ -19,6 +19,7 @@ import {
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { useClients } from "../hooks/useClients";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ClientRow } from "./ClientRow";
@@ -42,6 +43,10 @@ export function ClientsPage() {
   const [filter, setFilter] = useState<ActiveFilter>("all");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
+  const canCreate = useCan("patients.create");
+  const listsWholeClinic = useCan("patients.view");
+  const hasFullAccess = useCan("medical-records.full-access");
+  const attendedOnly = !listsWholeClinic && !hasFullAccess;
 
   const activeValue = FILTERS.find((f) => f.key === filter)!.value;
   const { data, isLoading, isError, isFetching, refetch } = useClients(
@@ -54,12 +59,18 @@ export function ClientsPage() {
     <div>
       <LuxPageHeader
         title="Pacientes"
-        subtitle="Cadastre, busque e gerencie os pacientes da clínica"
+        subtitle={
+          attendedOnly
+            ? "Busque os pacientes que você já atendeu"
+            : "Cadastre, busque e gerencie os pacientes da clínica"
+        }
         actions={
-          <Button disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
-            <UserPlus className="size-4" />
-            Novo paciente
-          </Button>
+          canCreate && (
+            <Button disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
+              <UserPlus className="size-4" />
+              Novo paciente
+            </Button>
+          )
         }
       />
 
@@ -121,16 +132,24 @@ export function ClientsPage() {
                           </Button>
                         }
                       />
+                    ) : attendedOnly ? (
+                      <LuxEmptyState
+                        icon={<Users className="size-6" />}
+                        title="Nenhum paciente atendido ainda"
+                        message="Aqui aparecem os pacientes que você já atendeu. Eles entram na lista quando um atendimento seu com eles começa."
+                      />
                     ) : (
                       <LuxEmptyState
                         icon={<Users className="size-6" />}
                         title="Nenhum paciente encontrado"
                         message="O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento."
                         action={
-                          <Button onClick={() => setDrawerOpen(true)}>
-                            <UserPlus className="size-4" />
-                            Cadastrar paciente
-                          </Button>
+                          canCreate && (
+                            <Button onClick={() => setDrawerOpen(true)}>
+                              <UserPlus className="size-4" />
+                              Cadastrar paciente
+                            </Button>
+                          )
                         }
                       />
                     )}
@@ -156,7 +175,7 @@ export function ClientsPage() {
         )}
       </div>
 
-      <ClientFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
+      {canCreate && <ClientFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />}
     </div>
   );
 }

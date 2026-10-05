@@ -239,6 +239,13 @@ const CADASTROS: ContractCase[] = [
     expectedStatus: 201,
   },
   {
+    name: "profissional lista os pacientes que atendeu",
+    method: "GET",
+    path: "/api/v1/clients",
+    role: "professional",
+    expectedStatus: 200,
+  },
+  {
     name: "equipe de profissionais listada",
     method: "GET",
     path: "/api/v1/professionals",

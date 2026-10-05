@@ -126,6 +126,8 @@ import {
 
 const PORT = Number(process.env.STUB_PORT ?? 8788);
 
+const CLIENTS_ATTENDED_BY_PROFESSIONAL = new Set<string>([IDS.client]);
+
 type Ctx = {
   role: Role | null;
   fault: Fault | null;
@@ -1269,10 +1271,16 @@ const routes: Record<string, Handler> = {
     }),
   ),
 
-  "GET /api/v1/clients": ({ search }, res) => {
+  "GET /api/v1/clients": ({ role, permissions, search }, res) => {
+    if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    const granted = permissions ?? permissionsOfRoles(USERS[role].roles);
+    const wholeClinic =
+      granted.includes("patients.view") || granted.includes("medical-records.full-access");
     const active = search.get("active");
     const term = search.get("search")?.toLowerCase();
-    let items = CLIENT_LIST_ITEMS;
+    let items = wholeClinic
+      ? CLIENT_LIST_ITEMS
+      : CLIENT_LIST_ITEMS.filter((c) => CLIENTS_ATTENDED_BY_PROFESSIONAL.has(c.id));
     if (active !== null) items = items.filter((c) => String(c.is_active) === active);
     if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
     return paginated(res, items);

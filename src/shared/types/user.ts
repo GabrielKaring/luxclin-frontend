@@ -50,15 +50,3 @@ export const PRIVILEGED_ROLES: UserRole[] = ["admin", "owner"];
 export function hasPrivilegedRole(roles: string[] | undefined): boolean {
   return (roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role as UserRole));
 }
-
-export const PATIENT_EDIT_ROLES: UserRole[] = ["owner", "admin", "receptionist"];
-
-export function hasPatientEditRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => PATIENT_EDIT_ROLES.includes(role as UserRole));
-}
-
-export const MEDICAL_RECORDS_ROLES: UserRole[] = ["owner", "admin", "professional"];
-
-export function hasMedicalRecordsRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => MEDICAL_RECORDS_ROLES.includes(role as UserRole));
-}

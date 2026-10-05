@@ -5,6 +5,7 @@ import { Download, FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useClientSummary } from "@/shared/hooks/useClientSummary";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import {
   Button,
@@ -36,16 +37,14 @@ import { mergeProductSuggestions, productSuggestions } from "../lib/productSugge
 interface MedicalRecordsViewProps {
   patientId: string;
   appointmentId: string;
-  canManageLgpd?: boolean;
 }
 
-export function MedicalRecordsView({
-  patientId,
-  appointmentId,
-  canManageLgpd,
-}: Readonly<MedicalRecordsViewProps>) {
+export function MedicalRecordsView({ patientId, appointmentId }: Readonly<MedicalRecordsViewProps>) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
+  const canManageLgpd = useCan("privacy.manage");
+  const canCreateRecord = useCan("medical-records.create");
+  const canUpdateRecord = useCan("medical-records.update");
 
   const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
@@ -85,7 +84,9 @@ export function MedicalRecordsView({
     );
   }
 
-  const recordAction = appointmentId ? (
+  const opensRecord = canCreateRecord || (Boolean(existingRecord) && canUpdateRecord);
+
+  const recordAction = appointmentId && opensRecord ? (
     <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
       <FileText className="size-4" /> Prontuário
     </Button>

@@ -11,6 +11,7 @@ import {
 } from "@/shared/ui";
 import { calendarDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { formatDate } from "@/shared/lib/utils";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
@@ -34,6 +35,7 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
   const [gallery, setGallery] = useState<TimelineEntry | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const timeZone = useClinicTimezone();
+  const canAddPhotos = useCan("medical-records.create");
 
   if (isLoading) {
     return <LuxCardGridSkeleton label="Carregando as fotos dos atendimentos" rows={2} />;
@@ -41,7 +43,7 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
 
   const entries = data?.entries ?? [];
   const sessions = entries.filter(
-    (entry) => (entry.photos ?? []).length > 0 || entry.can_add_photos === true,
+    (entry) => (entry.photos ?? []).length > 0 || (canAddPhotos && entry.can_add_photos === true),
   );
   const uploading = entries.find((entry) => entry.id === uploadingId);
 
@@ -93,7 +95,7 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
             timeZone={timeZone}
             onOpen={() => setGallery(session)}
             onAddPhotos={
-              session.can_add_photos ? () => setUploadingId(session.id) : undefined
+              canAddPhotos && session.can_add_photos ? () => setUploadingId(session.id) : undefined
             }
           />
         ))

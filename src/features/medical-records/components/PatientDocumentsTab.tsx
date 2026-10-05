@@ -15,6 +15,7 @@ import {
 import { calendarDate } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { ClientDocument } from "@/shared/types/client-document";
 import { useClientDocuments, useDeleteClientDocument } from "../hooks/useClientDocuments";
 import { DocumentUploadForm } from "./DocumentUploadForm";
@@ -27,6 +28,8 @@ function fileSize(bytes: number): string {
 
 export function PatientDocumentsTab({ patientId }: Readonly<{ patientId: string }>) {
   const timeZone = useClinicTimezone();
+  const canUpload = useCan("medical-records.create");
+  const canRemove = useCan("medical-records.update");
   const { data, isPending, isError, isFetching, refetch } = useClientDocuments(patientId);
   const remove = useDeleteClientDocument(patientId);
   const [deleteTarget, setDeleteTarget] = useState<ClientDocument | null>(null);
@@ -43,10 +46,12 @@ export function PatientDocumentsTab({ patientId }: Readonly<{ patientId: string 
 
   return (
     <div className="flex flex-col gap-5">
-      <Card className="p-5">
-        <h3 className="mb-3 text-h3">Enviar documento</h3>
-        <DocumentUploadForm patientId={patientId} />
-      </Card>
+      {canUpload && (
+        <Card className="p-5">
+          <h3 className="mb-3 text-h3">Enviar documento</h3>
+          <DocumentUploadForm patientId={patientId} />
+        </Card>
+      )}
 
       {isPending && <LuxListSkeleton label="Carregando os documentos" rows={3} />}
 
@@ -93,7 +98,7 @@ export function PatientDocumentsTab({ patientId }: Readonly<{ patientId: string 
                       <ExternalLink className="size-4" />
                     </a>
                   </Button>
-                  {document.can_delete && (
+                  {canRemove && document.can_delete && (
                     <Button
                       variant="ghost"
                       size="icon"

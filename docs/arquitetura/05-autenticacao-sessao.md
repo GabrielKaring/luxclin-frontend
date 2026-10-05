@@ -101,12 +101,23 @@ que servem ao servidor e ao cliente, e `useCan(chave)` para client component, li
 `PermissionsProvider` que o layout privado monta com as permissões do `/me`
 (`src/shared/providers/permissions-provider.tsx`). O menu lateral decide cada item por permissão:
 cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Painel,
-agenda, financeiro, recomendações e profissionais seguem a mesma regra, sem flag de papel recebida
-por prop. No painel, em recomendações e em profissionais, a página server escolhe a tela com
-`can()` (o painel da clínica com `dashboard.view` vence o do profissional, que pede
-`appointments.view-own`); agenda e financeiro decidem dentro do client component. Em todas, cada
-ação dentro do client component pergunta ao `useCan`. Na agenda, criar, editar e fazer check-in são permissões separadas
-(`appointments.create`, `appointments.edit`, `appointments.check-in`), como nas rotas. Chave que
+agenda, financeiro, recomendações, profissionais, pacientes e prontuário seguem a mesma regra, sem
+flag de papel recebida por prop. No painel, em recomendações, em profissionais, em pacientes e no
+prontuário, a página server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com
+`dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
+decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
+`useCan`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
+`appointments.edit`, `appointments.check-in`), como nas rotas. A lista e a ficha de pacientes abrem
+com `canAny()` sobre `patients.view` e `medical-records.view`; quem tem só a segunda, sem
+`medical-records.full-access`, recebe da API a lista recortada aos pacientes que já atendeu, e a
+tela diz isso no subtítulo e no estado vazio. Na ficha, editar pede `patients.edit`, inativar pede
+`patients.delete` (a ação é um `DELETE`), abrir o prontuário pede `medical-records.view` e ver as
+recomendações pede `analytics.view`. No prontuário, cada ação segue a permissão de escrita da rota
+(`medical-records.create` para criar, `medical-records.update` para alterar e remover,
+`patients.edit` também nos alertas). Finalizar pede as duas, `medical-records.update` e
+`medical-records.create`, porque a tela grava o prontuário com um `PUT` antes do `/finalize`. Sem
+`medical-records.create`, os adendos existentes continuam visíveis e só o formulário de adendo novo
+some. A aba LGPD pede `privacy.manage`. Chave que
 o cliente não conhece conta como ausente, e `/me` sem o campo vale como lista vazia. Uma permissão
 alterada na matriz só aparece na tela quando o `/me` é lido de novo.
 

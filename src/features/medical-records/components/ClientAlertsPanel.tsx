@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { cn } from "@/shared/lib/utils";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { ClientAlert } from "@/shared/types/client-alert";
 import { useClientAlerts, useDeleteClientAlert } from "../hooks/useClientAlerts";
 import { ClientAlertForm } from "./ClientAlertForm";
@@ -23,8 +24,8 @@ const TONES = {
 
 interface AlertRowProps {
   alert: ClientAlert;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 function AlertRow({ alert, onEdit, onDelete }: Readonly<AlertRowProps>) {
@@ -36,18 +37,27 @@ function AlertRow({ alert, onEdit, onDelete }: Readonly<AlertRowProps>) {
       <span className="flex-1 text-body-sm">
         <strong>{alert.label}:</strong> {alert.description}
       </span>
-      <Button variant="ghost" size="icon" className="size-7" aria-label={`Editar alerta: ${alert.description}`} onClick={onEdit}>
-        <Pencil className="size-3.5" />
-      </Button>
-      <Button variant="ghost" size="icon" className="size-7" aria-label={`Remover alerta: ${alert.description}`} onClick={onDelete}>
-        <Trash2 className="size-3.5" />
-      </Button>
+      {onEdit && (
+        <Button variant="ghost" size="icon" className="size-7" aria-label={`Editar alerta: ${alert.description}`} onClick={onEdit}>
+          <Pencil className="size-3.5" />
+        </Button>
+      )}
+      {onDelete && (
+        <Button variant="ghost" size="icon" className="size-7" aria-label={`Remover alerta: ${alert.description}`} onClick={onDelete}>
+          <Trash2 className="size-3.5" />
+        </Button>
+      )}
     </li>
   );
 }
 
 export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>) {
   const hydrated = useHydrated();
+  const editsPatient = useCan("patients.edit");
+  const canCreateRecord = useCan("medical-records.create");
+  const canUpdateRecord = useCan("medical-records.update");
+  const canAdd = editsPatient || canCreateRecord;
+  const canChange = editsPatient || canUpdateRecord;
   const { data, isPending, isError, isFetching, refetch } = useClientAlerts(patientId);
   const remove = useDeleteClientAlert(patientId);
   const [adding, setAdding] = useState(false);
@@ -78,7 +88,7 @@ export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>
     <Card className="p-5">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-h3">Alertas e contraindicações</h3>
-        {!adding && data && (
+        {canAdd && !adding && data && (
           <Button variant="ghost" size="sm" disabled={!hydrated} onClick={startAdding}>
             <Plus className="size-4" /> Adicionar alerta
           </Button>
@@ -115,8 +125,8 @@ export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>
               <AlertRow
                 key={alert.id}
                 alert={alert}
-                onEdit={() => startEditing(alert.id)}
-                onDelete={() => setDeleteTarget(alert)}
+                onEdit={canChange ? () => startEditing(alert.id) : undefined}
+                onDelete={canChange ? () => setDeleteTarget(alert) : undefined}
               />
             ),
           )}

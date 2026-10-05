@@ -7,6 +7,7 @@ const GRID_HOURS = 11;
 const OCCUPIED_SLOTS = 1;
 const STARTS_AT = "2026-08-03T14:00:00Z";
 const ENDS_AT = "2026-08-03T15:00:00Z";
+const AGENDA_URL = "/appointments?date=2026-08-03";
 
 const APPOINTMENT = {
   id: IDS.appointment,
@@ -57,7 +58,7 @@ type Scenario = {
 async function openDetails(page: Page, scenario: Scenario = {}): Promise<void> {
   await page.clock.setFixedTime(new Date(scenario.now ?? BEFORE_START));
   await stubAgenda(page, [{ ...APPOINTMENT, ...(scenario.appointment ?? {}) }]);
-  await page.goto("/appointments");
+  await page.goto(AGENDA_URL);
   await dayView(page).click();
   await agendaBlock(page).click();
   await expect(detailsDrawer(page)).toBeVisible();
@@ -76,7 +77,7 @@ async function openDetailsAs(
 async function openAgenda(page: Page, scenario: Scenario = {}): Promise<void> {
   await page.clock.setFixedTime(new Date(scenario.now ?? BEFORE_START));
   await stubAgenda(page, [{ ...APPOINTMENT, ...(scenario.appointment ?? {}) }]);
-  await page.goto("/appointments");
+  await page.goto(AGENDA_URL);
   await dayView(page).click();
   await expect(agendaBlock(page)).toBeVisible();
 }
