@@ -181,6 +181,41 @@ test("enquanto o perfil do ator não chega a coluna inteira fica travada e sem m
   await expect.soft(page.getByText(SELF_REASON)).toBeVisible();
 });
 
+test("só com ver usuários a Equipe aparece sem convidar, sem editar, sem a coluna Ações e com as chaves travadas", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin", permissions: ["users.view"] });
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([ADMIN, RECEPTIONIST]));
+    },
+  );
+  const actorLoaded = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/proxy/api/v1/me",
+  );
+
+  await page.goto("/settings");
+
+  const nav = page.getByRole("navigation", { name: "Seções das configurações" });
+  await expect(nav.getByRole("button")).toHaveText(["Equipe", "Segurança"]);
+  await expect(page.getByRole("table", { name: "Usuários da clínica" }).getByRole("columnheader")).toHaveText([
+    "Nome",
+    "E-mail",
+    "Papel",
+    "Ativo",
+  ]);
+  await expect(page.getByRole("cell", { name: RECEPTIONIST.email, exact: true })).toBeVisible();
+  await actorLoaded;
+
+  await expect(userSwitch(page, RECEPTIONIST.name)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Convidar usuário" })).toHaveCount(0);
+  await expect(editButton(page, RECEPTIONIST.name)).toHaveCount(0);
+  await expect.soft(page.getByText(SELF_REASON)).toHaveCount(0);
+});
+
 test("falha ao gravar mostra a mensagem da API e deixa a chave no estado anterior", async ({
   page,
   context,

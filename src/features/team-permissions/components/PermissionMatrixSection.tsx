@@ -1,0 +1,92 @@
+"use client";
+
+import { toast } from "sonner";
+import { parseFieldErrors } from "@/shared/api";
+import { useHydrated } from "@/shared/hooks/useHydrated";
+import { isUserRetryable } from "@/shared/lib/http-error";
+import type { PermissionMatrix, PermissionMatrixRole } from "@/shared/types/permission";
+import { roleLabel } from "@/shared/types/user";
+import { LuxLinesSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import { usePermissionMatrix } from "../hooks/usePermissionMatrix";
+import { useRoleDrafts } from "../hooks/useRoleDrafts";
+import {
+  RolePermissionsUpdateError,
+  useUpdateRolePermissions,
+} from "../hooks/useUpdateRolePermissions";
+import { saveFailureMessage, toRoleErrors } from "../lib/roleErrors";
+import { PermissionMatrixTable } from "./PermissionMatrixTable";
+
+function inDisplayOrder(matrix: PermissionMatrix, selected: readonly string[]): string[] {
+  return matrix.modules
+    .flatMap((module) => module.permissions.map((permission) => permission.key))
+    .filter((key) => selected.includes(key));
+}
+
+export function PermissionMatrixSection() {
+  const hydrated = useHydrated();
+  const { data: matrix, isPending, isError, error, isFetching, refetch } = usePermissionMatrix();
+  const update = useUpdateRolePermissions();
+  const drafts = useRoleDrafts();
+
+  async function save(role: PermissionMatrixRole) {
+    if (!matrix) return;
+
+    const permissions = inDisplayOrder(matrix, drafts.selectedFor(role));
+    const label = roleLabel(role.name);
+
+    try {
+      await update.mutateAsync({ role: role.name, permissions });
+      drafts.settle(role.name);
+      toast.success(`Permissões de ${label} salvas.`);
+    } catch (err) {
+      const body = err instanceof RolePermissionsUpdateError ? err.body : undefined;
+      const fields = parseFieldErrors(body);
+
+      if (Object.keys(fields).length > 0) {
+        drafts.fail(role.name, toRoleErrors(fields, permissions));
+        return;
+      }
+
+      toast.error(saveFailureMessage(body, label));
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-h3">Permissões da equipe</h2>
+        <p className="text-body-sm text-neutral-600">
+          Marque o que cada papel pode fazer na clínica e salve o papel alterado. A mudança vale
+          no próximo acesso de quem tem o papel; se você alterar o seu próprio papel, vê a
+          mudança na hora.
+        </p>
+      </div>
+
+      {isPending && <LuxLinesSkeleton label="Carregando as permissões da equipe" />}
+
+      {!isPending && isError && !matrix && (
+        <LuxLoadFailed
+          title="Não foi possível carregar as permissões da equipe"
+          action={
+            isUserRetryable(error) ? (
+              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+            ) : undefined
+          }
+        />
+      )}
+
+      {matrix && (
+        <PermissionMatrixTable
+          matrix={matrix}
+          locked={!hydrated || update.isPending}
+          savingRole={update.isPending ? update.variables?.role : undefined}
+          selectedFor={drafts.selectedFor}
+          isDirty={drafts.isDirty}
+          errorsFor={drafts.errorsFor}
+          onToggle={drafts.toggle}
+          onSave={save}
+        />
+      )}
+    </section>
+  );
+}

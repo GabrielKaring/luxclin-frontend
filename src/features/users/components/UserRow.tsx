@@ -1,8 +1,9 @@
 "use client";
 
 import { Pencil } from "lucide-react";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { Button, LuxBadge, LuxTd, LuxToggle, LuxTr } from "@/shared/ui";
-import { ROLE_LABELS, isOwner, isStaffRole, type UserRole, type User } from "@/shared/types/user";
+import { isOwner, isStaffRole, roleLabel, type User } from "@/shared/types/user";
 
 const ROLE_OUTSIDE_STAFF_REASON = "Papel fora da equipe: não pode ser alterado por aqui.";
 
@@ -25,10 +26,10 @@ export function UserRow({
   onEdit,
   onToggleActive,
 }: Readonly<UserRowProps>) {
+  const canManage = useCan("users.manage");
   const roleOutsideStaff = !isStaffRole(user.roles?.[0]);
-  const blockReason = actorLoaded
-    ? toggleBlockReason(user, currentUserId, actorIsOwner)
-    : undefined;
+  const blockReason =
+    canManage && actorLoaded ? toggleBlockReason(user, currentUserId, actorIsOwner) : undefined;
 
   return (
     <LuxTr className="hover:bg-neutral-50">
@@ -39,7 +40,7 @@ export function UserRow({
         <div className="flex items-center gap-2">
           <LuxToggle
             checked={user.is_active}
-            disabled={busy || !actorLoaded || blockReason !== undefined}
+            disabled={!canManage || busy || !actorLoaded || blockReason !== undefined}
             label={`Usuário ativo: ${user.name}`}
             onCheckedChange={onToggleActive}
           />
@@ -47,19 +48,21 @@ export function UserRow({
           {user.pending_activation && <LuxBadge variant="warning">Aguardando ativação</LuxBadge>}
         </div>
       </LuxTd>
-      <LuxTd className="text-right">
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Editar ${user.name}`}
-            disabled={busy || roleOutsideStaff}
-            onClick={onEdit}
-          >
-            <Pencil className="size-4" />
-          </Button>
-        </div>
-      </LuxTd>
+      {canManage && (
+        <LuxTd className="text-right">
+          <div className="flex justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Editar ${user.name}`}
+              disabled={busy || roleOutsideStaff}
+              onClick={onEdit}
+            >
+              <Pencil className="size-4" />
+            </Button>
+          </div>
+        </LuxTd>
+      )}
     </LuxTr>
   );
 }
@@ -76,10 +79,4 @@ function toggleBlockReason(
   }
 
   return undefined;
-}
-
-function roleLabel(role?: string): string {
-  if (!role) return ROLE_LABELS.professional;
-
-  return role in ROLE_LABELS ? ROLE_LABELS[role as UserRole] : role;
 }

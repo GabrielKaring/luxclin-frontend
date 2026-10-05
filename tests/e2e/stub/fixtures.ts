@@ -165,13 +165,17 @@ const PERMISSIONS_SEPARATOR = "^";
 
 const PERMISSION_JOINER = "+";
 
+const SESSION_SEPARATOR = "*";
+
 export function accessTokenFor(
   role: Role,
   fault?: Fault,
   permissions?: readonly string[],
+  session?: string,
 ): string {
   const base = `${ACCESS_PREFIX}${role}`;
-  const token = fault ? `${base}${FAULT_SEPARATOR}${fault}` : base;
+  const faulted = fault ? `${base}${FAULT_SEPARATOR}${fault}` : base;
+  const token = session ? `${faulted}${SESSION_SEPARATOR}${session}` : faulted;
   return permissions
     ? `${token}${PERMISSIONS_SEPARATOR}${permissions.join(PERMISSION_JOINER)}`
     : token;
@@ -189,7 +193,7 @@ export function refreshTokenFor(role: Role): string {
 
 function parseRole(value: string | undefined, prefix: string): Role | null {
   if (!value || !value.startsWith(prefix)) return null;
-  const role = value.slice(prefix.length).split(/[!~^]/)[0] as Role;
+  const role = value.slice(prefix.length).split(/[!~^*]/)[0] as Role;
   return ROLES.includes(role) ? role : null;
 }
 
@@ -299,7 +303,8 @@ export function faultFromAuthHeader(header: string | undefined): Fault | null {
   const fault = token
     .split(FAULT_SEPARATOR)[1]
     ?.split(ONBOARDING_SEPARATOR)[0]
-    ?.split(PERMISSIONS_SEPARATOR)[0] as Fault;
+    ?.split(PERMISSIONS_SEPARATOR)[0]
+    ?.split(SESSION_SEPARATOR)[0] as Fault;
   return FAULTS.includes(fault) ? fault : null;
 }
 
@@ -819,6 +824,109 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 export function permissionsOfRoles(roles: readonly string[]): string[] {
   return [...new Set(roles.flatMap((role) => ROLE_PERMISSIONS[role] ?? []))];
 }
+
+export const PERMISSION_MODULES = [
+  {
+    key: "appointments",
+    label: "Agenda",
+    permissions: [
+      { key: "appointments.view-all", label: "Ver a agenda da clínica" },
+      { key: "appointments.create", label: "Criar agendamentos" },
+      { key: "appointments.edit", label: "Editar agendamentos" },
+      { key: "appointments.check-in", label: "Fazer check-in" },
+      { key: "appointments.view-own", label: "Ver a própria agenda" },
+    ],
+  },
+  {
+    key: "medical-records",
+    label: "Prontuário",
+    permissions: [
+      { key: "medical-records.view", label: "Ver prontuários" },
+      { key: "medical-records.create", label: "Criar registros no prontuário" },
+      { key: "medical-records.update", label: "Editar registros no prontuário" },
+      {
+        key: "medical-records.full-access",
+        label: "Acessar e alterar o prontuário de qualquer profissional",
+      },
+    ],
+  },
+  {
+    key: "patients",
+    label: "Pacientes",
+    permissions: [
+      { key: "patients.view", label: "Ver pacientes" },
+      { key: "patients.create", label: "Cadastrar pacientes" },
+      { key: "patients.edit", label: "Editar pacientes" },
+      { key: "patients.delete", label: "Excluir pacientes" },
+      { key: "patients.view-identity", label: "Ver CPF e data de nascimento completos" },
+    ],
+  },
+  {
+    key: "financial",
+    label: "Financeiro",
+    permissions: [
+      { key: "financial.view-reports", label: "Ver relatórios financeiros" },
+      { key: "financial.view-own-commissions", label: "Ver as próprias comissões" },
+    ],
+  },
+  {
+    key: "dashboard",
+    label: "Painel",
+    permissions: [{ key: "dashboard.view", label: "Ver o painel da clínica" }],
+  },
+  {
+    key: "analytics",
+    label: "Análises",
+    permissions: [{ key: "analytics.view", label: "Ver análises e recomendações" }],
+  },
+  {
+    key: "privacy",
+    label: "Privacidade",
+    permissions: [{ key: "privacy.manage", label: "Gerenciar solicitações de privacidade" }],
+  },
+  {
+    key: "resources",
+    label: "Recursos físicos",
+    permissions: [{ key: "resources.manage", label: "Gerenciar salas e equipamentos" }],
+  },
+  {
+    key: "settings",
+    label: "Configurações",
+    permissions: [
+      { key: "settings.manage-services", label: "Gerenciar procedimentos" },
+      { key: "settings.view-clinic", label: "Ver a configuração da clínica" },
+      { key: "settings.manage-clinic", label: "Alterar a configuração da clínica" },
+      { key: "settings.manage-team", label: "Gerenciar as permissões da equipe" },
+    ],
+  },
+  {
+    key: "users",
+    label: "Usuários",
+    permissions: [
+      { key: "users.view", label: "Ver usuários" },
+      { key: "users.manage", label: "Cadastrar e editar usuários" },
+    ],
+  },
+  {
+    key: "professionals",
+    label: "Profissionais",
+    permissions: [
+      { key: "professionals.view", label: "Ver profissionais" },
+      { key: "professionals.manage", label: "Gerenciar profissionais e ausências" },
+    ],
+  },
+] as const;
+
+export const MATRIX_ROLES = ["owner", "admin", "professional", "receptionist"] as const;
+
+export const PERMISSION_MATRIX = {
+  modules: PERMISSION_MODULES,
+  roles: MATRIX_ROLES.map((name) => ({
+    name,
+    editable: name !== "owner",
+    permissions: ROLE_PERMISSIONS[name],
+  })),
+};
 
 export const STAFF = [
   {

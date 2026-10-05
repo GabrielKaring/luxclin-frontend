@@ -27,3 +27,25 @@ export type PermissionKey =
   | "users.manage"
   | "professionals.view"
   | "professionals.manage";
+
+export interface PermissionMatrixEntry {
+  key: string;
+  label: string;
+}
+
+export interface PermissionMatrixModule {
+  key: string;
+  label: string;
+  permissions: PermissionMatrixEntry[];
+}
+
+export interface PermissionMatrixRole {
+  name: string;
+  editable: boolean;
+  permissions: string[];
+}
+
+export interface PermissionMatrix {
+  modules: PermissionMatrixModule[];
+  roles: PermissionMatrixRole[];
+}

@@ -6,6 +6,7 @@ const NOW = new Date("2026-08-03T15:00:00Z");
 
 const STARTS_AT = "2026-08-03T13:00:00Z";
 const ENDS_AT = "2026-08-03T14:00:00Z";
+const AGENDA_URL = "/appointments?date=2026-08-03";
 
 const CLINIC_HOUR = "09:00";
 const DEVICE_HOUR = "10:00";
@@ -52,7 +53,7 @@ test.describe("horário do agendamento na agenda da clínica", () => {
     await page.clock.setFixedTime(NOW);
     await serveAgenda(page);
 
-    await page.goto("/appointments");
+    await page.goto(AGENDA_URL);
     await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await expect(rowCell(page, CLINIC_HOUR)).toContainText(PATIENT);
@@ -77,7 +78,7 @@ test.describe("horário do agendamento na agenda da clínica", () => {
     for (const fault of ["clinic-timezone-null", "clinic-timezone-unknown"] as const) {
       await seedAuth(context, { role: "admin", fault });
 
-      await page.goto("/appointments");
+      await page.goto(AGENDA_URL);
       await page.getByRole("button", { name: "Dia", exact: true }).click();
 
       await expect(rowCell(page, DEVICE_HOUR), fault).toContainText(PATIENT);

@@ -52,6 +52,8 @@ import {
   rawLoginRetryAfterFrom,
   MEDICAL_RECORD,
   MEDICAL_RECORD_PDF,
+  MATRIX_ROLES,
+  PERMISSION_MATRIX,
   PORTAL_APPOINTMENTS,
   PORTAL_AVAILABILITY,
   PORTAL_AVAILABILITY_DATE,
@@ -759,6 +761,68 @@ const onboardingSessionCalls: string[] = [];
 
 const onboardingSteps = new Map<string, string>();
 
+const savedRolePermissions = new Map<string, Record<string, string[]>>();
+
+function sessionKey(headers: IncomingHttpHeaders): string {
+  return (headers["authorization"] ?? "").replace(/^Bearer\s+/i, "");
+}
+
+function permissionsOfSession(
+  headers: IncomingHttpHeaders,
+  roles: readonly string[],
+  fromToken: string[] | null,
+): string[] {
+  const saved = savedRolePermissions.get(sessionKey(headers));
+  if (!saved) return fromToken ?? permissionsOfRoles(roles);
+
+  return [...new Set(roles.flatMap((role) => saved[role] ?? ROLE_PERMISSIONS[role] ?? []))];
+}
+
+function managesTeam(handler: Handler): Handler {
+  return (ctx, res) => {
+    if (!ctx.role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    const granted = permissionsOfSession(ctx.headers, USERS[ctx.role].roles, ctx.permissions);
+    if (!granted.includes("settings.manage-team")) {
+      return fail(res, 403, "FORBIDDEN", "Acesso negado.");
+    }
+    return handler(ctx, res);
+  };
+}
+
+const MATRIX_KEYS = new Set<string>(
+  PERMISSION_MATRIX.modules.flatMap((module) => module.permissions.map(({ key }) => key)),
+);
+
+function invalidRolePermissions(permissions: readonly string[]): Record<string, string[]> {
+  const details: Record<string, string[]> = {};
+
+  permissions.forEach((key, index) => {
+    if (permissions.indexOf(key) !== permissions.lastIndexOf(key)) {
+      details[`permissions.${index}`] = [`O campo permissions.${index} tem um valor repetido.`];
+    } else if (!MATRIX_KEYS.has(key)) {
+      details[`permissions.${index}`] = [
+        "A permissão informada não faz parte da matriz de permissões da equipe.",
+      ];
+    }
+  });
+
+  return details;
+}
+
+const updateRolePermissions = managesTeam(({ body, headers, path }, res) => {
+  const name = segment(path, -1);
+  const { permissions = [] } = (body ?? {}) as { permissions?: string[] };
+
+  const details = invalidRolePermissions(permissions);
+  if (Object.keys(details).length > 0) return invalid(res, details);
+  if (name === "owner") return fail(res, 403, "FORBIDDEN", "Acesso negado.");
+
+  const key = sessionKey(headers);
+  savedRolePermissions.set(key, { ...savedRolePermissions.get(key), [name]: permissions });
+
+  return ok(res, { name, editable: true, permissions });
+});
+
 function advanceOnboarding(
   res: ServerResponse,
   session: OnboardingSession | null,
@@ -1111,7 +1175,7 @@ const routes: Record<string, Handler> = {
     return advanceOnboarding(res, onboarding, ONBOARDING_DONE_STEP);
   }),
 
-  "GET /api/v1/me": ({ role, fault, permissions, onboarding }, res) => {
+  "GET /api/v1/me": ({ role, fault, permissions, onboarding, headers }, res) => {
     // Sessão viva que o backend recusa por permissão. O backend real não produz
     // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
     if (fault === "me-forbidden") {
@@ -1125,7 +1189,7 @@ const routes: Record<string, Handler> = {
       return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
     }
     const roles = fault === "me-professional-and-admin" ? ["professional", "admin"] : USERS[role].roles;
-    const me = { ...USERS[role], permissions: permissions ?? permissionsOfRoles(roles) };
+    const me = { ...USERS[role], permissions: permissionsOfSession(headers, roles, permissions) };
     if (fault === "me-nameless") {
       return ok(res, { ...me, name: "" });
     }
@@ -1419,6 +1483,8 @@ const routes: Record<string, Handler> = {
     }),
   "PUT /api/v1/clinic/settings": ({ body }, res) =>
     ok(res, { ...created(CLINIC_SETTINGS, body), flagged_for_review: [] }),
+
+  "GET /api/v1/settings/permissions": managesTeam((_ctx, res) => ok(res, PERMISSION_MATRIX)),
 
   "GET /api/v1/clinical/applied-products": ({ fault }, res) => {
     if (fault === "vocabulary-unavailable") {
@@ -1855,6 +1921,14 @@ const routes: Record<string, Handler> = {
 // Rotas dinâmicas (path param). As respostas são estáticas, então o handler
 // ignora o id capturado. Testadas por ordem, após as rotas exatas.
 const dynamicRoutes: { method: string; pattern: RegExp; handler: Handler }[] = [
+  {
+    method: "PUT",
+    pattern: /^\/api\/v1\/settings\/permissions\/[^/]+$/,
+    handler: (ctx, res) =>
+      (MATRIX_ROLES as readonly string[]).includes(segment(ctx.path, -1))
+        ? updateRolePermissions(ctx, res)
+        : notFound(res),
+  },
   {
     method: "GET",
     pattern: /^\/api\/v1\/analytics\/procedure-propensity\/clients\/[^/]+$/,

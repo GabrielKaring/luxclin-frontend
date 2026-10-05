@@ -74,6 +74,22 @@ seedAuth(context, { role: "owner" });   // grava access_token=e2e.owner nos cook
 Com isso `GET /api/v1/me` responde o usuário daquele papel, o layout privado renderiza o nome certo
 na sidebar e o gating por papel (cliente é expulso para `/portal`) funciona de verdade no teste.
 
+As permissões do `/me` são as padrão do papel (`ROLE_PERMISSIONS`, alinhado aos defaults do
+backend). Para testar uma matriz customizada, o teste passa a lista no token:
+
+```ts
+seedAuth(context, { role: "admin", permissions: ["users.view"] });   // e2e.admin^users.view
+```
+
+O `/me` devolve exatamente essa lista, e as rotas do stub que decidem por permissão leem a mesma
+lista. Salvar um papel na matriz (`PUT /settings/permissions/{role}`) muda o `/me` só da sessão que
+salvou, identificada pelo token inteiro. Quem salva com sucesso usa `session` para ter um token
+exclusivo e não contaminar outro teste que roda em paralelo com o mesmo papel:
+
+```ts
+seedAuth(context, { role: "admin", session: randomUUID() });   // e2e.admin*<uuid>
+```
+
 ## Overrides por teste — `tests/e2e/fixtures/proxy-mock.ts`
 
 Quando um teste precisa de uma resposta que só ele usa — um 409 de conflito, um 422 com erro por

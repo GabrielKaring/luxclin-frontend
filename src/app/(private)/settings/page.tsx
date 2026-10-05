@@ -1,13 +1,15 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { ClinicProfileSection } from "@/features/clinic-settings/components/ClinicProfileSection";
 import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
+import type { SettingsSection } from "@/features/clinic-settings/components/SettingsNav";
 import { SettingsSections } from "@/features/clinic-settings/components/SettingsSections";
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
+import { PermissionMatrixSection } from "@/features/team-permissions/components/PermissionMatrixSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
+import { can } from "@/shared/lib/can";
 import { requireSession, type SessionResult } from "@/shared/lib/require-session";
-import { hasPrivilegedRole } from "@/shared/types/user";
 import {
   LuxAccessUnconfirmed,
   LuxLinesSkeleton,
@@ -22,26 +24,40 @@ const securitySection = (
   </>
 );
 
-const clinicSections = {
-  clinic: (
-    <>
-      <ClinicProfileSection />
-      <BusinessHoursSection />
-      <CommissionModeSection />
-    </>
-  ),
-  team: (
+const clinicSection = (
+  <>
+    <ClinicProfileSection />
+    <BusinessHoursSection />
+    <CommissionModeSection />
+  </>
+);
+
+function teamSection(managesUsers: boolean) {
+  return (
     <section className="space-y-4">
       <div>
         <h2 className="text-h3">Gestão de usuários</h2>
         <p className="text-body-sm text-neutral-600">
-          Convide, edite e desative colaboradores da clínica.
+          {managesUsers
+            ? "Convide, edite e desative colaboradores da clínica."
+            : "Colaboradores da clínica e o papel de cada um."}
         </p>
       </div>
       <UsersTable />
     </section>
-  ),
-};
+  );
+}
+
+function sectionsFor(permissions: readonly string[]) {
+  const sections: Partial<Record<SettingsSection, ReactNode>> = {};
+
+  if (can(permissions, "settings.view-clinic")) sections.clinic = clinicSection;
+  if (can(permissions, "users.view")) sections.team = teamSection(can(permissions, "users.manage"));
+  if (can(permissions, "settings.manage-team")) sections.permissions = <PermissionMatrixSection />;
+  sections.security = securitySection;
+
+  return sections;
+}
 
 function renderContent(result: SessionResult) {
   if (result.status === "unavailable") {
@@ -52,13 +68,9 @@ function renderContent(result: SessionResult) {
     return <LuxAccessUnconfirmed />;
   }
 
-  const sections = hasPrivilegedRole(result.user.roles)
-    ? { ...clinicSections, security: securitySection }
-    : { security: securitySection };
-
   return (
     <Suspense fallback={<LuxLinesSkeleton label="Carregando configurações" />}>
-      <SettingsSections sections={sections} />
+      <SettingsSections sections={sectionsFor(result.user.permissions)} />
     </Suspense>
   );
 }

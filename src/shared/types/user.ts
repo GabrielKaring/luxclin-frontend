@@ -45,8 +45,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   client: "Cliente",
 };
 
-export const PRIVILEGED_ROLES: UserRole[] = ["admin", "owner"];
+export function roleLabel(role?: string): string {
+  if (!role) return ROLE_LABELS.professional;
 
-export function hasPrivilegedRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role as UserRole));
+  return role in ROLE_LABELS ? ROLE_LABELS[role as UserRole] : role;
 }

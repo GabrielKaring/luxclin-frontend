@@ -117,9 +117,20 @@ recomendações pede `analytics.view`. No prontuário, cada ação segue a permi
 `patients.edit` também nos alertas). Finalizar pede as duas, `medical-records.update` e
 `medical-records.create`, porque a tela grava o prontuário com um `PUT` antes do `/finalize`. Sem
 `medical-records.create`, os adendos existentes continuam visíveis e só o formulário de adendo novo
-some. A aba LGPD pede `privacy.manage`. Chave que
-o cliente não conhece conta como ausente, e `/me` sem o campo vale como lista vazia. Uma permissão
-alterada na matriz só aparece na tela quando o `/me` é lido de novo.
+some. A aba LGPD pede `privacy.manage`. Em Configurações, a página escolhe as seções com `can()`:
+Clínica aparece com `settings.view-clinic` e só edita com `settings.manage-clinic` (sem ela, os
+campos ficam desabilitados e os botões de salvar e de trocar o modelo de remuneração somem); Equipe
+aparece com `users.view`, e convidar, editar e ativar ou desativar pedem `users.manage`; Permissões,
+a matriz da clínica, aparece com `settings.manage-team`. A matriz mostra módulos, permissões e papéis
+na ordem e com os rótulos que a API devolve, e o papel com `editable: false` (o proprietário) não tem
+botão de salvar. Chave que o cliente não conhece conta como ausente, e `/me` sem o campo vale como
+lista vazia. Uma permissão alterada na matriz só aparece na tela quando o `/me` é lido de novo: depois
+de salvar um papel, a tela chama `router.refresh()`, que renderiza de novo o layout e a página com um
+`/me` novo, então quem alterou o próprio papel vê o menu e as seções mudarem na hora; os outros usuários do papel, quando o `/me`
+deles for lido de novo. O papel ainda decide quatro coisas: a área (equipe ou portal), o rótulo do
+usuário, a atribuição de papel na gestão de usuários e, ali mesmo, a proteção do proprietário (só o
+proprietário altera outro proprietário, como no `UserPolicy`, e usuário fora dos papéis de equipe não
+é editado por essa tela). Todo o resto decide por permissão.
 
 O layout privado usa a mesma leitura para uma segunda decisão: clínica com **onboarding pendente**
 não abre a área logada, o dono é levado para `/onboarding`. O passo e a marca de conclusão chegam no
