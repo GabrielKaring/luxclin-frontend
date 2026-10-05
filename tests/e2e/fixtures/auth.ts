@@ -13,6 +13,7 @@ type SeedOptions = {
   role?: Role;
   baseUrl?: string;
   fault?: Fault;
+  permissions?: readonly string[];
 };
 
 export async function seedAuth(
@@ -22,13 +23,14 @@ export async function seedAuth(
   const {
     role = "admin",
     fault,
+    permissions,
     baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
   } = opts;
   const { hostname } = new URL(baseUrl);
   const base = { domain: hostname, path: "/", httpOnly: false as const };
 
   await context.addCookies([
-    { name: "access_token", value: accessTokenFor(role, fault), ...base },
+    { name: "access_token", value: accessTokenFor(role, fault, permissions), ...base },
     { name: "refresh_token", value: refreshTokenFor(role), ...base },
   ]);
 }

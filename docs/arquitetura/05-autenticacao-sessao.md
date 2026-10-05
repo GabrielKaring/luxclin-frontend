@@ -93,6 +93,16 @@ descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segme
 por link não passa pelo layout. Página privada nova que decida por papel precisa chamar
 `requireSession()`.
 
+O `/me` também traz `permissions`, a matriz que a clínica configurou para o papel do usuário, e
+`getCurrentUserResult()` a entrega em `user.permissions`. Para perguntar por uma permissão existem
+`can(permissions, chave)` e `canAny(permissions, chaves)`, funções puras em `src/shared/lib/can.ts`
+que servem ao servidor e ao cliente, e `useCan(chave)` para client component, lido do
+`PermissionsProvider` que o layout privado monta com as permissões do `/me`
+(`src/shared/providers/permissions-provider.tsx`). O menu lateral decide cada item por permissão:
+cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Chave que
+o cliente não conhece conta como ausente, e `/me` sem o campo vale como lista vazia. Uma permissão
+alterada na matriz só aparece na tela quando o `/me` é lido de novo.
+
 O layout privado usa a mesma leitura para uma segunda decisão: clínica com **onboarding pendente**
 não abre a área logada, o dono é levado para `/onboarding`. O passo e a marca de conclusão chegam no
 bloco `clinic` do `/me`, então o desvio não custa requisição nenhuma — a leitura já acontecia ali e é

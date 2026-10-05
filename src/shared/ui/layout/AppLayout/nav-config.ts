@@ -10,7 +10,8 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { PRIVILEGED_ROLES, SCHEDULING_ROLES, type UserRole } from "@/shared/types/user";
+import { canAny } from "@/shared/lib/can";
+import type { PermissionKey } from "@/shared/types/permission";
 
 export interface NavFeatures {
   usesCommission?: boolean;
@@ -21,9 +22,9 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   countKey?: string;
-  roles?: UserRole[];
+  anyOf?: readonly PermissionKey[];
   feature?: keyof NavFeatures;
-  withoutFeature?: { label: string; roles: UserRole[] };
+  withoutFeature?: { label: string; anyOf: readonly PermissionKey[] };
 }
 
 export interface NavGroup {
@@ -31,26 +32,24 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-const COMMISSION_ROLES: UserRole[] = [...PRIVILEGED_ROLES, "professional"];
-
 export const NAV: NavGroup[] = [
   {
     label: "OPERAÇÃO",
     items: [
-      { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard },
-      { href: "/appointments", label: "Agenda",        icon: CalendarDays, countKey: "appointments", roles: SCHEDULING_ROLES },
-      { href: "/patients",     label: "Pacientes",     icon: Users },
-      { href: "/procedures",   label: "Procedimentos", icon: ClipboardList },
+      { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard, anyOf: ["dashboard.view", "appointments.view-own"] },
+      { href: "/appointments", label: "Agenda",        icon: CalendarDays,    anyOf: ["appointments.view-all"], countKey: "appointments" },
+      { href: "/patients",     label: "Pacientes",     icon: Users,           anyOf: ["patients.view", "medical-records.view"] },
+      { href: "/procedures",   label: "Procedimentos", icon: ClipboardList,   anyOf: ["settings.manage-services"] },
     ],
   },
   {
     label: "GESTÃO",
     items: [
-      { href: "/financial",    label: "Comissões",             icon: CreditCard, roles: COMMISSION_ROLES, feature: "usesCommission",
-        withoutFeature: { label: "Financeiro", roles: PRIVILEGED_ROLES } },
-      { href: "/professionals",label: "Profissionais",         icon: UserCog,    roles: PRIVILEGED_ROLES },
-      { href: "/rooms",        label: "Salas e equipamentos",  icon: DoorOpen,   roles: PRIVILEGED_ROLES },
-      { href: "/analytics",    label: "Recomendações",         icon: Sparkles,   roles: PRIVILEGED_ROLES },
+      { href: "/financial",    label: "Comissões",             icon: CreditCard, anyOf: ["financial.view-own-commissions", "financial.view-reports"], feature: "usesCommission",
+        withoutFeature: { label: "Financeiro", anyOf: ["financial.view-reports"] } },
+      { href: "/professionals",label: "Profissionais",         icon: UserCog,    anyOf: ["professionals.view"] },
+      { href: "/rooms",        label: "Salas e equipamentos",  icon: DoorOpen,   anyOf: ["resources.manage"] },
+      { href: "/analytics",    label: "Recomendações",         icon: Sparkles,   anyOf: ["analytics.view"] },
     ],
   },
   {
@@ -61,27 +60,32 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-function hasRole(item: NavItem, roles: string[]): boolean {
-  return !item.roles || item.roles.some((role) => roles.includes(role));
+function isAllowed(item: NavItem, permissions: readonly string[] | undefined): boolean {
+  return !item.anyOf || canAny(permissions, item.anyOf);
 }
 
-function resolveItem(item: NavItem, roles: string[], features: NavFeatures): NavItem | null {
-  if (!hasRole(item, roles)) return null;
+function resolveItem(
+  item: NavItem,
+  permissions: readonly string[] | undefined,
+  features: NavFeatures,
+): NavItem | null {
+  if (!isAllowed(item, permissions)) return null;
   if (!item.feature || features[item.feature] !== false) return item;
 
   const fallback = item.withoutFeature;
-  if (!fallback?.roles.some((role) => roles.includes(role))) return null;
+  if (!fallback || !canAny(permissions, fallback.anyOf)) return null;
 
   return { ...item, label: fallback.label };
 }
 
-export function visibleNav(roles: string[] | undefined, features: NavFeatures = {}): NavGroup[] {
-  const userRoles = roles ?? [];
-
+export function visibleNav(
+  permissions: readonly string[] | undefined,
+  features: NavFeatures = {},
+): NavGroup[] {
   return NAV.map((group) => ({
     ...group,
     items: group.items
-      .map((item) => resolveItem(item, userRoles, features))
+      .map((item) => resolveItem(item, permissions, features))
       .filter((item): item is NavItem => item !== null),
   })).filter((group) => group.items.length > 0);
 }

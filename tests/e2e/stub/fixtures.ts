@@ -18,6 +18,7 @@ export type Fault =
   | "me-professional-and-admin"
   | "me-unavailable"
   | "me-without-clinic"
+  | "me-without-permissions"
   | "clinic-without-commission"
   | "clinic-timezone-null"
   | "clinic-timezone-unknown"
@@ -60,6 +61,7 @@ const FAULTS: readonly Fault[] = [
   "me-professional-and-admin",
   "me-unavailable",
   "me-without-clinic",
+  "me-without-permissions",
   "clinic-without-commission",
   "clinic-timezone-null",
   "clinic-timezone-unknown",
@@ -159,9 +161,26 @@ export function lockedThenThrottledWaitFrom(email: string | undefined): number |
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
-export function accessTokenFor(role: Role, fault?: Fault): string {
-  const token = `${ACCESS_PREFIX}${role}`;
-  return fault ? `${token}${FAULT_SEPARATOR}${fault}` : token;
+const PERMISSIONS_SEPARATOR = "^";
+
+const PERMISSION_JOINER = "+";
+
+export function accessTokenFor(
+  role: Role,
+  fault?: Fault,
+  permissions?: readonly string[],
+): string {
+  const base = `${ACCESS_PREFIX}${role}`;
+  const token = fault ? `${base}${FAULT_SEPARATOR}${fault}` : base;
+  return permissions
+    ? `${token}${PERMISSIONS_SEPARATOR}${permissions.join(PERMISSION_JOINER)}`
+    : token;
+}
+
+export function permissionsFromAuthHeader(header: string | undefined): string[] | null {
+  if (!header?.includes(PERMISSIONS_SEPARATOR)) return null;
+  const marker = header.slice(header.indexOf(PERMISSIONS_SEPARATOR) + 1);
+  return marker ? marker.split(PERMISSION_JOINER) : [];
 }
 
 export function refreshTokenFor(role: Role): string {
@@ -170,7 +189,7 @@ export function refreshTokenFor(role: Role): string {
 
 function parseRole(value: string | undefined, prefix: string): Role | null {
   if (!value || !value.startsWith(prefix)) return null;
-  const role = value.slice(prefix.length).split(/[!~]/)[0] as Role;
+  const role = value.slice(prefix.length).split(/[!~^]/)[0] as Role;
   return ROLES.includes(role) ? role : null;
 }
 
@@ -277,7 +296,10 @@ export function refreshDelayFrom(token: string | undefined): number | null {
 export function faultFromAuthHeader(header: string | undefined): Fault | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
-  const fault = token.split(FAULT_SEPARATOR)[1]?.split(ONBOARDING_SEPARATOR)[0] as Fault;
+  const fault = token
+    .split(FAULT_SEPARATOR)[1]
+    ?.split(ONBOARDING_SEPARATOR)[0]
+    ?.split(PERMISSIONS_SEPARATOR)[0] as Fault;
   return FAULTS.includes(fault) ? fault : null;
 }
 
@@ -735,49 +757,68 @@ export const EQUIPMENT = [
   },
 ];
 
-const FULL_PERMISSIONS = [
+const STAFF_MATRIX = [
   "appointments.view-all",
-  "appointments.view-own",
   "appointments.create",
   "appointments.edit",
-  "appointments.delete",
+  "appointments.check-in",
+  "appointments.view-own",
   "medical-records.view",
   "medical-records.create",
   "medical-records.update",
-  "financial.view-reports",
-  "financial.create-transaction",
-  "financial.view-own-commissions",
+  "medical-records.full-access",
   "patients.view",
   "patients.create",
   "patients.edit",
   "patients.delete",
-  "patients.view-own-portal",
+  "patients.view-identity",
+  "financial.view-reports",
+  "financial.view-own-commissions",
+  "dashboard.view",
+  "analytics.view",
+  "privacy.manage",
+  "resources.manage",
   "settings.manage-services",
+  "settings.view-clinic",
+  "settings.manage-clinic",
   "settings.manage-team",
-];
+  "users.view",
+  "users.manage",
+  "professionals.view",
+  "professionals.manage",
+] as const;
 
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
-  owner: FULL_PERMISSIONS,
-  admin: FULL_PERMISSIONS,
+  owner: STAFF_MATRIX,
+  admin: STAFF_MATRIX.filter((permission) => permission !== "appointments.view-own"),
   professional: [
+    "appointments.check-in",
     "appointments.view-own",
     "medical-records.view",
     "medical-records.create",
     "medical-records.update",
     "financial.view-own-commissions",
+    "settings.view-clinic",
   ],
   receptionist: [
     "appointments.view-all",
-    "appointments.view-own",
     "appointments.create",
     "appointments.edit",
-    "financial.create-transaction",
+    "appointments.check-in",
     "patients.view",
     "patients.create",
     "patients.edit",
+    "patients.view-identity",
+    "dashboard.view",
+    "settings.view-clinic",
+    "professionals.view",
   ],
-  client: ["appointments.create", "patients.view-own-portal"],
+  client: ["patients.view-own-portal"],
 };
+
+export function permissionsOfRoles(roles: readonly string[]): string[] {
+  return [...new Set(roles.flatMap((role) => ROLE_PERMISSIONS[role] ?? []))];
+}
 
 export const STAFF = [
   {

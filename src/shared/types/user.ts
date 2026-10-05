@@ -4,6 +4,7 @@ export interface User {
   email: string;
   clinic_id: string;
   roles: string[];
+  permissions: string[];
   is_active: boolean;
   pending_activation: boolean;
   email_verified_at: string | null;

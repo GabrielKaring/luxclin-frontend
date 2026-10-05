@@ -94,6 +94,8 @@ import {
   ownCommissions,
   comparisonSessionFor,
   faultFromAuthHeader,
+  permissionsFromAuthHeader,
+  permissionsOfRoles,
   INVITE_NEXT_STEP,
   INVITE_THROTTLE_WAIT_SECONDS,
   ONBOARDING_CONFLICT_MESSAGES,
@@ -127,6 +129,7 @@ const PORT = Number(process.env.STUB_PORT ?? 8788);
 type Ctx = {
   role: Role | null;
   fault: Fault | null;
+  permissions: string[] | null;
   onboarding: OnboardingSession | null;
   body: unknown;
   search: URLSearchParams;
@@ -1106,7 +1109,7 @@ const routes: Record<string, Handler> = {
     return advanceOnboarding(res, onboarding, ONBOARDING_DONE_STEP);
   }),
 
-  "GET /api/v1/me": ({ role, fault, onboarding }, res) => {
+  "GET /api/v1/me": ({ role, fault, permissions, onboarding }, res) => {
     // Sessão viva que o backend recusa por permissão. O backend real não produz
     // 403 aqui hoje, então este é o estado defensivo que só o stub alcança.
     if (fault === "me-forbidden") {
@@ -1116,33 +1119,38 @@ const routes: Record<string, Handler> = {
       return fail(res, 500, "SERVER_ERROR", "Falha ao carregar o perfil.");
     }
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    if (fault === "me-without-permissions") {
+      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
+    }
+    const roles = fault === "me-professional-and-admin" ? ["professional", "admin"] : USERS[role].roles;
+    const me = { ...USERS[role], permissions: permissions ?? permissionsOfRoles(roles) };
     if (fault === "me-nameless") {
-      return ok(res, { ...USERS[role], name: "" });
+      return ok(res, { ...me, name: "" });
     }
     if (fault === "me-professional-and-admin") {
       return ok(res, {
-        ...USERS[role],
+        ...me,
         roles: ["professional", "admin"],
         clinic: { timezone: CLINIC_TIMEZONE },
       });
     }
     if (fault === "me-in-team") {
-      return ok(res, { ...USERS[role], email: TEAM[0].email, clinic: { timezone: CLINIC_TIMEZONE } });
+      return ok(res, { ...me, email: TEAM[0].email, clinic: { timezone: CLINIC_TIMEZONE } });
     }
     if (fault === "me-without-clinic") {
-      return ok(res, USERS[role]);
+      return ok(res, me);
     }
     if (fault === "clinic-timezone-null") {
-      return ok(res, { ...USERS[role], clinic: { timezone: null } });
+      return ok(res, { ...me, clinic: { timezone: null } });
     }
     if (fault === "clinic-timezone-unknown") {
-      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_UNKNOWN } });
+      return ok(res, { ...me, clinic: { timezone: CLINIC_TIMEZONE_UNKNOWN } });
     }
     if (fault === "clinic-timezone-equivalent") {
-      return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE_EQUIVALENT } });
+      return ok(res, { ...me, clinic: { timezone: CLINIC_TIMEZONE_EQUIVALENT } });
     }
     if (fault === "clinic-without-commission") {
-      return ok(res, { ...USERS[role], clinic: { uses_commission: false } });
+      return ok(res, { ...me, clinic: { uses_commission: false } });
     }
     if (fault === "onboarding-pending") {
       const step = onboarding
@@ -1151,7 +1159,7 @@ const routes: Record<string, Handler> = {
       const document = onboarding?.document ? { document: onboarding.document } : {};
 
       return ok(res, {
-        ...USERS[role],
+        ...me,
         clinic: {
           uses_commission: true,
           onboarding_completed: step === ONBOARDING_DONE_STEP,
@@ -1160,7 +1168,7 @@ const routes: Record<string, Handler> = {
         },
       });
     }
-    return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
+    return ok(res, { ...me, clinic: { timezone: CLINIC_TIMEZONE } });
   },
 
   "GET /api/v1/dashboard/professional": guard(["professional"], (_ctx, res) =>
@@ -2600,6 +2608,7 @@ const server = createServer(async (req, res) => {
   const ctx: Ctx = {
     role: roleFromAuthHeader(req.headers["authorization"]),
     fault: faultFromAuthHeader(req.headers["authorization"]),
+    permissions: permissionsFromAuthHeader(req.headers["authorization"]),
     onboarding: onboardingSessionFrom(req.headers["authorization"]),
     body: method === "GET" || method === "HEAD" ? undefined : await readBody(req),
     search: url.searchParams,
