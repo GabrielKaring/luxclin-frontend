@@ -14,6 +14,8 @@ const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
 
 const REVENUE_DAILY_PATH = "/api/proxy/api/v1/financial/revenue-daily";
 
+const ACTIVITY_PATH = "/api/proxy/api/v1/dashboard/activity";
+
 function gate(): [Promise<void>, () => void] {
   let release = () => {};
   const waiting = new Promise<void>((resolve) => {
@@ -461,4 +463,49 @@ test.describe("painel da clínica no dashboard", () => {
 
     expect(calls).toHaveLength(1);
   });
+
+  for (const { source, path, hidden } of [
+    { source: "atividade recente", path: ACTIVITY_PATH, hidden: ["Atividade recente"] },
+    {
+      source: "resumo do mês",
+      path: SUMMARY_PATH,
+      hidden: ["Faturamento mensal", "Faturamento do dia"],
+    },
+    {
+      source: "faturamento por dia",
+      path: REVENUE_DAILY_PATH,
+      hidden: ["Faturamento por dia", "Faturamento mensal", "Faturamento do dia"],
+    },
+  ]) {
+    test(`permissão negada em ${source} some com o que depende dela e mantém os indicadores`, async ({
+      page,
+      context,
+    }) => {
+      await seedAuth(context, { role: "admin" });
+      await page.route(
+        (url) => url.pathname === path,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+
+          await route.fulfill({
+            status: 403,
+            contentType: "application/json",
+            body: JSON.stringify(apiError("FORBIDDEN", "Acesso negado.")),
+          });
+        },
+      );
+      const forbidden = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === path && response.status() === 403,
+      );
+
+      await page.goto("/dashboard");
+      await forbidden;
+      await page.waitForLoadState("networkidle");
+
+      await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
+      for (const text of hidden) {
+        await expect.soft(page.getByText(text, { exact: true })).toHaveCount(0);
+      }
+    });
+  }
 });

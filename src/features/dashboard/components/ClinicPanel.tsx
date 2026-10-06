@@ -11,6 +11,7 @@ import {
   LuxAccessDenied,
   LuxLoadFailed,
   LuxPageHeader,
+  LuxRefreshFailed,
   LuxRetryButton,
   LuxStatCard,
 } from "@/shared/ui";
@@ -74,7 +75,11 @@ export function ClinicPanel({
     );
   }
 
-  if (isError || !data) {
+  const retry = isUserRetryable(error) ? (
+    <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+  ) : undefined;
+
+  if (!data || isForbidden(error)) {
     if (isForbidden(error)) {
       return (
         <div>
@@ -90,11 +95,7 @@ export function ClinicPanel({
         <LuxLoadFailed
           title="Não foi possível carregar os indicadores da clínica"
           message={failureMessage(error)}
-          action={
-            isUserRetryable(error) ? (
-              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
-            ) : undefined
-          }
+          action={retry}
         />
       </div>
     );
@@ -113,6 +114,12 @@ export function ClinicPanel({
       {header(`${today} · ${appointmentsLabel(day.total)}`)}
 
       <div className="space-y-6">
+        <LuxRefreshFailed
+          failed={isError}
+          message="Não foi possível atualizar os indicadores da clínica. Você está vendo os últimos dados carregados."
+          detail={failureMessage(error)}
+          action={retry}
+        />
         <ClinicReviewBanner />
         <ClinicInactiveResources resources={data.inactive_resources} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

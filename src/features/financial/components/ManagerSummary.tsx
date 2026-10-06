@@ -4,7 +4,7 @@ import { throttleMessage } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { FinancialSummary } from "@/shared/types/financial";
-import { LuxLoadFailed, LuxStatCard } from "@/shared/ui";
+import { LuxLoadFailed, LuxRefreshFailed, LuxStatCard } from "@/shared/ui";
 import type { PreviousSummary } from "../hooks/usePreviousSummary";
 import {
   commissionRate,
@@ -74,7 +74,7 @@ export function ManagerSummary({
   filtered = false,
   professionalName,
 }: Readonly<ManagerSummaryProps>) {
-  if (isError) {
+  if (isError && !summary) {
     return (
       <LuxLoadFailed
         title={
@@ -100,6 +100,12 @@ export function ManagerSummary({
           {subtitle(period, usesCommission, filtered)}
         </p>
       </div>
+
+      <LuxRefreshFailed
+        failed={isError}
+        message="Não foi possível atualizar o resumo do período. Você está vendo os últimos dados carregados."
+        detail={throttleMessage(error)}
+      />
 
       <div
         className={cn(

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { LuxLoadFailed, LuxPagination, LuxRetryButton } from "@/shared/ui";
+import { LuxLoadFailed, LuxPagination, LuxRefreshFailed, LuxRetryButton } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
-import { throttleMessage } from "@/shared/lib/http-error";
+import { isForbidden, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { CommissionsSummary } from "./CommissionsSummary";
 import { CommissionsTable } from "./CommissionsTable";
 
@@ -37,20 +37,25 @@ export function CommissionsExtract({
 
   const lastPage = data?.page.last_page ?? 1;
   const filtered = Boolean(professionalId);
+  const retry = <LuxRetryButton isFetching={isFetching} onRetry={refetch} />;
+  const reason = error instanceof FinancialPayloadError ? error.message : throttleMessage(error);
 
   return (
     <>
-      {isError ? (
+      {isError && (!data || isForbidden(error)) ? (
         <LuxLoadFailed
-          message={
-            error instanceof FinancialPayloadError
-              ? error.message
-              : (throttleMessage(error) ?? "Não foi possível carregar o extrato de comissões.")
-          }
-          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+          message={reason ?? "Não foi possível carregar o extrato de comissões."}
+          action={retry}
         />
       ) : (
         <div className="space-y-4">
+          <LuxRefreshFailed
+            failed={isError}
+            message="Não foi possível atualizar o extrato de comissões. Você está vendo os últimos dados carregados."
+            detail={reason}
+            action={isUserRetryable(error) ? retry : undefined}
+          />
+
           <CommissionsSummary
             totals={totals}
             clinicTotals={clinicTotals}
