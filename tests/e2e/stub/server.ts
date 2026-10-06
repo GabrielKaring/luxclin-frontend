@@ -199,6 +199,26 @@ function paginated(res: ServerResponse, items: readonly unknown[]): void {
   });
 }
 
+function laravelCollection(res: ServerResponse, items: readonly unknown[], resource: string): void {
+  const path = `http://localhost:8000/api/v1/${resource}`;
+  const firstPage = `${path}?page=1`;
+
+  send(res, 200, {
+    data: items,
+    links: { first: firstPage, last: firstPage, prev: null, next: null },
+    meta: {
+      current_page: 1,
+      from: items.length > 0 ? 1 : null,
+      last_page: 1,
+      links: [{ url: firstPage, label: "1", page: 1, active: true }],
+      path,
+      per_page: items.length || 15,
+      to: items.length > 0 ? items.length : null,
+      total: items.length,
+    },
+  });
+}
+
 function paginatedSlice(
   res: ServerResponse,
   items: readonly unknown[],
@@ -1347,7 +1367,7 @@ const routes: Record<string, Handler> = {
       : CLIENT_LIST_ITEMS.filter((c) => CLIENTS_ATTENDED_BY_PROFESSIONAL.has(c.id));
     if (active !== null) items = items.filter((c) => String(c.is_active) === active);
     if (term) items = items.filter((c) => c.full_name.toLowerCase().includes(term));
-    return paginated(res, items);
+    return laravelCollection(res, items, "clients");
   },
   "POST /api/v1/clients": guard(
     ["owner", "admin", "receptionist"],
