@@ -10,18 +10,23 @@ const DOC = "docs/arquitetura/02-bff-proxy-api.md";
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
+const PUBLIC_IP = "203.0.113.7";
+const NOT_AN_IP = "nao-e-um-ip";
+const PROXY_LOOPBACK = "::ffff:127.0.0.1";
+const PRIVATE_IP = "10.20.30.40";
+
 function runProbe(nodeEnv: "production" | "development", calls: ProbeCall[]): ProbeReport {
   const stdout = execFileSync(
     process.execPath,
     ["--conditions=react-server", "--import", "tsx", PROBE, JSON.stringify(calls)],
     {
       cwd: join(__dirname, "..", ".."),
-      encoding: "utf-8",
+      encoding: "utf8",
       env: { ...process.env, TSX_TSCONFIG_PATH: PROBE_TSCONFIG, NODE_ENV: nodeEnv },
     },
   );
-  const lines = stdout.trim().split("\n");
-  const report = JSON.parse(lines[lines.length - 1]) as ProbeReport;
+  const lastLine = stdout.trim().split("\n").at(-1) ?? "";
+  const report = JSON.parse(lastLine) as ProbeReport;
 
   expect(report.failure, "trustedClientIp lançou em vez de seguir").toBeNull();
   expect(report.nodeEnv).toBe(nodeEnv);
@@ -31,16 +36,16 @@ function runProbe(nodeEnv: "production" | "development", calls: ProbeCall[]): Pr
 
 const DEGRADED = [
   { reason: "header ausente", forwardedFor: null, resolvesTo: null },
-  { reason: "hop mais próximo não é IP", forwardedFor: "203.0.113.7, nao-e-um-ip", resolvesTo: null },
+  { reason: "hop mais próximo não é IP", forwardedFor: `${PUBLIC_IP}, ${NOT_AN_IP}`, resolvesTo: null },
   {
     reason: "hop mais próximo é o loopback do proxy",
-    forwardedFor: "203.0.113.7, ::ffff:127.0.0.1",
-    resolvesTo: "::ffff:127.0.0.1",
+    forwardedFor: `${PUBLIC_IP}, ${PROXY_LOOPBACK}`,
+    resolvesTo: PROXY_LOOPBACK,
   },
   {
     reason: "hop mais próximo é rede privada",
-    forwardedFor: "203.0.113.7, 10.20.30.40",
-    resolvesTo: "10.20.30.40",
+    forwardedFor: `${PUBLIC_IP}, ${PRIVATE_IP}`,
+    resolvesTo: PRIVATE_IP,
   },
 ] as const;
 
@@ -56,7 +61,7 @@ test.describe("aviso de camada por origem degradada", () => {
 
       expect(line).not.toContain("\n");
       expect(line).toContain(DOC);
-      for (const value of ["203.0.113.7", "nao-e-um-ip", "127.0.0.1", "10.20.30.40"]) {
+      for (const value of [PUBLIC_IP, NOT_AN_IP, "127.0.0.1", PRIVATE_IP]) {
         expect(line, `a linha vazou ${value}`).not.toContain(value);
       }
     });
@@ -71,28 +76,28 @@ test.describe("aviso de camada por origem degradada", () => {
   });
 
   test("hop público em produção não gera aviso", () => {
-    const report = runProbe("production", [{ atMs: 0, forwardedFor: "10.0.0.1, 203.0.113.7" }]);
+    const report = runProbe("production", [{ atMs: 0, forwardedFor: `10.0.0.1, ${PUBLIC_IP}` }]);
 
-    expect(report.resolved).toEqual(["203.0.113.7"]);
+    expect(report.resolved).toEqual([PUBLIC_IP]);
     expect(report.warnings).toEqual([]);
   });
 
   test("hop loopback em desenvolvimento não gera aviso", () => {
-    const report = runProbe("development", [{ atMs: 0, forwardedFor: "::ffff:127.0.0.1" }]);
+    const report = runProbe("development", [{ atMs: 0, forwardedFor: PROXY_LOOPBACK }]);
 
-    expect(report.resolved).toEqual(["::ffff:127.0.0.1"]);
+    expect(report.resolved).toEqual([PROXY_LOOPBACK]);
     expect(report.warnings).toEqual([]);
   });
 
   test("a janela de 5 minutos vale para todos os motivos juntos e reabre ao fim", () => {
     const report = runProbe("production", [
       { atMs: 0, forwardedFor: null },
-      { atMs: 1_000, forwardedFor: "nao-e-um-ip" },
-      { atMs: FIVE_MINUTES_MS - 1_000, forwardedFor: "10.20.30.40" },
-      { atMs: FIVE_MINUTES_MS + 1_000, forwardedFor: "10.20.30.40" },
+      { atMs: 1000, forwardedFor: NOT_AN_IP },
+      { atMs: FIVE_MINUTES_MS - 1000, forwardedFor: PRIVATE_IP },
+      { atMs: FIVE_MINUTES_MS + 1000, forwardedFor: PRIVATE_IP },
     ]);
 
-    expect(report.resolved).toEqual([null, null, "10.20.30.40", "10.20.30.40"]);
+    expect(report.resolved).toEqual([null, null, PRIVATE_IP, PRIVATE_IP]);
     expect(report.warnings).toHaveLength(2);
   });
 });
