@@ -95,6 +95,30 @@ test.describe("lista de pacientes por permissão", () => {
     await expect.soft(page.getByRole("button", { name: "Novo paciente" })).toHaveCount(0);
   });
 
+  test("no recorte do profissional, a busca sem resultado cita o termo e oferece limpar, em vez de dizer que ninguém foi atendido", async ({
+    page,
+    context,
+  }) => {
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/clients",
+      (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(EMPTY_LIST) })
+          : route.fallback(),
+    );
+
+    await switchAuth(context, { role: "professional" });
+    await page.goto("/patients");
+    await expect(emptyState(page, "Nenhum paciente atendido ainda")).toBeVisible();
+
+    await page.getByPlaceholder("Buscar por nome, CPF ou telefone...").fill("zezinho");
+
+    const noResult = emptyState(page, "Nenhum paciente encontrado");
+    await expect(noResult).toContainText("Nenhum paciente corresponde a “zezinho”.");
+    await expect.soft(noResult.getByRole("button", { name: "Limpar busca" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Nenhum paciente atendido ainda" })).toHaveCount(0);
+  });
+
   test("só com acesso total ao prontuário, sem ver pacientes nem prontuário, a lista e a ficha negam acesso", async ({
     page,
     context,

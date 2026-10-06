@@ -121,38 +121,13 @@ export function ClientsPage() {
               {!isLoading && data?.data.length === 0 && (
                 <LuxTr>
                   <LuxTd colSpan={COLUMN_COUNT} className="p-0">
-                    {debouncedSearch ? (
-                      <LuxEmptyState
-                        icon={<SearchX className="size-6" />}
-                        title="Nenhum paciente encontrado"
-                        message={`Nenhum paciente corresponde a “${debouncedSearch}”.`}
-                        action={
-                          <Button variant="outline" onClick={clearSearch}>
-                            Limpar busca
-                          </Button>
-                        }
-                      />
-                    ) : attendedOnly ? (
-                      <LuxEmptyState
-                        icon={<Users className="size-6" />}
-                        title="Nenhum paciente atendido ainda"
-                        message="Aqui aparecem os pacientes que você já atendeu. Eles entram na lista quando um atendimento seu com eles começa."
-                      />
-                    ) : (
-                      <LuxEmptyState
-                        icon={<Users className="size-6" />}
-                        title="Nenhum paciente encontrado"
-                        message="O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento."
-                        action={
-                          canCreate && (
-                            <Button onClick={() => setDrawerOpen(true)}>
-                              <UserPlus className="size-4" />
-                              Cadastrar paciente
-                            </Button>
-                          )
-                        }
-                      />
-                    )}
+                    <ClientsEmptyState
+                      search={debouncedSearch}
+                      attendedOnly={attendedOnly}
+                      canCreate={canCreate}
+                      onClearSearch={clearSearch}
+                      onCreate={() => setDrawerOpen(true)}
+                    />
                   </LuxTd>
                 </LuxTr>
               )}
@@ -177,5 +152,60 @@ export function ClientsPage() {
 
       {canCreate && <ClientFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />}
     </div>
+  );
+}
+
+function ClientsEmptyState({
+  search,
+  attendedOnly,
+  canCreate,
+  onClearSearch,
+  onCreate,
+}: Readonly<{
+  search: string;
+  attendedOnly: boolean;
+  canCreate: boolean;
+  onClearSearch: () => void;
+  onCreate: () => void;
+}>) {
+  if (search) {
+    return (
+      <LuxEmptyState
+        icon={<SearchX className="size-6" />}
+        title="Nenhum paciente encontrado"
+        message={`Nenhum paciente corresponde a “${search}”.`}
+        action={
+          <Button variant="outline" onClick={onClearSearch}>
+            Limpar busca
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (attendedOnly) {
+    return (
+      <LuxEmptyState
+        icon={<Users className="size-6" />}
+        title="Nenhum paciente atendido ainda"
+        message="Aqui aparecem os pacientes que você já atendeu. Eles entram na lista quando um atendimento seu com eles começa."
+      />
+    );
+  }
+
+  return (
+    <LuxEmptyState
+      icon={<Users className="size-6" />}
+      title="Nenhum paciente encontrado"
+      message="O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento."
+      action={
+        canCreate && (
+          <Button onClick={onCreate}>
+            <UserPlus className="size-4" />
+            Cadastrar paciente
+          </Button>
+        )
+      }
+    />
   );
 }
