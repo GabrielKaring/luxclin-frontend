@@ -2,7 +2,7 @@
 
 import { Tags } from "lucide-react";
 import { Cell, Pie, PieChart } from "recharts";
-import { isForbidden } from "@/shared/lib/financial/errors";
+import { isForbidden } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import {
   isProcedureCategory,

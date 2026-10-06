@@ -1,6 +1,6 @@
 "use client";
 
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
@@ -8,11 +8,11 @@ import {
   LuxAccessDenied,
   LuxLoadFailed,
   LuxPageHeader,
+  LuxRefreshFailed,
   LuxRetryButton,
   LuxStatCard,
 } from "@/shared/ui";
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
-import { failureMessage, isForbidden } from "../lib/errors";
 import { attendancesLabel } from "../lib/header";
 import { ProfessionalPanelSkeleton } from "./ProfessionalPanelSkeleton";
 import { UpcomingAppointments } from "./UpcomingAppointments";
@@ -62,7 +62,11 @@ export function ProfessionalPanel({
     );
   }
 
-  if (isError || !data) {
+  const retry = isUserRetryable(error) ? (
+    <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+  ) : undefined;
+
+  if (!data || isForbidden(error)) {
     if (isForbidden(error)) {
       return (
         <div>
@@ -78,11 +82,7 @@ export function ProfessionalPanel({
         <LuxLoadFailed
           title="Não foi possível carregar os seus indicadores"
           message={failureMessage(error)}
-          action={
-            isUserRetryable(error) ? (
-              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
-            ) : undefined
-          }
+          action={retry}
         />
       </div>
     );
@@ -93,6 +93,12 @@ export function ProfessionalPanel({
       {header(`${today} · ${attendancesLabel(data.today.total)}`)}
 
       <div className="space-y-6">
+        <LuxRefreshFailed
+          failed={isError}
+          message="Não foi possível atualizar os seus indicadores. Você está vendo os últimos dados carregados."
+          detail={failureMessage(error)}
+          action={retry}
+        />
         <DayIndicators data={data} />
         <UpcomingAppointments
           appointments={data.upcoming}

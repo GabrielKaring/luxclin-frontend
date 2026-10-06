@@ -1,11 +1,19 @@
-import { isAutoRetryableStatus, isRetryableStatus, TOO_MANY_REQUESTS } from "./http-status";
+import {
+  FORBIDDEN,
+  isAutoRetryableStatus,
+  isRetryableStatus,
+  TOO_MANY_REQUESTS,
+} from "./http-status";
 import { DEFAULT_WAIT_SECONDS, waitMessage } from "./throttle";
+
+const FORBIDDEN_CODE = "FORBIDDEN";
 
 export class HttpLoadError extends Error {
   constructor(
     public readonly status: number,
     message: string,
     public readonly retryAfterSeconds?: number,
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "HttpLoadError";
@@ -31,6 +39,13 @@ export function isAutoRetryable(error: unknown): boolean {
   if (!(error instanceof HttpLoadError)) return true;
 
   return isAutoRetryableStatus(error.status);
+}
+
+export function isForbidden(error: unknown): boolean {
+  if (!(error instanceof HttpLoadError)) return false;
+  if (error.code !== undefined) return error.code === FORBIDDEN_CODE;
+
+  return error.status === FORBIDDEN;
 }
 
 export function throttleSeconds(error: unknown): number | undefined {

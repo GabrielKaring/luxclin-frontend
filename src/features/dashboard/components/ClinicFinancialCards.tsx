@@ -2,8 +2,7 @@
 
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { isForbidden } from "@/shared/lib/financial/errors";
-import { isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
+import { isForbidden, isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
@@ -23,7 +22,6 @@ interface ClinicFinancialCardsProps {
   period: string;
   dayDelta?: Delta;
   usesCommission: boolean;
-  showsFinancial: boolean;
 }
 
 interface SourceState {
@@ -39,14 +37,11 @@ export function ClinicFinancialCards({
   period,
   dayDelta,
   usesCommission,
-  showsFinancial,
 }: Readonly<ClinicFinancialCardsProps>) {
   const summary = useFinancialSummary(period, "", { staleTime: DASHBOARD_STALE_TIME });
   const daily = useRevenueDaily(period, "", DASHBOARD_STALE_TIME);
 
   if (summary.isPending || daily.isPending) {
-    if (!showsFinancial) return null;
-
     return (
       <>
         <LuxStatCardSkeleton />

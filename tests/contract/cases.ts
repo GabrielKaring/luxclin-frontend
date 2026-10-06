@@ -239,6 +239,13 @@ const CADASTROS: ContractCase[] = [
     expectedStatus: 201,
   },
   {
+    name: "profissional lista os pacientes que atendeu",
+    method: "GET",
+    path: "/api/v1/clients",
+    role: "professional",
+    expectedStatus: 200,
+  },
+  {
     name: "equipe de profissionais listada",
     method: "GET",
     path: "/api/v1/professionals",
@@ -1704,6 +1711,60 @@ const PORTAL: ContractCase[] = [
   },
 ];
 
+const PERMISSOES: ContractCase[] = [
+  {
+    name: "matriz de permissões lida pelo dono",
+    method: "GET",
+    path: "/api/v1/settings/permissions",
+    role: "owner",
+    expectedStatus: 200,
+  },
+  {
+    name: "profissional tentando ler a matriz de permissões",
+    method: "GET",
+    path: "/api/v1/settings/permissions",
+    role: "professional",
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+  {
+    name: "profissional tentando alterar as permissões da recepção",
+    method: "PUT",
+    path: "/api/v1/settings/permissions/receptionist",
+    role: "professional",
+    body: { permissions: ["appointments.view-all"] },
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+  {
+    name: "permissões do administrador com chave repetida e chave fora da matriz",
+    method: "PUT",
+    path: "/api/v1/settings/permissions/admin",
+    role: "owner",
+    body: { permissions: ["patients.view", "nao.existe", "patients.view"] },
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "permissões válidas do proprietário recusadas por ele não ser editável",
+    method: "PUT",
+    path: "/api/v1/settings/permissions/owner",
+    role: "owner",
+    body: { permissions: ["patients.view"] },
+    expectedStatus: 403,
+    expectedCode: "FORBIDDEN",
+  },
+  {
+    name: "papel de cliente fora da matriz de permissões",
+    method: "PUT",
+    path: "/api/v1/settings/permissions/client",
+    role: "owner",
+    body: { permissions: [] },
+    expectedStatus: 404,
+    expectedCode: "NOT_FOUND",
+  },
+];
+
 const ONBOARDING: ContractCase[] = [
   {
     name: "sessão de onboarding sem token",
@@ -1777,6 +1838,7 @@ export const CASES: readonly ContractCase[] = [
   ...SESSAO,
   ...RENOVACAO,
   ...PORTAL,
+  ...PERMISSOES,
   ...ONBOARDING,
   ...FORBIDDEN,
 ];

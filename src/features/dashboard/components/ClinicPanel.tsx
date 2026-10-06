@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
+import { useCan } from "@/shared/providers/permissions-provider";
 import {
   Button,
   LuxAccessDenied,
   LuxLoadFailed,
   LuxPageHeader,
+  LuxRefreshFailed,
   LuxRetryButton,
   LuxStatCard,
 } from "@/shared/ui";
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
-import { failureMessage, isForbidden } from "../lib/errors";
 import { appointmentsLabel } from "../lib/header";
 import {
   occupancySub,
@@ -36,11 +37,12 @@ interface ClinicPanelProps {
   greeting: string;
   today: string;
   usesCommission: boolean;
-  showsFinancial: boolean;
   timeZone?: string;
 }
 
 function NewAppointmentAction() {
+  if (!useCan("appointments.create")) return null;
+
   return (
     <Button asChild>
       <Link href="/appointments">
@@ -55,9 +57,10 @@ export function ClinicPanel({
   greeting,
   today,
   usesCommission,
-  showsFinancial,
   timeZone,
 }: Readonly<ClinicPanelProps>) {
+  const showsFinancial = useCan("financial.view-reports");
+  const showsAgenda = useCan("appointments.view-all");
   const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
 
   const header = (subtitle: string) => (
@@ -68,12 +71,16 @@ export function ClinicPanel({
     return (
       <div>
         {header(today)}
-        <ClinicPanelSkeleton usesCommission={usesCommission} showsFinancial={showsFinancial} />
+        <ClinicPanelSkeleton usesCommission={usesCommission} />
       </div>
     );
   }
 
-  if (isError || !data) {
+  const retry = isUserRetryable(error) ? (
+    <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+  ) : undefined;
+
+  if (!data || isForbidden(error)) {
     if (isForbidden(error)) {
       return (
         <div>
@@ -89,11 +96,7 @@ export function ClinicPanel({
         <LuxLoadFailed
           title="Não foi possível carregar os indicadores da clínica"
           message={failureMessage(error)}
-          action={
-            isUserRetryable(error) ? (
-              <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
-            ) : undefined
-          }
+          action={retry}
         />
       </div>
     );
@@ -112,6 +115,12 @@ export function ClinicPanel({
       {header(`${today} · ${appointmentsLabel(day.total)}`)}
 
       <div className="space-y-6">
+        <LuxRefreshFailed
+          failed={isError}
+          message="Não foi possível atualizar os indicadores da clínica. Você está vendo os últimos dados carregados."
+          detail={failureMessage(error)}
+          action={retry}
+        />
         <ClinicReviewBanner />
         <ClinicInactiveResources resources={data.inactive_resources} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -145,23 +154,28 @@ export function ClinicPanel({
             delta={procedimentos?.label}
             deltaDir={procedimentos?.dir}
           />
-          <ClinicFinancialCards
-            date={day.date}
-            period={month.period}
-            dayDelta={faturamentoDoDia}
-            usesCommission={usesCommission}
-            showsFinancial={showsFinancial}
-          />
+          {showsFinancial && (
+            <ClinicFinancialCards
+              date={day.date}
+              period={month.period}
+              dayDelta={faturamentoDoDia}
+              usesCommission={usesCommission}
+            />
+          )}
         </div>
 
-        <div
-          className={
-            showsFinancial ? "grid items-stretch gap-4 xl:grid-cols-[1.4fr_1fr]" : "space-y-6"
-          }
-        >
-          <ClinicUpcoming date={day.date} timeZone={timeZone} />
-          <ClinicRevenueChart period={month.period} showsFinancial={showsFinancial} />
-        </div>
+        {(showsAgenda || showsFinancial) && (
+          <div
+            className={
+              showsFinancial && showsAgenda
+                ? "grid items-stretch gap-4 xl:grid-cols-[1.4fr_1fr]"
+                : "space-y-6"
+            }
+          >
+            {showsAgenda && <ClinicUpcoming date={day.date} timeZone={timeZone} />}
+            {showsFinancial && <ClinicRevenueChart period={month.period} />}
+          </div>
+        )}
 
         <ClinicActivity timeZone={timeZone} />
       </div>

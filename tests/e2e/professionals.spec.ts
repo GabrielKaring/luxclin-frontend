@@ -388,19 +388,35 @@ test.describe("estados da listagem", () => {
   });
 });
 
-test("recepção e profissional que abrem a URL recebem acesso negado, e o admin cujo perfil é recusado vê acesso não confirmado", async ({
+test("a recepção abre a equipe só com Ver agenda, sem gestão, indicadores nem financeiro; o profissional recebe acesso negado; e o admin cujo perfil é recusado vê acesso não confirmado", async ({
   page,
   context,
 }) => {
-  for (const role of ["receptionist", "professional"] as const) {
-    await openAs(page, context, { role });
-    await expect(page.getByRole("heading", { name: "Sem permissão de acesso", exact: true }), role).toBeVisible();
-    await expect
-      .soft(page.getByText("Seu perfil não tem acesso à gestão de profissionais.", { exact: false }), role)
-      .toBeVisible();
-    await expect.soft(page.getByText(/na equipe/), role).toHaveCount(0);
-    await expect.soft(cardNames(page), role).toHaveCount(0);
+  const metricsRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === METRICS_ENDPOINT) metricsRequests.push(request.url());
+  });
+
+  await openAs(page, context, { role: "receptionist" });
+  await expect(cardNames(page).first()).toBeVisible();
+  await expect.soft(page.getByText(/na equipe/)).toBeVisible();
+  await expect.soft(page.getByRole("button", { name: "Novo profissional" })).toHaveCount(0);
+  await expect.soft(page.getByRole("button", { name: /^Ações de / })).toHaveCount(0);
+  await expect.soft(page.getByRole("link", { name: /^Financeiro de / })).toHaveCount(0);
+  await expect.soft(page.getByText("Carregando indicadores")).toHaveCount(0);
+  for (const label of MONTH_INDICATORS) {
+    await expect.soft(page.getByText(label, { exact: true }), label).toHaveCount(0);
   }
+  await expect.soft(page.getByRole("heading", { name: "Sem permissão de acesso" })).toHaveCount(0);
+  expect.soft(metricsRequests).toEqual([]);
+
+  await openAs(page, context, { role: "professional" });
+  await expect(page.getByRole("heading", { name: "Sem permissão de acesso", exact: true })).toBeVisible();
+  await expect
+    .soft(page.getByText("Seu perfil não tem acesso à gestão de profissionais.", { exact: false }))
+    .toBeVisible();
+  await expect.soft(page.getByText(/na equipe/)).toHaveCount(0);
+  await expect.soft(cardNames(page)).toHaveCount(0);
 
   await seedAuth(context, { role: "admin" });
   await page.goto("/dashboard");

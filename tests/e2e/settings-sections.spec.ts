@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError } from "./fixtures/proxy-mock";
-import { AUTH_SESSIONS, CLINIC_SETTINGS } from "./stub/fixtures";
+import { AUTH_SESSIONS, CLINIC_SETTINGS, ROLE_PERMISSIONS } from "./stub/fixtures";
 
 const SETTINGS_PATH = "/api/proxy/api/v1/clinic/settings";
 
@@ -93,13 +93,37 @@ test("navegação sem notificações, e o endereço antigo dessa seção abre a 
   await page.goto("/settings?section=notifications");
 
   const nav = page.getByRole("navigation", { name: "Seções das configurações" });
-  await expect(nav.getByRole("button")).toHaveText(["Clínica", "Equipe", "Segurança"]);
+  await expect(nav.getByRole("button")).toHaveText([
+    "Clínica",
+    "Equipe",
+    "Permissões",
+    "Segurança",
+  ]);
   await expect(nav.getByRole("button", { name: "Clínica", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
   await expect.soft(page.getByRole("heading", { name: "Dias e horários de atendimento" })).toBeVisible();
   await expect.soft(page.getByRole("switch", { name: "Revisão da agenda", exact: true })).toHaveCount(0);
+});
+
+test("sem gerenciar as permissões da equipe não há a seção Permissões, e o endereço dela abre a Clínica", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, {
+    role: "admin",
+    permissions: ROLE_PERMISSIONS.admin.filter((key) => key !== "settings.manage-team"),
+  });
+  await page.goto("/settings?section=permissions");
+
+  const nav = page.getByRole("navigation", { name: "Seções das configurações" });
+  await expect(nav.getByRole("button")).toHaveText(["Clínica", "Equipe", "Segurança"]);
+  await expect(nav.getByRole("button", { name: "Clínica", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect.soft(page.getByRole("table", { name: "Permissões por papel" })).toHaveCount(0);
 });
 
 test.describe("configurações — sessões ativas", () => {
@@ -142,7 +166,7 @@ test.describe("configurações — sessões ativas", () => {
   test("encerrar todas chama a rota sem id e leva ao login", async ({ page, context }) => {
     await seedAuth(context, { role: "receptionist" });
     const deletes = trackSessionDeletes(page);
-    await page.goto("/settings");
+    await page.goto("/settings?section=security");
 
     await page.getByRole("button", { name: "Encerrar todas", exact: true }).click();
     const dialog = page.getByRole("dialog");

@@ -78,7 +78,7 @@ export {
   LuxTableSkeleton,
 } from "./primitives/lux-skeleton";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
-export { LuxLoadFailed, LuxRetryButton } from "./primitives/lux-load-failed";
+export { LuxLoadFailed, LuxRefreshFailed, LuxRetryButton } from "./primitives/lux-load-failed";
 export { LuxProfileUnavailable } from "./primitives/lux-profile-unavailable";
 export { LuxAccessUnconfirmed } from "./primitives/lux-access-unconfirmed";
 export { LuxAvatar, avatarColor } from "./primitives/lux-avatar";

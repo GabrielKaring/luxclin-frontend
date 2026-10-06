@@ -337,7 +337,7 @@ test.describe("reagendamento a partir do agendamento faltoso", () => {
   }) => {
     const missed: Planned = { ...NO_SHOW, start: 300, end: 360, patient: "Faltou Mais Tarde" };
     await serveAgenda(page, [missed]);
-    await page.goto("/appointments");
+    await page.goto(`/appointments?date=${TODAY}`);
 
     await freeSlotAt(page, "11:00").click();
     const drawer = createDrawer(page);

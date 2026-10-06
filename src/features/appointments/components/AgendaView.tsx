@@ -22,8 +22,8 @@ import { todayDate } from "@/shared/lib/datetime";
 import { describeInReview, describePeriod } from "../lib/labels";
 import { agendaPeriod, type AgendaRange } from "../lib/period";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
-import { isForbidden } from "@/shared/lib/appointments/errors";
-import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import { useCan } from "@/shared/providers/permissions-provider";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaCalendar } from "./AgendaCalendar";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
@@ -31,28 +31,26 @@ import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 import { EditAppointmentDrawer } from "./EditAppointmentDrawer";
 
 interface AgendaViewProps {
-  canManage: boolean;
-  canFilterResources?: boolean;
-  canOpenMedicalRecord?: boolean;
   initialDate?: string;
   initialAppointmentId?: string;
   initialProfessionalId?: string;
 }
 
 export function AgendaView({
-  canManage,
-  canFilterResources = false,
-  canOpenMedicalRecord,
   initialDate,
   initialAppointmentId,
   initialProfessionalId,
 }: Readonly<AgendaViewProps>) {
+  const canCreate = useCan("appointments.create");
+  const canEdit = useCan("appointments.edit");
+  const canFilterProfessionals = useCan("professionals.view");
+  const canFilterResources = useCan("resources.manage");
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
   const [range, setRange] = useState<AgendaRange>(initialAppointmentId ? "day" : "week");
   const { filters, confirmingProfessional, setFilters, professionals } = useAgendaFilters(
     initialProfessionalId,
-    canManage,
+    canFilterProfessionals,
   );
   const { professionalId, roomId, equipmentId } = filters;
   const [createOpen, setCreateOpen] = useState(false);
@@ -78,7 +76,7 @@ export function AgendaView({
     [data, roomId, equipmentId],
   );
   const { data: inReview } = useAppointmentsInReview(professionalId, {
-    enabled: canManage && !confirmingProfessional,
+    enabled: canEdit && !confirmingProfessional,
   });
   const review = inReview?.firstDate
     ? { count: inReview.count, firstDate: inReview.firstDate }
@@ -133,7 +131,7 @@ export function AgendaView({
         title="Agenda"
         subtitle={data ? describePeriod(period.label, appointments.length) : period.label}
         actions={
-          canManage && (
+          canCreate && (
             <Button onClick={() => openCreate()}>
               <CalendarPlus className="size-4" />
               Novo agendamento
@@ -158,8 +156,6 @@ export function AgendaView({
             onDateChange={setDate}
             range={range}
             onRangeChange={setRange}
-            showFilters={canManage}
-            showResourceFilters={canFilterResources}
             filters={filters}
             onFiltersChange={setFilters}
             professionals={professionals}
@@ -189,13 +185,13 @@ export function AgendaView({
               today={todayDate(timeZone)}
               appointments={appointments}
               professionals={columns}
-              onSelectSlot={canManage ? openCreate : undefined}
+              onSelectSlot={canCreate ? openCreate : undefined}
               onSelectDay={(day) => {
                 setDate(day);
                 setRange("day");
               }}
               onSelectAppointment={(appointment) => select(appointment.id)}
-              onConfirmPresence={canManage ? confirmPresence : undefined}
+              onConfirmPresence={canEdit ? confirmPresence : undefined}
               confirmingIds={confirmingIds}
             />
           )}
@@ -207,10 +203,8 @@ export function AgendaView({
         appointment={selected}
         open={selected !== null}
         onOpenChange={(open) => !open && closeDetails()}
-        onEdit={canManage ? openEdit : undefined}
-        onReschedule={canManage ? openReschedule : undefined}
-        canManage={canManage}
-        canOpenMedicalRecord={canOpenMedicalRecord}
+        onEdit={openEdit}
+        onReschedule={openReschedule}
       />
       <EditAppointmentDrawer
         appointment={editing}

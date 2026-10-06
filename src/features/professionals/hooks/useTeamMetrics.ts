@@ -4,10 +4,10 @@ import { useRevenueByProfessional } from "@/shared/hooks/useRevenueByProfessiona
 import { currentPeriodAt, shiftPeriod } from "@/shared/lib/period";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
-export function useTeamMetrics() {
+export function useTeamMetrics({ enabled = true }: { enabled?: boolean } = {}) {
   const period = currentPeriodAt(useClinicTimezone());
-  const current = useRevenueByProfessional(period);
-  const previous = useRevenueByProfessional(shiftPeriod(period, -1));
+  const current = useRevenueByProfessional(period, { enabled });
+  const previous = useRevenueByProfessional(shiftPeriod(period, -1), { enabled });
 
   return { period, current, previous };
 }

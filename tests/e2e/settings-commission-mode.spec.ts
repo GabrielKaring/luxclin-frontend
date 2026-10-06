@@ -218,22 +218,23 @@ test("configuração ilegível avisa a falha em vez de oferecer uma troca às ce
   expect.soft(writes, "escritas na tela em falha").toEqual([]);
 });
 
-test("quem não é gestão não alcança o modelo de remuneração", async ({ page, context }) => {
+test("quem só vê a clínica lê o modelo de remuneração sem o botão de troca", async ({
+  page,
+  context,
+}) => {
   await seedAuth(context, { role: "professional" });
   const writes = trackWrites(page);
 
   await page.goto(SETTINGS_URL);
 
-  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
-  await expect.soft(page.getByText(SECTION_TITLE)).toHaveCount(0);
-  await expect.soft(modeButton(page, TURN_OFF)).toHaveCount(0);
-  await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
+  await expect(page.getByText(WITH_COMMISSION, { exact: true })).toBeVisible();
+  await expect.soft(page.getByText(SECTION_TITLE)).toBeVisible();
+  await expect(modeButton(page, TURN_OFF)).toHaveCount(0);
 
   await switchAuth(context, { role: "receptionist" });
   await page.goto(SETTINGS_URL);
 
-  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
-  await expect.soft(page.getByText(SECTION_TITLE)).toHaveCount(0);
-  await expect.soft(modeButton(page, TURN_ON)).toHaveCount(0);
-  expect.soft(writes, "escritas de quem não é gestão").toEqual([]);
+  await expect(page.getByText(WITH_COMMISSION, { exact: true })).toBeVisible();
+  await expect(modeButton(page, TURN_OFF)).toHaveCount(0);
+  expect.soft(writes, "escritas de quem só vê a clínica").toEqual([]);
 });

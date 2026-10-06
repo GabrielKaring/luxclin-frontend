@@ -1,9 +1,17 @@
-import { AnalyticsScreen } from "@/features/analytics/components/AnalyticsScreen";
+import { AnalyticsView } from "@/features/analytics/components/AnalyticsView";
+import { ACCESS_DENIED_MESSAGE } from "@/features/analytics/lib/recommendation";
+import { can } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
-import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
-import { hasPrivilegedRole } from "@/shared/types/user";
+import {
+  LuxAccessDenied,
+  LuxAccessUnconfirmed,
+  LuxPageHeader,
+  LuxProfileUnavailable,
+} from "@/shared/ui";
 
 export const metadata = { title: "Recomendações · Luxclin" };
+
+const TITLE = "Recomendações";
 
 interface AnalyticsPageProps {
   searchParams: Promise<{ client?: string | string[] }>;
@@ -21,7 +29,7 @@ export default async function AnalyticsPage({ searchParams }: Readonly<Analytics
   if (result.status === "forbidden") {
     return (
       <div>
-        <LuxPageHeader title="Recomendações" />
+        <LuxPageHeader title={TITLE} />
         <LuxAccessUnconfirmed />
       </div>
     );
@@ -30,16 +38,20 @@ export default async function AnalyticsPage({ searchParams }: Readonly<Analytics
   if (result.status === "unavailable") {
     return (
       <div>
-        <LuxPageHeader title="Recomendações" />
+        <LuxPageHeader title={TITLE} />
         <LuxProfileUnavailable />
       </div>
     );
   }
 
-  return (
-    <AnalyticsScreen
-      canView={hasPrivilegedRole(result.user.roles)}
-      initialClientId={singleParam(params.client)}
-    />
-  );
+  if (!can(result.user.permissions, "analytics.view")) {
+    return (
+      <div>
+        <LuxPageHeader title={TITLE} />
+        <LuxAccessDenied message={ACCESS_DENIED_MESSAGE} />
+      </div>
+    );
+  }
+
+  return <AnalyticsView initialClientId={singleParam(params.client)} />;
 }

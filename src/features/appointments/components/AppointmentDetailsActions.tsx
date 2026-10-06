@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui";
 
 interface AppointmentDetailsActionsProps {
   recordHref?: string;
-  isActionable: boolean;
+  showCheckIn: boolean;
   showEdit: boolean;
   showConfirm: boolean;
   showReschedule: boolean;
@@ -20,7 +20,7 @@ interface AppointmentDetailsActionsProps {
 }
 
 interface AppointmentDestructiveActionsProps {
-  isActionable: boolean;
+  showCancel: boolean;
   showNoShow: boolean;
   onNoShow: () => void;
   onCancel: () => void;
@@ -28,7 +28,7 @@ interface AppointmentDestructiveActionsProps {
 
 export function AppointmentDetailsActions({
   recordHref,
-  isActionable,
+  showCheckIn,
   showEdit,
   showConfirm,
   showReschedule,
@@ -66,26 +66,26 @@ export function AppointmentDetailsActions({
       )}
 
       {showConfirm && (
-        <Button variant={isActionable ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
+        <Button variant={showCheckIn ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
           <CheckCircle2 className="size-4" />
           Confirmar presença
         </Button>
       )}
 
-      {isActionable && (
+      {showCheckIn && (
         <Button onClick={onCheckIn} disabled={checkingIn}>
           <PlayCircle className="size-4" />
           Iniciar atendimento
         </Button>
       )}
 
-      {!isActionable && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
+      {!showCheckIn && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
     </>
   );
 }
 
 export function AppointmentDestructiveActions({
-  isActionable,
+  showCancel,
   showNoShow,
   onNoShow,
   onCancel,
@@ -99,7 +99,7 @@ export function AppointmentDestructiveActions({
         </Button>
       )}
 
-      {isActionable && (
+      {showCancel && (
         <Button variant="ghost" className="text-danger-fg hover:text-danger-fg" onClick={onCancel}>
           <XCircle className="size-4" />
           Cancelar agendamento

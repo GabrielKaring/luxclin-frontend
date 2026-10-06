@@ -1,8 +1,10 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
-import type { Role } from "./stub/fixtures";
+import { ROLE_PERMISSIONS, type Fault, type Role } from "./stub/fixtures";
 
 const sidebar = (page: Page): Locator => page.getByRole("complementary");
+
+const menuLinks = (page: Page): Locator => sidebar(page).getByRole("navigation").getByRole("link");
 
 const navItem = (page: Page, label: string): Locator =>
   sidebar(page).getByRole("link", { name: label, exact: true });
@@ -10,159 +12,14 @@ const navItem = (page: Page, label: string): Locator =>
 const groupHeading = (page: Page, label: string): Locator =>
   sidebar(page).getByText(label, { exact: true });
 
-async function openDashboardAs(
+async function openDashboard(
   page: Page,
   context: BrowserContext,
-  role: Role,
+  opts: { role: Role; permissions?: readonly string[]; fault?: Fault },
 ): Promise<void> {
-  await seedAuth(context, { role });
+  await seedAuth(context, opts);
   await page.goto("/dashboard");
 }
-
-const MANAGEMENT_ONLY_ITEMS = ["Profissionais", "Salas e equipamentos", "Recomendações"] as const;
-
-const PRIVILEGED: Role[] = ["admin", "owner"];
-const NON_PRIVILEGED: Role[] = ["receptionist", "professional"];
-
-test.describe("itens restritos à gestão", () => {
-  for (const role of PRIVILEGED) {
-    for (const label of MANAGEMENT_ONLY_ITEMS) {
-      test(`${role} vê o item ${label}`, async ({ page, context }) => {
-        await openDashboardAs(page, context, role);
-
-        await expect(navItem(page, label)).toBeVisible();
-      });
-    }
-  }
-
-  for (const role of NON_PRIVILEGED) {
-    for (const label of MANAGEMENT_ONLY_ITEMS) {
-      test(`${role} não vê o item ${label}`, async ({ page, context }) => {
-        await openDashboardAs(page, context, role);
-
-        await expect(navItem(page, label)).toHaveCount(0);
-      });
-    }
-  }
-});
-
-test.describe("grupos sem item visível", () => {
-  test("recepcionista não recebe o cabeçalho GESTÃO órfão", async ({ page, context }) => {
-    await openDashboardAs(page, context, "receptionist");
-
-    await expect(groupHeading(page, "GESTÃO")).toHaveCount(0);
-  });
-
-  test("GESTÃO sobrevive para o profissional, que ainda tem Comissões ali", async ({
-    page,
-    context,
-  }) => {
-    await openDashboardAs(page, context, "professional");
-
-    await expect(groupHeading(page, "GESTÃO")).toBeVisible();
-  });
-
-  test("OPERAÇÃO segue visível para a recepcionista, que não tem gating", async ({
-    page,
-    context,
-  }) => {
-    await openDashboardAs(page, context, "receptionist");
-
-    await expect(groupHeading(page, "OPERAÇÃO")).toBeVisible();
-  });
-});
-
-test.describe("item de configurações", () => {
-  for (const role of NON_PRIVILEGED) {
-    test(`${role} chega em configurações pelo menu e cai na própria conta`, async ({
-      page,
-      context,
-    }) => {
-      await openDashboardAs(page, context, role);
-
-      await expect(groupHeading(page, "AJUSTES")).toBeVisible();
-      await expect(navItem(page, "Configurações")).toHaveAttribute("href", "/settings");
-
-      await navItem(page, "Configurações").click();
-
-      await expect(page).toHaveURL(/\/settings$/);
-      await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
-    });
-  }
-});
-
-test.describe("item de comissões", () => {
-  for (const role of ["admin", "owner", "professional"] as Role[]) {
-    test(`${role} vê o item Comissões`, async ({ page, context }) => {
-      await openDashboardAs(page, context, role);
-
-      await expect(navItem(page, "Comissões")).toBeVisible();
-    });
-  }
-
-  test("recepcionista não vê o item Comissões", async ({ page, context }) => {
-    await openDashboardAs(page, context, "receptionist");
-
-    await expect(navItem(page, "Comissões")).toHaveCount(0);
-  });
-
-  test("Comissões aponta para o financeiro", async ({ page, context }) => {
-    await openDashboardAs(page, context, "admin");
-
-    await expect(navItem(page, "Comissões")).toHaveAttribute("href", "/financial");
-  });
-
-  for (const role of ["admin", "owner", "professional", "receptionist"] as Role[]) {
-    test(`o rótulo Repasses não existe mais no menu de ${role}`, async ({ page, context }) => {
-      await openDashboardAs(page, context, role);
-
-      await expect(sidebar(page).getByText("Repasses")).toHaveCount(0);
-    });
-  }
-});
-
-test.describe("item de agenda", () => {
-  test("o profissional perde a Agenda e mantém os destinos que consegue abrir", async ({
-    page,
-    context,
-  }) => {
-    await openDashboardAs(page, context, "professional");
-
-    await expect(navItem(page, "Pacientes")).toBeVisible();
-    await expect.soft(navItem(page, "Agenda")).toHaveCount(0);
-    await expect.soft(sidebar(page).getByText("Agenda", { exact: true })).toHaveCount(0);
-    await expect.soft(navItem(page, "Dashboard")).toBeVisible();
-    await expect.soft(navItem(page, "Dashboard")).toHaveAttribute("href", "/dashboard");
-  });
-
-  test("a recepcionista vê a Agenda e chega na grade por ela", async ({ page, context }) => {
-    await openDashboardAs(page, context, "receptionist");
-
-    await expect(navItem(page, "Agenda")).toBeVisible();
-    await expect.soft(navItem(page, "Dashboard")).toBeVisible();
-
-    await navItem(page, "Agenda").click();
-
-    await expect(page).toHaveURL(/\/appointments(\?|$)/);
-    await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
-  });
-});
-
-test.describe("item de equipamentos", () => {
-  test("o menu da gestão não tem item de Equipamentos, que virou aba de Salas e equipamentos", async ({
-    page,
-    context,
-  }) => {
-    await openDashboardAs(page, context, "admin");
-
-    await expect(navItem(page, "Equipamentos")).toHaveCount(0);
-    await expect.soft(sidebar(page).getByText("Equipamentos", { exact: true })).toHaveCount(0);
-    await expect.soft(sidebar(page).getByRole("link", { name: "Salas e equipamentos" })).toHaveAttribute(
-      "href",
-      "/rooms",
-    );
-  });
-});
 
 const FULL_MENU = [
   "Dashboard",
@@ -172,27 +29,116 @@ const FULL_MENU = [
   "Comissões",
   "Profissionais",
   "Salas e equipamentos",
+  "Recomendações",
   "Configurações",
-] as const;
+];
 
-test.describe("menu completo da gestão", () => {
-  for (const role of PRIVILEGED) {
-    test(`${role} continua vendo todos os itens do menu`, async ({ page, context }) => {
-      await openDashboardAs(page, context, role);
+const DEFAULT_MENU: Record<Exclude<Role, "client">, string[]> = {
+  owner: FULL_MENU,
+  admin: FULL_MENU,
+  professional: ["Dashboard", "Pacientes", "Comissões", "Configurações"],
+  receptionist: ["Dashboard", "Agenda", "Pacientes", "Profissionais", "Configurações"],
+};
 
-      for (const label of FULL_MENU) {
-        await expect(navItem(page, label)).toBeVisible();
-      }
+test.describe("menu com as permissões padrão de cada papel", () => {
+  for (const [role, labels] of Object.entries(DEFAULT_MENU)) {
+    test(`${role} vê exatamente ${labels.join(", ")}`, async ({ page, context }) => {
+      await openDashboard(page, context, { role: role as Role });
+
+      await expect(menuLinks(page)).toHaveText(labels);
+    });
+  }
+});
+
+const ITEM_BY_PERMISSION: [permission: string, label: string][] = [
+  ["dashboard.view", "Dashboard"],
+  ["appointments.view-own", "Dashboard"],
+  ["appointments.view-all", "Agenda"],
+  ["patients.view", "Pacientes"],
+  ["medical-records.view", "Pacientes"],
+  ["settings.manage-services", "Procedimentos"],
+  ["financial.view-own-commissions", "Comissões"],
+  ["financial.view-reports", "Comissões"],
+  ["professionals.view", "Profissionais"],
+  ["resources.manage", "Salas e equipamentos"],
+  ["analytics.view", "Recomendações"],
+];
+
+test.describe("item do menu liberado pela permissão, independente do papel", () => {
+  for (const [permission, label] of ITEM_BY_PERMISSION) {
+    test(`só com ${permission}, o profissional vê ${label} e Configurações`, async ({
+      page,
+      context,
+    }) => {
+      await openDashboard(page, context, { role: "professional", permissions: [permission] });
+
+      await expect(menuLinks(page)).toHaveText([label, "Configurações"]);
     });
   }
 
-  for (const role of PRIVILEGED) {
-    test(`${role} mantém os três grupos do menu`, async ({ page, context }) => {
-      await openDashboardAs(page, context, role);
+  test("o owner com a matriz vazia fica só com Configurações, sem os cabeçalhos dos grupos vazios", async ({
+    page,
+    context,
+  }) => {
+    await openDashboard(page, context, { role: "owner", permissions: [] });
 
-      await expect(groupHeading(page, "OPERAÇÃO")).toBeVisible();
-      await expect(groupHeading(page, "GESTÃO")).toBeVisible();
-      await expect(groupHeading(page, "AJUSTES")).toBeVisible();
+    await expect(menuLinks(page)).toHaveText(["Configurações"]);
+    await expect.soft(groupHeading(page, "OPERAÇÃO")).toHaveCount(0);
+    await expect.soft(groupHeading(page, "GESTÃO")).toHaveCount(0);
+    await expect.soft(groupHeading(page, "AJUSTES")).toBeVisible();
+  });
+});
+
+test.describe("clínica sem comissão", () => {
+  test("o profissional com relatórios financeiros vê o item Financeiro", async ({
+    page,
+    context,
+  }) => {
+    await openDashboard(page, context, {
+      role: "professional",
+      fault: "clinic-without-commission",
+      permissions: [...ROLE_PERMISSIONS.professional, "financial.view-reports"],
     });
-  }
+
+    await expect(navItem(page, "Financeiro")).toHaveAttribute("href", "/financial");
+    await expect.soft(navItem(page, "Comissões")).toHaveCount(0);
+  });
+
+  test("o admin sem relatórios financeiros perde o item, mesmo vendo as próprias comissões", async ({
+    page,
+    context,
+  }) => {
+    await openDashboard(page, context, {
+      role: "admin",
+      fault: "clinic-without-commission",
+      permissions: ROLE_PERMISSIONS.admin.filter((key) => key !== "financial.view-reports"),
+    });
+
+    await expect(navItem(page, "Profissionais")).toBeVisible();
+    await expect(sidebar(page).getByText("Financeiro", { exact: true })).toHaveCount(0);
+    await expect.soft(sidebar(page).getByText("Comissões", { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("permissões malformadas no perfil", () => {
+  test("perfil sem o campo de permissões abre a tela só com Configurações no menu", async ({
+    page,
+    context,
+  }) => {
+    await openDashboard(page, context, { role: "admin", fault: "me-without-permissions" });
+
+    await expect(menuLinks(page)).toHaveText(["Configurações"]);
+  });
+
+  test("chave de permissão desconhecida é ignorada sem derrubar o menu", async ({
+    page,
+    context,
+  }) => {
+    await openDashboard(page, context, {
+      role: "receptionist",
+      permissions: ["financial.view-everything", "professionals.view", "*"],
+    });
+
+    await expect(menuLinks(page)).toHaveText(["Profissionais", "Configurações"]);
+  });
 });

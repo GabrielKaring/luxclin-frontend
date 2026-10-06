@@ -6,34 +6,26 @@ import { MedicalRecordsView } from "./MedicalRecordsView";
 interface MedicalRecordsScreenProps {
   patientId: string;
   appointmentId: string;
-  canView: boolean;
-  canManageLgpd?: boolean;
 }
 
 export function MedicalRecordsScreen({
   patientId,
   appointmentId,
-  canView,
-  canManageLgpd,
 }: Readonly<MedicalRecordsScreenProps>) {
-  if (!canView) {
-    return (
-      <div>
-        <BackToPatient patientId={patientId} />
-        <LuxPageHeader title="Prontuário do paciente" />
-        <LuxAccessDenied message="Seu perfil não tem acesso ao prontuário dos pacientes. Fale com um administrador da clínica se precisar dele." />
-      </div>
-    );
-  }
-
   return (
     <div>
       <BackToPatient patientId={patientId} />
-      <MedicalRecordsView
-        patientId={patientId}
-        appointmentId={appointmentId}
-        canManageLgpd={canManageLgpd}
-      />
+      <MedicalRecordsView patientId={patientId} appointmentId={appointmentId} />
+    </div>
+  );
+}
+
+export function MedicalRecordsAccessDenied({ patientId }: Readonly<{ patientId: string }>) {
+  return (
+    <div>
+      <BackToPatient patientId={patientId} />
+      <LuxPageHeader title="Prontuário do paciente" />
+      <LuxAccessDenied message="Seu perfil não tem acesso ao prontuário dos pacientes. Fale com um administrador da clínica se precisar dele." />
     </div>
   );
 }

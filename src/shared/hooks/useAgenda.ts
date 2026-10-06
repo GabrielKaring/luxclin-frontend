@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { AgendaLoadError } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
-import { isAutoRetryable } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { Appointment } from "@/shared/types/appointment";
@@ -26,7 +25,7 @@ export function useAgenda(
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
       if (!response.ok) {
-        throw new AgendaLoadError(
+        throw new HttpLoadError(
           response.status,
           "Erro ao carregar a agenda.",
           parseRetryAfterSeconds(response),

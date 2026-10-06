@@ -2,10 +2,9 @@
 
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
-import { isForbidden } from "@/shared/lib/appointments/errors";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -18,7 +17,6 @@ import {
 } from "@/shared/ui";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
-import { failureMessage } from "../lib/errors";
 
 const WINDOW_HOURS = 4;
 const ROWS = [0, 1, 2];

@@ -16,13 +16,19 @@ interface SidebarUser {
 interface SidebarProps {
   counts?: Record<string, number>;
   user?: SidebarUser;
-  roles?: string[];
+  permissions?: readonly string[];
   features?: NavFeatures;
   onLogout?: () => void | Promise<void>;
 }
 
-export function Sidebar({ counts = {}, user, roles, features, onLogout }: Readonly<SidebarProps>) {
-  const groups = visibleNav(roles, features);
+export function Sidebar({
+  counts = {},
+  user,
+  permissions,
+  features,
+  onLogout,
+}: Readonly<SidebarProps>) {
+  const groups = visibleNav(permissions, features);
 
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-neutral-200 bg-neutral-100 px-4 py-5">

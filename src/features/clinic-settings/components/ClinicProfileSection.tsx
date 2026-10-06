@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { parseFieldErrors } from "@/shared/api";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { useCan } from "@/shared/providers/permissions-provider";
 import {
   Button,
   Card,
@@ -71,6 +72,7 @@ const orNull = (value: string | undefined) => value || null;
 
 export function ClinicProfileSection() {
   const hydrated = useHydrated();
+  const canManage = useCan("settings.manage-clinic");
   const { data, isPending, isError, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
 
@@ -134,7 +136,7 @@ export function ClinicProfileSection() {
           <CardTitle>Dados da clínica</CardTitle>
           <CardDescription>Estas informações aparecem em recibos e comunicações</CardDescription>
         </div>
-        {data && (
+        {data && canManage && (
           <Button form={FORM_ID} type="submit" disabled={!hydrated || update.isPending}>
             {update.isPending ? "Salvando..." : "Salvar alterações"}
           </Button>
@@ -156,25 +158,26 @@ export function ClinicProfileSection() {
             method="post"
             noValidate
             onSubmit={form.handleSubmit(onSubmit)}
-            className="grid gap-4 sm:grid-cols-2"
           >
-            {FIELDS.map((field) => {
-              const error = fieldError(field.name);
+            <fieldset disabled={!canManage} className="grid min-w-0 gap-4 sm:grid-cols-2">
+              {FIELDS.map((field) => {
+                const error = fieldError(field.name);
 
-              return (
-                <div key={field.name} className="space-y-1">
-                  <Label htmlFor={`clinic-${field.name}`}>{field.label}</Label>
-                  <Input
-                    id={`clinic-${field.name}`}
-                    type={field.type}
-                    maxLength={field.maxLength}
-                    aria-invalid={error ? true : undefined}
-                    {...form.register(field.name)}
-                  />
-                  {error && <p className="text-body-sm text-danger-fg">{error}</p>}
-                </div>
-              );
-            })}
+                return (
+                  <div key={field.name} className="space-y-1">
+                    <Label htmlFor={`clinic-${field.name}`}>{field.label}</Label>
+                    <Input
+                      id={`clinic-${field.name}`}
+                      type={field.type}
+                      maxLength={field.maxLength}
+                      aria-invalid={error ? true : undefined}
+                      {...form.register(field.name)}
+                    />
+                    {error && <p className="text-body-sm text-danger-fg">{error}</p>}
+                  </div>
+                );
+              })}
+            </fieldset>
           </form>
         )}
       </CardContent>

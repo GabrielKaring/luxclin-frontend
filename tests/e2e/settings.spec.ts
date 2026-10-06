@@ -1139,9 +1139,6 @@ async function countGatedRequests(
   return () => ({ ...counts });
 }
 
-const ACCESS_DENIED_MESSAGE =
-  "Seu perfil não tem acesso às configurações da clínica. Fale com um administrador se precisar dele.";
-
 function accessDeniedTitle(page: import("@playwright/test").Page) {
   return page.getByRole("heading", { name: "Sem permissão de acesso" });
 }
@@ -1155,46 +1152,32 @@ function readFailureTitle(page: import("@playwright/test").Page) {
   return page.getByRole("heading", { name: "Não foi possível carregar seu acesso" });
 }
 
-async function expectGatedSettingsScreen(
+async function expectReadOnlyClinic(
   page: import("@playwright/test").Page,
   counts: () => GatedCounts,
 ) {
-  await expect(page.getByRole("heading", { name: "Trocar minha senha" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Seções das configurações" });
+  await expect(nav.getByRole("button")).toHaveText(["Clínica", "Segurança"]);
+  await expect
+    .soft(nav.getByRole("button", { name: "Clínica", exact: true }))
+    .toHaveAttribute("aria-current", "page");
   await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
-  await expect.soft(page.getByText(ACCESS_DENIED_MESSAGE)).toHaveCount(0);
   await expect.soft(page.getByText(SETTINGS_SUBTITLE)).toBeVisible();
-  await expect.soft(page.getByLabel("Senha atual", { exact: true })).toBeVisible();
-  await expect
-    .soft(page.getByRole("button", { name: "Salvar nova senha", exact: true }))
-    .toBeEnabled();
 
-  await expect.soft(readFailureTitle(page)).toHaveCount(0);
-
-  await expect
-    .soft(page.getByRole("heading", { name: "Configurações", exact: true }))
-    .toBeVisible();
-  await expect
-    .soft(page.getByRole("navigation", { name: "Seções das configurações" }))
-    .toHaveCount(0);
-
-  await expect
-    .soft(page.getByRole("heading", { name: "Dias e horários de atendimento" }))
-    .toHaveCount(0);
-  await expect
-    .soft(page.getByRole("checkbox", { name: "Segunda-feira", exact: true }))
-    .toHaveCount(0);
-  await expect.soft(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Nome fantasia *")).toHaveValue("Clínica E2E");
+  await expect(page.getByLabel("Nome fantasia *")).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "Segunda-feira", exact: true })).toBeDisabled();
+  await expect.soft(page.getByLabel("Fuso horário")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Salvar alterações", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCount(0);
 
   await expect.soft(page.getByText("Gestão de usuários")).toHaveCount(0);
-  await expect.soft(page.getByRole("button", { name: "Convidar usuário" })).toHaveCount(0);
-  await expect.soft(page.getByRole("cell", { name: "Owner E2E", exact: true })).toHaveCount(0);
-
-  expect.soft(counts().settings).toBe(0);
+  expect.soft(counts().settings).toBeGreaterThan(0);
   expect(counts().users).toBe(0);
 }
 
 test.describe("configurações — acesso por papel", () => {
-  test("profissional que pede a seção da clínica abre só a própria senha e não busca configurações nem usuários", async ({
+  test("profissional que pede a seção da clínica a vê só em leitura e não busca usuários", async ({
     page,
     context,
   }) => {
@@ -1202,10 +1185,10 @@ test.describe("configurações — acesso por papel", () => {
     const counts = await countGatedRequests(page);
     await page.goto("/settings?section=clinic");
 
-    await expectGatedSettingsScreen(page, counts);
+    await expectReadOnlyClinic(page, counts);
   });
 
-  test("recepcionista abre a tela só com a própria senha e ela não busca configurações nem usuários", async ({
+  test("recepcionista abre a tela na Clínica só em leitura e não busca usuários", async ({
     page,
     context,
   }) => {
@@ -1213,10 +1196,10 @@ test.describe("configurações — acesso por papel", () => {
     const counts = await countGatedRequests(page);
     await page.goto("/settings");
 
-    await expectGatedSettingsScreen(page, counts);
+    await expectReadOnlyClinic(page, counts);
   });
 
-  test("dono navega entre Clínica, Equipe e Segurança pela URL, e as duas leituras saem", async ({
+  test("dono navega entre Clínica, Equipe, Permissões e Segurança pela URL, e as duas leituras saem", async ({
     page,
     context,
   }) => {
@@ -1225,7 +1208,12 @@ test.describe("configurações — acesso por papel", () => {
     await page.goto("/settings");
 
     const nav = page.getByRole("navigation", { name: "Seções das configurações" });
-    await expect(nav.getByRole("button")).toHaveText(["Clínica", "Equipe", "Segurança"]);
+    await expect(nav.getByRole("button")).toHaveText([
+      "Clínica",
+      "Equipe",
+      "Permissões",
+      "Segurança",
+    ]);
     await expect
       .soft(nav.getByRole("button", { name: "Clínica", exact: true }))
       .toHaveAttribute("aria-current", "page");
@@ -1368,7 +1356,7 @@ test.describe("configurações — acesso por papel", () => {
     await mockProxy(page, {
       "POST api/v1/auth/change-password": { body: { data: { message: "ok" } } },
     });
-    await page.goto("/settings");
+    await page.goto("/settings?section=security");
 
     await page.getByLabel("Senha atual", { exact: true }).fill("atualSenhA123#");
     await page.getByLabel("Nova senha", { exact: true }).fill("novaSenhA456#");
@@ -1399,7 +1387,7 @@ test.describe("configurações — acesso por papel", () => {
     await expect(page.getByText("Gestão de usuários")).toBeVisible();
     await expect
       .soft(page.getByRole("navigation", { name: "Seções das configurações" }).getByRole("button"))
-      .toHaveCount(3);
+      .toHaveCount(4);
     await expect.soft(accessDeniedTitle(page)).toHaveCount(0);
 
     await page.getByRole("button", { name: "Clínica", exact: true }).click();

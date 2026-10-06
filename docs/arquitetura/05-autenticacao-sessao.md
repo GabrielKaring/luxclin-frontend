@@ -88,10 +88,49 @@ A camada do meio existe porque o middleware não valida o token, só a presença
 ou revogado passava e a área logada renderizava sem usuário. Quem detecta é o `/me` no render, e
 quem age é um route handler — **layout server component não pode gravar cookie**.
 
-O gate é chamado no layout privado **e em cada página** que decide algo por papel. A repetição não é
-descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento, então navegação
-por link não passa pelo layout. Página privada nova que decida por papel precisa chamar
+O gate é chamado no layout privado **e em cada página** que decide algo por papel ou permissão. A
+repetição não é descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento,
+então navegação por link não passa pelo layout. Página privada nova que decida por papel ou
+permissão precisa chamar
 `requireSession()`.
+
+O `/me` também traz `permissions`, a matriz que a clínica configurou para o papel do usuário, e
+`getCurrentUserResult()` a entrega em `user.permissions`. Para perguntar por uma permissão existem
+`can(permissions, chave)` e `canAny(permissions, chaves)`, funções puras em `src/shared/lib/can.ts`
+que servem ao servidor e ao cliente, e `useCan(chave)` para client component, lido do
+`PermissionsProvider` que o layout privado monta com as permissões do `/me`
+(`src/shared/providers/permissions-provider.tsx`). O menu lateral decide cada item por permissão:
+cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Painel,
+agenda, financeiro, recomendações, profissionais, pacientes e prontuário seguem a mesma regra, sem
+flag de papel recebida por prop. No painel, em recomendações, em profissionais, em pacientes e no
+prontuário, a página server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com
+`dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
+decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
+`useCan`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
+`appointments.edit`, `appointments.check-in`), como nas rotas. A lista e a ficha de pacientes abrem
+com `canAny()` sobre `patients.view` e `medical-records.view`; quem tem só a segunda, sem
+`medical-records.full-access`, recebe da API a lista recortada aos pacientes que já atendeu, e a
+tela diz isso no subtítulo e no estado vazio. Na ficha, editar pede `patients.edit`, inativar pede
+`patients.delete` (a ação é um `DELETE`), abrir o prontuário pede `medical-records.view` e ver as
+recomendações pede `analytics.view`. No prontuário, cada ação segue a permissão de escrita da rota
+(`medical-records.create` para criar, `medical-records.update` para alterar e remover,
+`patients.edit` também nos alertas). Finalizar pede as duas, `medical-records.update` e
+`medical-records.create`, porque a tela grava o prontuário com um `PUT` antes do `/finalize`. Sem
+`medical-records.create`, os adendos existentes continuam visíveis e só o formulário de adendo novo
+some. A aba LGPD pede `privacy.manage`. Em Configurações, a página escolhe as seções com `can()`:
+Clínica aparece com `settings.view-clinic` e só edita com `settings.manage-clinic` (sem ela, os
+campos ficam desabilitados e os botões de salvar e de trocar o modelo de remuneração somem); Equipe
+aparece com `users.view`, e convidar, editar e ativar ou desativar pedem `users.manage`; Permissões,
+a matriz da clínica, aparece com `settings.manage-team`. A matriz mostra módulos, permissões e papéis
+na ordem e com os rótulos que a API devolve, e o papel com `editable: false` (o proprietário) não tem
+botão de salvar. Chave que o cliente não conhece conta como ausente, e `/me` sem o campo vale como
+lista vazia. Uma permissão alterada na matriz só aparece na tela quando o `/me` é lido de novo: depois
+de salvar um papel, a tela chama `router.refresh()`, que renderiza de novo o layout e a página com um
+`/me` novo, então quem alterou o próprio papel vê o menu e as seções mudarem na hora; os outros usuários do papel, quando o `/me`
+deles for lido de novo. O papel ainda decide quatro coisas: a área (equipe ou portal), o rótulo do
+usuário, a atribuição de papel na gestão de usuários e, ali mesmo, a proteção do proprietário (só o
+proprietário altera outro proprietário, como no `UserPolicy`, e usuário fora dos papéis de equipe não
+é editado por essa tela). Todo o resto decide por permissão.
 
 O layout privado usa a mesma leitura para uma segunda decisão: clínica com **onboarding pendente**
 não abre a área logada, o dono é levado para `/onboarding`. O passo e a marca de conclusão chegam no

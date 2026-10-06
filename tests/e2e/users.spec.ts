@@ -181,6 +181,41 @@ test("enquanto o perfil do ator não chega a coluna inteira fica travada e sem m
   await expect.soft(page.getByText(SELF_REASON)).toBeVisible();
 });
 
+test("só com ver usuários a Equipe aparece sem convidar, sem editar, sem a coluna Ações e com as chaves travadas", async ({
+  page,
+  context,
+}) => {
+  await seedAuth(context, { role: "admin", permissions: ["users.view"] });
+  await page.route(
+    (url) => url.pathname === USERS_PATH,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await fulfillJson(route, listBody([ADMIN, RECEPTIONIST]));
+    },
+  );
+  const actorLoaded = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/proxy/api/v1/me",
+  );
+
+  await page.goto("/settings");
+
+  const nav = page.getByRole("navigation", { name: "Seções das configurações" });
+  await expect(nav.getByRole("button")).toHaveText(["Equipe", "Segurança"]);
+  await expect(page.getByRole("table", { name: "Usuários da clínica" }).getByRole("columnheader")).toHaveText([
+    "Nome",
+    "E-mail",
+    "Papel",
+    "Ativo",
+  ]);
+  await expect(page.getByRole("cell", { name: RECEPTIONIST.email, exact: true })).toBeVisible();
+  await actorLoaded;
+
+  await expect(userSwitch(page, RECEPTIONIST.name)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Convidar usuário" })).toHaveCount(0);
+  await expect(editButton(page, RECEPTIONIST.name)).toHaveCount(0);
+  await expect.soft(page.getByText(SELF_REASON)).toHaveCount(0);
+});
+
 test("falha ao gravar mostra a mensagem da API e deixa a chave no estado anterior", async ({
   page,
   context,
@@ -297,3 +332,27 @@ test("o drawer trava o papel do proprietário para o ator que não é dono e esc
     "Recepcionista",
   ]);
 });
+
+for (const { who, permissions } of [
+  { who: "em leitura", permissions: ["users.view"] },
+  { who: "com gestão", permissions: undefined },
+]) {
+  test(`${who}, cada cabeçalho da tabela da equipe alinha como as células da sua coluna`, async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", permissions });
+    await page.goto("/settings?section=team");
+
+    const table = page.getByRole("table", { name: "Usuários da clínica" });
+    await expect(table.getByRole("cell", { name: RECEPTIONIST.email, exact: true })).toBeVisible();
+
+    const sideOf = (cells: Element[]) =>
+      cells.map((cell) => getComputedStyle(cell).textAlign.replace("start", "left").replace("end", "right"));
+    const headers = await table.locator("thead th").evaluateAll(sideOf);
+    const firstRow = await table.locator("tbody tr").first().locator("td").evaluateAll(sideOf);
+
+    expect(firstRow).toHaveLength(headers.length);
+    expect(headers).toEqual(firstRow);
+  });
+}

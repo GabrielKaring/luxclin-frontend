@@ -2,21 +2,9 @@ import type { ApiErrorBody } from "@/shared/api";
 import { HttpLoadError, PayloadError } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
-export class AnalyticsLoadError extends HttpLoadError {
-  constructor(
-    status: number,
-    public readonly code: string | undefined,
-    message: string,
-    retryAfterSeconds?: number,
-  ) {
-    super(status, message, retryAfterSeconds);
-    this.name = "AnalyticsLoadError";
-  }
-}
-
-export class RecommendationNotFoundError extends AnalyticsLoadError {
+export class RecommendationNotFoundError extends HttpLoadError {
   constructor(status: number, code: string | undefined) {
-    super(status, code, "Ainda não há dados suficientes para este recorte.");
+    super(status, "Ainda não há dados suficientes para este recorte.", undefined, code);
     this.name = "RecommendationNotFoundError";
   }
 }
@@ -29,7 +17,6 @@ export class AnalyticsPayloadError extends PayloadError {
 }
 
 const NOT_FOUND = "NOT_FOUND";
-const FORBIDDEN = "FORBIDDEN";
 
 async function errorCode(response: Response): Promise<string | undefined> {
   const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
@@ -40,22 +27,16 @@ async function errorCode(response: Response): Promise<string | undefined> {
 export async function analyticsLoadError(
   response: Response,
   message: string,
-): Promise<AnalyticsLoadError> {
+): Promise<HttpLoadError> {
   const code = await errorCode(response);
 
   if (code === NOT_FOUND || (code === undefined && response.status === 404)) {
     return new RecommendationNotFoundError(response.status, code);
   }
 
-  return new AnalyticsLoadError(response.status, code, message, parseRetryAfterSeconds(response));
+  return new HttpLoadError(response.status, message, parseRetryAfterSeconds(response), code);
 }
 
 export function isRecommendationNotFound(error: unknown): boolean {
   return error instanceof RecommendationNotFoundError;
-}
-
-export function isForbidden(error: unknown): boolean {
-  if (!(error instanceof AnalyticsLoadError)) return false;
-
-  return error.code === FORBIDDEN || (error.code === undefined && error.status === 403);
 }

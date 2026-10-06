@@ -4,6 +4,7 @@ export interface User {
   email: string;
   clinic_id: string;
   roles: string[];
+  permissions: string[];
   is_active: boolean;
   pending_activation: boolean;
   email_verified_at: string | null;
@@ -44,30 +45,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   client: "Cliente",
 };
 
-export const PRIVILEGED_ROLES: UserRole[] = ["admin", "owner"];
+export function roleLabel(role?: string): string {
+  if (!role) return ROLE_LABELS.professional;
 
-export function hasPrivilegedRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => PRIVILEGED_ROLES.includes(role as UserRole));
-}
-
-export const SCHEDULING_ROLES: UserRole[] = ["admin", "owner", "receptionist"];
-
-export function hasSchedulingRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => SCHEDULING_ROLES.includes(role as UserRole));
-}
-
-export const PATIENT_EDIT_ROLES: UserRole[] = ["owner", "admin", "receptionist"];
-
-export function hasPatientEditRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => PATIENT_EDIT_ROLES.includes(role as UserRole));
-}
-
-export function isProfessionalOnly(roles: string[] | undefined): boolean {
-  return (roles ?? []).includes("professional") && !hasSchedulingRole(roles);
-}
-
-export const MEDICAL_RECORDS_ROLES: UserRole[] = ["owner", "admin", "professional"];
-
-export function hasMedicalRecordsRole(roles: string[] | undefined): boolean {
-  return (roles ?? []).some((role) => MEDICAL_RECORDS_ROLES.includes(role as UserRole));
+  return role in ROLE_LABELS ? ROLE_LABELS[role as UserRole] : role;
 }

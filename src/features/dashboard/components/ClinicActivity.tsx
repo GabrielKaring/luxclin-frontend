@@ -4,8 +4,9 @@ import Link from "next/link";
 import { History } from "lucide-react";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { calendarDate, relativeTimeLabel } from "@/shared/lib/datetime";
-import { isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import { cn, formatDate } from "@/shared/lib/utils";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { AppointmentActivityEntry } from "@/shared/types/dashboard";
 import {
   CARD_FRAME,
@@ -17,11 +18,11 @@ import {
 import { useDashboardActivity } from "../hooks/useDashboardActivity";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { activitySentence, REMOVED_PROCEDURE } from "../lib/activity";
-import { failureMessage, isForbidden } from "../lib/errors";
 
 const ACTIVITY_LIMIT = 10;
 const ROWS = [0, 1, 2, 3];
 const TICK_IN_MS = 60_000;
+const ENTRY_LAYOUT = "flex items-start justify-between gap-3 rounded-md px-2 py-2.5";
 
 interface ClinicActivityProps {
   timeZone?: string;
@@ -69,6 +70,8 @@ function ActivityList({
   now,
   timeZone,
 }: Readonly<{ entries: AppointmentActivityEntry[]; now: number; timeZone?: string }>) {
+  const linksToAgenda = useCan("appointments.view-all");
+
   if (entries.length === 0) {
     return (
       <LuxEmptyState
@@ -86,9 +89,12 @@ function ActivityList({
 
         return (
           <li key={entry.id}>
-            <Link
-              href={agendaAppointmentHref(appointment.id, appointment.starts_at, timeZone)}
-              className="flex items-start justify-between gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-neutral-50"
+            <ActivityEntryFrame
+              href={
+                linksToAgenda
+                  ? agendaAppointmentHref(appointment.id, appointment.starts_at, timeZone)
+                  : undefined
+              }
             >
               <span className="min-w-0">
                 <span className="block text-sm">
@@ -104,10 +110,23 @@ function ActivityList({
               >
                 {relativeTimeLabel(entry.occurred_at, now)}
               </time>
-            </Link>
+            </ActivityEntryFrame>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function ActivityEntryFrame({
+  href,
+  children,
+}: Readonly<{ href?: string; children: React.ReactNode }>) {
+  if (!href) return <div className={ENTRY_LAYOUT}>{children}</div>;
+
+  return (
+    <Link href={href} className={cn(ENTRY_LAYOUT, "transition-colors hover:bg-neutral-50")}>
+      {children}
+    </Link>
   );
 }

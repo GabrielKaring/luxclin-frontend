@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedAuth } from "./fixtures/auth";
 import { apiError, mockProxy } from "./fixtures/proxy-mock";
-import { CLINIC_DASHBOARD } from "./stub/fixtures";
+import { CLINIC_DASHBOARD, ROLE_PERMISSIONS } from "./stub/fixtures";
 
 const statCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).locator("..");
@@ -13,6 +13,8 @@ const CLINIC_PATH = "/api/proxy/api/v1/dashboard";
 const SUMMARY_PATH = "/api/proxy/api/v1/financial/summary";
 
 const REVENUE_DAILY_PATH = "/api/proxy/api/v1/financial/revenue-daily";
+
+const ACTIVITY_PATH = "/api/proxy/api/v1/dashboard/activity";
 
 function gate(): [Promise<void>, () => void] {
   let release = () => {};
@@ -266,14 +268,17 @@ test.describe("painel da clínica no dashboard", () => {
     expect(dailyCalls).toBe(1);
   });
 
-  test("recepcionista não vê esqueleto financeiro enquanto carrega, mas vê os cards que a API devolver", async ({
+  test("sem financial.view-reports o painel não carrega esqueleto, cards nem gráfico financeiros, mesmo para o admin e com a API respondendo", async ({
     page,
     context,
   }) => {
-    await seedAuth(context, { role: "receptionist" });
+    await seedAuth(context, {
+      role: "admin",
+      permissions: ROLE_PERMISSIONS.admin.filter((key) => key !== "financial.view-reports"),
+    });
 
     const [panelGate, releasePanel] = gate();
-    const [financialGate, releaseFinancial] = gate();
+    const financialRequests: string[] = [];
 
     await page.route(
       (url) => url.pathname === CLINIC_PATH,
@@ -288,7 +293,7 @@ test.describe("painel da clínica no dashboard", () => {
       (url) => url.pathname === SUMMARY_PATH || url.pathname === REVENUE_DAILY_PATH,
       async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
-        await financialGate;
+        financialRequests.push(new URL(route.request().url()).pathname);
 
         const daily = new URL(route.request().url()).pathname === REVENUE_DAILY_PATH;
         await route.fulfill({
@@ -320,16 +325,12 @@ test.describe("painel da clínica no dashboard", () => {
     releasePanel();
 
     await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
-    await expect.soft(page.getByText("Carregando o faturamento por dia")).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    await expect.soft(page.getByRole("link", { name: "Novo agendamento" })).toBeVisible();
     await expect.soft(page.getByText("Faturamento do dia", { exact: true })).toHaveCount(0);
     await expect.soft(page.getByText("Faturamento mensal", { exact: true })).toHaveCount(0);
-
-    releaseFinancial();
-
-    await expect(statCard(page, "Faturamento mensal")).toContainText("R$ 9.900,00");
-    await expect.soft(statCard(page, "Faturamento do dia")).toContainText("R$ 1.250,50");
-    await expect.soft(statCard(page, "Faturamento do dia")).not.toContainText("%");
-    await expect.soft(page.getByRole("heading", { name: "Faturamento por dia" })).toBeVisible();
+    await expect.soft(page.getByRole("heading", { name: "Faturamento por dia" })).toHaveCount(0);
+    expect.soft(financialRequests).toEqual([]);
   });
 
   test("payload ilegível nomeia o campo que faltou e não oferece nova tentativa", async ({
@@ -462,4 +463,49 @@ test.describe("painel da clínica no dashboard", () => {
 
     expect(calls).toHaveLength(1);
   });
+
+  for (const { source, path, hidden } of [
+    { source: "atividade recente", path: ACTIVITY_PATH, hidden: ["Atividade recente"] },
+    {
+      source: "resumo do mês",
+      path: SUMMARY_PATH,
+      hidden: ["Faturamento mensal", "Faturamento do dia"],
+    },
+    {
+      source: "faturamento por dia",
+      path: REVENUE_DAILY_PATH,
+      hidden: ["Faturamento por dia", "Faturamento mensal", "Faturamento do dia"],
+    },
+  ]) {
+    test(`permissão negada em ${source} some com o que depende dela e mantém os indicadores`, async ({
+      page,
+      context,
+    }) => {
+      await seedAuth(context, { role: "admin" });
+      await page.route(
+        (url) => url.pathname === path,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+
+          await route.fulfill({
+            status: 403,
+            contentType: "application/json",
+            body: JSON.stringify(apiError("FORBIDDEN", "Acesso negado.")),
+          });
+        },
+      );
+      const forbidden = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === path && response.status() === 403,
+      );
+
+      await page.goto("/dashboard");
+      await forbidden;
+      await page.waitForLoadState("networkidle");
+
+      await expect(statCard(page, "Agendamentos hoje")).toContainText("6");
+      for (const text of hidden) {
+        await expect.soft(page.getByText(text, { exact: true })).toHaveCount(0);
+      }
+    });
+  }
 });

@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { COMMISSIONS_KEY } from "@/shared/lib/queryKeys";
 import type { CommissionExtract } from "@/shared/types/financial";
-import { CommissionsLoadError } from "@/shared/lib/financial/errors";
 import {
   type ApiCommission,
   type ApiCommissionMeta,
@@ -12,7 +11,7 @@ import {
   normalizePage,
   normalizeTotals,
 } from "@/shared/lib/financial/normalize";
-import { isAutoRetryable } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
 export function useCommissionsSummary(period: string, professionalId = "") {
@@ -29,7 +28,7 @@ export function useCommissions(period: string, page = 1, professionalId = "") {
 
       const response = await api(`/api/proxy/api/v1/commissions?${params}`);
       if (!response.ok) {
-        throw new CommissionsLoadError(
+        throw new HttpLoadError(
           response.status,
           "Erro ao carregar as comissões.",
           parseRetryAfterSeconds(response),

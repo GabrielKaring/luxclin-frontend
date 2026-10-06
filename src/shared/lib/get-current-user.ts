@@ -7,6 +7,7 @@ export interface CurrentUser {
   name: string;
   email: string;
   roles: string[];
+  permissions: string[];
   usesCommission: boolean;
   onboardingCompleted: boolean;
   onboardingStep: OnboardingStep;
@@ -38,6 +39,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         name?: string;
         email?: string;
         roles?: string[];
+        permissions?: string[];
         clinic?: {
           timezone?: string;
           uses_commission?: boolean;
@@ -57,6 +59,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         name: data?.name ?? "",
         email: data?.email ?? "",
         roles: data?.roles ?? [],
+        permissions: data?.permissions ?? [],
         usesCommission: data?.clinic?.uses_commission !== false,
         onboardingCompleted: completed,
         clinicDocument: data?.clinic?.document ?? null,

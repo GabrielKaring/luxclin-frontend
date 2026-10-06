@@ -18,6 +18,7 @@ import {
 import { useClient } from "@/shared/hooks/useClient";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import { formatDate } from "@/shared/lib/utils";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { Client, Gender } from "@/shared/types/client";
 import { useClientAppointments } from "@/shared/hooks/useClientAppointments";
 import { useClientSummary } from "@/shared/hooks/useClientSummary";
@@ -31,19 +32,11 @@ const GENDER_LABELS: Record<Gender, string> = {
   other: "Outro",
 };
 
-export function ClientProfile({
-  clientId,
-  canEdit,
-  canDeactivate,
-  canViewRecord,
-  canViewRecommendations,
-}: Readonly<{
-  clientId: string;
-  canEdit: boolean;
-  canDeactivate: boolean;
-  canViewRecord: boolean;
-  canViewRecommendations: boolean;
-}>) {
+export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
+  const canEdit = useCan("patients.edit");
+  const canDeactivate = useCan("patients.delete");
+  const canViewRecord = useCan("medical-records.view");
+  const canViewRecommendations = useCan("analytics.view");
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const { data, isLoading, isError, error, isFetching, refetch } = useClient(clientId);

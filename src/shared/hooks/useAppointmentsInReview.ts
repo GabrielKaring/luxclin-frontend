@@ -3,10 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { needsReview } from "@/shared/lib/appointments/eligibility";
-import { AgendaLoadError } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
 import { calendarDate, shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
-import { isAutoRetryable } from "@/shared/lib/http-error";
+import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
@@ -33,7 +32,7 @@ export function useAppointmentsInReview(
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
       if (!response.ok) {
-        throw new AgendaLoadError(
+        throw new HttpLoadError(
           response.status,
           "Erro ao carregar os agendamentos em revisão.",
         );

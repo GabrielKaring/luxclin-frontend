@@ -18,6 +18,7 @@ import {
   LuxTr,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { isOwner, toStaffRole, type User } from "@/shared/types/user";
 import { useUpdateUser, useUsers } from "../hooks/useUsers";
 import { useMe } from "../hooks/useMe";
@@ -25,10 +26,14 @@ import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
 import { UserRow } from "./UserRow";
 
-const COLUMNS = ["Nome", "E-mail", "Papel", "Ativo", "Ações"];
+const READ_COLUMNS = ["Nome", "E-mail", "Papel", "Ativo"];
+
+const MANAGE_COLUMNS = [...READ_COLUMNS, "Ações"];
 
 export function UsersTable() {
   const hydrated = useHydrated();
+  const canManage = useCan("users.manage");
+  const columns = canManage ? MANAGE_COLUMNS : READ_COLUMNS;
   const { data: meData } = useMe();
   const currentUserId = meData?.data.id ?? "";
   const actorIsOwner = isOwner(meData?.data.roles);
@@ -86,18 +91,20 @@ export function UsersTable() {
           onChange={(e) => setSearch(e.target.value)}
           className="max-w-sm"
         />
-        <Button disabled={!hydrated} onClick={openCreate}>
-          Convidar usuário
-        </Button>
+        {canManage && (
+          <Button disabled={!hydrated} onClick={openCreate}>
+            Convidar usuário
+          </Button>
+        )}
       </div>
 
       <LuxTable label="Usuários da clínica">
         <thead>
           <tr>
-            {COLUMNS.map((column, index) => (
+            {columns.map((column, index) => (
               <LuxTh
                 key={column}
-                className={index === COLUMNS.length - 1 ? "text-right" : undefined}
+                className={canManage && index === columns.length - 1 ? "text-right" : undefined}
               >
                 {column}
               </LuxTh>
@@ -105,11 +112,11 @@ export function UsersTable() {
           </tr>
         </thead>
         <tbody>
-          {isLoading && <LuxTableSkeleton label="Carregando usuários" columns={COLUMNS.length} />}
+          {isLoading && <LuxTableSkeleton label="Carregando usuários" columns={columns.length} />}
 
           {isError && (
             <LuxTr>
-              <LuxTd colSpan={COLUMNS.length} className="p-0">
+              <LuxTd colSpan={columns.length} className="p-0">
                 <LuxLoadFailed
                   title="Não foi possível carregar os usuários"
                   action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
@@ -120,7 +127,7 @@ export function UsersTable() {
 
           {!isLoading && !isError && data?.data.length === 0 && (
             <LuxTr>
-              <LuxTd colSpan={COLUMNS.length} className="p-0">
+              <LuxTd colSpan={columns.length} className="p-0">
                 {debouncedSearch ? (
                   <LuxEmptyState
                     icon={<SearchX className="size-6" />}
@@ -137,7 +144,11 @@ export function UsersTable() {
                     icon={<Users className="size-6" />}
                     title="Nenhum usuário cadastrado"
                     message="Convide a equipe para que cada pessoa entre com o próprio acesso e o registro do que faz."
-                    action={<Button onClick={openCreate}>Convidar usuário</Button>}
+                    action={
+                      canManage ? (
+                        <Button onClick={openCreate}>Convidar usuário</Button>
+                      ) : undefined
+                    }
                   />
                 )}
               </LuxTd>

@@ -4,7 +4,6 @@ import { getCurrentUserResult, type CurrentUserResult } from "@/shared/lib/get-c
 import { requireSession } from "@/shared/lib/require-session";
 import { isUuid } from "@/shared/lib/uuid";
 import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
-import { hasPrivilegedRole } from "@/shared/types/user";
 
 function titleFor(result: CurrentUserResult): string {
   return result.status === "ok" ? financialTitle(result.user.usesCommission) : "Financeiro";
@@ -39,12 +38,9 @@ export default async function Page({ searchParams }: Readonly<FinancialPageProps
     );
   }
 
-  const { roles, usesCommission } = result.user;
-
   return (
     <FinancialView
-      isManager={hasPrivilegedRole(roles)}
-      usesCommission={usesCommission}
+      usesCommission={result.user.usesCommission}
       initialProfessionalId={isUuid(params.professional) ? params.professional : undefined}
     />
   );

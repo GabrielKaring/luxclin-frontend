@@ -73,6 +73,7 @@ test.describe("agenda — visão do mês", () => {
     await page.clock.setFixedTime(NOW);
     const calls = await serveAgenda(page);
     await page.goto("/appointments");
+    await expect(periodLabel(page)).toContainText(" · ");
 
     await page.getByRole("button", { name: "Mês", exact: true }).click();
 

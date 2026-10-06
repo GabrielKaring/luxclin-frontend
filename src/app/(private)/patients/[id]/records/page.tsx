@@ -1,7 +1,10 @@
-import { MedicalRecordsScreen } from "@/features/medical-records/components/MedicalRecordsScreen";
+import {
+  MedicalRecordsAccessDenied,
+  MedicalRecordsScreen,
+} from "@/features/medical-records/components/MedicalRecordsScreen";
+import { can } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
 import { LuxAccessUnconfirmed, LuxPageHeader, LuxProfileUnavailable } from "@/shared/ui";
-import { hasMedicalRecordsRole, hasPrivilegedRole } from "@/shared/types/user";
 
 export const metadata = { title: "Prontuário · Luxclin" };
 
@@ -33,14 +36,9 @@ export default async function Page({ params, searchParams }: Readonly<PageProps>
     );
   }
 
-  const { roles } = result.user;
+  if (!can(result.user.permissions, "medical-records.view")) {
+    return <MedicalRecordsAccessDenied patientId={patientId} />;
+  }
 
-  return (
-    <MedicalRecordsScreen
-      patientId={patientId}
-      appointmentId={appointment ?? ""}
-      canView={hasMedicalRecordsRole(roles)}
-      canManageLgpd={hasPrivilegedRole(roles)}
-    />
-  );
+  return <MedicalRecordsScreen patientId={patientId} appointmentId={appointment ?? ""} />;
 }

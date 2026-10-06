@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search, UserCog, UserPlus } from "lucide-react";
 import { useProfessionalOptions } from "@/shared/api/lookups";
+import { isForbidden } from "@/shared/lib/http-error";
 import {
   Button,
   Input,
@@ -17,9 +18,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/ui";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { Professional } from "@/shared/types/professional";
 import { useTeamMetrics } from "../hooks/useTeamMetrics";
-import { isForbidden } from "../lib/errors";
 import {
   filterTeam,
   isTeamTab,
@@ -70,8 +71,10 @@ export function ProfessionalsView({
   const [drawer, setDrawer] = useState<{ professional?: Professional } | null>(null);
   const [absencesOf, setAbsencesOf] = useState<Professional | null>(null);
   const [statusOf, setStatusOf] = useState<Professional | null>(null);
+  const canManage = useCan("professionals.manage");
+  const viewsReports = useCan("financial.view-reports");
   const team = useProfessionalOptions();
-  const metrics = useTeamMetrics();
+  const metrics = useTeamMetrics({ enabled: viewsReports });
 
   if (team.isError && isForbidden(team.error)) {
     return (
@@ -96,10 +99,10 @@ export function ProfessionalsView({
       <LuxPageHeader
         title={TITLE}
         subtitle={subtitle(team.data)}
-        actions={<NewProfessionalButton onClick={openCreate} />}
+        actions={canManage && <NewProfessionalButton onClick={openCreate} />}
       />
 
-      <ProfessionalsIndicators metrics={metrics} usesCommission={usesCommission} />
+      {viewsReports && <ProfessionalsIndicators metrics={metrics} usesCommission={usesCommission} />}
 
       <div className="mt-6">
         {team.isPending && (
@@ -121,8 +124,12 @@ export function ProfessionalsView({
           <LuxEmptyState
             icon={<UserCog className="size-6" />}
             title="Nenhum profissional cadastrado"
-            message="Cadastre a equipe para distribuir os atendimentos na agenda e acompanhar a produção de cada profissional."
-            action={<NewProfessionalButton onClick={openCreate} />}
+            message={
+              canManage
+                ? "Cadastre a equipe para distribuir os atendimentos na agenda e acompanhar a produção de cada profissional."
+                : "A clínica ainda não tem profissionais cadastrados."
+            }
+            action={canManage ? <NewProfessionalButton onClick={openCreate} /> : undefined}
           />
         )}
 

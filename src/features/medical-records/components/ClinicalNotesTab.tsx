@@ -13,12 +13,15 @@ import {
 } from "@/shared/ui";
 import { formatDateTimeIn } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { ClientNote } from "@/shared/types/client-note";
 import { useClientNotes, useDeleteClientNote, useSaveClientNote } from "../hooks/useClientNotes";
 import { ClinicalNoteForm } from "./ClinicalNoteForm";
 
 export function ClinicalNotesTab({ patientId }: Readonly<{ patientId: string }>) {
   const timeZone = useClinicTimezone();
+  const canCreate = useCan("medical-records.create");
+  const canUpdate = useCan("medical-records.update");
   const { data, isPending, isError, isFetching, refetch } = useClientNotes(patientId);
   const save = useSaveClientNote(patientId);
   const remove = useDeleteClientNote(patientId);
@@ -44,15 +47,17 @@ export function ClinicalNotesTab({ patientId }: Readonly<{ patientId: string }>)
 
   return (
     <div className="flex flex-col gap-5">
-      <Card className="p-5">
-        <h3 className="mb-3 text-h3">Nova anotação</h3>
-        <ClinicalNoteForm
-          id="new-clinical-note"
-          submitLabel="Adicionar anotação"
-          pending={save.isPending && !editingId}
-          onSubmit={(content) => saveNote(content)}
-        />
-      </Card>
+      {canCreate && (
+        <Card className="p-5">
+          <h3 className="mb-3 text-h3">Nova anotação</h3>
+          <ClinicalNoteForm
+            id="new-clinical-note"
+            submitLabel="Adicionar anotação"
+            pending={save.isPending && !editingId}
+            onSubmit={(content) => saveNote(content)}
+          />
+        </Card>
+      )}
 
       {isPending && <LuxListSkeleton label="Carregando as anotações clínicas" rows={3} />}
 
@@ -82,7 +87,7 @@ export function ClinicalNotesTab({ patientId }: Readonly<{ patientId: string }>)
                   </span>
                   <span className="lux-num">{formatDateTimeIn(note.created_at, timeZone)}</span>
                   {note.updated_at !== note.created_at && <span>· editada</span>}
-                  {note.can_edit && editingId !== note.id && (
+                  {canUpdate && note.can_edit && editingId !== note.id && (
                     <div className="ml-auto flex gap-1">
                       <Button
                         variant="ghost"

@@ -386,7 +386,7 @@ test.describe("prefill a partir da grade", () => {
   test("o profissional pré-preenchido sobrevive ao carregar a lista do procedimento", async ({
     page,
   }) => {
-    await page.goto("/appointments");
+    await page.goto(`/appointments?date=${TODAY}`);
     await page.getByRole("button", { name: "Dia", exact: true }).click();
 
     await freeSlotAt(page, "11:00").click();

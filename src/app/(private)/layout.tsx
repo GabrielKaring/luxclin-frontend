@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
+import { PermissionsProvider } from "@/shared/providers/permissions-provider";
 import { requireSession } from "@/shared/lib/require-session";
 import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
@@ -72,15 +73,17 @@ export default async function PrivateLayout({
   }
 
   return (
-    <AppLayout
-      user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
-      roles={roles}
-      features={{ usesCommission: user.usesCommission }}
-      onLogout={signOutAction}
-    >
-      <ClinicTimezoneProvider timezone={user.clinicTimezone}>
-        {children}
-      </ClinicTimezoneProvider>
-    </AppLayout>
+    <PermissionsProvider permissions={user.permissions}>
+      <AppLayout
+        user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
+        permissions={user.permissions}
+        features={{ usesCommission: user.usesCommission }}
+        onLogout={signOutAction}
+      >
+        <ClinicTimezoneProvider timezone={user.clinicTimezone}>
+          {children}
+        </ClinicTimezoneProvider>
+      </AppLayout>
+    </PermissionsProvider>
   );
 }

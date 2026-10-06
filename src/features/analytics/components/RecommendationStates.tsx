@@ -1,6 +1,6 @@
 import { MousePointerClick, Sparkles } from "lucide-react";
-import { isForbidden, isRecommendationNotFound } from "@/shared/lib/analytics/errors";
-import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import { isRecommendationNotFound } from "@/shared/lib/analytics/errors";
+import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import {
   LuxAccessDenied,
   LuxEmptyState,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CalendarDays, Receipt } from "lucide-react";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { cn } from "@/shared/lib/utils";
 import { avatarColor, Button, Card, LuxAvatar, LuxBadge, LuxSkeleton } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
@@ -23,6 +24,8 @@ export function ProfessionalCard({
   usesCommission,
   actions,
 }: Readonly<ProfessionalCardProps>) {
+  const viewsReports = useCan("financial.view-reports");
+  const viewsAgenda = useCan("appointments.view-all");
   const timeZone = useClinicTimezone();
   const status = professionalStatus(professional, timeZone);
   const role = roleLine(professional);
@@ -59,39 +62,47 @@ export function ProfessionalCard({
         <ProfessionalActionsMenu professional={professional} actions={actions} />
       </div>
 
-      <dl
-        className={cn(
-          "grid gap-3 border-t border-neutral-100 pt-4",
-          usesCommission ? "grid-cols-3" : "grid-cols-2",
-        )}
-      >
-        {figures.map((figure) => (
-          <div key={figure.label} className="min-w-0">
-            <dt className="text-caption">{figure.label}</dt>
-            <dd className="lux-num text-body font-bold">
-              {figure.value ?? <LuxSkeleton className="mt-1 h-4 w-12" />}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {viewsReports && (
+        <dl
+          className={cn(
+            "grid gap-3 border-t border-neutral-100 pt-4",
+            usesCommission ? "grid-cols-3" : "grid-cols-2",
+          )}
+        >
+          {figures.map((figure) => (
+            <div key={figure.label} className="min-w-0">
+              <dt className="text-caption">{figure.label}</dt>
+              <dd className="lux-num text-body font-bold">
+                {figure.value ?? <LuxSkeleton className="mt-1 h-4 w-12" />}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-      <div className="mt-auto flex gap-2">
-        <Button asChild variant="secondary" size="sm" className="flex-1">
-          <Link
-            href={`/appointments${query}`}
-            aria-label={`Ver agenda de ${professional.name}`}
-          >
-            <CalendarDays />
-            Ver agenda
-          </Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm" className="flex-1">
-          <Link href={`/financial${query}`} aria-label={`Financeiro de ${professional.name}`}>
-            <Receipt />
-            Financeiro
-          </Link>
-        </Button>
-      </div>
+      {(viewsAgenda || viewsReports) && (
+        <div className="mt-auto flex gap-2">
+          {viewsAgenda && (
+            <Button asChild variant="secondary" size="sm" className="flex-1">
+              <Link
+                href={`/appointments${query}`}
+                aria-label={`Ver agenda de ${professional.name}`}
+              >
+                <CalendarDays />
+                Ver agenda
+              </Link>
+            </Button>
+          )}
+          {viewsReports && (
+            <Button asChild variant="ghost" size="sm" className="flex-1">
+              <Link href={`/financial${query}`} aria-label={`Financeiro de ${professional.name}`}>
+                <Receipt />
+                Financeiro
+              </Link>
+            </Button>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

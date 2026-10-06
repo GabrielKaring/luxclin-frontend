@@ -84,6 +84,7 @@ test.describe("fuso da clínica no perfil da sessão", () => {
       name: CLIENT_NAME,
       email: "cliente@luxclin.app.br",
       roles: ["client"],
+      permissions: [],
       usesCommission: true,
       onboardingCompleted: true,
       onboardingStep: "completed",

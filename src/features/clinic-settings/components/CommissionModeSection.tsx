@@ -17,10 +17,12 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
 export function CommissionModeSection() {
   const router = useRouter();
+  const canManage = useCan("settings.manage-clinic");
   const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
   const [pendingMode, setPendingMode] = useState<boolean | null>(null);
@@ -83,13 +85,15 @@ export function CommissionModeSection() {
               </p>
             </div>
 
-            <Button
-              variant="outline"
-              disabled={update.isPending}
-              onClick={() => setPendingMode(!usesCommission)}
-            >
-              {usesCommission ? "Desativar comissão" : "Ativar comissão"}
-            </Button>
+            {canManage && (
+              <Button
+                variant="outline"
+                disabled={update.isPending}
+                onClick={() => setPendingMode(!usesCommission)}
+              >
+                {usesCommission ? "Desativar comissão" : "Ativar comissão"}
+              </Button>
+            )}
           </div>
         )}
       </CardContent>

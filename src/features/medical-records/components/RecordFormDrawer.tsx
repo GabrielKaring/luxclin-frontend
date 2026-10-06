@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Lock, Save } from "lucide-react";
+import { useCan } from "@/shared/providers/permissions-provider";
 import { Button, LuxDrawer } from "@/shared/ui";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { medicalRecordSchema, type MedicalRecordSchema } from "../schemas";
@@ -36,8 +37,12 @@ export function RecordFormDrawer({
   const [hydratedId, setHydratedId] = useState<string | null>(null);
   const [pendingFinalize, setPendingFinalize] = useState<MedicalRecordSchema | null>(null);
 
+  const canCreate = useCan("medical-records.create");
+  const canUpdate = useCan("medical-records.update");
+
   const recordId = existingRecord?.id ?? createdId;
   const finalized = existingRecord?.status === "finalized";
+  const editable = !finalized && (recordId ? canUpdate : canCreate);
 
   const createRecord = useCreateRecord(appointmentId);
   const updateRecord = useUpdateRecord(recordId ?? "");
@@ -119,13 +124,13 @@ export function RecordFormDrawer({
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
-          {!finalized && (
+          {editable && (
             <Button onClick={form.handleSubmit(onSave)} disabled={busy}>
               <Save className="size-4" />
               {recordId ? "Salvar alterações" : "Salvar prontuário"}
             </Button>
           )}
-          {recordId && !finalized && (
+          {recordId && editable && canCreate && (
             <Button onClick={form.handleSubmit(setPendingFinalize)} disabled={busy}>
               <CheckCircle2 className="size-4" /> Finalizar
             </Button>
@@ -140,7 +145,7 @@ export function RecordFormDrawer({
         </div>
       )}
 
-      <RecordFields form={form} disabled={finalized} suggestedProducts={suggestedProducts} />
+      <RecordFields form={form} disabled={!editable} suggestedProducts={suggestedProducts} />
 
       {recordId && (
         <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4">
@@ -151,7 +156,7 @@ export function RecordFormDrawer({
             appointmentId={appointmentId}
             recordId={recordId}
             type="before"
-            disabled={finalized}
+            disabled={finalized || !canCreate}
             savedPhotos={savedPhotos.before}
             showEmptyNotice={!noPhotos}
           />
@@ -159,7 +164,7 @@ export function RecordFormDrawer({
             appointmentId={appointmentId}
             recordId={recordId}
             type="after"
-            disabled={finalized}
+            disabled={finalized || !canCreate}
             savedPhotos={savedPhotos.after}
             showEmptyNotice={!noPhotos}
           />
