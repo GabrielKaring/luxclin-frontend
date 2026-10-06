@@ -5,6 +5,7 @@ import { CommissionModeSection } from "@/features/clinic-settings/components/Com
 import type { SettingsSection } from "@/features/clinic-settings/components/SettingsNav";
 import { SettingsSections } from "@/features/clinic-settings/components/SettingsSections";
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
+import { EmailAccessSection } from "@/features/auth/components/EmailAccessSection";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
 import { PermissionMatrixSection } from "@/features/team-permissions/components/PermissionMatrixSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
@@ -19,6 +20,7 @@ import {
 
 const securitySection = (
   <>
+    <EmailAccessSection />
     <ChangePasswordForm />
     <SessionsSection />
   </>

@@ -21,7 +21,7 @@ import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { isOwner, toStaffRole, type User } from "@/shared/types/user";
 import { useUpdateUser, useUsers } from "../hooks/useUsers";
-import { useMe } from "../hooks/useMe";
+import { useMe } from "@/shared/hooks/useMe";
 import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
 import { UserRow } from "./UserRow";

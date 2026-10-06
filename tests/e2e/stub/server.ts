@@ -783,6 +783,8 @@ const onboardingSteps = new Map<string, string>();
 
 const savedRolePermissions = new Map<string, Record<string, string[]>>();
 
+const pendingEmails = new Map<string, string>();
+
 function sessionKey(headers: IncomingHttpHeaders): string {
   return (headers["authorization"] ?? "").replace(/^Bearer\s+/i, "");
 }
@@ -1209,7 +1211,11 @@ const routes: Record<string, Handler> = {
       return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
     }
     const roles = fault === "me-professional-and-admin" ? ["professional", "admin"] : USERS[role].roles;
-    const me = { ...USERS[role], permissions: permissionsOfSession(headers, roles, permissions) };
+    const me = {
+      ...USERS[role],
+      pending_email: pendingEmails.get(sessionKey(headers)) ?? null,
+      permissions: permissionsOfSession(headers, roles, permissions),
+    };
     if (fault === "me-nameless") {
       return ok(res, { ...me, name: "" });
     }
@@ -1462,6 +1468,34 @@ const routes: Record<string, Handler> = {
       );
     }),
   ),
+
+  "POST /api/v1/me/email-change": authenticated(({ body, role, headers }, res) => {
+    const { email, current_password: currentPassword } = (body ?? {}) as {
+      email?: string;
+      current_password?: string;
+    };
+    const details: Record<string, string[]> = {};
+
+    if (!email) details.email = ["O campo e-mail é obrigatório."];
+    else if (role && email === USERS[role].email) details.email = ["O novo e-mail é igual ao atual."];
+
+    if (!currentPassword) details.current_password = ["O campo senha atual é obrigatório."];
+    else if (currentPassword !== SEED_PASSWORD) {
+      details.current_password = ["A senha atual está incorreta."];
+    }
+
+    if (!email || Object.keys(details).length > 0) return invalid(res, details);
+
+    pendingEmails.set(sessionKey(headers), email);
+    return ok(res, { pending_email: email }, 202);
+  }),
+
+  "POST /api/v1/me/email-change/resend": authenticated(({ headers }, res) => {
+    const pending = pendingEmails.get(sessionKey(headers));
+    if (!pending) return fail(res, 409, "RESOURCE_CONFLICT", "Não há troca de e-mail pendente.");
+
+    return ok(res, { pending_email: pending }, 202);
+  }),
 
   "GET /api/v1/auth/sessions": authenticated((_ctx, res) => ok(res, AUTH_SESSIONS)),
   "DELETE /api/v1/auth/sessions": authenticated((_ctx, res) => send(res, 204)),

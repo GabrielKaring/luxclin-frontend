@@ -1822,6 +1822,50 @@ const ONBOARDING: ContractCase[] = [
   },
 ];
 
+const TROCA_DE_EMAIL: ContractCase[] = [
+  {
+    name: "reenvio da troca de e-mail sem pedido pendente",
+    method: "POST",
+    path: "/api/v1/me/email-change/resend",
+    role: "owner",
+    expectedStatus: 409,
+    expectedCode: "RESOURCE_CONFLICT",
+  },
+  {
+    name: "pedido de troca de e-mail sem nenhum campo",
+    method: "POST",
+    path: "/api/v1/me/email-change",
+    role: "admin",
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "pedido de troca de e-mail com a senha atual errada",
+    method: "POST",
+    path: "/api/v1/me/email-change",
+    role: "admin",
+    body: { email: "admin.novo.e2e@gmail.com", current_password: "senha-errada" },
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "pedido de troca de e-mail válido",
+    method: "POST",
+    path: "/api/v1/me/email-change",
+    role: "professional",
+    body: { email: "profissional.novo.e2e@gmail.com", current_password: "password" },
+    expectedStatus: 202,
+  },
+  {
+    name: "reenvio da troca de e-mail com pedido pendente",
+    method: "POST",
+    path: "/api/v1/me/email-change/resend",
+    role: "professional",
+    expectedStatus: 202,
+  },
+];
+
 export const CASES: readonly ContractCase[] = [
   ...NO_AUTH,
   ...VALIDATION,
@@ -1835,6 +1879,7 @@ export const CASES: readonly ContractCase[] = [
   ...RECOMENDACAO,
   ...LGPD,
   ...SENHA,
+  ...TROCA_DE_EMAIL,
   ...SESSAO,
   ...RENOVACAO,
   ...PORTAL,

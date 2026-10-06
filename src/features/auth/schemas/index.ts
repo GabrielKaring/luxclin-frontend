@@ -8,15 +8,24 @@ export const loginSchema = z.object({
 
 export type LoginSchema = z.infer<typeof loginSchema>;
 
+const accountEmailSchema = z
+  .string()
+  .min(1, "Informe o e-mail")
+  .email("E-mail inválido")
+  .max(255, "E-mail deve ter no máximo 255 caracteres");
+
 export const forgotPasswordSchema = z.object({
-  email: z
-    .string()
-    .min(1, "Informe o e-mail")
-    .email("E-mail inválido")
-    .max(255, "E-mail deve ter no máximo 255 caracteres"),
+  email: accountEmailSchema,
 });
 
 export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
+
+export const emailChangeSchema = z.object({
+  email: accountEmailSchema,
+  currentPassword: z.string().min(1, "Informe sua senha atual"),
+});
+
+export type EmailChangeSchema = z.infer<typeof emailChangeSchema>;
 
 export const changePasswordSchema = z
   .object({
