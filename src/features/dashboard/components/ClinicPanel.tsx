@@ -60,6 +60,7 @@ export function ClinicPanel({
   timeZone,
 }: Readonly<ClinicPanelProps>) {
   const showsFinancial = useCan("financial.view-reports");
+  const showsAgenda = useCan("appointments.view-all");
   const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
 
   const header = (subtitle: string) => (
@@ -163,14 +164,18 @@ export function ClinicPanel({
           )}
         </div>
 
-        <div
-          className={
-            showsFinancial ? "grid items-stretch gap-4 xl:grid-cols-[1.4fr_1fr]" : "space-y-6"
-          }
-        >
-          <ClinicUpcoming date={day.date} timeZone={timeZone} />
-          {showsFinancial && <ClinicRevenueChart period={month.period} />}
-        </div>
+        {(showsAgenda || showsFinancial) && (
+          <div
+            className={
+              showsFinancial && showsAgenda
+                ? "grid items-stretch gap-4 xl:grid-cols-[1.4fr_1fr]"
+                : "space-y-6"
+            }
+          >
+            {showsAgenda && <ClinicUpcoming date={day.date} timeZone={timeZone} />}
+            {showsFinancial && <ClinicRevenueChart period={month.period} />}
+          </div>
+        )}
 
         <ClinicActivity timeZone={timeZone} />
       </div>

@@ -104,7 +104,7 @@ export function UsersTable() {
             {columns.map((column, index) => (
               <LuxTh
                 key={column}
-                className={index === columns.length - 1 ? "text-right" : undefined}
+                className={canManage && index === columns.length - 1 ? "text-right" : undefined}
               >
                 {column}
               </LuxTh>

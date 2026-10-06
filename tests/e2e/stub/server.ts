@@ -1335,9 +1335,9 @@ const routes: Record<string, Handler> = {
     }),
   ),
 
-  "GET /api/v1/clients": ({ role, permissions, search }, res) => {
+  "GET /api/v1/clients": ({ role, permissions, search, headers }, res) => {
     if (!role) return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
-    const granted = permissions ?? permissionsOfRoles(USERS[role].roles);
+    const granted = permissionsOfSession(headers, USERS[role].roles, permissions);
     const wholeClinic =
       granted.includes("patients.view") || granted.includes("medical-records.full-access");
     const active = search.get("active");

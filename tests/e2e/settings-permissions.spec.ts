@@ -138,6 +138,50 @@ test.describe("matriz de permissões da equipe", () => {
     );
   });
 
+  test("salvar o próprio papel sem ver pacientes nem acesso total ao prontuário recorta a lista de pacientes aos atendidos", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", session: randomUUID() });
+    await page.goto(MATRIX_URL);
+
+    await cell(page, "Ver pacientes", "Administrador").uncheck();
+    await cell(page, "Acessar e alterar o prontuário de qualquer profissional", "Administrador").uncheck();
+    await saveButton(page, "Administrador").click();
+    await expect(page.getByText("Permissões de Administrador salvas.")).toBeVisible();
+
+    await page.goto("/patients");
+
+    const patients = page.getByRole("table", { name: "Pacientes" });
+    await expect(patients.getByText("Paciente E2E", { exact: true })).toBeVisible();
+    await expect(patients.getByText("Paciente Inativo E2E", { exact: true })).toHaveCount(0);
+  });
+
+  test("depois de salvar um papel, voltar à Equipe relê o perfil de quem está logado", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "owner", session: randomUUID() });
+    let profileReads = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/proxy/api/v1/me") profileReads += 1;
+    });
+    const sections = page.getByRole("navigation", { name: "Seções das configurações" });
+
+    await page.goto("/settings?section=team");
+    await expect.poll(() => profileReads).toBe(1);
+
+    await sections.getByRole("button", { name: "Permissões" }).click();
+    await cell(page, "Ver relatórios financeiros", "Recepcionista").check();
+    await saveButton(page, "Recepcionista").click();
+    await expect(page.getByText("Permissões de Recepcionista salvas.")).toBeVisible();
+
+    await sections.getByRole("button", { name: "Equipe" }).click();
+
+    await expect(page.getByRole("table", { name: "Usuários da clínica" })).toBeVisible();
+    await expect.poll(() => profileReads).toBe(2);
+  });
+
   test("o 422 de um item da lista aparece na célula da permissão enviada naquela posição", async ({
     page,
     context,

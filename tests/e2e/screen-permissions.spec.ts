@@ -249,6 +249,36 @@ test.describe("painel", () => {
     expect.soft(reviewScans, "consultas de agendamentos em revisão").toEqual([]);
   });
 
+  test("o admin sem appointments.view-all vê o painel sem Próximas 4 horas, sem aviso de revisão, sem consultar a agenda e com a atividade recente sem atalho para ela", async ({
+    page,
+    context,
+  }) => {
+    const agendaRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === APPOINTMENTS_PATH) agendaRequests.push(request.url());
+    });
+    await page.clock.setFixedTime(new Date(`${REVIEW_TODAY}T12:00:00Z`));
+    await seedAuth(context, {
+      role: "admin",
+      fault: "appointments-in-review",
+      permissions: without("admin", "appointments.view-all"),
+    });
+    await page.goto("/dashboard");
+
+    const activity = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Atividade recente" }) });
+    await expect(activity.getByRole("listitem").first()).toBeVisible();
+    await expect(statCard(page, "Agendamentos hoje")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    await expect.soft(page.getByRole("heading", { name: "Próximas 4 horas" })).toHaveCount(0);
+    await expect.soft(page.getByText(/precisa(m)? de revisão/)).toHaveCount(0);
+    await expect.soft(page.getByRole("button", { name: "Ir para a agenda" })).toHaveCount(0);
+    await expect.soft(activity.getByRole("link")).toHaveCount(0);
+    expect.soft(agendaRequests, "consultas à agenda").toEqual([]);
+  });
+
   test("o admin sem appointments.create vê o painel da clínica sem o atalho Novo agendamento", async ({
     page,
     context,

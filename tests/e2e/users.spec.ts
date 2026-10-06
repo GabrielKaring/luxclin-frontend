@@ -332,3 +332,27 @@ test("o drawer trava o papel do proprietário para o ator que não é dono e esc
     "Recepcionista",
   ]);
 });
+
+for (const { who, permissions } of [
+  { who: "em leitura", permissions: ["users.view"] },
+  { who: "com gestão", permissions: undefined },
+]) {
+  test(`${who}, cada cabeçalho da tabela da equipe alinha como as células da sua coluna`, async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", permissions });
+    await page.goto("/settings?section=team");
+
+    const table = page.getByRole("table", { name: "Usuários da clínica" });
+    await expect(table.getByRole("cell", { name: RECEPTIONIST.email, exact: true })).toBeVisible();
+
+    const sideOf = (cells: Element[]) =>
+      cells.map((cell) => getComputedStyle(cell).textAlign.replace("start", "left").replace("end", "right"));
+    const headers = await table.locator("thead th").evaluateAll(sideOf);
+    const firstRow = await table.locator("tbody tr").first().locator("td").evaluateAll(sideOf);
+
+    expect(firstRow).toHaveLength(headers.length);
+    expect(headers).toEqual(firstRow);
+  });
+}

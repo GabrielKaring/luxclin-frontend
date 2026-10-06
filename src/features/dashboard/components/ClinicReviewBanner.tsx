@@ -8,7 +8,8 @@ import { reviewMessage, reviewTitle } from "../lib/review";
 
 export function ClinicReviewBanner() {
   const router = useRouter();
-  const resolvesReview = useCan("appointments.edit");
+  const seesAgenda = useCan("appointments.view-all");
+  const resolvesReview = useCan("appointments.edit") && seesAgenda;
   const { data } = useAppointmentsInReview(undefined, { enabled: resolvesReview });
   const firstDate = data?.firstDate;
 

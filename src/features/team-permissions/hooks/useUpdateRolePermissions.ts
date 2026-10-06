@@ -55,6 +55,7 @@ export function useUpdateRolePermissions() {
             }
           : matrix,
       );
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
       router.refresh();
     },
   });
