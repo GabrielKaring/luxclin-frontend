@@ -21,8 +21,16 @@ const targetUrl = `${API_URL}/${path.join("/")}${req.nextUrl.search}`;
 const store = await cookies();
 const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
 
+const clientIp = trustedClientIp(req.headers);           // lido antes da limpeza abaixo
+
 const headers = new Headers(req.headers);
 headers.delete("host");
+for (const header of CLIENT_CONTROLLED_HEADERS) {        // forwarded, x-forwarded-*, x-real-ip, ...
+  headers.delete(header);
+}
+if (clientIp) {
+  headers.set("x-forwarded-for", clientIp);
+}
 if (accessToken) {
   headers.set("Authorization", `Bearer ${accessToken}`);
 }
@@ -40,7 +48,131 @@ Pontos de projeto:
   `GET/POST/PUT/PATCH/DELETE`.
 - `headers.delete("host")` evita que o backend receba o host do Next e se confunda em geração de
   URLs/validações.
+- Os headers que o navegador consegue forjar e que o backend leria como origem da requisição
+  (`CLIENT_CONTROLLED_HEADERS`: `forwarded`, `x-forwarded-for`, `x-forwarded-host`,
+  `x-forwarded-port`, `x-forwarded-prefix`, `x-forwarded-proto`, `x-real-ip` e os equivalentes
+  de CDN) são **apagados** antes de encaminhar. O único que volta é
+  `x-forwarded-for`, reescrito com o IP do cliente que o próprio Next resolveu (seção abaixo).
 - `NEXT_PUBLIC_API_URL` só é usada **no servidor** — o navegador não conhece o endereço do Laravel.
+
+## IP do cliente: login e BFF
+
+### Por que o Next repassa o IP
+
+O backend aplica tetos por IP nas rotas que aceitam tentativa sem sessão: login,
+`forgot-password`, `onboarding/resend`, `portal/register` e o piso por IP das trocas de
+credencial (`set-password` e `reset-password`, que passam pelo BFF). Como quem fala com o Laravel
+é sempre o servidor Next, sem repasse o backend veria um único IP para todo mundo, e um cliente
+esgotaria o teto de todos. O teto das rotas autenticadas é por usuário, não por IP, e não depende
+de nada desta seção.
+
+### Quem repassa e quem não repassa
+
+Repassam o IP:
+
+- **Login**, que é Server Action: `signInAction` (`src/features/auth/actions/index.ts`) chama
+  `POST /api/v1/auth/login` direto do servidor, **sem passar pelo BFF**, e manda o IP em
+  `X-Forwarded-For`.
+- **O route handler do proxy**, por onde passa toda chamada do navegador: ele apaga os headers
+  controláveis pelo cliente e grava `x-forwarded-for` só com o IP resolvido.
+
+Os dois tiram o IP de `trustedClientIp` (`src/shared/lib/client-ip.ts`), o único lugar que decide
+qual é o IP do cliente. Quando ele devolve `null`, o header simplesmente não vai.
+
+Também falam com o backend direto do servidor, sem BFF e sem IP:
+
+- chamadas autenticadas: o `serverApi` dos server components (`src/shared/api/server.ts`), o
+  `/api/v1/me` dentro do `signInAction` e o logout do `signOutAction`. O teto delas é por usuário,
+  então a falta do IP não muda nada;
+- `onboarding/session` e `refresh`, que não repassam o IP de propósito (seção própria abaixo).
+
+### O hop mais próximo, não o primeiro
+
+`x-forwarded-for` é uma lista: cada proxy acrescenta ao fim o endereço de quem falou com ele. O
+**primeiro** valor é o que veio do navegador, e o navegador escreve ali o que quiser. O **último**
+(o hop mais próximo) foi escrito pelo proxy imediatamente antes do Next, e é o único que o cliente
+não controla. Por isso `trustedClientIp` lê o último, tira a porta (`203.0.113.7:51234`,
+`[2001:db8::1]:443`) e devolve `null` se o que sobra não é um IP.
+
+### O que o Next faz quando o header não vem
+
+O servidor do Next preenche o header antes de a aplicação vê-lo, com o equivalente a isto
+(`node_modules/next/dist/server/base-server.js`, Next 15.3.1):
+
+```js
+req.headers['x-forwarded-for'] ??= originalRequest?.socket?.remoteAddress;
+```
+
+Duas consequências:
+
+- Header ausente quase não acontece: sem `x-forwarded-for`, a aplicação recebe o endereço da
+  conexão.
+- Um proxy na frente que **não acrescenta** o header faz o Next preenchê-lo com o IP do proxy. O
+  hop mais próximo passa a ser o proxy, igual para todos os clientes, e todo mundo cai no mesmo
+  balde dos tetos por IP. Nada é recusado por isso: o teto só passa a valer para todos juntos.
+
+### O pré-requisito de topologia
+
+A resolução só é confiável com **exatamente um proxy confiável** na frente do Next, que
+**acrescenta** o IP do cliente ao `x-forwarded-for`. Fora disso:
+
+- **sem proxy**, o `??=` só preenche quando o header não vem; se o navegador mandar um, ele fica, e
+  o hop mais próximo é o que o navegador escreveu;
+- **proxy que repassa o header sem acrescentar** deixa o hop mais próximo nas mãos do navegador
+  pelo mesmo motivo;
+- **proxy que não envia o header** produz o balde único descrito acima;
+- **dois proxies em série** fazem o hop mais próximo ser o endereço do primeiro proxy.
+
+A configuração do proxy (nginx) e do `TRUSTED_PROXIES` do Laravel está no `docs/deploy.md` do
+repositório do backend, e não é repetida aqui.
+
+### Caminhos que não repassam o IP, por desenho
+
+`startOnboardingSessionAction` (`src/features/onboarding/actions/index.ts`, chama
+`POST /api/v1/onboarding/session`) e a renovação de sessão (`refreshAuthTokens` em
+`src/shared/lib/auth-tokens.ts`, chama `POST /api/v1/auth/refresh`) falam com o backend direto do
+servidor e **não** chamam `trustedClientIp`. Não é esquecimento: o teto principal desses dois no
+backend é pela chave do token, e é ele que segura um cliente abusivo.
+
+| Rota | Limiter no backend | Teto principal | Piso por IP |
+|---|---|---|---|
+| `onboarding/session` | `credential-exchange` | 20 por hora por token do convite | 30 por minuto e 200 por hora |
+| `refresh` | `token-refresh` | 30 por minuto por sessão (o refresh token) | 600 por minuto |
+
+Os números são os padrões de `config/auth.php` do backend (`credential_throttle`), ajustáveis por
+variável de ambiente. Como as duas chamadas saem do servidor Next sem `X-Forwarded-For`, o backend
+conta o piso por IP no IP do Next: **um balde único para a instalação inteira**, somando todos os
+clientes. O limiter `credential-exchange` também atende `set-password` e `reset-password`, mas
+essas duas chegam pelo BFF com o IP do cliente, e por isso o piso delas continua sendo por
+cliente. Isso é aceito: o piso por IP desses dois caminhos vale para todos os clientes juntos, e o IP não
+passa a ser repassado.
+
+### O aviso `[client-ip]` no log
+
+Quando a proteção por origem está degradada, `trustedClientIp` escreve uma linha com
+`console.warn` no stdout do servidor Next:
+
+```text
+[client-ip] camada de proteção por origem degradada: <motivo>. Ver docs/arquitetura/02-bff-proxy-api.md
+```
+
+| Motivo | Quando | O que `trustedClientIp` devolve |
+|---|---|---|
+| `header x-forwarded-for ausente` | O Next não preencheu o header (raro, ver acima) | `null` |
+| `hop mais próximo de x-forwarded-for não é um IP válido` | O último valor da lista, sem porta, não é IP | `null` |
+| `hop mais próximo de x-forwarded-for é loopback ou rede privada` | Só com `NODE_ENV=production`. O hop mais próximo está em `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` ou `fe80::/10`, inclusive na forma IPv4 mapeada (`::ffff:127.0.0.1`). Quase sempre é o IP do próprio proxy, que não acrescentou o header | o próprio IP, sem mudança |
+
+Regras do aviso:
+
+- **A requisição nunca é recusada** e a resolução do IP é a mesma com ou sem aviso.
+- **No máximo uma linha a cada 5 minutos por processo**, contando os três motivos juntos: a linha
+  mostra o primeiro motivo da janela, e os que ocorrerem depois dentro dela são descartados, sem
+  fila. Um motivo só sai de novo se voltar a acontecer depois que a janela venceu.
+- A linha **não traz o valor do header nem o IP**, só o motivo.
+- O motivo "interno" fica desligado fora de produção porque, rodando local, tudo é loopback.
+- No E2E contra o build de produção (CI, `next start`), o motivo "interno" **aparece** uma vez a
+  cada 5 minutos, pelo mesmo motivo: navegador, Next e stub estão todos em loopback. É ruído
+  esperado, não falha.
 
 ## O cliente `api()` — `src/shared/api/client.ts`
 
