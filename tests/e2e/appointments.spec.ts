@@ -140,7 +140,7 @@ test.describe("detalhes do agendamento existente", () => {
         professional_id: "33333333-3333-4333-8333-333333333333",
         procedure_id: "22222222-2222-4222-8222-222222222222",
         room_id: null,
-        equipment_id: null,
+        equipment_ids: [],
         client: { id: "11111111-1111-4111-8111-111111111111", name: "Paciente E2E" },
         professional: { id: "33333333-3333-4333-8333-333333333333", name: "Dra. E2E" },
         procedure: null,
@@ -205,6 +205,35 @@ test.describe("drawer de criação — encadeamento por procedimento", () => {
 
     await page.getByLabel("Horário *").click();
     await expect(page.getByRole("option", { name: "10:00" })).toBeVisible();
+  });
+
+  test("horário livre em UTC aparece na hora da clínica, inclusive o que no UTC já é o dia seguinte", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await page.route(
+      (url) => url.pathname === "/api/proxy/api/v1/appointments/availability",
+      async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: ["2026-08-03T13:00:00.000Z", "2026-08-04T00:00:00.000Z"] }),
+        });
+      },
+    );
+    await page.goto("/appointments");
+
+    await page.getByRole("button", { name: "Novo agendamento" }).click();
+    await selectTrigger(page, "Selecione o procedimento").click();
+    await page.getByRole("option", { name: "Limpeza de Pele (60min)" }).click();
+    await selectTrigger(page, "Selecione o profissional").click();
+    await page.getByRole("option", { name: "Dra. E2E" }).click();
+    await page.getByLabel("Data *").fill("2026-08-03");
+
+    await page.getByLabel("Horário *").click();
+    await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["09:00", "20:00"]);
   });
 });
 
@@ -605,7 +634,7 @@ test.describe("payload da criação", () => {
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
     room_id: IDS.room,
-    equipment_id: null,
+    equipment_ids: [],
     created_at: "2026-08-01T12:00:00",
   };
 

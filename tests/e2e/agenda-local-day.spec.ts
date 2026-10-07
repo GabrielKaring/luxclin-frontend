@@ -14,7 +14,7 @@ function appointment(id: string, day: string, hour: string, patient: string) {
     professional_id: IDS.professional,
     procedure_id: IDS.procedure,
     room_id: IDS.room,
-    equipment_id: null,
+    equipment_ids: [],
     client: { id: IDS.client, name: patient },
     professional: { id: IDS.professional, name: "Dra. E2E" },
     procedure: { id: IDS.procedure, name: "Limpeza de Pele", duration_minutes: 60 },

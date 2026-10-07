@@ -37,6 +37,7 @@ function equipmentBody(names: readonly string[], pagination: Meta) {
       is_active: true,
       room_id: null,
       room: null,
+      sessions_count: 0,
       created_at: "2026-08-01T12:00:00",
     })),
     meta: meta(pagination),

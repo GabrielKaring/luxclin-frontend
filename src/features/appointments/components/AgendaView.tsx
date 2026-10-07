@@ -71,7 +71,7 @@ export function AgendaView({
   const appointments = useMemo(
     () =>
       (data ?? []).filter(
-        (a) => (!roomId || a.room_id === roomId) && (!equipmentId || a.equipment_id === equipmentId),
+        (a) => (!roomId || a.room_id === roomId) && (!equipmentId || a.equipment_ids.includes(equipmentId)),
       ),
     [data, roomId, equipmentId],
   );

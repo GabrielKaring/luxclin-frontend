@@ -48,6 +48,37 @@ test.describe("equipamentos — lista", () => {
     ).toHaveAttribute("aria-checked", "true");
   });
 
+  test("a coluna Sessões, entre Sala e Ativo, mostra o sessions_count de cada equipamento como vem da API, inclusive zero", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin" });
+    await serveEquipment(page, () => [
+      { ...EQUIPMENT[0], sessions_count: 12 },
+      {
+        ...EQUIPMENT[0],
+        id: "99999999-9999-4999-8999-999999999992",
+        name: "Ultrassom",
+        sessions_count: 0,
+      },
+    ]);
+    await page.goto("/equipment");
+
+    await expect(page.getByRole("columnheader")).toHaveText([
+      "Nome",
+      "Modelo",
+      "Nº série",
+      "Sala",
+      "Sessões",
+      "Ativo",
+      "Ações",
+    ]);
+    const sessoes = (nome: string) =>
+      page.getByRole("row").filter({ hasText: nome }).getByRole("cell").nth(4);
+    await expect(sessoes("Laser CO2")).toHaveText("12");
+    await expect(sessoes("Ultrassom")).toHaveText("0");
+  });
+
   test("erro ao carregar exibe a mensagem de falha", async ({ page, context }) => {
     await seedAuth(context, { role: "admin" });
 

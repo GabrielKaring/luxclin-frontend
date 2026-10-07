@@ -27,7 +27,7 @@ import {
 } from "../hooks/useEquipment";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
 
-const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Ativo", "Ações"];
+const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Sessões", "Ativo", "Ações"];
 
 export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
@@ -126,6 +126,7 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
                 <LuxTd className="text-neutral-600">{equipment.model ?? "—"}</LuxTd>
                 <LuxTd className="text-neutral-600">{equipment.serial_number ?? "—"}</LuxTd>
                 <LuxTd className="text-neutral-600">{equipment.room?.name ?? "Portátil"}</LuxTd>
+                <LuxTd className="lux-num text-neutral-600">{equipment.sessions_count}</LuxTd>
                 <LuxTd>
                   <LuxToggle
                     checked={equipment.is_active}
