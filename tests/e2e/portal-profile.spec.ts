@@ -393,6 +393,28 @@ test.describe("troca de senha do cliente", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test("falha do servidor sem campo apontado avisa em faixa geral e o formulário segue utilizável", async ({
+    page,
+    context,
+  }) => {
+    await openPortal(page, context);
+    await mockProxy(page, {
+      [READ_ROUTE]: { body: profileBody(PORTAL_PROFILE.phone) },
+      [CHANGE_PASSWORD_ROUTE]: { status: 500, body: apiError("SERVER_ERROR", "boom") },
+    });
+    await page.goto(PROFILE_URL);
+
+    await fillNewPassword(page, { current: CURRENT_PASSWORD, next: NEW_PASSWORD });
+    await changePasswordButton(page).click();
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Não foi possível alterar a senha agora." })
+    ).toHaveText("Não foi possível alterar a senha agora. Tente novamente em instantes.");
+    await expect.soft(page.locator("#current-password-error")).toHaveCount(0);
+    await expect.soft(page).toHaveURL(/\/portal\/profile$/);
+    await expect.soft(changePasswordButton(page)).toBeEnabled();
+  });
+
   test("repetir a senha atual como nova para no formulário, sem chegar ao servidor", async ({
     page,
     context,

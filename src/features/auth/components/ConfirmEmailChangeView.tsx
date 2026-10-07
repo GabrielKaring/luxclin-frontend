@@ -5,9 +5,8 @@ import Link from "next/link";
 import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Clock, LinkIcon } from "lucide-react";
+import { AlertTriangle, LinkIcon } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { formatWait } from "@/shared/lib/throttle";
 import {
   Button,
   Card,
@@ -20,6 +19,7 @@ import { useConfirmEmailChange } from "../hooks/useConfirmEmailChange";
 import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
 import { EmailChangeError, throttleSecondsOf } from "../lib/emailChange";
 import { signOutAction } from "../actions";
+import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 const INVALID_LINK_MESSAGE =
   "Este link de confirmação é inválido. Peça a troca de e-mail de novo em Configurações.";
@@ -155,21 +155,7 @@ export function ConfirmEmailChangeView() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {throttled && (
-          <div
-            role="alert"
-            className="text-body-sm flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg p-3 text-warning-fg"
-          >
-            <Clock className="mt-0.5 size-4 shrink-0" />
-            <div className="space-y-1">
-              <p>Muitas tentativas seguidas. Aguarde para tentar de novo.</p>
-              {isWaiting && (
-                <p aria-live="off">Você poderá tentar novamente em {formatWait(waitSeconds)}.</p>
-              )}
-              <p aria-live="polite">{isWaiting ? "" : "Você já pode tentar novamente."}</p>
-            </div>
-          </div>
-        )}
+        {throttled && <TooManyAttemptsNotice waitSeconds={waitSeconds} />}
 
         {generalError && (
           <p

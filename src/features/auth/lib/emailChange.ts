@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { api, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
 import type { MeResponse } from "@/shared/hooks/useMe";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
@@ -47,13 +47,31 @@ export async function emailChangeFailure(
   return new EmailChangeError(message, { code: body.code, fields: parseFieldErrors(body) });
 }
 
-export async function pendingEmailFrom(response: Response): Promise<string | null> {
+async function pendingEmailFrom(response: Response): Promise<string | null> {
   const payload = (await response.json().catch(() => null)) as {
     data?: { pending_email?: unknown };
   } | null;
   const pendingEmail = payload?.data?.pending_email;
 
   return typeof pendingEmail === "string" && pendingEmail ? pendingEmail : null;
+}
+
+export async function requestPendingEmail(
+  path: string,
+  init: RequestInit,
+  fallback: string,
+): Promise<string | null> {
+  let response: Response;
+
+  try {
+    response = await api(path, init);
+  } catch {
+    throw new EmailChangeError(CONNECTION_MESSAGE);
+  }
+
+  if (!response.ok) throw await emailChangeFailure(response, fallback);
+
+  return pendingEmailFrom(response);
 }
 
 export function syncPendingEmail(queryClient: QueryClient, pendingEmail: string | null) {

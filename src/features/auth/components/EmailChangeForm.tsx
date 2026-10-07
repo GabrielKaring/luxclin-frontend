@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { AlertTriangle, Clock } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { formatWait } from "@/shared/lib/throttle";
 import { Button, Input, Label } from "@/shared/ui";
 import { emailChangeSchema, type EmailChangeSchema } from "../schemas";
 import { useRequestEmailChange } from "../hooks/useRequestEmailChange";
 import { EmailChangeError, throttleSecondsOf } from "../lib/emailChange";
+import { applyFieldErrors } from "../lib/fieldErrors";
+import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 const FIELD_BY_API_KEY: Record<string, keyof EmailChangeSchema> = {
   email: "email",
@@ -66,17 +67,10 @@ export function EmailChangeForm({
         }
 
         const fields = error instanceof EmailChangeError ? error.fields : {};
-        let applied = 0;
 
-        for (const [apiKey, message] of Object.entries(fields)) {
-          const field = FIELD_BY_API_KEY[apiKey];
-          if (!field) continue;
-
-          setError(field, { message });
-          applied += 1;
+        if (applyFieldErrors(fields, FIELD_BY_API_KEY, setError) === 0) {
+          setGeneralError(error.message);
         }
-
-        if (applied === 0) setGeneralError(error.message);
       },
     });
   }
@@ -138,21 +132,7 @@ export function EmailChangeForm({
         )}
       </div>
 
-      {(isWaiting || throttled) && (
-        <div
-          role="alert"
-          className="text-body-sm flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg p-3 text-warning-fg"
-        >
-          <Clock className="mt-0.5 size-4 shrink-0" />
-          <div className="space-y-1">
-            <p>Muitas tentativas seguidas. Aguarde para tentar de novo.</p>
-            {isWaiting && (
-              <p aria-live="off">Você poderá tentar novamente em {formatWait(waitSeconds)}.</p>
-            )}
-            <p aria-live="polite">{isWaiting ? "" : "Você já pode tentar novamente."}</p>
-          </div>
-        </div>
-      )}
+      {(isWaiting || throttled) && <TooManyAttemptsNotice waitSeconds={waitSeconds} />}
 
       {generalError && (
         <p

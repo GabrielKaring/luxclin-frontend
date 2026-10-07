@@ -1526,7 +1526,7 @@ const routes: Record<string, Handler> = {
 
   "POST /api/v1/me/email-change/resend": authenticated(({ headers }, res) => {
     const pending = pendingEmails.get(sessionKey(headers));
-    if (!pending) return fail(res, 409, "RESOURCE_CONFLICT", "Não há troca de e-mail pendente.");
+    if (!pending) return conflict(res, "Não há troca de e-mail pendente.");
 
     return ok(res, { pending_email: pending }, 202);
   }),
