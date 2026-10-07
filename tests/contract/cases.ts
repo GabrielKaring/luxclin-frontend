@@ -1864,6 +1864,24 @@ const TROCA_DE_EMAIL: ContractCase[] = [
     role: "professional",
     expectedStatus: 202,
   },
+  {
+    name: "confirmação da troca de e-mail sem o token",
+    method: "POST",
+    path: "/api/v1/auth/email-change/confirm",
+    role: null,
+    body: {},
+    expectedStatus: 422,
+    expectedCode: "VALIDATION_ERROR",
+  },
+  {
+    name: "confirmação da troca de e-mail com token desconhecido",
+    method: "POST",
+    path: "/api/v1/auth/email-change/confirm",
+    role: null,
+    body: { token: "token-que-nao-existe" },
+    expectedStatus: 422,
+    expectedCode: "EMAIL_CHANGE_LINK_EXPIRED",
+  },
 ];
 
 export const CASES: readonly ContractCase[] = [

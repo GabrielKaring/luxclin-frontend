@@ -45,6 +45,10 @@ import {
   EQUIPMENT,
   IDS,
   INVITE_TOKEN,
+  EMAIL_CHANGE_CONFIRMED_EMAIL,
+  EMAIL_CHANGE_FAILURES,
+  EMAIL_CHANGE_THROTTLE_WAIT_SECONDS,
+  EMAIL_CHANGE_TOKENS,
   LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
   lockedThenThrottledWaitFrom,
@@ -785,6 +789,8 @@ const savedRolePermissions = new Map<string, Record<string, string[]>>();
 
 const pendingEmails = new Map<string, string>();
 
+const revokedSessions = new Set<string>();
+
 function sessionKey(headers: IncomingHttpHeaders): string {
   return (headers["authorization"] ?? "").replace(/^Bearer\s+/i, "");
 }
@@ -1038,9 +1044,37 @@ const routes: Record<string, Handler> = {
     return ok(res, renewed);
   },
 
-  "POST /api/v1/auth/logout": ({ role }, res) => {
+  "POST /api/v1/auth/logout": ({ role, headers }, res) => {
     logoutCalls.push(role ?? "anonymous");
+    if (revokedSessions.has(sessionKey(headers))) {
+      return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    }
     return send(res, 204);
+  },
+
+  "POST /api/v1/auth/email-change/confirm": ({ body, headers }, res) => {
+    const { token } = (body ?? {}) as { token?: unknown };
+
+    if (typeof token !== "string" || token === "") {
+      return invalid(res, { token: ["O link de confirmação é obrigatório."] });
+    }
+
+    switch (token) {
+      case EMAIL_CHANGE_TOKENS.valid: {
+        const session = sessionKey(headers);
+        if (session) revokedSessions.add(session);
+        return ok(res, { email: EMAIL_CHANGE_CONFIRMED_EMAIL });
+      }
+      case EMAIL_CHANGE_TOKENS.used:
+        return fail(res, 422, "EMAIL_CHANGE_LINK_USED", EMAIL_CHANGE_FAILURES.used);
+      case EMAIL_CHANGE_TOKENS.taken:
+        return fail(res, 422, "EMAIL_ADDRESS_TAKEN", EMAIL_CHANGE_FAILURES.taken);
+      case EMAIL_CHANGE_TOKENS.throttled:
+        res.setHeader("Retry-After", String(EMAIL_CHANGE_THROTTLE_WAIT_SECONDS));
+        return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas.");
+      default:
+        return fail(res, 422, "EMAIL_CHANGE_LINK_EXPIRED", EMAIL_CHANGE_FAILURES.expired);
+    }
   },
 
   "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
