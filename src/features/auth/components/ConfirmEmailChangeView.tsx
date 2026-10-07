@@ -94,9 +94,9 @@ export function ConfirmEmailChangeView() {
         } catch (error) {
           try {
             unstable_rethrow(error);
-          } catch (navigation) {
+          } catch (error_) {
             toast.success("E-mail alterado. Sua sessão foi encerrada; entre com o endereço novo.");
-            throw navigation;
+            throw error_;
           }
 
           setSignOutFailed(true);

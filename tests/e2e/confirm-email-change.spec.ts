@@ -139,7 +139,7 @@ test.describe("confirmação da troca de e-mail", () => {
     await expect(throttleAlert).toContainText(/novamente em (2 minutos|1 minuto e \d+ segundos)\./);
     await expect(confirmButton(page)).toBeDisabled();
     await expect(loginLink(page)).toBeVisible();
-    expect(await page.locator("[data-sonner-toast]").count()).toBe(0);
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 500 });
 
     await page.clock.runFor(70_000);
     await expect(throttleAlert).toContainText(/novamente em \d+ segundos?\./);
@@ -175,7 +175,7 @@ test.describe("confirmação da troca de e-mail", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "E-mail alterado" })).toBeDisabled();
     await expect(loginLink(page)).toBeVisible();
-    expect(await page.locator("[data-sonner-toast]").count()).toBe(0);
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 500 });
   });
 
   test("falha de rede mostra a mensagem de conexão e deixa confirmar de novo", async ({

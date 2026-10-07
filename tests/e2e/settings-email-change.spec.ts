@@ -280,7 +280,9 @@ test.describe("configurações — e-mail de acesso", () => {
 
     await expect(page.getByRole("button", { name: "Reenviar em 3 segundos" })).toBeDisabled();
     await expect(throttleNotice).toBeVisible();
-    expect(await toasts(page).filter({ hasText: /Muitas|Aguarde/ }).count()).toBe(0);
+    await expect(toasts(page).filter({ hasText: /Muitas|Aguarde/ })).toHaveCount(0, {
+      timeout: 500,
+    });
     await expect(page.getByRole("button", { name: "Reenviar link" })).toBeEnabled({
       timeout: 8_000,
     });
