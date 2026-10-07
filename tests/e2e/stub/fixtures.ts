@@ -775,6 +775,7 @@ export const EQUIPMENT = [
     is_active: true,
     room_id: IDS.room,
     room: ROOMS[0],
+    sessions_count: 0,
     created_at: "2026-08-01T12:00:00",
   },
 ];

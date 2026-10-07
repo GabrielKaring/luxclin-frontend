@@ -8,6 +8,7 @@ export interface Equipment {
   is_active: boolean;
   room_id: string | null;
   room: Room | null;
+  sessions_count: number;
   created_at: string;
 }
 
