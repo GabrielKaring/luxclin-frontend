@@ -14,7 +14,7 @@ import {
 } from "@/shared/types/user";
 import { updateUserSchema, type UpdateUserSchema } from "../schemas";
 import { useUpdateUser } from "../hooks/useUsers";
-import { useMe } from "../hooks/useMe";
+import { useMe } from "@/shared/hooks/useMe";
 import { toRoleOptions } from "../lib/roles";
 
 const FORM_ID = "user-edit-form";

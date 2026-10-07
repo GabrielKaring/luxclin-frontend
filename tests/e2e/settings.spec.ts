@@ -1358,7 +1358,10 @@ test.describe("configurações — acesso por papel", () => {
     });
     await page.goto("/settings?section=security");
 
-    await page.getByLabel("Senha atual", { exact: true }).fill("atualSenhA123#");
+    const passwordForm = page
+      .locator("form")
+      .filter({ has: page.getByLabel("Nova senha", { exact: true }) });
+    await passwordForm.getByLabel("Senha atual", { exact: true }).fill("atualSenhA123#");
     await page.getByLabel("Nova senha", { exact: true }).fill("novaSenhA456#");
     await page.getByLabel("Confirmar nova senha", { exact: true }).fill("novaSenhA456#");
     await page.getByRole("button", { name: "Salvar nova senha", exact: true }).click();

@@ -14,6 +14,7 @@ import { Button, CARD_FRAME, Input, Label } from "@/shared/ui";
 import { changePasswordSchema, type ChangePasswordSchema } from "../schemas";
 import { ChangePasswordError, useChangePassword } from "../hooks/useChangePassword";
 import { signOutAction } from "../actions";
+import { applyFieldErrors } from "../lib/fieldErrors";
 
 const SIGN_OUT_FAILED_MESSAGE =
   "Sua senha foi alterada, mas não conseguimos encerrar a sessão neste dispositivo. Recarregue a página para entrar com a nova senha.";
@@ -68,17 +69,10 @@ export function ChangePasswordForm() {
       },
       onError: (error) => {
         const fields = error instanceof ChangePasswordError ? error.fields : {};
-        let applied = 0;
 
-        for (const [apiKey, message] of Object.entries(fields)) {
-          const field = FIELD_BY_API_KEY[apiKey];
-          if (!field) continue;
-
-          setError(field, { message });
-          applied += 1;
+        if (applyFieldErrors(fields, FIELD_BY_API_KEY, setError) === 0) {
+          setGeneralError(error.message);
         }
-
-        if (applied === 0) setGeneralError(error.message);
       },
     });
   }

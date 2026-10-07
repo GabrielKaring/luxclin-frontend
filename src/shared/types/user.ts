@@ -8,6 +8,7 @@ export interface User {
   is_active: boolean;
   pending_activation: boolean;
   email_verified_at: string | null;
+  pending_email?: string | null;
   created_at: string;
 }
 

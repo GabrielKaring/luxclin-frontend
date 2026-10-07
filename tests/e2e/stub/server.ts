@@ -45,6 +45,10 @@ import {
   EQUIPMENT,
   IDS,
   INVITE_TOKEN,
+  EMAIL_CHANGE_CONFIRMED_EMAIL,
+  EMAIL_CHANGE_FAILURES,
+  EMAIL_CHANGE_THROTTLE_WAIT_SECONDS,
+  EMAIL_CHANGE_TOKENS,
   LOCKED_ACCOUNT_EMAIL,
   LOGIN_CREDENTIALS,
   lockedThenThrottledWaitFrom,
@@ -783,6 +787,10 @@ const onboardingSteps = new Map<string, string>();
 
 const savedRolePermissions = new Map<string, Record<string, string[]>>();
 
+const pendingEmails = new Map<string, string>();
+
+const revokedSessions = new Set<string>();
+
 function sessionKey(headers: IncomingHttpHeaders): string {
   return (headers["authorization"] ?? "").replace(/^Bearer\s+/i, "");
 }
@@ -1036,9 +1044,37 @@ const routes: Record<string, Handler> = {
     return ok(res, renewed);
   },
 
-  "POST /api/v1/auth/logout": ({ role }, res) => {
+  "POST /api/v1/auth/logout": ({ role, headers }, res) => {
     logoutCalls.push(role ?? "anonymous");
+    if (revokedSessions.has(sessionKey(headers))) {
+      return fail(res, 401, "UNAUTHENTICATED", "Não autenticado.");
+    }
     return send(res, 204);
+  },
+
+  "POST /api/v1/auth/email-change/confirm": ({ body, headers }, res) => {
+    const { token } = (body ?? {}) as { token?: unknown };
+
+    if (typeof token !== "string" || token === "") {
+      return invalid(res, { token: ["O link de confirmação é obrigatório."] });
+    }
+
+    switch (token) {
+      case EMAIL_CHANGE_TOKENS.valid: {
+        const session = sessionKey(headers);
+        if (session) revokedSessions.add(session);
+        return ok(res, { email: EMAIL_CHANGE_CONFIRMED_EMAIL });
+      }
+      case EMAIL_CHANGE_TOKENS.used:
+        return fail(res, 422, "EMAIL_CHANGE_LINK_USED", EMAIL_CHANGE_FAILURES.used);
+      case EMAIL_CHANGE_TOKENS.taken:
+        return fail(res, 422, "EMAIL_ADDRESS_TAKEN", EMAIL_CHANGE_FAILURES.taken);
+      case EMAIL_CHANGE_TOKENS.throttled:
+        res.setHeader("Retry-After", String(EMAIL_CHANGE_THROTTLE_WAIT_SECONDS));
+        return fail(res, 429, "TOO_MANY_REQUESTS", "Muitas tentativas.");
+      default:
+        return fail(res, 422, "EMAIL_CHANGE_LINK_EXPIRED", EMAIL_CHANGE_FAILURES.expired);
+    }
   },
 
   "GET /__e2e/logout-calls": (_ctx, res) => raw(res, { roles: logoutCalls }),
@@ -1209,7 +1245,11 @@ const routes: Record<string, Handler> = {
       return ok(res, { ...USERS[role], clinic: { timezone: CLINIC_TIMEZONE } });
     }
     const roles = fault === "me-professional-and-admin" ? ["professional", "admin"] : USERS[role].roles;
-    const me = { ...USERS[role], permissions: permissionsOfSession(headers, roles, permissions) };
+    const me = {
+      ...USERS[role],
+      pending_email: pendingEmails.get(sessionKey(headers)) ?? null,
+      permissions: permissionsOfSession(headers, roles, permissions),
+    };
     if (fault === "me-nameless") {
       return ok(res, { ...me, name: "" });
     }
@@ -1462,6 +1502,34 @@ const routes: Record<string, Handler> = {
       );
     }),
   ),
+
+  "POST /api/v1/me/email-change": authenticated(({ body, role, headers }, res) => {
+    const { email, current_password: currentPassword } = (body ?? {}) as {
+      email?: string;
+      current_password?: string;
+    };
+    const details: Record<string, string[]> = {};
+
+    if (!email) details.email = ["O campo e-mail é obrigatório."];
+    else if (role && email === USERS[role].email) details.email = ["O novo e-mail é igual ao atual."];
+
+    if (!currentPassword) details.current_password = ["O campo senha atual é obrigatório."];
+    else if (currentPassword !== SEED_PASSWORD) {
+      details.current_password = ["A senha atual está incorreta."];
+    }
+
+    if (!email || Object.keys(details).length > 0) return invalid(res, details);
+
+    pendingEmails.set(sessionKey(headers), email);
+    return ok(res, { pending_email: email }, 202);
+  }),
+
+  "POST /api/v1/me/email-change/resend": authenticated(({ headers }, res) => {
+    const pending = pendingEmails.get(sessionKey(headers));
+    if (!pending) return conflict(res, "Não há troca de e-mail pendente.");
+
+    return ok(res, { pending_email: pending }, 202);
+  }),
 
   "GET /api/v1/auth/sessions": authenticated((_ctx, res) => ok(res, AUTH_SESSIONS)),
   "DELETE /api/v1/auth/sessions": authenticated((_ctx, res) => send(res, 204)),

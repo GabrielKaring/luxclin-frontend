@@ -131,6 +131,23 @@ export const SEED_PASSWORD = "password";
 
 export const INVITE_TOKEN = "convite-e2e";
 
+export const EMAIL_CHANGE_TOKENS = {
+  valid: "troca-de-email-valida",
+  used: "troca-de-email-usada",
+  taken: "troca-de-email-endereco-tomado",
+  throttled: "troca-de-email-muitas-tentativas",
+} as const;
+
+export const EMAIL_CHANGE_CONFIRMED_EMAIL = "novo.endereco@luxclin.app.br";
+
+export const EMAIL_CHANGE_THROTTLE_WAIT_SECONDS = 120;
+
+export const EMAIL_CHANGE_FAILURES = {
+  expired: "Este link expirou ou não é mais válido. Peça um novo em Configurações → Segurança.",
+  used: "Este link já foi usado.",
+  taken: "Este endereço passou a ser usado por outra conta. Seu e-mail atual continua valendo.",
+} as const;
+
 export const LOCKED_ACCOUNT_EMAIL = "conta-travada@luxclin.app.br";
 
 const THROTTLED_EMAIL = /^espera-(\d+)@luxclin\.app\.br$/;
@@ -937,6 +954,7 @@ export const STAFF = [
     roles: ["owner"],
     permissions: ROLE_PERMISSIONS.owner,
     is_active: true,
+    pending_email: null,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
     created_at: "2026-08-01T12:00:00",
@@ -949,6 +967,7 @@ export const STAFF = [
     roles: ["admin"],
     permissions: ROLE_PERMISSIONS.admin,
     is_active: true,
+    pending_email: null,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
     created_at: "2026-08-01T12:00:00",
@@ -961,6 +980,7 @@ export const STAFF = [
     roles: ["professional"],
     permissions: ROLE_PERMISSIONS.professional,
     is_active: true,
+    pending_email: null,
     pending_activation: false,
     email_verified_at: "2026-08-01T12:00:00",
     created_at: "2026-08-01T12:00:00",
@@ -973,6 +993,7 @@ export const STAFF = [
     roles: ["receptionist"],
     permissions: ROLE_PERMISSIONS.receptionist,
     is_active: true,
+    pending_email: null,
     pending_activation: true,
     email_verified_at: null,
     created_at: "2026-08-01T12:00:00",

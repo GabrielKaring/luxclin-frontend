@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import type { User } from "@/shared/types/user";
 
+export type MeResponse = { data: User };
+
 export function useMe() {
-  return useQuery<{ data: User }>({
+  return useQuery<MeResponse>({
     queryKey: ["me"],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/me");

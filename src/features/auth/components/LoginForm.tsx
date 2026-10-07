@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, Clock } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { DEFAULT_WAIT_SECONDS, formatWait } from "@/shared/lib/throttle";
+import { DEFAULT_WAIT_SECONDS } from "@/shared/lib/throttle";
 import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
 import { loginSchema, type LoginSchema } from "../schemas";
 import { signInAction, type LoginFailureCode } from "../actions";
 import { LockedAccountNotice } from "./LockedAccountNotice";
+import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
 
 type PlainFailureCode = Exclude<LoginFailureCode, "TOO_MANY_REQUESTS" | "ACCOUNT_LOCKED">;
@@ -117,23 +118,7 @@ export function LoginForm() {
             )}
           </div>
 
-          {failure === "TOO_MANY_REQUESTS" && (
-            <div
-              role="alert"
-              className="text-body-sm flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg p-3 text-warning-fg"
-            >
-              <Clock className="mt-0.5 size-4 shrink-0" />
-              <div className="space-y-1">
-                <p>Muitas tentativas seguidas. Aguarde para tentar de novo.</p>
-                {isWaiting && (
-                  <p aria-live="off">
-                    Você poderá tentar novamente em {formatWait(waitSeconds)}.
-                  </p>
-                )}
-                <p aria-live="polite">{isWaiting ? "" : "Você já pode tentar novamente."}</p>
-              </div>
-            </div>
-          )}
+          {failure === "TOO_MANY_REQUESTS" && <TooManyAttemptsNotice waitSeconds={waitSeconds} />}
 
           {lockedEmail !== "" && (
             <LockedAccountNotice
