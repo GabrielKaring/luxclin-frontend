@@ -40,7 +40,11 @@ export function PendingEmailNotice({
       onError: (error) => {
         const seconds = throttleSecondsOf(error);
 
-        if (seconds !== undefined) onThrottled(seconds);
+        if (seconds !== undefined) {
+          onThrottled(seconds);
+          return;
+        }
+
         toast.error(error.message);
       },
     });

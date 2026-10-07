@@ -126,12 +126,56 @@ test.describe("confirmação da troca de e-mail", () => {
     await expect(loginLink(page)).toBeVisible();
   });
 
-  test("excesso de tentativas pede para esperar e oferece Ir para o login", async ({ page }) => {
+  test("excesso de tentativas trava Confirmar troca durante a contagem, sem aviso flutuante, libera no fim e mantém Ir para o login", async ({
+    page,
+  }) => {
+    await page.clock.install();
     await page.goto(linkFor(EMAIL_CHANGE_TOKENS.throttled));
     await confirmButton(page).click();
 
-    await expect(page.getByRole("alert").filter({ hasText: "Aguarde 2 minutos" })).toBeVisible();
+    const throttleAlert = page
+      .getByRole("alert")
+      .filter({ hasText: "Muitas tentativas seguidas. Aguarde para tentar de novo." });
+    await expect(throttleAlert).toContainText(/novamente em (2 minutos|1 minuto e \d+ segundos)\./);
+    await expect(confirmButton(page)).toBeDisabled();
     await expect(loginLink(page)).toBeVisible();
+    expect(await page.locator("[data-sonner-toast]").count()).toBe(0);
+
+    await page.clock.runFor(70_000);
+    await expect(throttleAlert).toContainText(/novamente em \d+ segundos?\./);
+    await expect(confirmButton(page)).toBeDisabled();
+
+    await page.clock.runFor(60_000);
+    await expect(confirmButton(page)).toBeEnabled();
+    await expect(page.getByText("Você já pode tentar novamente.")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+    await expect(loginLink(page)).toBeVisible();
+  });
+
+  test("se encerrar a sessão falha depois da troca, não anuncia sucesso e orienta a ir para o login", async ({
+    page,
+    context,
+  }) => {
+    await seedAuth(context, { role: "admin", session: randomUUID() });
+    await page.route(
+      (url) => url.pathname === "/confirm-email-change",
+      (route) =>
+        route.request().method() === "POST" && route.request().headers()["next-action"]
+          ? route.abort("failed")
+          : route.fallback(),
+    );
+
+    await page.goto(linkFor(EMAIL_CHANGE_TOKENS.valid));
+    await confirmButton(page).click();
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Vá para o login para entrar com o endereço novo." }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "E-mail alterado" })).toBeDisabled();
+    await expect(loginLink(page)).toBeVisible();
+    expect(await page.locator("[data-sonner-toast]").count()).toBe(0);
   });
 
   test("falha de rede mostra a mensagem de conexão e deixa confirmar de novo", async ({

@@ -257,7 +257,7 @@ test.describe("configurações — e-mail de acesso", () => {
     await expect(pendingNotice(page, NEW_EMAIL)).toHaveCount(0);
   });
 
-  test("429 no reenvio conta no botão, ao liberar avisa que já pode tentar, e o reenvio seguinte tira o aviso", async ({
+  test("429 no reenvio conta no botão sem aviso flutuante, ao liberar avisa que já pode tentar, e o reenvio seguinte tira o aviso", async ({
     page,
     context,
   }) => {
@@ -279,6 +279,8 @@ test.describe("configurações — e-mail de acesso", () => {
     await page.getByRole("button", { name: "Reenviar link" }).click();
 
     await expect(page.getByRole("button", { name: "Reenviar em 3 segundos" })).toBeDisabled();
+    await expect(throttleNotice).toBeVisible();
+    expect(await toasts(page).filter({ hasText: /Muitas|Aguarde/ }).count()).toBe(0);
     await expect(page.getByRole("button", { name: "Reenviar link" })).toBeEnabled({
       timeout: 8_000,
     });

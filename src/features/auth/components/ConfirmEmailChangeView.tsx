@@ -5,8 +5,9 @@ import Link from "next/link";
 import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, LinkIcon } from "lucide-react";
+import { AlertTriangle, Clock, LinkIcon } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { formatWait } from "@/shared/lib/throttle";
 import {
   Button,
   Card,
@@ -16,14 +17,15 @@ import {
   CardTitle,
 } from "@/shared/ui";
 import { useConfirmEmailChange } from "../hooks/useConfirmEmailChange";
-import { EmailChangeError } from "../lib/emailChange";
+import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
+import { EmailChangeError, throttleSecondsOf } from "../lib/emailChange";
 import { signOutAction } from "../actions";
 
 const INVALID_LINK_MESSAGE =
   "Este link de confirmação é inválido. Peça a troca de e-mail de novo em Configurações.";
 
 const SIGN_OUT_FAILED_MESSAGE =
-  "Seu e-mail foi alterado, mas não conseguimos encerrar a sessão neste dispositivo. Recarregue a página para entrar com o endereço novo.";
+  "Seu e-mail foi alterado, mas não conseguimos encerrar a sessão neste dispositivo. Vá para o login para entrar com o endereço novo.";
 
 interface DeadLink {
   title: string;
@@ -74,26 +76,42 @@ export function ConfirmEmailChangeView() {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
+  const [throttled, setThrottled] = useState(false);
+  const { waitSeconds, isWaiting, start: startWait } = useRetryAfterCountdown();
 
   function handleConfirm() {
     setGeneralError(null);
+    setThrottled(false);
 
     confirmEmailChange.mutate(token, {
       onSuccess: async () => {
         setCompleted(true);
         await queryClient.cancelQueries();
         queryClient.clear();
-        toast.success("E-mail alterado. Sua sessão foi encerrada; entre com o endereço novo.");
 
         try {
           await signOutAction();
         } catch (error) {
-          unstable_rethrow(error);
+          try {
+            unstable_rethrow(error);
+          } catch (navigation) {
+            toast.success("E-mail alterado. Sua sessão foi encerrada; entre com o endereço novo.");
+            throw navigation;
+          }
+
           setSignOutFailed(true);
           setGeneralError(SIGN_OUT_FAILED_MESSAGE);
         }
       },
       onError: (error) => {
+        const seconds = throttleSecondsOf(error);
+
+        if (seconds !== undefined) {
+          setThrottled(true);
+          startWait(seconds);
+          return;
+        }
+
         const dead = deadLinkFrom(error);
 
         if (dead) {
@@ -137,6 +155,22 @@ export function ConfirmEmailChangeView() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {throttled && (
+          <div
+            role="alert"
+            className="text-body-sm flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg p-3 text-warning-fg"
+          >
+            <Clock className="mt-0.5 size-4 shrink-0" />
+            <div className="space-y-1">
+              <p>Muitas tentativas seguidas. Aguarde para tentar de novo.</p>
+              {isWaiting && (
+                <p aria-live="off">Você poderá tentar novamente em {formatWait(waitSeconds)}.</p>
+              )}
+              <p aria-live="polite">{isWaiting ? "" : "Você já pode tentar novamente."}</p>
+            </div>
+          </div>
+        )}
+
         {generalError && (
           <p
             role="alert"
@@ -150,13 +184,15 @@ export function ConfirmEmailChangeView() {
         <Button
           type="button"
           className="w-full"
-          disabled={!hydrated || busy}
+          disabled={!hydrated || busy || isWaiting}
           onClick={handleConfirm}
         >
           {confirmLabel(signOutFailed, busy)}
         </Button>
 
-        {generalError && !completed && <LoginLinkButton variant="ghost" />}
+        {(signOutFailed || ((generalError || throttled) && !completed)) && (
+          <LoginLinkButton variant="ghost" />
+        )}
       </CardContent>
     </Card>
   );
