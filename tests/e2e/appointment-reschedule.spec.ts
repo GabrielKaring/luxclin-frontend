@@ -54,7 +54,7 @@ function entry(plan: Planned): Record<string, unknown> {
     professional_id: IDS.professional,
     procedure_id: procedure.id,
     room_id: IDS.room,
-    equipment_id: null,
+    equipment_ids: [],
     client: { id: clientId, name: plan.patient },
     professional: { id: IDS.professional, name: "Dra. E2E" },
     procedure,

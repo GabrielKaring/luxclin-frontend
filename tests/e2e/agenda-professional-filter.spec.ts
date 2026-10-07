@@ -25,6 +25,8 @@ function trackDayCalls(page: Page): DayCall[] {
 const atTime = (page: Page, time: string) =>
   page.getByRole("button", { name: new RegExp(`^${time}`) });
 
+const OTHER_EQUIPMENT_ID = "66666666-6666-4666-8666-666666666666";
+
 const columnHeader = (page: Page, name: string) =>
   page
     .locator("xpath=//div[not(ancestor::button)]")
@@ -94,7 +96,7 @@ test("o dono da clínica é uma opção do filtro de profissional e recorta a ag
     .toEqual({ date: REVIEW_TODAY, professionalId: USERS.owner.id });
 });
 
-test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a consulta", async ({
+test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a consulta, e o equipamento vale em qualquer posição da lista", async ({
   page,
   context,
 }) => {
@@ -106,7 +108,7 @@ test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a
     id: "filter-room",
     starts_at: atClinic("2026-09-08", "09:00"),
     ends_at: atClinic("2026-09-08", "10:00"),
-    equipment_id: IDS.equipment,
+    equipment_ids: [IDS.equipment],
     client: { id: IDS.client, name: "Paciente Laser" },
   };
   const elsewhere = {
@@ -116,8 +118,16 @@ test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a
     ends_at: atClinic("2026-09-09", "10:00"),
     room_id: "44444444-4444-4444-8444-444444444445",
     room: { id: "44444444-4444-4444-8444-444444444445", name: "Sala 2" },
-    equipment_id: null,
+    equipment_ids: [],
     client: { id: IDS.client, name: "Paciente Outra Sala" },
+  };
+  const withSeveral = {
+    ...elsewhere,
+    id: "filter-several",
+    starts_at: atClinic("2026-09-10", "09:00"),
+    ends_at: atClinic("2026-09-10", "10:00"),
+    equipment_ids: [OTHER_EQUIPMENT_ID, IDS.equipment],
+    client: { id: IDS.client, name: "Paciente Dois Equipamentos" },
   };
   const queries: string[] = [];
   await page.route(
@@ -128,7 +138,7 @@ test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ data: [inRoom, elsewhere] }),
+        body: JSON.stringify({ data: [inRoom, elsewhere, withSeveral] }),
       });
     },
   );
@@ -136,8 +146,10 @@ test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a
 
   const laser = page.getByRole("button", { name: /Paciente Laser/ });
   const other = page.getByRole("button", { name: /Paciente Outra Sala/ });
+  const several = page.getByRole("button", { name: /Paciente Dois Equipamentos/ });
   await expect(laser).toBeVisible();
   await expect(other).toBeVisible();
+  await expect(several).toBeVisible();
   const before = [...queries];
 
   await page.getByRole("combobox", { name: "Filtrar por sala" }).click();
@@ -158,6 +170,7 @@ test("filtrar por sala e por equipamento recorta a semana no cliente sem mudar a
 
   await expect(other).toHaveCount(0);
   await expect.soft(laser).toBeVisible();
+  await expect.soft(several).toBeVisible();
   expect(queries).toEqual(before);
 });
 

@@ -11,7 +11,7 @@ export interface ApiAppointment {
   professional_id: string;
   procedure_id: string;
   room_id: string | null;
-  equipment_id: string | null;
+  equipment_ids: string[];
   client?: { id: string; name: string } | null;
   professional?: { id: string; name: string } | null;
   procedure?: { id: string; name: string; duration_minutes: number } | null;
@@ -31,7 +31,7 @@ export function normalizeAppointment(dto: ApiAppointment): Appointment {
     professional_id: dto.professional_id,
     procedure_id: dto.procedure_id,
     room_id: dto.room_id ?? undefined,
-    equipment_id: dto.equipment_id ?? undefined,
+    equipment_ids: dto.equipment_ids,
     scheduled_at: dto.starts_at,
     ends_at: dto.ends_at ?? undefined,
     duration_minutes: durationMinutes(dto.starts_at, dto.ends_at),

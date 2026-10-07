@@ -4,7 +4,7 @@ export interface Appointment {
   professional_id: string;
   procedure_id: string;
   room_id?: string;
-  equipment_id?: string;
+  equipment_ids: string[];
   scheduled_at: string;
   ends_at?: string;
   duration_minutes: number;
