@@ -40,11 +40,5 @@ next-env.d.ts
 
 /DOCUMENTOS
 
-# Playwright
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-
 # Pacote de design do rebrand (referência local, não versionado)
 /design-rebrand/
