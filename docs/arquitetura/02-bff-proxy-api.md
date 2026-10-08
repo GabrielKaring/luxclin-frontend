@@ -170,9 +170,6 @@ Regras do aviso:
   fila. Um motivo só sai de novo se voltar a acontecer depois que a janela venceu.
 - A linha **não traz o valor do header nem o IP**, só o motivo.
 - O motivo "interno" fica desligado fora de produção porque, rodando local, tudo é loopback.
-- No E2E contra o build de produção (CI, `next start`), o motivo "interno" **aparece** uma vez a
-  cada 5 minutos, pelo mesmo motivo: navegador, Next e stub estão todos em loopback. É ruído
-  esperado, não falha.
 
 ## O cliente `api()` — `src/shared/api/client.ts`
 

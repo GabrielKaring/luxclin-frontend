@@ -16,6 +16,7 @@ const config: Config = {
     "!src/shared/types/**",
   ],
   coverageReporters: ["lcov", "text-summary"],
+  coverageThreshold: { global: { lines: 25 } },
 };
 
 export default createJestConfig(config);

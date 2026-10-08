@@ -14,12 +14,12 @@ Frontend da plataforma SaaS B2B **Luxclin**, desenvolvida para modernizar a gest
 | Estado servidor | TanStack Query v5 |
 | Estado UI | `useState` local (sem store hoje) |
 | Formulários | React Hook Form + Zod |
-| Gerenciador | pnpm |
+| Gerenciador | npm |
 
 ## Pré-requisitos
 
-- Node.js 20+
-- pnpm 9+
+- Node.js 22+
+- npm (vem com o Node.js)
 
 ## Como rodar localmente
 
@@ -29,14 +29,14 @@ git clone <url-do-repositorio>
 cd luxclin-frontend
 
 # 2. Instale as dependências
-pnpm install
+npm install
 
 # 3. Configure as variáveis de ambiente
 cp .env.example .env.local
 # Edite .env.local com suas configurações
 
 # 4. Suba o servidor de desenvolvimento
-pnpm dev
+npm run dev
 ```
 
 A aplicação estará disponível em `http://localhost:3000`.
@@ -99,10 +99,22 @@ import { Button } from "@/shared/ui/primitives/button";
 
 | Comando | Descrição |
 |---|---|
-| `pnpm dev` | Servidor de desenvolvimento com Turbopack |
-| `pnpm build` | Build de produção |
-| `pnpm start` | Inicia servidor de produção |
-| `pnpm lint` | Executa ESLint |
+| `npm run dev` | Servidor de desenvolvimento com Turbopack |
+| `npm run build` | Build de produção |
+| `npm start` | Inicia servidor de produção |
+| `npm run lint` | Executa ESLint |
+
+## Testes
+
+A suíte é unitária, em Jest com jsdom e Testing Library, e roda sem servidor nenhum no ar. Os testes ficam ao lado do código em `src/` (`*.test.ts` e `*.test.tsx`) e os helpers em `tests/support/`.
+
+```bash
+npm test                                  # suíte inteira
+npx jest src/shared/lib/cpf.test.ts       # um arquivo
+npm run test:coverage                     # suíte inteira com cobertura; reprova abaixo de 25% das linhas
+```
+
+Um caso por regra de comportamento, só o necessário. Estratégia, regra de volume e o que fica de fora em [`docs/arquitetura/07-testes-unitarios.md`](docs/arquitetura/07-testes-unitarios.md).
 
 ## Fluxo de contribuição (Git Flow)
 

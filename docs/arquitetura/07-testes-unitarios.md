@@ -1,0 +1,74 @@
+# 7. Testes unitários com Jest
+
+## A estratégia
+
+A suíte do frontend é unitária: Jest com `next/jest`, ambiente jsdom e Testing Library. Ela roda sem
+servidor, sem banco, sem build e sem porta aberta. O que se testa é o comportamento observável: o valor
+que uma função devolve, a chamada HTTP que um hook dispara e o que ele faz com a resposta, o texto que
+uma tela mostra em cada estado.
+
+O alvo de cada teste é a regra, não o arquivo. As funções puras de `src/shared/lib`, `src/shared/api`
+e `src/features/*/lib` concentram a maior parte das regras e rendem mais cobertura por linha. Hooks e
+telas entram quando decidem algo que muda o que o usuário vê.
+
+## Regra de volume
+
+A meta é cobrir com teste que vale, não somar casos.
+
+- Um caso por regra de comportamento.
+- Dois casos que reprovam pelos mesmos motivos viram um.
+- Não se testa o que o TypeScript já garante.
+- Não se testa componente só para ver que renderiza.
+- `test.each` só quando cada linha é uma regra diferente.
+
+Caso redundante é achado de review.
+
+## Onde ficam os testes
+
+- **Testes:** ao lado do arquivo testado, em `src/`, com o sufixo `.test.ts` ou `.test.tsx`
+  (`src/shared/lib/cpf.ts` e `src/shared/lib/cpf.test.ts`). O Jest só procura testes em `src/`.
+- **Helpers:** fora de `src/`, em `tests/support/`.
+  - `fetch.ts`: `mockFetch(routes)` troca o `fetch` global por um dublê que responde por método e
+    caminho, devolve 404 para o que não foi declarado e registra as chamadas feitas.
+  - `render.tsx`: `createTestQueryClient()` (sem retry), `queryWrapper(client)` para `renderHook` e
+    `renderWithProviders(ui, { permissions, timezone })`, que monta a tela com TanStack Query, o fuso
+    da clínica e as permissões.
+
+O `jest.config.ts` fixa `TZ=UTC` antes de tudo, para que data e hora não dependam da máquina. O
+`server-only` e o alias `@/` são resolvidos pelo próprio `next/jest`, sem mapper nem dublê.
+
+## Cobertura mínima
+
+O `jest.config.ts` exige **25% das linhas** de `src/` (`coverageThreshold`). Ficam fora da conta os
+próprios testes, os `.d.ts` e `src/shared/types/**`. Abaixo do mínimo, `npm run test:coverage` termina
+com erro mesmo com todos os testes verdes. O relatório sai em `coverage/lcov.info`, que é o mesmo
+arquivo que o SonarCloud lê.
+
+## Rodando local
+
+```bash
+npm test                                  # suíte inteira
+npx jest src/shared/lib/cpf.test.ts       # um arquivo
+npm run test:coverage                     # suíte inteira com cobertura e o mínimo de 25%
+```
+
+## Na CI (`.github/workflows/ci.yml`)
+
+- **`Lint, Typecheck e Build`:** lint, typecheck e o build de produção.
+- **`Testes unitários`:** `npm run test:coverage` e o upload do `coverage/lcov.info` como artifact.
+  Reprova quando um teste falha ou quando a cobertura de linhas fica abaixo de 25%.
+- **`SonarCloud Analysis`:** só em pull request, depois de `Testes unitários`. Baixa o `lcov`, roda o
+  scan e espera o quality gate (`sonar.qualitygate.wait=true`): o job reprova quando o quality gate
+  reprova.
+
+No `sonar-project.properties`, fonte e teste ficam ambos em `src/`, separados pelo padrão
+`src/**/*.test.ts` e `src/**/*.test.tsx`, e a cobertura ignora só os `.d.ts` e `src/shared/types/**`,
+igual ao Jest.
+
+## O que a suíte não cobre
+
+- **Integração com o backend:** o `fetch` é sempre um dublê. A forma das respostas da API real não é
+  verificada aqui.
+- **Fluxo de ponta a ponta:** o caminho real entre o navegador, o middleware, os server components e
+  as server actions do Next não é exercitado; cada parte só é testada isolada, quando é.
+- **Regressão visual.**

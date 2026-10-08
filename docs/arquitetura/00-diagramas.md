@@ -2,9 +2,9 @@
 
 > **Destino:** `luxclin-frontend/docs/arquitetura/00-diagramas.md`
 >
-> Complementa em diagrama o que os arquivos `01-fsd.md` a `08-fuso-da-clinica.md` descrevem em prosa. As views que cruzam os dois repositórios — contexto e container C4, modelo de dados, fluxos de negócio ponta a ponta, ciclo de vida do agendamento — vivem no **backend**, em `docs/arquitetura/00-diagramas.md` e nas views C4 (`10-c4-contexto.md`, `11-c4-container.md`), para não duplicar e divergir.
+> Complementa em diagrama o que os arquivos `01-fsd.md` a `09-gate-de-hidratacao.md` descrevem em prosa. As views que cruzam os dois repositórios — contexto e container C4, modelo de dados, fluxos de negócio ponta a ponta, ciclo de vida do agendamento — vivem no **backend**, em `docs/arquitetura/00-diagramas.md` e nas views C4 (`10-c4-contexto.md`, `11-c4-container.md`), para não duplicar e divergir.
 >
-> Reflete o estado da `develop` em **2026-09-03**.
+> Reflete o código em **2026-10-08**.
 
 ---
 
@@ -171,60 +171,32 @@ graph LR
 
 ```mermaid
 flowchart TD
-    A(["push ou PR em main/develop<br/>concurrency: cancela runs anteriores<br/>da mesma ref"]) --> B["Job: Lint, Typecheck e Build<br/>Node 22 · npm ci uma vez só<br/>lint · typecheck<br/>build de produção<br/>build → stub :8788"]
+    A(["push ou PR em main/develop<br/>concurrency: cancela runs anteriores<br/>da mesma ref"]) --> B["Job: Lint, Typecheck e Build<br/>Node 22 · npm ci<br/>lint · typecheck · build de produção"]
 
-    B --> D1["Upload de .next<br/>include-hidden-files<br/>sem .next/cache"]
-    D1 --> E["Job: E2E — matrix shard 1..3<br/>fail-fast: false<br/>Playwright sobe o stub + next start"]
-    E --> F["Job: e2e-gate<br/>nome público 'E2E (Playwright)'<br/>agrega os shards"]
+    A --> U["Job: Testes unitários<br/>npm run test:coverage<br/>mínimo de 25% de linhas<br/>upload de coverage/lcov.info"]
 
-    A --> K["Job: Contrato stub x API<br/>Postgres service + imagem do GHCR<br/>npm run test:contract"]
+    U --> G{"Evento é<br/>pull_request?"}
+    G -->|Sim| H["Job: SonarCloud Analysis<br/>fetch-depth: 0 · baixa o lcov<br/>espera o quality gate"]
 
-    A --> G{"Evento é<br/>pull_request?"}
-    G -->|Sim| H["Job: SonarCloud<br/>fetch-depth: 0"]
-
-    F --> I(["CI concluída"])
-    K --> I
-
-    J["O E2E não precisa de backend:<br/>o webServer do Playwright sobe<br/>o stub HTTP em tests/e2e/stub/"] -.- E
+    B --> I(["CI concluída"])
+    U --> I
+    H --> I
 
     classDef gate fill:#ede9fe,stroke:#7c3aed,color:#2e1065
     classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class B,F gate
+    class B,U,H gate
     class I ok
 ```
 
-A proteção da `develop` exige os contextos **`Lint, Typecheck e Build`** e **`E2E (Playwright)`**. É por isso que existe o job agregador `e2e-gate` com esse nome exato: com a matrix, cada shard reporta um contexto próprio (`E2E shard 1/3`…), e sem o agregador a PR ficaria presa esperando um check que ninguém reporta — travada e sem gate ao mesmo tempo.
+Os três jobs reprovam de verdade: `Lint, Typecheck e Build` quando o ESLint, o `tsc --noEmit` ou o build de produção falham, `Testes unitários` quando um teste falha ou a cobertura de linhas fica abaixo de 25%, e `SonarCloud Analysis` quando o quality gate do projeto reprova (`sonar.qualitygate.wait=true`). O Sonar roda só em pull request, depois de `Testes unitários`, porque lê o `lcov` que ele gera.
 
-Duas consequências que valem registrar, porque não são óbvias ao ler o YAML:
-
-- **Job novo não gateia sozinho.** Só os dois contextos acima bloqueiam merge; um job fora da branch protection roda, reporta e deixa passar. Foi essa a escolha para o `Contrato stub x API` — ver a tabela de lacunas abaixo.
-- **O Sonar não reprova PR.** O job `sonarcloud` tem `continue-on-error: true`, então o quality gate é informativo. O backend tem exatamente o mesmo problema, coberto lá pelo CA 07 da [LUX-112](https://gabhenkar.atlassian.net/browse/LUX-112); no frontend não há card.
+Um job só bloqueia merge se o nome dele estiver entre os checks exigidos pela proteção da branch. Renomear um job sem atualizar a proteção deixa a PR presa esperando um check que ninguém reporta.
 
 ---
 
-## 6. Cobertura de E2E por tela
+## 6. Testes
 
-Reconferido em 2026-09-03: **90 specs**. As três lacunas do levantamento de 05/08 viraram uma.
-
-| Área | Spec Playwright |
-|---|---|
-| Autenticação e primeiro acesso | `auth.spec`, `set-password.spec`, `reset-password.spec`, `session-expired.spec`, `session-refresh.spec`, `session-unavailable*.spec`, `private-route-session-gate.spec` |
-| Onboarding do owner | `onboarding*.spec` |
-| Landing | `landing.spec` |
-| Dashboard | `dashboard-clinic.spec`, `dashboard-clinic-revenue-chart.spec`, `dashboard-clinic-upcoming.spec`, `dashboard-clinic-inactive-resources.spec`, `dashboard-professional.spec`, `dashboard-upcoming-appointments.spec` |
-| Agenda | `appointments.spec`, `appointment-edit.spec`, `appointment-edit-gating.spec`, `agenda-professional-filter.spec` |
-| Pacientes | `patients.spec`, `patient-record-access.spec` |
-| Prontuário | 7 specs `medical-record*` |
-| Recursos físicos | `rooms.spec`, `equipment.spec`, `procedures.spec` |
-| Configurações da clínica | `settings.spec`, `settings-hours-propagation.spec`, `settings-commission-mode.spec`, `settings-save-cache.spec` |
-| LGPD | `privacy.spec` |
-| **Financeiro** | 14 specs: `financial-close-period`, `financial-close-selected-period`, `financial-export`, `financial-daily-revenue`, `financial-procedure-revenue`, `financial-commission-split`, `financial-manager-summary`, `financial-professional-filter`, `commissions-*` |
-| **Portal do cliente** | 16 specs: `portal-home`, `portal-booking*`, `portal-my-appointments`, `portal-history`, `portal-profile`, `portal-clinic-timezone*`, `portal-today-at-clinic` |
-| **Profissionais / equipe** | **ainda nenhuma spec de CRUD** |
-
-Financeiro ([LUX-92](https://gabhenkar.atlassian.net/browse/LUX-92), [LUX-93](https://gabhenkar.atlassian.net/browse/LUX-93), [LUX-192](https://gabhenkar.atlassian.net/browse/LUX-192)) e portal do cliente ([LUX-94](https://gabhenkar.atlassian.net/browse/LUX-94)) fecharam. Resta a **gestão de profissionais** ([LUX-152](https://gabhenkar.atlassian.net/browse/LUX-152)): a página `src/app/(private)/professionals/page.tsx` existe e há specs que tocam o profissional por outro ângulo (`agenda-professional-filter`, `dashboard-professional`, `financial-professional-filter`), mas nenhuma exercita o cadastro da equipe em si.
-
-**Uma suíte verde não é o mesmo que um contrato honrado.** O E2E roda contra o stub HTTP de `tests/e2e/stub/`, e nada garantia que ele respondesse como o Laravel responde — o `POST /commissions/close` sem `Content-Type` passou verde por isso. A [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205) fechou essa lacuna com o harness de contrato (`npm run test:contract`), que dispara a mesma requisição contra o stub e contra a API real e compara a forma da resposta; o job `contract` o roda na CI. O que ele **não** compara — texto de mensagem, valores, conteúdo aninhado, rota com throttle — está listado em [`07-testes-e2e.md`](07-testes-e2e.md), e é o que continua sem rede.
+A suíte é unitária (Jest, jsdom e Testing Library), com os testes ao lado do código em `src/` e os helpers em `tests/support/`. Estratégia, regra de volume, cobertura mínima e o que a suíte não cobre estão em [`07-testes-unitarios.md`](07-testes-unitarios.md).
 
 ---
 
@@ -233,11 +205,4 @@ Financeiro ([LUX-92](https://gabhenkar.atlassian.net/browse/LUX-92), [LUX-93](ht
 **Confirmar e marcar falta na agenda — resolvido ([LUX-166](https://gabhenkar.atlassian.net/browse/LUX-166)).** ✅
 O levantamento de 05/08 registrava que `PATCH /appointments/{id}/confirm` existia no backend sem nenhum chamador no front, e que o `AppointmentDetailsDrawer` expunha apenas cancelar e check-in. **Fechado:** os dois hooks estão em `src/features/appointments/hooks/useAppointments.ts` (`/confirm` na linha 175, `/no-show` na 194) e o drawer consome ambos via `useConfirmAppointment` e `useMarkNoShow`. A dependência no backend ([LUX-162](https://gabhenkar.atlassian.net/browse/LUX-162)) também foi entregue.
 
-**O que continua aberto no frontend:**
-
-| Lacuna | Task |
-|---|---|
-| Gestão de profissionais sem spec E2E de CRUD | [LUX-152](https://gabhenkar.atlassian.net/browse/LUX-152) |
-| `Contrato stub x API` reporta e deixa passar — não acrescentar aos required checks foi decisão do Gabriel em 06/09/2026; o risco residual é PR mergeado sem ninguém ler o resultado | [LUX-205](https://gabhenkar.atlassian.net/browse/LUX-205), CA 11, não atendido por decisão |
-| `financial-export.spec.ts` reprova 6 dos seus 14 testes em execução isolada **no modo dev**; com o build de produção, que é o da CI, passa 14/14 — artefato da compilação sob demanda do `next dev`, não instabilidade real | sem card |
-| Sonar do frontend com `continue-on-error: true` — o quality gate não reprova PR | sem card |
+**O que continua aberto no frontend:** nenhuma lacuna registrada.
