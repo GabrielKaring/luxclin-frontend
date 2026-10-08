@@ -53,7 +53,7 @@ export function useSetupTour(
     setSlot(null);
     setHighlighted(false);
     tour.current = driver({
-      steps: steps.map(toDriveStep),
+      steps: steps.map((step, index) => toDriveStep(step, index)),
       popoverClass: "lux-tour",
       showProgress: true,
       progressText: "{{current}} de {{total}}",

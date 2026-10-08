@@ -90,6 +90,7 @@ describe("SetupTourButton", () => {
     await waitForStep("Configurações");
 
     await user.click(button("Prosseguir"));
+    await waitForStep("Pacientes");
     await user.click(button("Prosseguir"));
     await waitForStep("Dashboard");
     await user.click(button("Prosseguir"));

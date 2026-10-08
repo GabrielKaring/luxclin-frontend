@@ -58,7 +58,7 @@ export function normalizeSetupGuide(data: unknown): SetupGuide {
 
   return {
     completed_at: completedAt,
-    steps: payload.steps.map(normalizeStep).filter((step): step is SetupGuideStep => step !== null),
+    steps: payload.steps.map((step) => normalizeStep(step)).filter((step): step is SetupGuideStep => step !== null),
   };
 }
 
