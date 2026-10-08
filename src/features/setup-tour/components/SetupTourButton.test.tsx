@@ -23,7 +23,7 @@ const FINISHED_GUIDE = guide("2026-10-08T14:03:12.000000Z", []);
 
 function renderLayout(permissions = PERMISSIONS) {
   renderWithProviders(
-    <AppLayout permissions={permissions} help={<SetupTourButton permissions={permissions} />}>
+    <AppLayout permissions={permissions} help={<SetupTourButton permissions={permissions} tourCompletedAt="2026-10-08T14:03:12.000000Z" />}>
       <p>conteúdo</p>
     </AppLayout>,
   );

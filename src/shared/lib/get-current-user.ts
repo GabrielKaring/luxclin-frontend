@@ -13,6 +13,7 @@ export interface CurrentUser {
   onboardingStep: OnboardingStep;
   clinicDocument: string | null;
   clinicTimezone: string | null;
+  setupTourCompletedAt: string | null;
 }
 
 export type CurrentUserResult =
@@ -40,6 +41,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         email?: string;
         roles?: string[];
         permissions?: string[];
+        setup_tour_completed_at?: string | null;
         clinic?: {
           timezone?: string;
           uses_commission?: boolean;
@@ -65,6 +67,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         clinicDocument: data?.clinic?.document ?? null,
         clinicTimezone: data?.clinic?.timezone ?? null,
         onboardingStep: resolveStep(step, completed),
+        setupTourCompletedAt: data?.setup_tour_completed_at ?? null,
       },
     };
   } catch {

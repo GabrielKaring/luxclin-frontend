@@ -30,10 +30,19 @@ function mountSlot(popover: PopoverDOM): HTMLElement {
   return element;
 }
 
-export function useSetupTour(permissions: readonly string[] | undefined, features?: NavFeatures) {
+export function useSetupTour(
+  permissions: readonly string[] | undefined,
+  features: NavFeatures | undefined,
+  onComplete: () => void,
+) {
   const tour = useRef<Driver | null>(null);
+  const latestOnComplete = useRef(onComplete);
   const [slot, setSlot] = useState<ProgressSlot | null>(null);
   const [highlighted, setHighlighted] = useState(false);
+
+  useEffect(() => {
+    latestOnComplete.current = onComplete;
+  });
 
   useEffect(() => () => tour.current?.destroy(), []);
 
@@ -56,6 +65,14 @@ export function useSetupTour(permissions: readonly string[] | undefined, feature
         popover.closeButton.setAttribute("aria-label", "Fechar");
         const setupKey = state.activeIndex === undefined ? undefined : steps[state.activeIndex]?.setupKey;
         setSlot(setupKey ? { element: mountSlot(popover), setupKey, tourKeys } : null);
+      },
+      onNextClick: (_element, _step, { driver: active }) => {
+        if (!active.isLastStep()) {
+          active.moveNext();
+          return;
+        }
+        latestOnComplete.current();
+        active.destroy();
       },
       onHighlightStarted: () => setHighlighted(false),
       onHighlighted: () => setHighlighted(true),

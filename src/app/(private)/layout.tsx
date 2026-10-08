@@ -82,7 +82,13 @@ export default async function PrivateLayout({
         permissions={user.permissions}
         features={features}
         onLogout={signOutAction}
-        help={<SetupTourButton permissions={user.permissions} features={features} />}
+        help={
+          <SetupTourButton
+            permissions={user.permissions}
+            features={features}
+            tourCompletedAt={user.setupTourCompletedAt}
+          />
+        }
       >
         <ClinicTimezoneProvider timezone={user.clinicTimezone}>
           {children}

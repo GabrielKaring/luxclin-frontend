@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { HelpCircle } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button, type NavFeatures } from "@/shared/ui";
+import { useAutoStartSetupTour } from "../hooks/useAutoStartSetupTour";
+import { useCompleteSetupTour } from "../hooks/useCompleteSetupTour";
 import { useSetupGuide } from "../hooks/useSetupGuide";
 import { useSetupTour } from "../hooks/useSetupTour";
 import { HELP_TARGET } from "../lib/steps";
@@ -13,10 +15,16 @@ import { SetupStepProgress } from "./SetupStepProgress";
 interface SetupTourButtonProps {
   permissions?: readonly string[];
   features?: NavFeatures;
+  tourCompletedAt: string | null;
 }
 
-export function SetupTourButton({ permissions, features }: Readonly<SetupTourButtonProps>) {
-  const { start, slot, highlighted, refresh } = useSetupTour(permissions, features);
+export function SetupTourButton({ permissions, features, tourCompletedAt }: Readonly<SetupTourButtonProps>) {
+  const completeTour = useCompleteSetupTour();
+  const tourPending = tourCompletedAt === null && !completeTour.isSuccess;
+  const { start, slot, highlighted, refresh } = useSetupTour(permissions, features, () => {
+    if (tourPending && !completeTour.isPending) completeTour.mutate();
+  });
+  useAutoStartSetupTour(tourPending, start);
   const guide = useSetupGuide();
   const setupPending = guide.data?.completed_at === null;
 
