@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { driver, type Driver, type DriveStep } from "driver.js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { driver, type Driver, type DriveStep, type PopoverDOM } from "driver.js";
 import type { NavFeatures } from "@/shared/ui";
+import type { SetupStepKey } from "../lib/setupGuide";
 import { tourSteps, type TourStep } from "../lib/steps";
+
+export interface ProgressSlot {
+  element: HTMLElement;
+  setupKey: SetupStepKey;
+  tourKeys: SetupStepKey[];
+}
 
 function toDriveStep(step: TourStep, index: number): DriveStep {
   return {
@@ -16,27 +23,51 @@ function toDriveStep(step: TourStep, index: number): DriveStep {
   };
 }
 
+function mountSlot(popover: PopoverDOM): HTMLElement {
+  const element = document.createElement("div");
+  element.className = "lux-tour-progress";
+  popover.description.after(element);
+  return element;
+}
+
 export function useSetupTour(permissions: readonly string[] | undefined, features?: NavFeatures) {
   const tour = useRef<Driver | null>(null);
+  const [slot, setSlot] = useState<ProgressSlot | null>(null);
+  const [highlighted, setHighlighted] = useState(false);
 
   useEffect(() => () => tour.current?.destroy(), []);
 
   function start() {
+    const steps = tourSteps(permissions, features);
+    const tourKeys = steps.flatMap((step) => (step.setupKey ? [step.setupKey] : []));
+
     tour.current?.destroy();
+    setSlot(null);
+    setHighlighted(false);
     tour.current = driver({
-      steps: tourSteps(permissions, features).map(toDriveStep),
+      steps: steps.map(toDriveStep),
       popoverClass: "lux-tour",
       showProgress: true,
       progressText: "{{current}} de {{total}}",
       prevBtnText: "Voltar",
       nextBtnText: "Prosseguir",
       doneBtnText: "Concluir",
-      onPopoverRender: (popover) => {
+      onPopoverRender: (popover, { state }) => {
         popover.closeButton.setAttribute("aria-label", "Fechar");
+        const setupKey = state.activeIndex === undefined ? undefined : steps[state.activeIndex]?.setupKey;
+        setSlot(setupKey ? { element: mountSlot(popover), setupKey, tourKeys } : null);
+      },
+      onHighlightStarted: () => setHighlighted(false),
+      onHighlighted: () => setHighlighted(true),
+      onDestroyed: () => {
+        setSlot(null);
+        setHighlighted(false);
       },
     });
     tour.current.drive();
   }
 
-  return { start };
+  const refresh = useCallback(() => tour.current?.refresh(), []);
+
+  return { start, slot, highlighted, refresh };
 }
