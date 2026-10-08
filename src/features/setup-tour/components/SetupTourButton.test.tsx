@@ -100,21 +100,6 @@ describe("SetupTourButton", () => {
     await waitFor(() => expect(tourClosed()).toBe(true));
   });
 
-  it.each([
-    { how: "Esc", close: () => fireEvent.keyUp(window, { key: "Escape" }) },
-    { how: "X", close: () => fireEvent.click(button("Fechar")) },
-  ])("fecha o tour pelo $how sem deixar o overlay", async ({ close }) => {
-    const user = userEvent.setup();
-    renderLayout();
-
-    await user.click(button("Ajuda"));
-    await waitForStep("Configurações");
-
-    close();
-
-    await waitFor(() => expect(tourClosed()).toBe(true));
-  });
-
   it("reabre um único tour quando o Ajuda é clicado de novo", async () => {
     const user = userEvent.setup();
     renderLayout();

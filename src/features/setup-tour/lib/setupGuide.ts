@@ -19,7 +19,7 @@ export interface StepProgress {
 
 const SETUP_STEP_KEYS = new Set<string>(["clinic", "team", "rooms", "procedures", "patients", "appointments"]);
 
-export class SetupGuidePayloadError extends PayloadError {
+class SetupGuidePayloadError extends PayloadError {
   constructor(field: string) {
     super(`Não foi possível ler ${field} no progresso da clínica.`);
     this.name = "SetupGuidePayloadError";

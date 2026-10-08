@@ -6,7 +6,7 @@ import type { NavFeatures } from "@/shared/ui";
 import type { SetupStepKey } from "../lib/setupGuide";
 import { tourSteps, type TourStep } from "../lib/steps";
 
-export interface ProgressSlot {
+interface ProgressSlot {
   element: HTMLElement;
   setupKey: SetupStepKey;
   tourKeys: SetupStepKey[];
@@ -25,7 +25,6 @@ function toDriveStep(step: TourStep, index: number): DriveStep {
 
 function mountSlot(popover: PopoverDOM): HTMLElement {
   const element = document.createElement("div");
-  element.className = "lux-tour-progress";
   popover.description.after(element);
   return element;
 }
