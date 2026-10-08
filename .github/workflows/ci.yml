@@ -84,13 +84,13 @@ jobs:
     timeout-minutes: 15
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.draft != true && github.base_ref == 'develop')
-      || (github.event_name == 'push' && github.ref == 'refs/heads/develop')
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main')
 
     steps:
       - uses: actions/checkout@v4
         with:
           # O Sonar precisa do histórico completo para atribuir autoria e
-          # calcular o "New Code" da PR e da develop.
+          # calcular o "New Code" da PR e da main.
           fetch-depth: 0
 
       - name: Download lcov
