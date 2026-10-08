@@ -110,3 +110,5 @@ export { PublicLayout } from "./layout/PublicLayout";
 export { Sidebar } from "./layout/AppLayout/Sidebar";
 export { TopBar } from "./layout/AppLayout/TopBar";
 export { NavLink } from "./layout/AppLayout/NavLink";
+export { visibleNav } from "./layout/AppLayout/nav-config";
+export type { NavFeatures, NavGroup, NavItem } from "./layout/AppLayout/nav-config";

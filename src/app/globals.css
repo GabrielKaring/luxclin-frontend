@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "driver.js/dist/driver.css";
 
 /* ============================================================
    Luxclin · Design Tokens (Tailwind v4 @theme)
@@ -191,4 +192,75 @@
   [data-slot="tabs-content"][data-state="active"] {
     animation-duration: 1ms;
   }
+}
+
+.driver-popover.lux-tour {
+  font-family: var(--font-sans);
+  color: var(--color-neutral-800);
+  background-color: var(--color-popover);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: calc(var(--spacing) * 5);
+  max-width: calc(var(--spacing) * 80);
+}
+
+.driver-popover.lux-tour .driver-popover-title {
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-neutral-900);
+  padding-right: calc(var(--spacing) * 6);
+}
+
+.driver-popover.lux-tour .driver-popover-description {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-neutral-600);
+}
+
+.driver-popover.lux-tour .driver-popover-close-btn {
+  color: var(--color-neutral-400);
+}
+
+.driver-popover.lux-tour .driver-popover-close-btn:hover,
+.driver-popover.lux-tour .driver-popover-close-btn:focus-visible {
+  color: var(--color-neutral-800);
+}
+
+.driver-popover.lux-tour .driver-popover-progress-text {
+  font-size: 11px;
+  color: var(--color-neutral-600);
+}
+
+.driver-popover.lux-tour .driver-popover-footer-btn {
+  font-size: 13px;
+  font-weight: 500;
+  text-shadow: none;
+  color: var(--color-neutral-800);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+}
+
+.driver-popover.lux-tour .driver-popover-footer-btn:hover,
+.driver-popover.lux-tour .driver-popover-footer-btn:focus-visible {
+  background-color: var(--color-neutral-100);
+}
+
+.driver-popover.lux-tour .driver-popover-next-btn {
+  color: var(--color-primary-foreground);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.driver-popover.lux-tour .driver-popover-next-btn:hover,
+.driver-popover.lux-tour .driver-popover-next-btn:focus-visible {
+  background-color: var(--color-primary-800);
+  border-color: var(--color-primary-800);
+}
+
+.driver-popover.lux-tour .driver-popover-footer-btn:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
