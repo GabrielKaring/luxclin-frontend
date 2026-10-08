@@ -57,9 +57,15 @@ npm run test:coverage                     # suíte inteira com cobertura e o mí
 - **`Lint, Typecheck e Build`:** lint, typecheck e o build de produção.
 - **`Testes unitários`:** `npm run test:coverage` e o upload do `coverage/lcov.info` como artifact.
   Reprova quando um teste falha ou quando a cobertura de linhas fica abaixo de 25%.
-- **`SonarCloud Analysis`:** só em pull request, depois de `Testes unitários`. Baixa o `lcov`, roda o
-  scan e espera o quality gate (`sonar.qualitygate.wait=true`): o job reprova quando o quality gate
-  reprova.
+- **`SonarCloud Analysis`:** em pull request (fora de draft) e em push na `develop`, depois de
+  `Testes unitários`. Baixa o `lcov`, roda o scan e espera o quality gate
+  (`sonar.qualitygate.wait=true`): o job reprova quando o quality gate reprova. No pull request, o
+  SonarCloud mostra a cobertura do código novo; no push da `develop`, a análise da branch alimenta a
+  visão geral do projeto com a cobertura total. Push na `main` não roda o Sonar, porque o plano
+  gratuito só analisa a branch principal configurada no painel e os PRs para ela. Por isso a branch
+  principal no painel do SonarCloud tem de ser a `develop` (Administration > Branches and Pull
+  Requests); se for a `main`, a análise do push na `develop` falha pelo plano gratuito. Se o quality
+  gate da `develop` reprovar, o job do push fica vermelho, mas não bloqueia nada: o código já entrou.
 
 Os três jobs são checks exigidos pela proteção da `develop` e da `main`.
 
@@ -72,9 +78,15 @@ igual ao Jest.
 O quality gate é o **Sonar way**, o padrão do SonarCloud. O plano gratuito não permite associar um gate
 próprio ao projeto, então as condições são as dele e não se ajustam aqui.
 
-O Sonar way olha só o código novo do PR. Entre as condições, a que mais pesa no dia a dia é a de
-cobertura: **80% de cobertura no código novo** do PR, somando linhas e ramificações (o `lcov` do Jest
-leva os dois). Um PR pode reprovar pelos ramos mesmo com todas as linhas novas cobertas. As demais
+O Sonar way olha só o código novo, e o que conta como novo depende do evento. No pull request, o gate
+avalia o código novo do PR e bloqueia o merge quando reprova. No push na `develop`, avalia o código
+novo da branch, pelo período de código novo configurado no painel, e só informa, sem bloquear. O push
+pode ficar vermelho por um acúmulo que nenhum PR isolado reprovaria: PRs pequenos não são cobrados, a
+soma deles é.
+
+Entre as condições, a que mais pesa no dia a dia é a de cobertura: **80% de cobertura no código
+novo**, somando linhas e ramificações (o `lcov` do Jest leva os dois). Um PR pode reprovar pelos ramos
+mesmo com todas as linhas novas cobertas. As demais
 pedem nota A em segurança, confiabilidade e manutenibilidade no código novo, no máximo 3% de
 duplicação nas linhas novas e todos os security hotspots revisados. PR com menos de 20 linhas novas
 não é cobrado pelas condições de cobertura e de duplicação.
@@ -84,7 +96,7 @@ São duas contas diferentes:
 | Mínimo | Sobre o quê | Quem cobra |
 | --- | --- | --- |
 | 25% | total de linhas de `src/` | `coverageThreshold` do `jest.config.ts`, no job `Testes unitários` |
-| 80% | código novo do PR (linhas e ramificações) | quality gate Sonar way, no job `SonarCloud Analysis` |
+| 80% | código novo (linhas e ramificações): do PR, que bloqueia o merge, e da `develop` no push, que só informa | quality gate Sonar way, no job `SonarCloud Analysis` |
 
 Na prática, PR que muda código de produção traz teste cobrindo as linhas novas. Isso convive com a
 regra de volume: a cobertura vem de um caso por regra, não de casos repetidos para somar linha.

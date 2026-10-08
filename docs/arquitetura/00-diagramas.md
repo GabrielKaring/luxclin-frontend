@@ -175,7 +175,7 @@ flowchart TD
 
     A --> U["Job: Testes unitários<br/>npm run test:coverage<br/>mínimo de 25% de linhas<br/>upload de coverage/lcov.info"]
 
-    U --> G{"Evento é<br/>pull_request?"}
+    U --> G{"PR fora de draft<br/>ou push na develop?"}
     G -->|Sim| H["Job: SonarCloud Analysis<br/>fetch-depth: 0 · baixa o lcov<br/>espera o quality gate"]
 
     B --> I(["CI concluída"])
@@ -188,7 +188,7 @@ flowchart TD
     class I ok
 ```
 
-Os três jobs reprovam de verdade: `Lint, Typecheck e Build` quando o ESLint, o `tsc --noEmit` ou o build de produção falham, `Testes unitários` quando um teste falha ou a cobertura de linhas fica abaixo de 25%, e `SonarCloud Analysis` quando o quality gate Sonar way reprova (`sonar.qualitygate.wait=true`), o que inclui menos de 80% de cobertura no código novo do PR (linhas e ramificações). Os 25% são sobre o total de `src/` e quem cobra é o Jest; os 80% são só sobre o código novo e quem cobra é o Sonar. Detalhes em [`07-testes-unitarios.md`](07-testes-unitarios.md#quality-gate-do-sonarcloud). O Sonar roda só em pull request, depois de `Testes unitários`, porque lê o `lcov` que ele gera.
+Os três jobs reprovam de verdade: `Lint, Typecheck e Build` quando o ESLint, o `tsc --noEmit` ou o build de produção falham, `Testes unitários` quando um teste falha ou a cobertura de linhas fica abaixo de 25%, e `SonarCloud Analysis` quando o quality gate Sonar way reprova (`sonar.qualitygate.wait=true`), o que inclui menos de 80% de cobertura no código novo (linhas e ramificações). Os 25% são sobre o total de `src/` e quem cobra é o Jest; os 80% são só sobre o código novo e quem cobra é o Sonar. No pull request, o gate avalia o código novo do PR e bloqueia o merge; no push na `develop`, avalia o código novo da branch, pelo período de código novo configurado no painel, e só informa, sem bloquear. O push pode ficar vermelho por um acúmulo que nenhum PR isolado reprovaria: PRs pequenos não são cobrados, a soma deles é. Detalhes em [`07-testes-unitarios.md`](07-testes-unitarios.md#quality-gate-do-sonarcloud). O Sonar roda em pull request fora de draft e em push na `develop`, sempre depois de `Testes unitários`, porque lê o `lcov` que ele gera. A análise do push alimenta a visão geral do projeto no SonarCloud com a cobertura total; push na `main` não roda o Sonar, porque o plano gratuito só analisa a branch principal configurada no painel e os PRs para ela.
 
 Um job só bloqueia merge se o nome dele estiver entre os checks exigidos pela proteção da branch. Renomear um job sem atualizar a proteção deixa a PR presa esperando um check que ninguém reporta.
 
