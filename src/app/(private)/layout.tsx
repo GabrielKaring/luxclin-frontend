@@ -9,6 +9,7 @@ import {
   LuxProfileUnavailable,
 } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
+import { SetupTourButton } from "@/features/setup-tour/components/SetupTourButton";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { PermissionsProvider } from "@/shared/providers/permissions-provider";
 import { requireSession } from "@/shared/lib/require-session";
@@ -72,13 +73,22 @@ export default async function PrivateLayout({
     redirect(ONBOARDING_ROUTE);
   }
 
+  const features = { usesCommission: user.usesCommission };
+
   return (
     <PermissionsProvider permissions={user.permissions}>
       <AppLayout
         user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
         permissions={user.permissions}
-        features={{ usesCommission: user.usesCommission }}
+        features={features}
         onLogout={signOutAction}
+        help={
+          <SetupTourButton
+            permissions={user.permissions}
+            features={features}
+            tourCompletedAt={user.setupTourCompletedAt}
+          />
+        }
       >
         <ClinicTimezoneProvider timezone={user.clinicTimezone}>
           {children}

@@ -9,6 +9,7 @@ interface AppLayoutProps {
   permissions?: readonly string[];
   features?: NavFeatures;
   onLogout?: () => void | Promise<void>;
+  help?: React.ReactNode;
 }
 
 export function AppLayout({
@@ -18,6 +19,7 @@ export function AppLayout({
   permissions,
   features,
   onLogout,
+  help,
 }: Readonly<AppLayoutProps>) {
   return (
     <div className="flex h-screen overflow-hidden bg-neutral-50">
@@ -29,7 +31,7 @@ export function AppLayout({
         onLogout={onLogout}
       />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar user={user} />
+        <TopBar user={user} help={help} />
         <main className="flex-1 overflow-auto p-6 px-7">{children}</main>
       </div>
     </div>

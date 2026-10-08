@@ -1,6 +1,6 @@
 "use client";
 
-import { HelpCircle, Bell } from "lucide-react";
+import { Bell } from "lucide-react";
 import { Button } from "@/shared/ui/primitives/button";
 import { Separator } from "@/shared/ui/primitives/separator";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
@@ -12,21 +12,14 @@ interface TopBarUser {
 
 interface TopBarProps {
   user?: TopBarUser;
+  help?: React.ReactNode;
 }
 
-export function TopBar({ user }: Readonly<TopBarProps>) {
+export function TopBar({ user, help }: Readonly<TopBarProps>) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-neutral-200 bg-white px-7">
       <div className="ml-auto flex items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 text-neutral-600"
-          aria-label="Ajuda"
-        >
-          <HelpCircle />
-        </Button>
+        {help}
         <Button
           type="button"
           variant="ghost"

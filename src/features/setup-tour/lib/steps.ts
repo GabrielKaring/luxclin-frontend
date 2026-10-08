@@ -1,0 +1,102 @@
+import { can } from "@/shared/lib/can";
+import { visibleNav, type NavFeatures } from "@/shared/ui";
+import type { SetupStepKey } from "./setupGuide";
+
+export interface TourStep {
+  target: string;
+  title: string;
+  description: string;
+  setupKey?: SetupStepKey;
+}
+
+export const HELP_TARGET = "help";
+
+const TOUR_ORDER = [
+  "/settings",
+  "/professionals",
+  "/rooms",
+  "/procedures",
+  "/patients",
+  "/appointments",
+  "/dashboard",
+  "/financial",
+  "/analytics",
+] as const;
+
+type TourHref = (typeof TOUR_ORDER)[number];
+
+const SETTINGS_WITH_CLINIC =
+  "Comece pela seção Clínica: confira os dados da clínica e salve. É de lá que a agenda tira o fuso e os horários de funcionamento.";
+const SETTINGS_GENERIC = "Ajustes disponíveis para o seu perfil, como as preferências e a segurança da sua conta.";
+
+const SETUP_KEYS: Partial<Record<TourHref, SetupStepKey>> = {
+  "/settings": "clinic",
+  "/professionals": "team",
+  "/rooms": "rooms",
+  "/procedures": "procedures",
+  "/patients": "patients",
+  "/appointments": "appointments",
+};
+
+function describe(href: TourHref, permissions: readonly string[] | undefined, features: NavFeatures): string {
+  switch (href) {
+    case "/settings":
+      return can(permissions, "settings.view-clinic") ? SETTINGS_WITH_CLINIC : SETTINGS_GENERIC;
+    case "/professionals":
+      return "Cadastre a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.";
+    case "/rooms":
+      return "Cadastre as salas e os equipamentos. Vêm antes de Procedimentos porque o procedimento usa os equipamentos e pode exigir uma sala.";
+    case "/procedures":
+      return "Cadastre os procedimentos que a clínica oferece. Cada um amarra os passos anteriores: os profissionais habilitados, os equipamentos que usa e, se precisar, uma sala.";
+    case "/patients":
+      return "Cadastre e consulte os pacientes atendidos pela clínica.";
+    case "/appointments":
+      return "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes.";
+    case "/dashboard":
+      return "Acompanhe o resumo do dia e os principais números.";
+    case "/financial":
+      return features.usesCommission !== false
+        ? "Acompanhe o extrato das comissões geradas pelos atendimentos."
+        : "Acompanhe o faturamento gerado pelos atendimentos concluídos.";
+    case "/analytics":
+      return "Veja as recomendações geradas a partir dos dados da clínica.";
+  }
+}
+
+function setupKey(href: TourHref, permissions: readonly string[] | undefined): SetupStepKey | undefined {
+  if (href === "/settings" && !can(permissions, "settings.view-clinic")) return undefined;
+
+  return SETUP_KEYS[href];
+}
+
+const HELP_STEP: TourStep = {
+  target: HELP_TARGET,
+  title: "Ajuda",
+  description: "Este é o fim do tour. Reabra quando quiser por aqui.",
+};
+
+export function tourSteps(
+  permissions: readonly string[] | undefined,
+  features: NavFeatures = {},
+): TourStep[] {
+  const visible = new Map(
+    visibleNav(permissions, features)
+      .flatMap((group) => group.items)
+      .map((item) => [item.href, item]),
+  );
+
+  const areaSteps = TOUR_ORDER.flatMap((href) => {
+    const item = visible.get(href);
+    if (!item) return [];
+    return [
+      {
+        target: href,
+        title: item.label,
+        description: describe(href, permissions, features),
+        setupKey: setupKey(href, permissions),
+      },
+    ];
+  });
+
+  return [...areaSteps, HELP_STEP];
+}

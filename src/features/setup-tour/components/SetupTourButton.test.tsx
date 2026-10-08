@@ -1,0 +1,311 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AppLayout } from "@/shared/ui";
+import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
+import { renderWithProviders } from "../../../../tests/support/render";
+import { SetupTourButton } from "./SetupTourButton";
+
+jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+
+const PERMISSIONS = ["patients.view", "dashboard.view"];
+const WITH_CLINIC = ["settings.view-clinic", ...PERMISSIONS];
+const SETUP_GUIDE_PATH = "/api/v1/clinic/setup-guide";
+
+function guide(completedAt: string | null, pending: string[]): FakeRoute {
+  const keys = ["clinic", "team", "rooms", "procedures", "patients", "appointments"];
+  return {
+    path: SETUP_GUIDE_PATH,
+    body: { data: { completed_at: completedAt, steps: keys.map((key) => ({ key, completed: !pending.includes(key) })) } },
+  };
+}
+
+const FINISHED_GUIDE = guide("2026-10-08T14:03:12.000000Z", []);
+
+function renderLayout(permissions = PERMISSIONS) {
+  renderWithProviders(
+    <AppLayout permissions={permissions} help={<SetupTourButton permissions={permissions} tourCompletedAt="2026-10-08T14:03:12.000000Z" />}>
+      <p>conteúdo</p>
+    </AppLayout>,
+  );
+}
+
+function popoverTitle() {
+  return document.querySelector(".driver-popover-title")?.textContent;
+}
+
+function popover() {
+  return within(document.querySelector<HTMLElement>(".driver-popover")!);
+}
+
+async function waitForStep(title: string) {
+  await waitFor(() => {
+    expect(popoverTitle()).toBe(title);
+    expect(document.querySelectorAll(".driver-overlay")).toHaveLength(1);
+  });
+}
+
+function button(name: string | RegExp) {
+  return screen.getByRole("button", { name });
+}
+
+function helpButton() {
+  return document.querySelector<HTMLElement>('button[data-tour="help"]')!;
+}
+
+function tourClosed() {
+  return document.querySelector(".driver-popover") === null && document.querySelector(".driver-overlay") === null;
+}
+
+function badges() {
+  return ["Concluído", "Pendente", "Próximo passo"].filter((text) => popover().queryByText(text) !== null);
+}
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = jest.fn();
+});
+
+beforeEach(() => {
+  mockFetch([FINISHED_GUIDE]);
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("SetupTourButton", () => {
+  it("abre o tour pelo Ajuda e navega com Prosseguir e Voltar até Concluir, sem deixar o overlay", async () => {
+    const user = userEvent.setup();
+    renderLayout();
+
+    await user.click(button("Ajuda"));
+
+    await waitForStep("Configurações");
+    expect(screen.getByRole("link", { name: /Configurações/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("button", { name: "Voltar" })).not.toBeInTheDocument();
+
+    await user.click(button("Prosseguir"));
+    await waitForStep("Pacientes");
+
+    await user.click(button("Voltar"));
+    await waitForStep("Configurações");
+
+    await user.click(button("Prosseguir"));
+    await waitForStep("Pacientes");
+    await user.click(button("Prosseguir"));
+    await waitForStep("Dashboard");
+    await user.click(button("Prosseguir"));
+    await waitForStep("Ajuda");
+    expect(button("Ajuda")).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(button("Concluir"));
+    await waitFor(() => expect(tourClosed()).toBe(true));
+  });
+
+  it("reabre um único tour quando o Ajuda é clicado de novo", async () => {
+    const user = userEvent.setup();
+    renderLayout();
+
+    await user.click(button("Ajuda"));
+    await waitForStep("Configurações");
+    await user.click(button("Prosseguir"));
+    await waitForStep("Pacientes");
+
+    fireEvent.click(button("Ajuda"));
+
+    await waitForStep("Configurações");
+    expect(document.querySelectorAll(".driver-popover")).toHaveLength(1);
+  });
+
+  describe("progresso da clínica", () => {
+    it("marca como próximo passo o primeiro pendente com selo entre os passos visíveis e deixa sem selo os demais", async () => {
+      mockFetch([guide(null, ["clinic", "team", "patients", "appointments"])]);
+      const user = userEvent.setup();
+      renderLayout();
+
+      await user.click(helpButton());
+      await waitForStep("Configurações");
+      expect(badges()).toEqual([]);
+
+      await user.click(button("Prosseguir"));
+      await waitForStep("Pacientes");
+      await waitFor(() => expect(badges()).toEqual(["Pendente", "Próximo passo"]));
+
+      await user.click(button("Prosseguir"));
+      await waitForStep("Dashboard");
+      expect(badges()).toEqual([]);
+
+      await user.click(button("Prosseguir"));
+      await waitForStep("Ajuda");
+      expect(badges()).toEqual([]);
+    });
+
+    it("mostra o selo de Configurações a quem vê a clínica, sem a marca de próximo passo quando ele está concluído", async () => {
+      mockFetch([guide(null, ["patients"])]);
+      const user = userEvent.setup();
+      renderLayout(WITH_CLINIC);
+
+      await user.click(helpButton());
+      await waitForStep("Configurações");
+
+      await waitFor(() => expect(badges()).toEqual(["Concluído"]));
+    });
+
+    it("mostra o selo carregando enquanto o progresso não chega, sem impedir o tour de avançar", async () => {
+      globalThis.fetch = jest.fn(() => new Promise<Response>(() => undefined)) as typeof fetch;
+      const user = userEvent.setup();
+      renderLayout(WITH_CLINIC);
+
+      await user.click(button("Ajuda"));
+      await waitForStep("Configurações");
+      await waitFor(() => expect(popover().getByText("Carregando o progresso")).toBeInTheDocument());
+
+      await user.click(button("Prosseguir"));
+      await waitForStep("Pacientes");
+    });
+
+    it("avisa a falha do progresso e busca de novo pelo tentar novamente", async () => {
+      mockFetch([{ path: SETUP_GUIDE_PATH, status: 429, body: { error: true, code: "TOO_MANY_REQUESTS" } }]);
+      const user = userEvent.setup();
+      renderLayout(WITH_CLINIC);
+
+      await user.click(button("Ajuda"));
+      await waitForStep("Configurações");
+      await waitFor(() => expect(popover().getByText("Não foi possível carregar o progresso")).toBeInTheDocument());
+      expect(badges()).toEqual([]);
+
+      mockFetch([guide(null, ["clinic"])]);
+      await user.click(popover().getByRole("button", { name: "Tentar novamente" }));
+
+      await waitFor(() => expect(badges()).toEqual(["Pendente", "Próximo passo"]));
+      expect(popover().queryByText("Não foi possível carregar o progresso")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      { cause: "o acesso é negado", route: { path: SETUP_GUIDE_PATH, status: 403, body: { error: true, code: "FORBIDDEN" } } },
+      { cause: "a resposta vem sem a lista de passos", route: { path: SETUP_GUIDE_PATH, body: { data: { completed_at: null, steps: "clinic" } } } },
+    ])("mantém o tour com o aviso de falha e sem tentar novamente quando $cause", async ({ route }) => {
+      mockFetch([route]);
+      const user = userEvent.setup();
+      renderLayout(WITH_CLINIC);
+
+      await user.click(button("Ajuda"));
+      await waitForStep("Configurações");
+      await waitFor(() => expect(popover().getByText("Não foi possível carregar o progresso")).toBeInTheDocument());
+      expect(popover().queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+
+      await user.click(button("Prosseguir"));
+      await waitForStep("Pacientes");
+    });
+
+    describe("posição na tela, com o React renderizando no tempo do driver", () => {
+      const MENU_ORDER = ["/settings", "/patients", "/dashboard"];
+      const MENU_ITEM_GAP = 60;
+      const HELP_ICON_WIDTH = 32;
+      const HELP_WIDE_WIDTH = 200;
+      const STAGE_PADDING = 10;
+      const DRIVER_TRANSITION_MS = 400;
+
+      function rect(top: number, left: number, width: number, height: number) {
+        return { top, left, width, height, x: left, y: top, bottom: top + height, right: left + width, toJSON: () => ({}) } as DOMRect;
+      }
+
+      function menuItemTop(target: string) {
+        return 40 + MENU_ORDER.indexOf(target) * MENU_ITEM_GAP;
+      }
+
+      function popoverBottom() {
+        return Number.parseFloat(document.querySelector<HTMLElement>(".driver-popover")!.style.bottom);
+      }
+
+      function cutoutWidth() {
+        const d = document.querySelector(".driver-overlay path")?.getAttribute("d") ?? "";
+        return Number(/ h(\d+) /.exec(d)?.[1]);
+      }
+
+      function transitionEnds() {
+        return new Promise((resolve) => setTimeout(resolve, DRIVER_TRANSITION_MS * 2));
+      }
+
+      function next() {
+        document.querySelector<HTMLElement>(".driver-popover-next-btn")!.click();
+      }
+
+      let actEnvironment: unknown;
+
+      beforeEach(() => {
+        actEnvironment = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT;
+        (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT = false;
+        jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+          const target = this.getAttribute("data-tour");
+          if (target === "help") {
+            return rect(10, 700, this.textContent?.includes("Configure") ? HELP_WIDE_WIDTH : HELP_ICON_WIDTH, 32);
+          }
+          if (target && MENU_ORDER.includes(target)) return rect(menuItemTop(target), 0, 200, 40);
+          if (this.classList.contains("driver-popover")) return rect(0, 0, 300, 150);
+          return rect(0, 0, 0, 0);
+        });
+      });
+
+      afterEach(() => {
+        jest.restoreAllMocks();
+        (globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown }).IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+      });
+
+      it("ancora o popover do passo com selo no item do menu desse passo, não no do passo anterior", async () => {
+        mockFetch([guide(null, ["patients"])]);
+        renderLayout(WITH_CLINIC);
+
+        fireEvent.click(await screen.findByRole("button", { name: /Configure sua clínica/ }));
+        await waitForStep("Configurações");
+        await waitFor(() => expect(badges()).toEqual(["Concluído"]));
+        await transitionEnds();
+        const settingsBottom = popoverBottom();
+
+        next();
+
+        await waitForStep("Pacientes");
+        await transitionEnds();
+        expect(settingsBottom - popoverBottom()).toBe(menuItemTop("/patients") - menuItemTop("/settings"));
+      });
+
+      it("acompanha o Ajuda no recorte do overlay quando ele cresce com o progresso chegando durante o tour", async () => {
+        let release: (response: Response) => void = () => undefined;
+        globalThis.fetch = jest.fn(() => new Promise<Response>((resolve) => (release = resolve))) as typeof fetch;
+        renderLayout(WITH_CLINIC);
+
+        fireEvent.click(button("Ajuda"));
+        await waitForStep("Configurações");
+        next();
+        await waitForStep("Pacientes");
+        next();
+        await waitForStep("Dashboard");
+        next();
+        await waitForStep("Ajuda");
+        await transitionEnds();
+        expect(cutoutWidth()).toBe(HELP_ICON_WIDTH + STAGE_PADDING);
+
+        const pendingGuide = { data: { completed_at: null, steps: [] } };
+        const response = {
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => pendingGuide,
+          text: async () => JSON.stringify(pendingGuide),
+          clone: () => response,
+        } as unknown as Response;
+        release(response);
+
+        await screen.findByRole("button", { name: /Configure sua clínica/ });
+        await waitFor(() => expect(cutoutWidth()).toBe(HELP_WIDE_WIDTH + STAGE_PADDING));
+      });
+    });
+
+    it("destaca o Ajuda como Configure sua clínica enquanto a configuração não termina", async () => {
+      mockFetch([guide(null, ["patients"])]);
+      renderLayout();
+
+      expect(await screen.findByRole("button", { name: /Configure sua clínica/ })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Ajuda" })).not.toBeInTheDocument();
+    });
+  });
+});
