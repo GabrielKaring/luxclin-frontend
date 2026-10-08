@@ -24,6 +24,12 @@ function backendRefresh(byToken: Record<string, () => Response>) {
 }
 
 async function run(req: NextRequest): Promise<NextResponse> {
+  const { proxy } = await import("./proxy");
+
+  return proxy(req);
+}
+
+async function runMiddleware(req: NextRequest): Promise<NextResponse> {
   const { middleware } = await import("../../middleware");
 
   return middleware(req);
@@ -48,7 +54,7 @@ afterAll(() => {
   else process.env.NEXT_PUBLIC_API_URL = ORIGINAL_API_URL;
 });
 
-describe("middleware de sessão", () => {
+describe("proxy de sessão", () => {
   test("deixa passar direto /api, /_next e caminho de arquivo", async () => {
     for (const path of ["/api/proxy/api/v1/me", "/_next/static/a.js", "/patients/logo.png"]) {
       const response = await run(request(path));
@@ -59,9 +65,9 @@ describe("middleware de sessão", () => {
     }
   });
 
-  test("rota privada sem sessão, ou com refresh recusado, vai para /login apagando os três cookies", async () => {
+  test("o middleware leva rota privada sem sessão, ou com refresh recusado, para /login apagando os três cookies", async () => {
     for (const cookies of [{}, { refresh_token: "revogado" }] as Record<string, string>[]) {
-      const response = await run(request("/patients", cookies));
+      const response = await runMiddleware(request("/patients", cookies));
 
       expect(response.headers.get("location")).toBe("http://app.test/login");
       expect(clearedCookies(response)).toEqual(["access_token", "refresh_token", "session_retry"]);

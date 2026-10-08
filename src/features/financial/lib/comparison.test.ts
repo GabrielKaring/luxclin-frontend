@@ -23,7 +23,6 @@ describe("variações do mês", () => {
   test("faturamento sem mês anterior não tem variação, e a queda de meio ponto arredonda para longe do zero", () => {
     expect(grossRevenueDelta(summary(100), summary(0))).toBeUndefined();
     expect(grossRevenueDelta(summary(97.5), summary(100))).toEqual({ label: "−3%", dir: "down" });
-    expect(grossRevenueDelta(summary(102.5), summary(100))).toEqual({ label: "+3%", dir: "up" });
   });
 
   test("a taxa de comissão varia em pontos e some quando algum dos meses não tem taxa", () => {

@@ -1,30 +1,11 @@
-import type { Professional } from "@/shared/types/professional";
+import { professional } from "../../../../tests/support/factories";
 import { filterTeam, tabCounts } from "./filters";
 
-function professional(id: string, overrides: Partial<Professional> = {}): Professional {
-  return {
-    id,
-    name: id,
-    email: `${id}@clinica.com`,
-    is_owner: false,
-    is_active: true,
-    pending_activation: false,
-    job_title: null,
-    council_registration: null,
-    specialties: [],
-    procedure_ids: [],
-    upcoming_appointments_count: 0,
-    current_absence: null,
-    next_absence: null,
-    ...overrides,
-  };
-}
-
 const team = [
-  professional("Júlia", { job_title: "Biomédica esteta" }),
-  professional("Bruno", { council_registration: "CRM 1234" }),
-  professional("Carla", { specialties: [{ value: "facial", label: "Estética facial" }] }),
-  professional("Diego", { is_active: false, job_title: "Esteticista" }),
+  professional({ name: "Júlia", job_title: "Biomédica esteta" }),
+  professional({ name: "Bruno", council_registration: "CRM 1234" }),
+  professional({ name: "Carla", specialties: [{ value: "facial", label: "Estética facial" }] }),
+  professional({ name: "Diego", is_active: false, job_title: "Esteticista" }),
 ];
 
 describe("filterTeam", () => {

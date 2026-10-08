@@ -1,6 +1,6 @@
 /** @jest-environment node */
 
-export {};
+import { jsonResponse } from "../../../tests/support/fetch";
 
 type FakeLocation = { href: string; pathname: string };
 
@@ -9,13 +9,6 @@ const REFRESH_URL = "http://app.test/api/auth/refresh-token";
 
 let location: FakeLocation;
 let calls: string[];
-
-function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 function fakeFetch(
   refresh: () => Promise<Response> | Response,
@@ -29,7 +22,7 @@ function fakeFetch(
     calls.push(`${method} ${url}`);
 
     if (url === REFRESH_URL) {
-      return method === "POST" ? refresh() : json(405, {});
+      return method === "POST" ? refresh() : jsonResponse(405, {});
     }
 
     const attempt = (attempts.get(url) ?? 0) + 1;
@@ -62,8 +55,8 @@ describe("api", () => {
     fakeFetch(
       () => new Response(null, { status: 204 }),
       (url, attempt) => {
-        if (url === "/api/proxy/api/v1/me") return attempt === 1 ? json(401, {}) : json(200, { id: 1 });
-        return json(401, {});
+        if (url === "/api/proxy/api/v1/me") return attempt === 1 ? jsonResponse(401, {}) : jsonResponse(200, { id: 1 });
+        return jsonResponse(401, {});
       },
     );
     const api = await loadApi();
@@ -92,7 +85,7 @@ describe("api", () => {
   test("dois 401 simultâneos compartilham uma única renovação de sessão", async () => {
     fakeFetch(
       () => new Promise((resolve) => setTimeout(() => resolve(new Response(null, { status: 204 })), 5)),
-      (_url, attempt) => (attempt === 1 ? json(401, {}) : json(200, {})),
+      (_url, attempt) => (attempt === 1 ? jsonResponse(401, {}) : jsonResponse(200, {})),
     );
     const api = await loadApi();
 
@@ -104,8 +97,8 @@ describe("api", () => {
 
   test("leva a /login só quando a renovação responde 401, e rejeita nos dois casos", async () => {
     fakeFetch(
-      () => json(500, {}),
-      () => json(401, {}),
+      () => jsonResponse(500, {}),
+      () => jsonResponse(401, {}),
     );
 
     await expect((await loadApi())("/x")).rejects.toThrow(
@@ -114,8 +107,8 @@ describe("api", () => {
     expect(location.href).toBe("http://app/appointments");
 
     fakeFetch(
-      () => json(401, {}),
-      () => json(401, {}),
+      () => jsonResponse(401, {}),
+      () => jsonResponse(401, {}),
     );
 
     await expect((await loadApi())("/x")).rejects.toThrow("Sessão expirada. Faça login novamente.");
@@ -125,7 +118,7 @@ describe("api", () => {
   test("403 com ONBOARDING_INCOMPLETE leva ao onboarding e devolve a resposta com o corpo legível", async () => {
     fakeFetch(
       () => new Response(null, { status: 204 }),
-      (url) => json(403, { code: url === "/pendente" ? "ONBOARDING_INCOMPLETE" : "FORBIDDEN" }),
+      (url) => jsonResponse(403, { code: url === "/pendente" ? "ONBOARDING_INCOMPLETE" : "FORBIDDEN" }),
     );
     const api = await loadApi();
 

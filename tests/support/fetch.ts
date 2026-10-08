@@ -10,6 +10,13 @@ export interface FetchCall {
   url: string;
 }
 
+export function jsonResponse(status: number, body?: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(body === undefined ? "" : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
 function fakeResponse(status: number, body: unknown): Response {
   const make = () =>
     ({

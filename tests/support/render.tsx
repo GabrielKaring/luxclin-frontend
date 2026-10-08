@@ -11,7 +11,7 @@ export function createTestQueryClient() {
 }
 
 export function queryWrapper(client: QueryClient) {
-  return function QueryWrapper({ children }: { children: ReactNode }) {
+  return function QueryWrapper({ children }: Readonly<{ children: ReactNode }>) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
 }

@@ -1,24 +1,5 @@
-import type { Professional } from "@/shared/types/professional";
+import { professional } from "../../../../tests/support/factories";
 import { canChangeActive, professionalStatus } from "./status";
-
-function professional(overrides: Partial<Professional> = {}): Professional {
-  return {
-    id: "p1",
-    name: "Ana",
-    email: "ana@clinica.com",
-    is_owner: false,
-    is_active: true,
-    pending_activation: false,
-    job_title: null,
-    council_registration: null,
-    specialties: [],
-    procedure_ids: [],
-    upcoming_appointments_count: 0,
-    current_absence: null,
-    next_absence: null,
-    ...overrides,
-  };
-}
 
 const absence = { id: "x1", starts_at: "2026-10-08T03:00:00Z", ends_at: "2026-10-11T03:00:00Z", reason: null };
 
@@ -37,6 +18,6 @@ describe("canChangeActive", () => {
   test("ninguém ativa ou desativa o dono nem a si mesmo, com e-mail comparado sem caixa e espaços", () => {
     expect(canChangeActive(professional(), "outra@clinica.com")).toBe(true);
     expect(canChangeActive(professional({ is_owner: true }), "outra@clinica.com")).toBe(false);
-    expect(canChangeActive(professional(), "  ANA@clinica.com ")).toBe(false);
+    expect(canChangeActive(professional({ email: " Ana@Clinica.com" }), "  ANA@clinica.com ")).toBe(false);
   });
 });
