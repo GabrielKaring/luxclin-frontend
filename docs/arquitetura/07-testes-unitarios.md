@@ -61,9 +61,33 @@ npm run test:coverage                     # suíte inteira com cobertura e o mí
   scan e espera o quality gate (`sonar.qualitygate.wait=true`): o job reprova quando o quality gate
   reprova.
 
+Os três jobs são checks exigidos pela proteção da `develop` e da `main`.
+
 No `sonar-project.properties`, fonte e teste ficam ambos em `src/`, separados pelo padrão
 `src/**/*.test.ts` e `src/**/*.test.tsx`, e a cobertura ignora só os `.d.ts` e `src/shared/types/**`,
 igual ao Jest.
+
+## Quality gate do SonarCloud
+
+O quality gate é o **Sonar way**, o padrão do SonarCloud. O plano gratuito não permite associar um gate
+próprio ao projeto, então as condições são as dele e não se ajustam aqui.
+
+O Sonar way olha só o código novo do PR. Entre as condições, a que mais pesa no dia a dia é a de
+cobertura: **80% de cobertura no código novo** do PR, somando linhas e ramificações (o `lcov` do Jest
+leva os dois). Um PR pode reprovar pelos ramos mesmo com todas as linhas novas cobertas. As demais
+pedem nota A em segurança, confiabilidade e manutenibilidade no código novo, no máximo 3% de
+duplicação nas linhas novas e todos os security hotspots revisados. PR com menos de 20 linhas novas
+não é cobrado pelas condições de cobertura e de duplicação.
+
+São duas contas diferentes:
+
+| Mínimo | Sobre o quê | Quem cobra |
+| --- | --- | --- |
+| 25% | total de linhas de `src/` | `coverageThreshold` do `jest.config.ts`, no job `Testes unitários` |
+| 80% | código novo do PR (linhas e ramificações) | quality gate Sonar way, no job `SonarCloud Analysis` |
+
+Na prática, PR que muda código de produção traz teste cobrindo as linhas novas. Isso convive com a
+regra de volume: a cobertura vem de um caso por regra, não de casos repetidos para somar linha.
 
 ## O que a suíte não cobre
 
