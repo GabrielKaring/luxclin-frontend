@@ -7,14 +7,14 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 
 | # | Documento | Tema central |
 |---|-----------|--------------|
-| 0 | [Diagramas de arquitetura](00-diagramas.md) | Camada visual: camadas FSD, sessão, fluxo de dados, CI e cobertura E2E |
+| 0 | [Diagramas de arquitetura](00-diagramas.md) | Camada visual: camadas FSD, sessão, fluxo de dados e CI |
 | 1 | [Feature-Sliced Design](01-fsd.md) | Camadas `app`/`features`/`shared` e fronteiras de import |
 | 2 | [BFF proxy e cliente `api()`](02-bff-proxy-api.md) | Token server-side e refresh transparente |
 | 3 | [Dados e estado](03-dados-estado.md) | TanStack Query para dados do servidor; store só para estado de UI |
 | 4 | [Formulários](04-formularios.md) | React Hook Form + Zod por feature |
 | 5 | [Autenticação e sessão](05-autenticacao-sessao.md) | Cookies httpOnly e proteção de rotas no middleware |
 | 6 | [Design System Luxclin](06-design-system.md) | Tokens Tailwind v4, primitivas Lux* e o barrel `@/shared/ui` |
-| 7 | [Testes E2E com Playwright](07-testes-e2e.md) | Stub HTTP no lugar do backend, execução local e na CI |
+| 7 | [Testes unitários com Jest](07-testes-unitarios.md) | Estratégia, regra de volume, cobertura mínima de 25%, execução local e na CI |
 | 8 | [Fuso horário da clínica](08-fuso-da-clinica.md) | Por que o produto exibe o relógio da clínica, no portal e na agenda, e quando o rótulo aparece |
 | 9 | [Gate de hidratação](09-gate-de-hidratacao.md) | Por que formulário no HTML do servidor trava o submit até o JavaScript ligar |
 
@@ -29,7 +29,7 @@ ser atualizada.
 - **TanStack Query v5** (dados do servidor); estado de UI em `useState`, sem store hoje
 - **React Hook Form + Zod** (formulários)
 - **Radix UI / shadcn/ui** como base das primitivas (`src/shared/ui/primitives/`)
-- **Playwright** (testes E2E, com stub HTTP no lugar do backend)
+- **Jest** com jsdom e Testing Library (testes unitários)
 
 ## Convenções que valem para tudo
 
@@ -39,5 +39,5 @@ ser atualizada.
 - Imports via path alias `@/*`; componentes de UI sempre pelo barrel `@/shared/ui`.
 - Ícones via `lucide-react`; toasts via `sonner`; classes condicionais via `cn()`
   (`src/shared/lib/utils.ts`).
-- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:e2e`
-  (e `npm run test:e2e:prod` para veredito de suíte inteira).
+- Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`
+  (e `npm run test:coverage` para a suíte com o mínimo de cobertura).

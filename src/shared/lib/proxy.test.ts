@@ -1,0 +1,120 @@
+/** @jest-environment node */
+import { NextRequest, type NextResponse } from "next/server";
+
+const ORIGINAL_API_URL = process.env.NEXT_PUBLIC_API_URL;
+const REFRESH_URL = "http://api.test/api/v1/auth/refresh";
+
+function request(path: string, cookies: Record<string, string> = {}): NextRequest {
+  const cookie = Object.entries(cookies)
+    .map(([name, value]) => `${name}=${value}`)
+    .join("; ");
+
+  return new NextRequest(`http://app.test${path}`, { headers: cookie ? { cookie } : {} });
+}
+
+function backendRefresh(byToken: Record<string, () => Response>) {
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) !== REFRESH_URL || init?.method !== "POST") return new Response(null, { status: 404 });
+
+    const { refresh_token } = JSON.parse(String(init.body));
+    const respond = byToken[refresh_token];
+
+    return respond ? respond() : new Response(JSON.stringify({ code: "UNAUTHENTICATED" }), { status: 401 });
+  }) as typeof fetch;
+}
+
+async function run(req: NextRequest): Promise<NextResponse> {
+  const { proxy } = await import("./proxy");
+
+  return proxy(req);
+}
+
+async function runMiddleware(req: NextRequest): Promise<NextResponse> {
+  const { middleware } = await import("../../middleware");
+
+  return middleware(req);
+}
+
+function clearedCookies(response: NextResponse): string[] {
+  return response.cookies
+    .getAll()
+    .filter((cookie) => cookie.value === "")
+    .map((cookie) => cookie.name)
+    .sort();
+}
+
+beforeEach(() => {
+  process.env.NEXT_PUBLIC_API_URL = "http://api.test";
+  jest.resetModules();
+  backendRefresh({});
+});
+
+afterAll(() => {
+  if (ORIGINAL_API_URL === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+  else process.env.NEXT_PUBLIC_API_URL = ORIGINAL_API_URL;
+});
+
+describe("proxy de sessão", () => {
+  test("deixa passar direto /api, /_next e caminho de arquivo", async () => {
+    for (const path of ["/api/proxy/api/v1/me", "/_next/static/a.js", "/patients/logo.png"]) {
+      const response = await run(request(path));
+
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get("x-middleware-request-x-pathname")).toBeNull();
+    }
+  });
+
+  test("o middleware leva rota privada sem sessão, ou com refresh recusado, para /login apagando os três cookies", async () => {
+    for (const cookies of [{}, { refresh_token: "revogado" }] as Record<string, string>[]) {
+      const response = await runMiddleware(request("/patients", cookies));
+
+      expect(response.headers.get("location")).toBe("http://app.test/login");
+      expect(clearedCookies(response)).toEqual(["access_token", "refresh_token", "session_retry"]);
+    }
+  });
+
+  test("com refresh aceito, volta para a mesma URL gravando os tokens novos", async () => {
+    backendRefresh({
+      valido: () =>
+        new Response(JSON.stringify({ data: { access_token: "A2", refresh_token: "R2" } }), { status: 200 }),
+    });
+
+    const response = await run(request("/patients?q=ana", { refresh_token: "valido" }));
+
+    expect(response.headers.get("location")).toBe("http://app.test/patients?q=ana");
+    expect(response.cookies.get("access_token")?.value).toBe("A2");
+    expect(response.cookies.get("refresh_token")?.value).toBe("R2");
+  });
+
+  test("refresh indisponível ou com resposta ilegível vai para /session-unavailable com o caminho pedido sem _rsc", async () => {
+    backendRefresh({
+      fora: () => new Response("", { status: 503 }),
+      ilegivel: () => new Response("<html>", { status: 200 }),
+      incompleto: () => new Response(JSON.stringify({ data: { access_token: "A2" } }), { status: 200 }),
+    });
+
+    for (const token of ["fora", "ilegivel", "incompleto"]) {
+      const response = await run(request("/patients?_rsc=abc&q=1", { refresh_token: token }));
+
+      expect(response.headers.get("location")).toBe("http://app.test/session-unavailable?next=%2Fpatients%3Fq%3D1");
+      expect(clearedCookies(response)).toEqual([]);
+    }
+
+    globalThis.fetch = jest.fn(async () => {
+      throw new TypeError("fetch failed");
+    }) as typeof fetch;
+    const offline = await run(request("/patients", { refresh_token: "fora" }));
+
+    expect(offline.headers.get("location")).toBe("http://app.test/session-unavailable?next=%2Fpatients");
+  });
+
+  test("rota de login com sessão vai para /dashboard, e rota pública segue com x-pathname sem _rsc", async () => {
+    const logged = await run(request("/login", { access_token: "A" }));
+    expect(logged.headers.get("location")).toBe("http://app.test/dashboard");
+
+    const anonymous = await run(request("/forgot-password?_rsc=1&q=a"));
+    expect(anonymous.headers.get("location")).toBeNull();
+    expect(anonymous.headers.get("x-middleware-request-x-pathname")).toBe("/forgot-password?q=a");
+  });
+});
