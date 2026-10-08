@@ -49,7 +49,7 @@ export function SetupTourButton({ permissions, features, tourCompletedAt }: Read
         <HelpCircle />
         {setupPending && (
           <>
-            Configure sua clínica
+            <span>Configure sua clínica</span>
             <span aria-hidden className="size-2 rounded-full bg-primary-600" />
           </>
         )}
