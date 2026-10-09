@@ -3,8 +3,13 @@ import { EmailSentPanel, SentAddress } from "./EmailSentPanel";
 import { REGISTER_FAILURE_MESSAGE, type RegisterFormFailure } from "./RegisterClinicForm";
 import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
+const DEFAULT_NOTE =
+  "O link tem validade limitada e só pode ser usado uma vez. Não encontrou? Verifique a caixa de spam ou promoções.";
+
 interface RegistrationSentProps {
   email: string;
+  lead?: React.ReactNode;
+  note?: React.ReactNode;
   onResend: () => void;
   onUseAnotherEmail: () => void;
   resending: boolean;
@@ -22,6 +27,8 @@ function resendLabel(resending: boolean, cooldownSeconds: number): string {
 
 export function RegistrationSent({
   email,
+  lead,
+  note = DEFAULT_NOTE,
   onResend,
   onUseAnotherEmail,
   resending,
@@ -35,12 +42,14 @@ export function RegistrationSent({
         eyebrow="Quase lá"
         title="Confira seu e-mail"
         lead={
-          <>
-            Enviamos um link para <SentAddress email={email} /> para você definir sua senha e
-            acessar a clínica.
-          </>
+          lead ?? (
+            <>
+              Enviamos um link para <SentAddress email={email} /> para você definir sua senha e
+              acessar a clínica.
+            </>
+          )
         }
-        note="O link tem validade limitada e só pode ser usado uma vez. Não encontrou? Verifique a caixa de spam ou promoções."
+        note={note}
         actions={
           <>
             <Button

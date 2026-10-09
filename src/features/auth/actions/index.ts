@@ -2,12 +2,13 @@
 
 import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
-import type { ApiErrorBody } from "@/shared/api";
+import { parseFieldErrors, type ApiErrorBody } from "@/shared/api";
 import { forgetIssuedTokens } from "@/shared/lib/auth-tokens";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
-import type { LoginSchema } from "../schemas";
+import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
+import { parseRetryAfterSeconds, retryAfterOrDefault } from "@/shared/lib/throttle";
+import type { LoginSchema, NewPasswordSchema } from "../schemas";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -95,6 +96,72 @@ async function isClientRole(accessToken: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export type ConfirmPatientRegistrationResult =
+  | { status: "ok" }
+  | { status: "link-refused"; message: string }
+  | { status: "invalid-fields"; fields: Record<string, string> }
+  | { status: "throttled"; retryAfter: number }
+  | { status: "unavailable" };
+
+interface ConfirmPatientRegistrationInput extends NewPasswordSchema {
+  token: string;
+}
+
+export async function confirmPatientRegistrationAction({
+  token,
+  password,
+  confirmPassword,
+}: ConfirmPatientRegistrationInput): Promise<ConfirmPatientRegistrationResult> {
+  const clientIp = trustedClientIp(await requestHeaders());
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}/api/v1/portal/register/confirm`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
+      },
+      body: JSON.stringify({ token, password, password_confirmation: confirmPassword }),
+      cache: "no-store",
+    });
+  } catch {
+    return { status: "unavailable" };
+  }
+
+  if (response.status === TOO_MANY_REQUESTS) {
+    return { status: "throttled", retryAfter: retryAfterOrDefault(response) };
+  }
+
+  if (response.status === UNPROCESSABLE_ENTITY) {
+    const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+
+    if (body?.code !== "VALIDATION_ERROR") return { status: "unavailable" };
+
+    const fields = parseFieldErrors(body);
+
+    if (fields.token) return { status: "link-refused", message: fields.token };
+
+    return { status: "invalid-fields", fields };
+  }
+
+  if (!response.ok) return { status: "unavailable" };
+
+  const json = await response.json().catch(() => null);
+  const { access_token, refresh_token } = json?.data ?? {};
+
+  if (!access_token || !refresh_token) return { status: "unavailable" };
+
+  const store = await cookies();
+  store.set(COOKIE_NAMES.ACCESS_TOKEN, access_token, cookieOptions);
+  store.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
+  store.delete(COOKIE_NAMES.SESSION_RETRY);
+
+  return { status: "ok" };
 }
 
 export async function signOutAction(): Promise<void> {
