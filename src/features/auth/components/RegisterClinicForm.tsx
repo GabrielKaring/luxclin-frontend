@@ -137,8 +137,7 @@ export function RegisterClinicForm({
                   className={TERMS_LINK}
                 >
                   Política de privacidade
-                </a>
-                .
+                </a>.
               </span>
             </Label>
             <span id="terms-new-tab-hint" hidden>

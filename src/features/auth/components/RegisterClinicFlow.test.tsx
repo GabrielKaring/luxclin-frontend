@@ -284,6 +284,10 @@ describe("cadastro público da clínica", () => {
     expect(
       screen.getByText("Para criar a conta, aceite os Termos de uso e a Política de privacidade."),
     ).toBeInTheDocument();
+    const termsCheckbox = screen.getByRole<HTMLButtonElement>("checkbox", { name: /Li e aceito/ });
+    expect(termsCheckbox.labels[0]).toHaveTextContent(
+      /^Li e aceito os Termos de uso e a Política de privacidade\.$/,
+    );
     expect(calls).toEqual([]);
   });
 

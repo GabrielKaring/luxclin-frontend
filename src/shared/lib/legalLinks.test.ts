@@ -26,7 +26,11 @@ describe("links legais", () => {
     expect(links.PRIVACY_URL).toBe("https://luxclin.app.br/privacidade/");
   });
 
-  it.each(["https://staging.luxclin.app.br", "https://staging.luxclin.app.br/"])(
+  it.each([
+    "https://staging.luxclin.app.br",
+    "https://staging.luxclin.app.br/",
+    "https://staging.luxclin.app.br///",
+  ])(
     "monta termos e privacidade sobre NEXT_PUBLIC_LANDING_URL=%s sem barra dupla",
     (landingUrl) => {
       const links = loadWithLandingUrl(landingUrl);
