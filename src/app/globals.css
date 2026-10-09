@@ -32,6 +32,13 @@
   --color-accent-800: #244F1F;
   --color-accent-900: #163213;
 
+  /* ===== Ink · superfície escura da marca ===== */
+  --color-ink:       #3A2E31;
+  --color-ink-soft:  #47383C;
+  --color-ink-text:  #F5EFF0;
+  --color-ink-muted: #B8A5AA;
+  --color-ink-line:  rgba(255,255,255,0.12);
+
   /* ===== Semânticas ===== */
   --color-success-bg:     #EFF4EE;
   --color-success-fg:     #244F1F;

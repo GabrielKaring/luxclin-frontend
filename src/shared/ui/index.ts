@@ -105,6 +105,8 @@ export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 
 export { AppLayout } from "./layout/AppLayout";
+export { AuthLayout } from "./layout/AuthLayout";
+export type { AuthLayoutProps } from "./layout/AuthLayout";
 export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";
 export { Sidebar } from "./layout/AppLayout/Sidebar";
