@@ -67,14 +67,16 @@ interface NextProcedureFailureProps {
   error: unknown;
   isFetching: boolean;
   onRetry: () => void;
+  notFound?: React.ReactNode;
 }
 
 export function NextProcedureFailure({
   error,
   isFetching,
   onRetry,
+  notFound = <NoNextProcedureData />,
 }: Readonly<NextProcedureFailureProps>) {
-  if (isRecommendationNotFound(error)) return <NoNextProcedureData />;
+  if (isRecommendationNotFound(error)) return notFound;
 
   if (isRecommendationRejected(error)) {
     return (

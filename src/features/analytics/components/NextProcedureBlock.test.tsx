@@ -146,7 +146,7 @@ describe("bloco de próximos procedimentos no modo faixa etária", () => {
     expect(second).toHaveTextContent("25%");
     expect(second).toHaveTextContent(/lift 1,5/i);
     expect(second).toHaveTextContent(/21 a 45 dias/);
-    expect(second).toHaveTextContent(/mediana de 30/);
+    expect(second).toHaveTextContent(/mediana de 30 dias/);
 
     expect(block()).toHaveTextContent("Depois de Limpeza de pele");
     expect(block()).toHaveTextContent("27/09/2026");

@@ -1,7 +1,13 @@
-import type { NextProcedureRules } from "@/shared/types/analytics";
+import type { NextProcedureRules, NextProcedureWindowStatus } from "@/shared/types/analytics";
 import { formatSharePercent } from "./recommendation";
 
 const LIFT_FORMAT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+export const WINDOW_STATUS_LABEL: Readonly<Record<NextProcedureWindowStatus, string>> = {
+  upcoming: "Em breve",
+  open: "Janela aberta",
+  overdue: "Atrasado",
+};
 
 export function formatConfidence(confidence: number): string {
   return formatSharePercent(confidence * 100);
@@ -16,7 +22,16 @@ export function formatDayWindow(p25: number, median: number, p75: number): strin
   const to = Math.round(p75);
   const range = from === to ? `${from} dias` : `${from} a ${to} dias`;
 
-  return `Em ${range} (mediana de ${Math.round(median)})`;
+  return `Em ${range} (mediana de ${Math.round(median)} dias)`;
+}
+
+export function formatDaysSince(days: number): string {
+  const rounded = Math.round(days);
+
+  if (rounded <= 0) return "hoje";
+  if (rounded === 1) return "há 1 dia";
+
+  return `há ${rounded} dias`;
 }
 
 export function isInsufficientSample(
