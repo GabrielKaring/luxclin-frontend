@@ -19,6 +19,7 @@ Semânticas:             bg-success-bg/fg/border   bg-warning-bg/fg/border
                         bg-danger-bg/fg/border    bg-info-bg/fg/border
 Tipografia:             .text-display .text-h1 .text-h2 .text-h3
                         .text-stat .text-body .text-body-sm .text-caption .lux-num
+                        .text-eyebrow .text-quote .text-lead   (telas de acesso)
 ```
 
 A regra: **nenhum hex hardcoded em componente**. `bg-[#A83A52]` congela um valor que o token já
@@ -34,8 +35,8 @@ componentes shadcn consomem (`bg-background`, `bg-muted`, `bg-accent`, `border-i
 e `outline`, e o item focado do `Select`. Ele vale `neutral-100`. Para a cor de marca, sempre o
 degrau explícito (`bg-accent-600`, `text-accent-800`).
 
-**A cor do utilitário vence a cor da escala no mesmo `className`.** Só `.text-h3`, `.text-stat` e
-`.text-caption` declaram `color`, e nas três `className="text-caption text-neutral-400"` ignora a
+**A cor do utilitário vence a cor da escala no mesmo `className`.** Só `.text-h3`, `.text-stat`,
+`.text-caption` e `.text-eyebrow` declaram `color`, e nelas `className="text-caption text-neutral-400"` ignora a
 cor do token, porque o utilitário de cor vem depois no CSS. É como o valor errado sobrevive a uma
 troca de token.
 

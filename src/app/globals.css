@@ -137,6 +137,9 @@
 @utility text-body    { font-size: 15px; line-height: 1.5; }
 @utility text-body-sm { font-size: 13px; line-height: 1.5; }
 @utility text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
+@utility text-eyebrow { font-size: 11px; line-height: 1.4;  font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-primary-600); }
+@utility text-quote   { font-size: 30px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+@utility text-lead    { font-size: 15px; line-height: 1.6; }
 
 /* ===== Movimento ===== */
 @keyframes lux-fade-in  { from { opacity: 0 } to { opacity: 1 } }

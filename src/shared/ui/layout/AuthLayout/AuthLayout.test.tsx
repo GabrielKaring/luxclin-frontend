@@ -27,7 +27,7 @@ describe("AuthLayout", () => {
     expect(screen.getByRole("form", { name: "Cadastro" })).toBeInTheDocument();
   });
 
-  it("abre termos e privacidade da landing em nova aba sem expor a janela de origem", () => {
+  it("abre termos e privacidade da landing em nova aba, avisando isso ao leitor de tela, sem expor a janela de origem", () => {
     renderLayout();
 
     const terms = screen.getByRole("link", { name: "Termos" });
@@ -38,6 +38,7 @@ describe("AuthLayout", () => {
     for (const link of [terms, privacy]) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      expect(link).toHaveAccessibleDescription("Abre em nova aba");
     }
   });
 

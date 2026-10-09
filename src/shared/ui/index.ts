@@ -100,6 +100,7 @@ export { ControlledSelect } from "./components/ControlledSelect";
 export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
+export { FormAlert } from "./components/FormAlert";
 
 export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";

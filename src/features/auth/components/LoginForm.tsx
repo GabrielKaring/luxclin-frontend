@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle } from "lucide-react";
+import { Mail } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { DEFAULT_WAIT_SECONDS } from "@/shared/lib/throttle";
 import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
@@ -12,7 +12,10 @@ import { loginSchema, type LoginSchema } from "../schemas";
 import { signInAction, type LoginFailureCode } from "../actions";
 import { LockedAccountNotice } from "./LockedAccountNotice";
 import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
-import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
+import { AuthPanelHeader } from "./AuthPanelHeader";
+import { InputWithIcon } from "./InputWithIcon";
+import { PasswordInput } from "./PasswordInput";
+import { Button, FormAlert, Label } from "@/shared/ui";
 
 type PlainFailureCode = Exclude<LoginFailureCode, "TOO_MANY_REQUESTS" | "ACCOUNT_LOCKED">;
 
@@ -70,83 +73,83 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>Entrar</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4" noValidate>
-          <div className="space-y-2">
-            <Label htmlFor="email">E-mail</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="seu@email.com"
-              aria-invalid={!!errors.email}
-              {...register("email")}
-            />
-            {errors.email && (
-              <p role="alert" className="text-body-sm text-danger-fg">
-                {errors.email.message}
-              </p>
-            )}
-          </div>
+    <section className="flex flex-col gap-7">
+      <AuthPanelHeader
+        eyebrow="Acesso seguro"
+        title="Entrar na Luxclin"
+        lead="Use o e-mail cadastrado na sua clínica."
+      />
 
-          <div className="space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <Label htmlFor="password">Senha</Label>
-              <Link
-                href="/forgot-password"
-                className="text-body-sm text-primary-600 underline-offset-4 hover:underline"
-              >
-                Esqueci minha senha
-              </Link>
-            </div>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              aria-invalid={!!errors.password}
-              {...register("password")}
-            />
-            {errors.password && (
-              <p role="alert" className="text-body-sm text-danger-fg">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
-
-          {failure === "TOO_MANY_REQUESTS" && <TooManyAttemptsNotice waitSeconds={waitSeconds} />}
-
-          {lockedEmail !== "" && (
-            <LockedAccountNotice
-              email={lockedEmail}
-              requested={linkRequests.has(accountKey(lockedEmail))}
-              onRequested={() =>
-                setLinkRequests((current) =>
-                  new Set(current).add(accountKey(lockedEmail))
-                )
-              }
-            />
-          )}
-
-          {failure && failure !== "TOO_MANY_REQUESTS" && failure !== "ACCOUNT_LOCKED" && (
-            <p
-              role="alert"
-              className="text-body-sm flex items-start gap-2 rounded-md border border-danger-border bg-danger-bg p-3 text-danger-fg"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              {FAILURE_MESSAGES[failure]}
+      <form onSubmit={handleSubmit(onSubmit)} method="post" className="flex flex-col gap-4.5" noValidate>
+        <div className="space-y-2">
+          <Label htmlFor="email">E-mail</Label>
+          <InputWithIcon
+            icon={Mail}
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="voce@suaclinica.com.br"
+            aria-invalid={!!errors.email}
+            {...register("email")}
+          />
+          {errors.email && (
+            <p role="alert" className="text-body-sm text-danger-fg">
+              {errors.email.message}
             </p>
           )}
+        </div>
 
-          <Button type="submit" className="w-full" disabled={!hydrated || isSubmitting || isWaiting}>
-            {isSubmitting ? "Entrando..." : "Entrar"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <Label htmlFor="password">Senha</Label>
+            <Link
+              href="/forgot-password"
+              className="text-body-sm font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
+            >
+              Esqueci a senha
+            </Link>
+          </div>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            placeholder="Sua senha"
+            aria-invalid={!!errors.password}
+            {...register("password")}
+          />
+          {errors.password && (
+            <p role="alert" className="text-body-sm text-danger-fg">
+              {errors.password.message}
+            </p>
+          )}
+        </div>
+
+        {failure === "TOO_MANY_REQUESTS" && <TooManyAttemptsNotice waitSeconds={waitSeconds} />}
+
+        {lockedEmail !== "" && (
+          <LockedAccountNotice
+            email={lockedEmail}
+            requested={linkRequests.has(accountKey(lockedEmail))}
+            onRequested={() =>
+              setLinkRequests((current) =>
+                new Set(current).add(accountKey(lockedEmail))
+              )
+            }
+          />
+        )}
+
+        {failure && failure !== "TOO_MANY_REQUESTS" && failure !== "ACCOUNT_LOCKED" && (
+          <FormAlert>{FAILURE_MESSAGES[failure]}</FormAlert>
+        )}
+
+        <Button
+          type="submit"
+          size="lg"
+          className="text-body w-full"
+          disabled={!hydrated || isSubmitting || isWaiting}
+        >
+          {isSubmitting ? "Entrando..." : "Entrar"}
+        </Button>
+      </form>
+    </section>
   );
 }

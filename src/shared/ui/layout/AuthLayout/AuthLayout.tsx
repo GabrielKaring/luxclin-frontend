@@ -9,6 +9,8 @@ export interface AuthLayoutProps {
   children: React.ReactNode;
 }
 
+const NEW_TAB_HINT_ID = "auth-layout-new-tab-hint";
+
 const FOOTER_LINK =
   "font-medium text-neutral-600 underline-offset-4 hover:text-neutral-800 hover:underline";
 
@@ -22,10 +24,10 @@ export function AuthLayout({ quote, subtitle, topSlot, children }: Readonly<Auth
         </div>
 
         <div className="space-y-4">
-          <p className="max-w-105 text-balance text-3xl font-semibold tracking-brand [&_em]:not-italic [&_em]:text-primary-200">
+          <p className="text-quote max-w-105 text-balance [&_em]:not-italic [&_em]:text-primary-200">
             {quote}
           </p>
-          <p className="text-body max-w-100 text-pretty text-ink-muted">{subtitle}</p>
+          <p className="text-lead max-w-100 text-pretty text-ink-muted">{subtitle}</p>
         </div>
 
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-muted">
@@ -55,15 +57,28 @@ export function AuthLayout({ quote, subtitle, topSlot, children }: Readonly<Auth
 
         <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-neutral-600">
           <span>© {new Date().getFullYear()} Luxclin</span>
-          <a href={TERMS_URL} {...EXTERNAL_LINK_PROPS} className={FOOTER_LINK}>
+          <a
+            href={TERMS_URL}
+            {...EXTERNAL_LINK_PROPS}
+            aria-describedby={NEW_TAB_HINT_ID}
+            className={FOOTER_LINK}
+          >
             Termos
           </a>
-          <a href={PRIVACY_URL} {...EXTERNAL_LINK_PROPS} className={FOOTER_LINK}>
+          <a
+            href={PRIVACY_URL}
+            {...EXTERNAL_LINK_PROPS}
+            aria-describedby={NEW_TAB_HINT_ID}
+            className={FOOTER_LINK}
+          >
             Privacidade
           </a>
           <a href={HELP_URL} className={FOOTER_LINK}>
             Ajuda
           </a>
+          <span id={NEW_TAB_HINT_ID} className="sr-only">
+            Abre em nova aba
+          </span>
         </footer>
       </div>
     </div>
