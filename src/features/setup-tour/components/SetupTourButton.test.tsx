@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { TERMINAL_MESSAGE } from "@/shared/lib/http-error";
 import { AppLayout } from "@/shared/ui";
 import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
@@ -183,7 +184,7 @@ describe("SetupTourButton", () => {
     it.each([
       { cause: "o acesso é negado", route: { path: SETUP_GUIDE_PATH, status: 403, body: { error: true, code: "FORBIDDEN" } } },
       { cause: "a resposta vem sem a lista de passos", route: { path: SETUP_GUIDE_PATH, body: { data: { completed_at: null, steps: "clinic" } } } },
-    ])("mantém o tour com o aviso de falha e sem tentar novamente quando $cause", async ({ route }) => {
+    ])("mantém o tour e busca de novo o progresso pelo tentar novamente quando $cause", async ({ route }) => {
       mockFetch([route]);
       const user = userEvent.setup();
       renderLayout(WITH_CLINIC);
@@ -191,10 +192,16 @@ describe("SetupTourButton", () => {
       await user.click(button("Ajuda"));
       await waitForStep("Configurações");
       await waitFor(() => expect(popover().getByText("Não foi possível carregar o progresso")).toBeInTheDocument());
-      expect(popover().queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+      expect(popover().queryByText(TERMINAL_MESSAGE)).not.toBeInTheDocument();
 
       await user.click(button("Prosseguir"));
       await waitForStep("Pacientes");
+
+      mockFetch([guide(null, ["patients"])]);
+      await user.click(popover().getByRole("button", { name: "Tentar novamente" }));
+
+      await waitFor(() => expect(badges()).toEqual(["Pendente", "Próximo passo"]));
+      expect(popover().queryByText("Não foi possível carregar o progresso")).not.toBeInTheDocument();
     });
 
     describe("posição na tela, com o React renderizando no tempo do driver", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import { PayloadError, throttleMessage } from "@/shared/lib/http-error";
 import { LuxBadge, LuxRefreshFailed, LuxRetryButton, LuxSkeleton } from "@/shared/ui";
 import { stepProgress, type SetupGuide, type SetupStepKey } from "../lib/setupGuide";
 
@@ -40,12 +40,8 @@ export function SetupStepProgress({ setupKey, tourKeys, guide }: Readonly<SetupS
         <LuxRefreshFailed
           failed
           message="Não foi possível carregar o progresso"
-          detail={failureMessage(error)}
-          action={
-            isUserRetryable(error) ? (
-              <LuxRetryButton size="sm" isFetching={isFetching} onRetry={() => void refetch()} />
-            ) : undefined
-          }
+          detail={error instanceof PayloadError ? error.message : throttleMessage(error)}
+          action={<LuxRetryButton size="sm" isFetching={isFetching} onRetry={() => void refetch()} />}
         />
       </div>
     );

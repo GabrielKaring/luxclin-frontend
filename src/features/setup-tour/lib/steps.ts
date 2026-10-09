@@ -49,7 +49,7 @@ function describe(href: TourHref, permissions: readonly string[] | undefined, fe
     case "/procedures":
       return "Cadastre os procedimentos que a clínica oferece. Cada um amarra os passos anteriores: os profissionais habilitados, os equipamentos que usa e, se precisar, uma sala.";
     case "/patients":
-      return "Cadastre e consulte os pacientes atendidos pela clínica.";
+      return "Cadastre e consulte os pacientes atendidos pela clínica. Vem antes da Agenda porque o agendamento escolhe um paciente já cadastrado.";
     case "/appointments":
       return "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes.";
     case "/dashboard":
