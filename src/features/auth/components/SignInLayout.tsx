@@ -15,6 +15,7 @@ export function SignInLayout({ topSlot, children }: Readonly<SignInLayoutProps>)
       }
       subtitle="Agenda, prontuário e financeiro organizados — com o cuidado que seus pacientes esperam."
       topSlot={topSlot}
+      copyrightYear={new Date().getFullYear()}
     >
       {children}
     </AuthLayout>

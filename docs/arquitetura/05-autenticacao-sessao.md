@@ -40,7 +40,7 @@ O `middleware.ts` é fino — delega tudo para a função `proxy()` em `src/shar
 concentra a lógica de sessão de borda:
 
 - **Listas explícitas de rotas** em `src/shared/lib/routes.ts`: `AUTH_ROUTES` (`/login`,
-  `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
+  `/register`, `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
   `/patients`, ...). Rota privada nova precisa entrar na lista — proteção é opt-in declarado, não
   adivinhação. As listas moram fora do `proxy.ts` porque o route handler de sessão expirada também
   as consulta, para validar o destino do redirect.

@@ -29,7 +29,11 @@ const EMPTY_FORM: RegisterClinicSchema = {
   termsAccepted: false,
 };
 
-export function RegisterClinicFlow() {
+interface RegisterClinicFlowProps {
+  copyrightYear: number;
+}
+
+export function RegisterClinicFlow({ copyrightYear }: Readonly<RegisterClinicFlowProps>) {
   const [sent, setSent] = useState<RegisterClinicSchema | null>(null);
   const [failure, setFailure] = useState<RegisterFormFailure | null>(null);
   const throttle = useRetryAfterCountdown();
@@ -88,6 +92,7 @@ export function RegisterClinicFlow() {
           Comece hoje. <em>Sem cartão de crédito.</em>
         </>
       }
+      copyrightYear={copyrightYear}
       subtitle="Crie a conta da clínica e convide sua equipe depois, cada um com o próprio perfil de acesso."
       topSlot={
         sent ? (

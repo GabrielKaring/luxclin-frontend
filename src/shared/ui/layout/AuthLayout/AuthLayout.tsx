@@ -6,6 +6,7 @@ export interface AuthLayoutProps {
   quote: React.ReactNode;
   subtitle: React.ReactNode;
   topSlot?: React.ReactNode;
+  copyrightYear: number;
   children: React.ReactNode;
 }
 
@@ -14,7 +15,13 @@ const NEW_TAB_HINT_ID = "auth-layout-new-tab-hint";
 const FOOTER_LINK =
   "font-medium text-neutral-600 underline-offset-4 hover:text-neutral-800 hover:underline";
 
-export function AuthLayout({ quote, subtitle, topSlot, children }: Readonly<AuthLayoutProps>) {
+export function AuthLayout({
+  quote,
+  subtitle,
+  topSlot,
+  copyrightYear,
+  children,
+}: Readonly<AuthLayoutProps>) {
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-12">
       <aside className="hidden flex-col justify-between gap-12 bg-linear-to-b from-ink-soft to-ink to-70% px-12 py-10 text-ink-text lg:col-span-5 lg:flex">
@@ -56,7 +63,7 @@ export function AuthLayout({ quote, subtitle, topSlot, children }: Readonly<Auth
         </main>
 
         <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-neutral-600">
-          <span>© {new Date().getFullYear()} Luxclin</span>
+          <span>© {copyrightYear} Luxclin</span>
           <a
             href={TERMS_URL}
             {...EXTERNAL_LINK_PROPS}

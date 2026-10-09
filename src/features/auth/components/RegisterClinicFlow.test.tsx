@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import RegisterPage from "@/app/(public)/register/page";
+import { RegisterClinicFlow } from "./RegisterClinicFlow";
 import { renderWithProviders } from "../../../../tests/support/render";
 
 const REGISTER_CLINIC = "/api/proxy/api/v1/auth/register-clinic";
@@ -98,7 +98,7 @@ describe("cadastro público da clínica", () => {
     const held = heldReply();
     const calls = serveRegisterClinic(held.reply);
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await fillForm(user, {
       clinicName: "  Clínica Aurora  ",
@@ -140,7 +140,7 @@ describe("cadastro público da clínica", () => {
       }),
     );
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await fillForm(user);
     await submit(user);
@@ -170,7 +170,7 @@ describe("cadastro público da clínica", () => {
   ])("mostra o alerta geral e mantém o formulário diante de %s", async (_case, reply) => {
     serveRegisterClinic(reply);
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await fillForm(user);
     await submit(user);
@@ -183,7 +183,7 @@ describe("cadastro público da clínica", () => {
   it("avisa das tentativas em excesso com a contagem do Retry-After e trava o envio até o prazo acabar", async () => {
     serveRegisterClinic(throttled("90"));
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await fillForm(user);
     await submit(user);
@@ -203,7 +203,7 @@ describe("cadastro público da clínica", () => {
   it("reenvia o mesmo cadastro só depois de 30 segundos de cada envio", async () => {
     const calls = serveRegisterClinic(accepted);
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await registerAndWaitForPanel(user);
 
@@ -222,7 +222,7 @@ describe("cadastro público da clínica", () => {
   it("no reenvio limitado por tentativas, avisa da espera e mantém o reenvio travado", async () => {
     serveRegisterClinic(accepted, throttled("120"));
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await registerAndWaitForPanel(user);
     act(() => jest.advanceTimersByTime(30_000));
@@ -239,7 +239,7 @@ describe("cadastro público da clínica", () => {
       jsonResponse(422, { code: "VALIDATION_ERROR", details: { cnpj: ["CNPJ inválido."] } }),
     );
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await registerAndWaitForPanel(user);
     act(() => jest.advanceTimersByTime(30_000));
@@ -253,7 +253,7 @@ describe("cadastro público da clínica", () => {
     const held = heldReply();
     serveRegisterClinic(accepted, held.reply);
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await registerAndWaitForPanel(user);
     act(() => jest.advanceTimersByTime(30_000));
@@ -273,7 +273,7 @@ describe("cadastro público da clínica", () => {
   it("não envia o formulário vazio e pede cada campo obrigatório e o aceite dos termos", async () => {
     const calls = serveRegisterClinic(accepted);
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     await user.type(screen.getByLabelText("Seu nome"), "   ");
     await submit(user);
@@ -290,7 +290,7 @@ describe("cadastro público da clínica", () => {
   it("conta os caracteres a partir de 215, recusa acima de 255 e recusa e-mail inválido", async () => {
     const calls = serveRegisterClinic(accepted);
     const user = setupUser();
-    renderWithProviders(<RegisterPage />);
+    renderWithProviders(<RegisterClinicFlow copyrightYear={2031} />);
 
     const clinicName = screen.getByLabelText("Nome da clínica");
     await user.click(clinicName);

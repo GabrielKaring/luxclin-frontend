@@ -15,6 +15,8 @@ As cores e a tipografia do produto são definidas como design tokens e viram cla
 Primária (Rose Quartz): bg-primary-{50..900}   → principal: #A83A52
 Neutra (Warm Slate):    bg-neutral-{50..900}
 Acento (Sage):          bg-accent-{50..900}
+Painel escuro (Ink):    bg-ink  bg-ink-soft  text-ink-text  text-ink-muted  border-ink-line
+                        (painel de marca das telas de acesso)
 Semânticas:             bg-success-bg/fg/border   bg-warning-bg/fg/border
                         bg-danger-bg/fg/border    bg-info-bg/fg/border
 Tipografia:             .text-display .text-h1 .text-h2 .text-h3
@@ -175,6 +177,21 @@ A barra do item ativo é posicionada em offset negativo, e o `<nav>` rola na ver
 `overflow-y: auto` promove o eixo horizontal a `auto` e o clipe acontece na padding box, o `nav`
 precisa de `-mx-2.5 px-2.5` para a barra continuar sendo pintada. Mexer no padding do `nav` sem isso
 apaga o indicador e nenhum teste percebe.
+
+## Layout das telas de acesso — `src/shared/ui/layout/AuthLayout/`
+
+`AuthLayout` é a moldura de login, recuperação e redefinição de senha (pelo `SignInLayout` da
+feature `auth`) e do cadastro público em `/register`. Divide a tela em duas colunas: à esquerda o
+painel de marca na família `ink`, com a frase `quote` (um `<em>` dentro dela sai em
+`primary-200`), o `subtitle` e os selos de segurança; à direita o cabeçalho com o `topSlot` (o link
+que alterna entre entrar e cadastrar), o `children` centralizado e o rodapé. Abaixo de `lg` o
+painel some e o cabeçalho passa a mostrar a marca.
+
+O rodapé aponta Termos e Privacidade para a landing, em nova aba, com a base vinda de
+`NEXT_PUBLIC_LANDING_URL` (`shared/lib/legalLinks.ts`). O ano do copyright chega pela prop
+`copyrightYear`, calculada no servidor: no `/register` o layout é renderizado por um componente
+client, e um `new Date()` ali seria avaliado de novo na hidratação, com o relógio e o fuso do
+navegador — na virada do ano o texto diverge do HTML do servidor.
 
 ## Convenções complementares
 

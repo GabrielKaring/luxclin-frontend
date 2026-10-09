@@ -2,11 +2,9 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { api, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
-import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { retryAfterOrDefault } from "@/shared/lib/throttle";
 import type { RegisterClinicSchema } from "../schemas";
-
-const UNPROCESSABLE_ENTITY = 422;
 
 export type RegisterClinicFailureCode =
   | "VALIDATION_ERROR"

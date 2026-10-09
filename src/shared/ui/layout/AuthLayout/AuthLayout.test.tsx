@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { AuthLayout } from "./AuthLayout";
 
-function renderLayout() {
+function renderLayout(copyrightYear = 2031) {
   render(
     <AuthLayout
+      copyrightYear={copyrightYear}
       quote={
         <>
           Sua clínica <em>organizada</em>
@@ -40,6 +41,12 @@ describe("AuthLayout", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expect(link).toHaveAccessibleDescription("Abre em nova aba");
     }
+  });
+
+  it("mostra no rodapé o ano de copyright recebido, não o do relógio de quem renderiza", () => {
+    renderLayout(1999);
+
+    expect(screen.getByText("© 1999 Luxclin")).toBeInTheDocument();
   });
 
   it("leva a ajuda ao e-mail de contato", () => {

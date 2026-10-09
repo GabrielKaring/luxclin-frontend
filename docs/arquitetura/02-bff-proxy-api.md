@@ -60,8 +60,8 @@ Pontos de projeto:
 ### Por que o Next repassa o IP
 
 O backend aplica tetos por IP nas rotas que aceitam tentativa sem sessão: login,
-`forgot-password`, `onboarding/resend`, `portal/register` e o piso por IP das trocas de
-credencial (`set-password` e `reset-password`, que passam pelo BFF). Como quem fala com o Laravel
+`forgot-password`, `onboarding/resend`, `portal/register`, `register-clinic` e o piso por IP das
+trocas de credencial (`set-password` e `reset-password`, que passam pelo BFF). Como quem fala com o Laravel
 é sempre o servidor Next, sem repasse o backend veria um único IP para todo mundo, e um cliente
 esgotaria o teto de todos. O teto das rotas autenticadas é por usuário, não por IP, e não depende
 de nada desta seção.

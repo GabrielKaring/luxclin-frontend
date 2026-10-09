@@ -32,7 +32,7 @@ describe("formulários de acesso no HTML do servidor", () => {
     ["login", <LoginForm key="login" />],
     ["esqueci a senha", <ForgotPasswordForm key="forgot" />],
     ["nova senha", <ResetPasswordForm key="reset" />],
-    ["cadastro da clínica", <RegisterClinicFlow key="register" />],
+    ["cadastro da clínica", <RegisterClinicFlow key="register" copyrightYear={2031} />],
   ])("o de %s envia por POST e chega com o envio travado até hidratar", (_name, ui) => {
     const doc = serverHtml(ui);
     const form = doc.querySelector("form");
