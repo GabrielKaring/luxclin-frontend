@@ -37,7 +37,12 @@ export function EmailSentPanel({
         <output className="mt-2 block space-y-5">
           <p className="text-lead text-pretty text-neutral-600">{lead}</p>
           <p className="text-body-sm rounded-md border border-border bg-white px-4 py-3.5 text-neutral-600">
-            {noteTitle && <strong className="block font-semibold text-neutral-800">{noteTitle}</strong>}
+            {noteTitle && (
+              <strong className="block font-semibold text-neutral-800">
+                {noteTitle}
+                <span className="sr-only">. </span>
+              </strong>
+            )}
             {note}
           </p>
         </output>

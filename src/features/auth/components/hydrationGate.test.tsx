@@ -6,6 +6,7 @@ import { createTestQueryClient } from "../../../../tests/support/render";
 import { LoginForm } from "./LoginForm";
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
 import { ResetPasswordForm } from "./ResetPasswordForm";
+import { RegisterClinicFlow } from "./RegisterClinicFlow";
 
 Object.assign(globalThis, { TextEncoder });
 
@@ -31,6 +32,7 @@ describe("formulários de acesso no HTML do servidor", () => {
     ["login", <LoginForm key="login" />],
     ["esqueci a senha", <ForgotPasswordForm key="forgot" />],
     ["nova senha", <ResetPasswordForm key="reset" />],
+    ["cadastro da clínica", <RegisterClinicFlow key="register" />],
   ])("o de %s envia por POST e chega com o envio travado até hidratar", (_name, ui) => {
     const doc = serverHtml(ui);
     const form = doc.querySelector("form");

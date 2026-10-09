@@ -76,7 +76,7 @@ export function AuthLayout({ quote, subtitle, topSlot, children }: Readonly<Auth
           <a href={HELP_URL} className={FOOTER_LINK}>
             Ajuda
           </a>
-          <span id={NEW_TAB_HINT_ID} className="sr-only">
+          <span id={NEW_TAB_HINT_ID} hidden>
             Abre em nova aba
           </span>
         </footer>

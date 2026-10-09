@@ -109,9 +109,12 @@ describe("proxy de sessão", () => {
     expect(offline.headers.get("location")).toBe("http://app.test/session-unavailable?next=%2Fpatients");
   });
 
-  test("rota de login com sessão vai para /dashboard, e rota pública segue com x-pathname sem _rsc", async () => {
+  test("rotas de login e cadastro com sessão vão para /dashboard, e rota pública segue com x-pathname sem _rsc", async () => {
     const logged = await run(request("/login", { access_token: "A" }));
     expect(logged.headers.get("location")).toBe("http://app.test/dashboard");
+
+    const loggedOnRegister = await run(request("/register", { access_token: "A" }));
+    expect(loggedOnRegister.headers.get("location")).toBe("http://app.test/dashboard");
 
     const anonymous = await run(request("/forgot-password?_rsc=1&q=a"));
     expect(anonymous.headers.get("location")).toBeNull();
