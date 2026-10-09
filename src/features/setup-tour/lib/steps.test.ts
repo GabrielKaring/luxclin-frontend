@@ -44,6 +44,14 @@ describe("tourSteps", () => {
     expect(withoutClinic.description).not.toMatch(/Clínica/);
   });
 
+  it("explica no passo Pacientes que ele vem antes da Agenda porque o agendamento escolhe um paciente cadastrado", () => {
+    const patients = tourSteps(["patients.view"]).find((step) => step.target === "/patients");
+
+    expect(patients?.description).toBe(
+      "Cadastre e consulte os pacientes atendidos pela clínica. Vem antes da Agenda porque o agendamento escolhe um paciente já cadastrado.",
+    );
+  });
+
   it.each([
     { label: "Comissões", permissions: ["financial.view-own-commissions"], usesCommission: true, text: /comiss/i },
     { label: "Financeiro", permissions: ["financial.view-reports"], usesCommission: false, text: /faturamento/i },
