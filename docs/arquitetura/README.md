@@ -41,3 +41,10 @@ ser atualizada.
   (`src/shared/lib/utils.ts`).
 - Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`
   (e `npm run test:coverage` para a suíte com o mínimo de cobertura).
+
+## Outros documentos
+
+- [Guia de deploy](../deploy.md): como o Next é publicado na VPS, ao lado da API e atrás do mesmo
+  nginx. É o procedimento-alvo, ainda não validado.
+- [Especificação de requisitos](https://github.com/GabrielKaring/luxclin-backend/tree/develop/docs/requisitos):
+  mantida no repositório do backend.

@@ -116,6 +116,11 @@ npm run test:coverage                     # suíte inteira com cobertura; reprov
 
 Um caso por regra de comportamento, só o necessário. Estratégia, regra de volume e o que fica de fora em [`docs/arquitetura/07-testes-unitarios.md`](docs/arquitetura/07-testes-unitarios.md).
 
+## Deploy e requisitos
+
+- Como o frontend é publicado na VPS, ao lado da API: [`docs/deploy.md`](docs/deploy.md). É o procedimento-alvo, ainda não validado.
+- Especificação de requisitos do sistema, mantida no repositório do backend: [`luxclin-backend/docs/requisitos`](https://github.com/GabrielKaring/luxclin-backend/tree/develop/docs/requisitos).
+
 ## Fluxo de contribuição (Git Flow)
 
 1. Crie uma branch a partir de `develop`: `git checkout -b feat/nome-da-feature`
