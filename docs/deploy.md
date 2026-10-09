@@ -4,7 +4,8 @@
 > VPS, ao lado da API e atrás do mesmo nginx, mas depende da entrega de deploy, que ainda não existe no
 > repositório: a **imagem** do Next, o **compose de produção** e o **workflow** de deploy. Hoje o
 > `next.config.ts` não declara `output`, não há Dockerfile e o único workflow é o
-> `.github/workflows/ci.yml`, que verifica a PR e não publica nada. Quando a entrega de deploy existir,
+> `.github/workflows/ci.yml`, que verifica o código em push e em PR para `main` e `develop` e não publica
+> nada. Quando a entrega de deploy existir,
 > execute este guia ponta a ponta e corrija aqui todo passo que não bater.
 
 Do guia do backend, [`luxclin-backend/docs/deploy.md`][deploy-backend], este guia usa três seções e as
@@ -175,8 +176,9 @@ sudo certbot --nginx -d app.luxclin.app.br
 sudo certbot renew --dry-run
 ```
 
-O desafio HTTP do Let's Encrypt precisa chegar na porta 80 da VPS, e isso só acontece com o registro em
-DNS only. O `certbot --nginx` acrescenta ao `server` o `listen 443 ssl` e as linhas do certificado, e passa
+O desafio HTTP do Let's Encrypt precisa chegar na porta 80 da VPS, por isso o registro A tem que existir
+antes do comando. Que ele fique em DNS only vem da regra de exatamente um proxy (seção 1), não do desafio.
+O `certbot --nginx` acrescenta ao `server` o `listen 443 ssl` e as linhas do certificado, e passa
 a redirecionar a porta 80 para a 443. O segundo comando confere que a renovação automática funciona.
 
 Com o certificado emitido e o site respondendo bem em HTTPS, o HSTS entra no `server` do 443. Estado
@@ -220,8 +222,9 @@ já está estável, com a renovação conferida.
 ## 8. CI/CD
 
 O deploy é feito pelo GitHub Actions, via SSH na VPS, a cada push na `main`. **Nunca à mão.** O workflow é
-parte da entrega de deploy; o `ci.yml` de hoje continua sendo a verificação de PR (lint, typecheck, build,
-testes e SonarCloud).
+parte da entrega de deploy; o `ci.yml` de hoje continua só verificando o código, sem publicar nada: lint,
+typecheck, build e testes em push e em PR para `main` e `develop`, e SonarCloud em PR para a `develop` e
+em push na `main`.
 
 - **Segredos** em secrets do GitHub: o host da VPS, o usuário de deploy e a chave SSH dele. As três
   variáveis da seção 3 não são segredo, porque terminam no JavaScript que o navegador baixa, mas precisam
