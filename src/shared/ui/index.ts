@@ -100,11 +100,14 @@ export { ControlledSelect } from "./components/ControlledSelect";
 export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
+export { FormAlert } from "./components/FormAlert";
 
 export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 
 export { AppLayout } from "./layout/AppLayout";
+export { AuthLayout } from "./layout/AuthLayout";
+export type { AuthLayoutProps } from "./layout/AuthLayout";
 export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";
 export { Sidebar } from "./layout/AppLayout/Sidebar";

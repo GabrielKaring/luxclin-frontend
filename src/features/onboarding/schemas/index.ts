@@ -38,12 +38,19 @@ export const onboardingProfileSchema = z.object({
 
 export type OnboardingProfileSchema = z.infer<typeof onboardingProfileSchema>;
 
+const CNPJ_MAX_LENGTH = 18;
+
 export const onboardingClinicSchema = z.object({
   legal_name: z
     .string()
     .trim()
     .min(2, "Razão social deve ter no mínimo 2 caracteres")
     .max(255, "Razão social deve ter no máximo 255 caracteres"),
+  document: z
+    .string()
+    .trim()
+    .min(1, "CNPJ é obrigatório")
+    .max(CNPJ_MAX_LENGTH, `CNPJ deve ter no máximo ${CNPJ_MAX_LENGTH} caracteres`),
   phone: z
     .string()
     .min(1, "Telefone é obrigatório")
@@ -63,6 +70,10 @@ export const onboardingClinicSchema = z.object({
 });
 
 export type OnboardingClinicSchema = z.infer<typeof onboardingClinicSchema>;
+
+export const onboardingClinicWithRegisteredDocumentSchema = onboardingClinicSchema.extend({
+  document: z.string(),
+});
 
 export const onboardingPreferencesSchema = z
   .object({

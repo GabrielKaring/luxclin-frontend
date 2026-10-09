@@ -1,6 +1,6 @@
 export const PATHNAME_HEADER = "x-pathname";
 
-const AUTH_ROUTES = ["/login", "/set-password"];
+const AUTH_ROUTES = ["/login", "/register", "/set-password"];
 
 export const ONBOARDING_ROUTE = "/onboarding";
 

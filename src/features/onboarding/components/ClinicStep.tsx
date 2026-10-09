@@ -16,7 +16,11 @@ import { formatCnpj } from "@/shared/lib/cnpj";
 import { maskPhone } from "@/shared/lib/phone";
 import { maskZipCode } from "@/shared/lib/zip-code";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { onboardingClinicSchema, type OnboardingClinicSchema } from "../schemas";
+import {
+  onboardingClinicSchema,
+  onboardingClinicWithRegisteredDocumentSchema,
+  type OnboardingClinicSchema,
+} from "../schemas";
 import { useOnboardingStep } from "../hooks/useOnboardingStep";
 import { applyStepErrors } from "../lib/stepErrors";
 import { STATES } from "../lib/states";
@@ -24,6 +28,7 @@ import { StepField } from "./StepField";
 
 const RENDERED_FIELDS = [
   "legal_name",
+  "document",
   "phone",
   "zip_code",
   "street",
@@ -45,9 +50,12 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
     setError,
     formState: { errors },
   } = useForm<OnboardingClinicSchema>({
-    resolver: zodResolver(onboardingClinicSchema),
+    resolver: zodResolver(
+      cnpj ? onboardingClinicWithRegisteredDocumentSchema : onboardingClinicSchema,
+    ),
     defaultValues: {
       legal_name: "",
+      document: cnpj ?? "",
       phone: "",
       zip_code: "",
       street: "",
@@ -61,7 +69,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
 
   function onSubmit(data: OnboardingClinicSchema) {
     setGeneralError(null);
-    save(data, {
+    save(cnpj ? { ...data, document: cnpj } : data, {
       onError: (stepError) => setGeneralError(applyStepErrors(stepError, setError, RENDERED_FIELDS)),
     });
   }
@@ -75,17 +83,21 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
         </p>
       </div>
 
-      {cnpj && (
-        <div className="rounded-md bg-neutral-50 px-3 py-2">
-          <span className="text-h3">
-            CNPJ
-          </span>
-          <p className="lux-num text-body-sm text-neutral-800">{formatCnpj(cnpj)}</p>
-        </div>
-      )}
-
       <StepField label="Razão social" htmlFor="legal_name" error={errors.legal_name?.message}>
         <Input id="legal_name" placeholder="Ex: Clínica Bem Estar LTDA" {...register("legal_name")} />
+      </StepField>
+
+      <StepField label="CNPJ" htmlFor="document" error={errors.document?.message}>
+        {cnpj ? (
+          <Input id="document" className="lux-num bg-neutral-50" value={formatCnpj(cnpj)} readOnly />
+        ) : (
+          <Input
+            id="document"
+            className="lux-num"
+            placeholder="00.000.000/0000-00"
+            {...register("document")}
+          />
+        )}
       </StepField>
 
       <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>

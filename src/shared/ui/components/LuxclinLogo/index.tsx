@@ -36,22 +36,37 @@ export function LuxclinMark({ size = "md", className }: Readonly<LuxclinMarkProp
   );
 }
 
+const WORDMARK_TONES = {
+  default: { base: "text-neutral-900", accent: "text-primary-600" },
+  inverse: { base: "text-ink-text", accent: "text-primary-200" },
+} as const;
+
+type LuxclinWordmarkTone = keyof typeof WORDMARK_TONES;
+
 interface LuxclinWordmarkProps {
   size?: LuxclinLogoSize;
+  tone?: LuxclinWordmarkTone;
   className?: string;
 }
 
-export function LuxclinWordmark({ size = "md", className }: Readonly<LuxclinWordmarkProps>) {
+export function LuxclinWordmark({
+  size = "md",
+  tone = "default",
+  className,
+}: Readonly<LuxclinWordmarkProps>) {
+  const colors = WORDMARK_TONES[tone];
+
   return (
     <span
       aria-hidden
       className={cn(
         WORDMARK_SIZES[size],
-        "font-semibold tracking-brand leading-none text-neutral-900",
+        "font-semibold tracking-brand leading-none",
+        colors.base,
         className,
       )}
     >
-      Lux<span className="text-primary-600">clin</span>
+      Lux<span className={colors.accent}>clin</span>
     </span>
   );
 }

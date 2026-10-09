@@ -32,6 +32,13 @@
   --color-accent-800: #244F1F;
   --color-accent-900: #163213;
 
+  /* ===== Ink · superfície escura da marca ===== */
+  --color-ink:       #3A2E31;
+  --color-ink-soft:  #47383C;
+  --color-ink-text:  #F5EFF0;
+  --color-ink-muted: #B8A5AA;
+  --color-ink-line:  rgba(255,255,255,0.12);
+
   /* ===== Semânticas ===== */
   --color-success-bg:     #EFF4EE;
   --color-success-fg:     #244F1F;
@@ -130,6 +137,9 @@
 @utility text-body    { font-size: 15px; line-height: 1.5; }
 @utility text-body-sm { font-size: 13px; line-height: 1.5; }
 @utility text-caption { font-size: 11px; line-height: 1.4;  color: var(--color-neutral-600); }
+@utility text-eyebrow { font-size: 11px; line-height: 1.4;  font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-primary-600); }
+@utility text-quote   { font-size: 30px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+@utility text-lead    { font-size: 15px; line-height: 1.6; }
 
 /* ===== Movimento ===== */
 @keyframes lux-fade-in  { from { opacity: 0 } to { opacity: 1 } }

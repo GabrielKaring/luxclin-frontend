@@ -20,6 +20,31 @@ export const forgotPasswordSchema = z.object({
 
 export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
 
+export const REGISTER_FIELD_MAX_LENGTH = 255;
+
+const REGISTER_TOO_LONG_MESSAGE = `Use no máximo ${REGISTER_FIELD_MAX_LENGTH} caracteres.`;
+
+function requiredRegisterText(emptyMessage: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, emptyMessage)
+    .max(REGISTER_FIELD_MAX_LENGTH, REGISTER_TOO_LONG_MESSAGE);
+}
+
+export const registerClinicSchema = z.object({
+  clinicName: requiredRegisterText("Informe o nome da clínica."),
+  ownerName: requiredRegisterText("Informe seu nome."),
+  email: requiredRegisterText("Informe seu e-mail.").email(
+    "Digite um e-mail válido, como nome@clinica.com.br."
+  ),
+  termsAccepted: z.boolean().refine((accepted) => accepted, {
+    message: "Para criar a conta, aceite os Termos de uso e a Política de privacidade.",
+  }),
+});
+
+export type RegisterClinicSchema = z.infer<typeof registerClinicSchema>;
+
 export const emailChangeSchema = z.object({
   email: accountEmailSchema,
   currentPassword: z.string().min(1, "Informe sua senha atual"),
