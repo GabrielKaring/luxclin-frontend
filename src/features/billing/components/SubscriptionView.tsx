@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { CreditCard } from "lucide-react";
+import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import {
+  Button,
+  LuxEmptyState,
+  LuxLinesSkeleton,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
+import { useSubscription } from "../hooks/useSubscription";
+import { PLANS_HREF } from "../lib/routes";
+import { canReactivate } from "../lib/subscription";
+import { PaymentsTable } from "./PaymentsTable";
+import { SubscriptionDetails } from "./SubscriptionDetails";
+
+const SUBSCRIPTION_TITLE = "Minha assinatura";
+
+const SUBSCRIPTION_SUBTITLE = "Plano, situação e pagamentos da assinatura da clínica.";
+
+function SubscriptionContent() {
+  const { data, isPending, isError, isFetching, error, refetch } = useSubscription();
+
+  if (isPending) return <LuxLinesSkeleton label="Carregando assinatura" />;
+
+  if (isError && data === undefined) {
+    return (
+      <LuxLoadFailed
+        title="Não foi possível carregar a assinatura"
+        message={failureMessage(error)}
+        action={
+          isUserRetryable(error) ? (
+            <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  if (!data) {
+    return (
+      <LuxEmptyState
+        icon={<CreditCard className="size-6" />}
+        title="Sua clínica ainda não tem assinatura"
+        message="Escolha um plano para continuar usando a Luxclin."
+        action={
+          <Button asChild>
+            <Link href={PLANS_HREF}>Ver planos</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {canReactivate(data) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-body-sm text-neutral-600">
+            Assine de novo para voltar a usar todos os recursos do seu plano.
+          </p>
+          <Button asChild>
+            <Link href={PLANS_HREF}>Reativar</Link>
+          </Button>
+        </div>
+      )}
+
+      <SubscriptionDetails subscription={data} />
+
+      <PaymentsTable payments={data.payments} />
+    </div>
+  );
+}
+
+export function SubscriptionView() {
+  return (
+    <div className="space-y-6">
+      <LuxPageHeader title={SUBSCRIPTION_TITLE} subtitle={SUBSCRIPTION_SUBTITLE} />
+      <SubscriptionContent />
+    </div>
+  );
+}

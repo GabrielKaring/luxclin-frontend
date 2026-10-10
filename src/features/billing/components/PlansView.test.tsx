@@ -233,4 +233,21 @@ describe("PlansView", () => {
     expect(within(alert).getByRole("link")).toHaveAttribute("href", "/settings?section=clinic");
     expect(navigateToExternal).not.toHaveBeenCalled();
   });
+
+  it("aponta para a assinatura da clínica quando o checkout recusa porque ela já assina", async () => {
+    mockFetch([
+      PLANS_ROUTE,
+      { method: "POST", path: CHECKOUT_PATH, status: 409, body: { code: "RESOURCE_CONFLICT", message: "Conflito." } },
+    ]);
+    const user = userEvent.setup();
+    renderPlans();
+
+    const profissional = await planCard("Profissional");
+    await user.click(within(profissional).getByRole("button", { name: "Assinar" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Sua clínica já tem uma assinatura ativa");
+    expect(within(alert).getByRole("link")).toHaveAttribute("href", "/billing");
+    expect(navigateToExternal).not.toHaveBeenCalled();
+  });
 });

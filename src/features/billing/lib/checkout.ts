@@ -1,4 +1,5 @@
 import { parseApiError, type ApiErrorBody } from "@/shared/api";
+import { navigableUrl } from "@/shared/lib/billing/normalize";
 import {
   CONFLICT,
   SERVICE_UNAVAILABLE_STATUS,
@@ -27,6 +28,7 @@ export class CheckoutError extends Error {
   constructor(
     message: string,
     public readonly missingClinicDocument = false,
+    public readonly hasActiveSubscription = false,
   ) {
     super(message);
     this.name = "CheckoutError";
@@ -62,7 +64,7 @@ export async function checkoutError(response: Response): Promise<CheckoutError> 
   }
 
   if (matches(body, RESOURCE_CONFLICT, response.status, CONFLICT)) {
-    return new CheckoutError(ACTIVE_SUBSCRIPTION_MESSAGE);
+    return new CheckoutError(ACTIVE_SUBSCRIPTION_MESSAGE, false, true);
   }
 
   if (matches(body, SERVICE_UNAVAILABLE, response.status, SERVICE_UNAVAILABLE_STATUS)) {
@@ -72,20 +74,11 @@ export async function checkoutError(response: Response): Promise<CheckoutError> 
   return new CheckoutError(FALLBACK_MESSAGE);
 }
 
-const NAVIGABLE_PROTOCOLS = new Set(["https:", "http:"]);
-
-function isNavigable(url: string): boolean {
-  try {
-    return NAVIGABLE_PROTOCOLS.has(new URL(url).protocol);
-  } catch {
-    return false;
-  }
-}
-
 export function checkoutUrl(body: unknown): string {
-  const url = (body as { data?: { checkout_url?: unknown } } | null)?.data?.checkout_url;
+  const data = (body as { data?: { checkout_url?: unknown } } | null)?.data;
+  const url = navigableUrl(data?.checkout_url);
 
-  if (typeof url === "string" && isNavigable(url)) return url;
+  if (url) return url;
 
   throw new CheckoutError(GATEWAY_UNAVAILABLE_MESSAGE);
 }

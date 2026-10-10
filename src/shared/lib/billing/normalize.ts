@@ -44,6 +44,24 @@ export function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
 }
 
+export function cents(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+const NAVIGABLE_PROTOCOLS = new Set(["https:", "http:"]);
+
+export function navigableUrl(value: unknown): string | null {
+  const url = text(value);
+
+  if (!url) return null;
+
+  try {
+    return NAVIGABLE_PROTOCOLS.has(new URL(url).protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export function planCode(value: unknown): PlanCode | null {
   return oneOf(PLAN_CODES, value);
 }
