@@ -1,4 +1,11 @@
-import { safeNext } from "./routes";
+import { isPrivateRoute, safeNext } from "./routes";
+
+describe("isPrivateRoute", () => {
+  test("trata a assinatura e as subrotas dela como área privada", () => {
+    expect(isPrivateRoute("/billing")).toBe(true);
+    expect(isPrivateRoute("/billing/plans")).toBe(true);
+  });
+});
 
 describe("safeNext", () => {
   test("aceita só caminho privado ou o onboarding, e manda o resto para o dashboard", () => {

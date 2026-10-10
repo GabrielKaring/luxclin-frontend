@@ -8,6 +8,8 @@ export const APPLIED_PRODUCTS_KEY = "applied-products";
 
 export const AVAILABILITY_KEY = "availability";
 
+export const BILLING_PLANS_KEY = "billing-plans";
+
 export const COMMISSIONS_KEY = "commissions";
 
 export const CLIENT_KEY = "client";
