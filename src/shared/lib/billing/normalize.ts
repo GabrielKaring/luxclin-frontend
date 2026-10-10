@@ -34,13 +34,13 @@ function oneOf<T extends string>(allowed: readonly T[], value: unknown): T | nul
     : null;
 }
 
-function record(value: unknown): Record<string, unknown> | null {
+export function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
 }
 
-function text(value: unknown): string | null {
+export function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
 }
 
@@ -52,13 +52,17 @@ export function planInterval(value: unknown): PlanInterval | null {
   return oneOf(PLAN_INTERVALS, value);
 }
 
+export function accessStatus(value: unknown): ClinicAccessStatus | null {
+  return oneOf(ACCESS_STATUSES, value);
+}
+
 export function planModules(value: unknown): PlanModule[] {
   if (!Array.isArray(value)) return [];
 
   return PLAN_MODULES.filter((module) => value.includes(module));
 }
 
-function scheduledChange(value: unknown): ScheduledChange | null {
+export function scheduledChange(value: unknown): ScheduledChange | null {
   const change = record(value);
   const plan = planCode(change?.plan);
 
@@ -77,7 +81,7 @@ export function normalizeClinicAccess(value: unknown): ClinicAccess | null {
   if (!access) return null;
 
   return {
-    status: oneOf(ACCESS_STATUSES, access.status),
+    status: accessStatus(access.status),
     trialEndsAt: text(access.trial_ends_at),
     deletionAt: text(access.deletion_at),
     currentPeriodEnd: text(access.current_period_end),
