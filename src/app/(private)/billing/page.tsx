@@ -28,16 +28,16 @@ export default async function SubscriptionPage() {
     );
   }
 
-  const { billing } = result.user;
+  const { access, billing } = result.user;
 
   if (!billing?.canManage) {
     return (
       <div>
         <LuxPageHeader title={TITLE} />
-        <BillingContactNotice billing={billing} />
+        <BillingContactNotice billing={billing} purpose="manage" />
       </div>
     );
   }
 
-  return <SubscriptionView />;
+  return <SubscriptionView access={access} />;
 }

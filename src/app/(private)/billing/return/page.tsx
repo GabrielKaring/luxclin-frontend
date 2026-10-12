@@ -33,7 +33,11 @@ export default async function CheckoutReturnPage() {
   return (
     <div>
       <LuxPageHeader title={TITLE} />
-      {billing?.canManage ? <CheckoutReturnView /> : <BillingContactNotice billing={billing} />}
+      {billing?.canManage ? (
+        <CheckoutReturnView />
+      ) : (
+        <BillingContactNotice billing={billing} purpose="subscribe" />
+      )}
     </div>
   );
 }

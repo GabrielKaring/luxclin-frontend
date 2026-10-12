@@ -7,43 +7,39 @@ import {
   UNPROCESSABLE_ENTITY,
 } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
-
-export const CLINIC_DATA_HREF = "/settings?section=clinic";
-
-const VALIDATION_ERROR = "VALIDATION_ERROR";
-
-const RESOURCE_CONFLICT = "RESOURCE_CONFLICT";
-
-const SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE";
+import {
+  codeMatches,
+  errorBody,
+  GATEWAY_UNAVAILABLE_MESSAGE,
+  RESOURCE_CONFLICT,
+  SERVICE_UNAVAILABLE,
+  VALIDATION_ERROR,
+} from "./apiError";
 
 const MISSING_DOCUMENT_MESSAGE = "Complete o CNPJ nos dados da clínica antes de assinar.";
 
 const ACTIVE_SUBSCRIPTION_MESSAGE = "Sua clínica já tem uma assinatura ativa.";
 
-const GATEWAY_UNAVAILABLE_MESSAGE = "Não foi possível abrir o pagamento agora. Tente de novo.";
-
 const FALLBACK_MESSAGE = "Não foi possível iniciar a assinatura. Tente de novo.";
 
+interface CheckoutErrorOptions {
+  missingClinicDocument?: boolean;
+  hasActiveSubscription?: boolean;
+}
+
 export class CheckoutError extends Error {
+  readonly missingClinicDocument: boolean;
+  readonly hasActiveSubscription: boolean;
+
   constructor(
     message: string,
-    public readonly missingClinicDocument = false,
-    public readonly hasActiveSubscription = false,
+    { missingClinicDocument = false, hasActiveSubscription = false }: CheckoutErrorOptions = {},
   ) {
     super(message);
     this.name = "CheckoutError";
+    this.missingClinicDocument = missingClinicDocument;
+    this.hasActiveSubscription = hasActiveSubscription;
   }
-}
-
-function matches(
-  body: ApiErrorBody,
-  code: string,
-  status: number,
-  fallbackStatus: number,
-): boolean {
-  if (typeof body.code === "string") return body.code === code;
-
-  return status === fallbackStatus;
 }
 
 function missingDocument(body: ApiErrorBody): boolean {
@@ -55,19 +51,19 @@ export async function checkoutError(response: Response): Promise<CheckoutError> 
     return new CheckoutError(waitMessage(retryAfterOrDefault(response)));
   }
 
-  const body = ((await response.json().catch(() => null)) ?? {}) as ApiErrorBody;
+  const body = await errorBody(response);
 
-  if (matches(body, VALIDATION_ERROR, response.status, UNPROCESSABLE_ENTITY)) {
+  if (codeMatches(body, VALIDATION_ERROR, response.status, UNPROCESSABLE_ENTITY)) {
     return missingDocument(body)
-      ? new CheckoutError(MISSING_DOCUMENT_MESSAGE, true)
+      ? new CheckoutError(MISSING_DOCUMENT_MESSAGE, { missingClinicDocument: true })
       : new CheckoutError(parseApiError(body, FALLBACK_MESSAGE));
   }
 
-  if (matches(body, RESOURCE_CONFLICT, response.status, CONFLICT)) {
-    return new CheckoutError(ACTIVE_SUBSCRIPTION_MESSAGE, false, true);
+  if (codeMatches(body, RESOURCE_CONFLICT, response.status, CONFLICT)) {
+    return new CheckoutError(ACTIVE_SUBSCRIPTION_MESSAGE, { hasActiveSubscription: true });
   }
 
-  if (matches(body, SERVICE_UNAVAILABLE, response.status, SERVICE_UNAVAILABLE_STATUS)) {
+  if (codeMatches(body, SERVICE_UNAVAILABLE, response.status, SERVICE_UNAVAILABLE_STATUS)) {
     return new CheckoutError(GATEWAY_UNAVAILABLE_MESSAGE);
   }
 

@@ -152,9 +152,11 @@ O mapeamento fica em `src/shared/lib/billing/normalize.ts` e tolera o que o back
 manda: campo ausente vira `null`, valor fora da lista conhecida vira `null` (ou some, dentro de
 `modules`) e `modules` ausente vira lista vazia. Os dois booleanos são a exceção: `founder` e
 `canManage` nunca são `null` e só são verdadeiros com `true` explícito, então ausente vira `false`.
-Quem decide mostrar checkout é o `billing.canManage`, não a lista de `permissions`: em
-`/billing/plans`, quem não gerencia vê só o aviso para falar com `contactName` (ou com o
-responsável pela clínica, quando o nome vem nulo).
+Quem decide mostrar checkout é o `billing.canManage`, não a lista de `permissions`. Em `/billing`,
+`/billing/plans` e `/billing/return`, quem não gerencia vê só o aviso para falar com `contactName`
+(ou com o responsável pela clínica, quando o nome vem nulo): "para gerenciar a assinatura" em
+`/billing`, "para assinar" nas outras duas. Em Configurações, a seção "Assinatura" (resumo do plano
+e do estado, com o link para `/billing`) só existe para quem tem `canManage`.
 
 ### Os quatro estados de sessão
 

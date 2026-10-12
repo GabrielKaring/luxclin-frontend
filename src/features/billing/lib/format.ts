@@ -1,5 +1,7 @@
+import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { calendarDate } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/utils";
+import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 
 const PAYMENT_METHOD_LABELS = new Map<string, string>([
   ["card", "Cartão"],
@@ -18,4 +20,10 @@ export function paymentMethodLabel(method: string | null): string {
   if (!method) return MISSING_VALUE;
 
   return PAYMENT_METHOD_LABELS.get(method) ?? method;
+}
+
+export function planWithInterval(plan: PlanCode | null, interval: PlanInterval | null): string {
+  const name = plan ? PLAN_LABELS[plan] : MISSING_VALUE;
+
+  return interval ? `${name} (${INTERVAL_LABELS[interval].toLowerCase()})` : name;
 }

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import type { ClinicAccess, ClinicPlan } from "@/shared/types/billing";
 import {
   Button,
@@ -9,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui";
-import { MISSING_VALUE } from "../lib/format";
+import { MISSING_VALUE, planWithInterval } from "../lib/format";
 import { SUBSCRIPTION_HREF } from "../lib/routes";
 import { SubscriptionStatusBadge } from "./SubscriptionStatusBadge";
 
@@ -19,7 +18,6 @@ interface SubscriptionSummaryProps {
 }
 
 export function SubscriptionSummary({ access, plan }: Readonly<SubscriptionSummaryProps>) {
-  const planName = plan?.code ? PLAN_LABELS[plan.code] : MISSING_VALUE;
   const status = access?.status ?? null;
 
   return (
@@ -34,7 +32,7 @@ export function SubscriptionSummary({ access, plan }: Readonly<SubscriptionSumma
           <div>
             <dt className="text-h3">Plano</dt>
             <dd className="text-body-sm mt-1 text-neutral-800">
-              {plan?.interval ? `${planName} · ${INTERVAL_LABELS[plan.interval]}` : planName}
+              {planWithInterval(plan?.code ?? null, plan?.interval ?? null)}
             </dd>
           </div>
           <div>

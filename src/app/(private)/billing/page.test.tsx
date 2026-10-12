@@ -59,8 +59,8 @@ describe("página Minha assinatura", () => {
   });
 
   it.each([
-    { who: "quem não gerencia", billing: { canManage: false, contactName: "Maria Souza" }, line: "Fale com Maria Souza para assinar." },
-    { who: "o usuário sem bloco de cobrança", billing: null, line: "Fale com o responsável pela clínica para assinar." },
+    { who: "quem não gerencia", billing: { canManage: false, contactName: "Maria Souza" }, line: "Fale com Maria Souza para gerenciar a assinatura." },
+    { who: "o usuário sem bloco de cobrança", billing: null, line: "Fale com o responsável pela clínica para gerenciar a assinatura." },
   ])("mostra só o contato a $who, sem consultar a assinatura", async ({ billing, line }) => {
     signedIn(billing);
 

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
+import { useState } from "react";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import type { ClinicAccess, PlanModule } from "@/shared/types/billing";
 import {
   Button,
   LuxEmptyState,
@@ -15,13 +17,19 @@ import { useSubscription } from "../hooks/useSubscription";
 import { PLANS_HREF } from "../lib/routes";
 import { canReactivate } from "../lib/subscription";
 import { PaymentsTable } from "./PaymentsTable";
+import { SubscriptionActions } from "./SubscriptionActions";
 import { SubscriptionDetails } from "./SubscriptionDetails";
 
 const SUBSCRIPTION_TITLE = "Minha assinatura";
 
 const SUBSCRIPTION_SUBTITLE = "Plano, situação e pagamentos da assinatura da clínica.";
 
-function SubscriptionContent() {
+interface SubscriptionContentProps {
+  access: ClinicAccess | null;
+  lostModules: readonly PlanModule[];
+}
+
+function SubscriptionContent({ access, lostModules }: Readonly<SubscriptionContentProps>) {
   const { data, isPending, isError, isFetching, error, refetch } = useSubscription();
 
   if (isPending) return <LuxLinesSkeleton label="Carregando assinatura" />;
@@ -68,18 +76,31 @@ function SubscriptionContent() {
         </div>
       )}
 
-      <SubscriptionDetails subscription={data} />
+      <SubscriptionDetails subscription={data} access={access} lostModules={lostModules} />
 
       <PaymentsTable payments={data.payments} />
     </div>
   );
 }
 
-export function SubscriptionView() {
+interface SubscriptionViewProps {
+  access: ClinicAccess | null;
+}
+
+export function SubscriptionView({ access }: Readonly<SubscriptionViewProps>) {
+  const { data } = useSubscription();
+  const [lostModules, setLostModules] = useState<readonly PlanModule[]>([]);
+
   return (
     <div className="space-y-6">
-      <LuxPageHeader title={SUBSCRIPTION_TITLE} subtitle={SUBSCRIPTION_SUBTITLE} />
-      <SubscriptionContent />
+      <LuxPageHeader
+        title={SUBSCRIPTION_TITLE}
+        subtitle={SUBSCRIPTION_SUBTITLE}
+        actions={
+          data ? <SubscriptionActions subscription={data} onScheduled={setLostModules} /> : undefined
+        }
+      />
+      <SubscriptionContent access={access} lostModules={lostModules} />
     </div>
   );
 }

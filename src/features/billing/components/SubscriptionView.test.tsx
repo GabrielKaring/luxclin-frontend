@@ -1,16 +1,75 @@
-import { screen, within } from "@testing-library/react";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
+import { MODULE_LABELS } from "@/shared/lib/billing/labels";
+import { navigateToExternal } from "@/shared/lib/navigation";
+import type { ClinicAccess } from "@/shared/types/billing";
+import { fakeResponse, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
+import { readCheckoutExpectation } from "../lib/checkoutExpectation";
 import { SubscriptionView } from "./SubscriptionView";
 
+// Dublê da navegação: devolve sempre o mesmo roteador e só registra o refresh, sem refazer o render do servidor.
+const router = { replace: jest.fn(), refresh: jest.fn(), push: jest.fn() };
+jest.mock("next/navigation", () => ({ useRouter: () => router }));
+jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+// Dublê da saída para a página de pagamento: registra a URL em vez de trocar de origem, o que o jsdom não faz.
+jest.mock("../../../shared/lib/navigation", () => ({ navigateToExternal: jest.fn() }));
+
 const SUBSCRIPTION_PATH = "/api/proxy/api/v1/billing/subscription";
+const PLANS_PATH = "/api/proxy/api/v1/billing/plans";
+const CHANGE_PATH = "/api/proxy/api/v1/billing/subscription/change";
+const SCHEDULED_CHANGE_PATH = "/api/proxy/api/v1/billing/subscription/scheduled-change";
+const CANCEL_PATH = "/api/proxy/api/v1/billing/subscription/cancel";
 const CHECKOUT_URL = "https://app.abacatepay.com/pay/bill_9";
+const UPGRADE_CHECKOUT_URL = "https://app.abacatepay.com/pay/bill_up";
 const RECEIPT_URL = "https://abacatepay.com/r/1";
 const CLINIC_TIMEZONE = "America/Sao_Paulo";
 const NEAR_MIDNIGHT_PERIOD_END = "2026-11-10T02:00:00Z";
+const NEAR_MIDNIGHT_GRACE_END = "2026-11-20T02:00:00Z";
 const NEAR_MIDNIGHT_CHANGE = "2026-12-10T02:00:00Z";
 const NEAR_MIDNIGHT_PAYMENT = "2026-10-10T02:30:00Z";
 const UNSAFE_URL = "javascript:alert(1)";
+
+const PLANS = {
+  data: [
+    {
+      code: "essencial",
+      name: "Essencial",
+      modules: [],
+      recommended: false,
+      prices: [
+        { interval: "monthly", amount_cents: 14700 },
+        { interval: "annual", amount_cents: 147000 },
+      ],
+    },
+    {
+      code: "profissional",
+      name: "Profissional",
+      modules: ["financial", "client_portal"],
+      recommended: true,
+      prices: [
+        { interval: "monthly", amount_cents: 24700 },
+        { interval: "annual", amount_cents: 247000 },
+      ],
+    },
+  ],
+};
+
+const DOWNGRADE = { plan: "essencial", interval: "monthly", effective_at: NEAR_MIDNIGHT_PERIOD_END };
+
+interface BillingCall {
+  method: string;
+  url: string;
+  body: unknown;
+}
+
+interface BillingWrite {
+  reply: () => Response;
+  after?: unknown;
+}
+
+type User = ReturnType<typeof userEvent.setup>;
 
 function subscription(overrides: Record<string, unknown> = {}) {
   return {
@@ -26,9 +85,68 @@ function subscription(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function renderSubscription(data: unknown) {
-  mockFetch([{ path: SUBSCRIPTION_PATH, body: { data } }]);
-  renderWithProviders(<SubscriptionView />, { timezone: CLINIC_TIMEZONE });
+function serveBilling(initial: unknown, writes: Record<string, BillingWrite> = {}) {
+  let current = initial;
+  const calls: BillingCall[] = [];
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = (init?.method ?? "GET").toUpperCase();
+    calls.push({ method, url, body: init?.body === undefined ? undefined : JSON.parse(String(init.body)) });
+    if (method === "GET" && url === SUBSCRIPTION_PATH) return fakeResponse(200, { data: current });
+    if (method === "GET" && url === PLANS_PATH) return fakeResponse(200, PLANS);
+    const write = writes[`${method} ${url}`];
+    if (!write) return fakeResponse(404, { code: "NOT_FOUND", message: `sem dublê: ${method} ${url}` });
+    if ("after" in write) current = write.after;
+    return write.reply();
+  }) as typeof fetch;
+  return calls;
+}
+
+// Dublê do 204: só status e corpo vazio, e a leitura de JSON falha como no fetch real. Não implementa o resto do Response.
+function noContent(): Response {
+  return {
+    status: 204,
+    ok: true,
+    headers: new Headers(),
+    json: async () => {
+      throw new SyntaxError("Unexpected end of JSON input");
+    },
+    text: async () => "",
+    clone: noContent,
+  } as unknown as Response;
+}
+
+function renderView(access: ClinicAccess | null = null) {
+  return renderWithProviders(<SubscriptionView access={access} />, { timezone: CLINIC_TIMEZONE });
+}
+
+function renderSubscription(data: unknown, access: ClinicAccess | null = null) {
+  serveBilling(data);
+  renderView(access);
+}
+
+function writesOf(calls: BillingCall[]) {
+  return calls.filter((call) => call.method !== "GET");
+}
+
+function subscriptionReads(calls: BillingCall[]) {
+  return calls.filter((call) => call.method === "GET" && call.url === SUBSCRIPTION_PATH).length;
+}
+
+async function openDialog(user: User, action: "Trocar de plano" | "Cancelar assinatura") {
+  await user.click(await screen.findByRole("button", { name: action }));
+  return screen.findByRole("dialog", { name: action });
+}
+
+async function submitCancellation(user: User, dialog: HTMLElement, reason: string, comment = "") {
+  await user.selectOptions(within(dialog).getByLabelText("Motivo do cancelamento"), reason);
+  if (comment) await user.type(within(dialog).getByLabelText("Comentário (opcional)"), comment);
+  await user.click(within(dialog).getByRole("button", { name: "Cancelar assinatura" }));
+}
+
+// O jsdom não navega para outra origem: o clique fica na página e só o que acontece antes da saída é observável.
+function stayOnPage(link: HTMLElement) {
+  link.addEventListener("click", (event) => event.preventDefault());
 }
 
 function detail(term: string) {
@@ -46,6 +164,10 @@ function paymentRows() {
         .map((cell) => cell.textContent?.replace(/\s/g, " ")),
     );
 }
+
+beforeEach(() => jest.clearAllMocks());
+
+afterEach(() => window.sessionStorage.clear());
 
 describe("SubscriptionView", () => {
   it("mostra plano, ciclo, situação, próxima cobrança, troca agendada e pagamento pendente, com as datas no fuso da clínica", async () => {
@@ -103,13 +225,20 @@ describe("SubscriptionView", () => {
     expect(receipt.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
   });
 
-  it("mostra até quando vai o acesso, no lugar da próxima cobrança, quando a assinatura termina no fim do período", async () => {
-    renderSubscription(subscription({ cancel_at_period_end: true }));
+  it("mostra desde quando o pagamento está pendente e o prazo para regularizar, que vem do acesso da clínica", async () => {
+    renderSubscription(subscription({ status: "past_due" }), {
+      status: "past_due",
+      trialEndsAt: null,
+      deletionAt: null,
+      currentPeriodEnd: NEAR_MIDNIGHT_PERIOD_END,
+      graceEndsAt: NEAR_MIDNIGHT_GRACE_END,
+      blockedAt: null,
+    });
 
     await screen.findByText("Plano", { selector: "dt" });
 
-    expect(detail("Acesso até")).toBe("09/11/2026");
-    expect(screen.queryByText("Próxima cobrança")).not.toBeInTheDocument();
+    expect(detail("Pagamento pendente desde")).toBe("09/11/2026");
+    expect(detail("Regularize até")).toBe("19/11/2026");
   });
 
   it("omite o ciclo e a data de cobrança que não vieram e avisa que não há pagamentos", async () => {
@@ -173,10 +302,243 @@ describe("SubscriptionView", () => {
     },
   ])("não confunde com a clínica sem assinatura $state", async ({ backend, text }) => {
     backend();
-    renderWithProviders(<SubscriptionView />, { timezone: CLINIC_TIMEZONE });
+    renderView();
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByText("Sua clínica ainda não tem assinatura")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ver planos" })).not.toBeInTheDocument();
+  });
+
+  it("não oferece trocar de plano nem cancelar à assinatura que não está ativa", async () => {
+    renderSubscription(subscription({ status: "past_due" }));
+
+    await screen.findByText("Plano", { selector: "dt" });
+
+    expect(screen.queryByRole("button", { name: "Trocar de plano" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
+  });
+
+  describe("troca de plano", () => {
+    it("não oferece a combinação atual e, do anual para o mensal, só explica que é preciso cancelar e assinar de novo, sem confirmar", async () => {
+      serveBilling(subscription({ interval: "annual" }));
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await within(dialog).findByRole("radio", { name: /Essencial/ });
+      expect(within(dialog).getAllByRole("radio")).toHaveLength(1);
+
+      await user.click(within(dialog).getByRole("button", { name: "Mensal" }));
+
+      expect(dialog).toHaveTextContent(/só cancelando no fim do período pago e assinando de novo/);
+      expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Confirmar troca" })).not.toBeInTheDocument();
+    });
+
+    it("no downgrade avisa dos módulos perdidos antes de confirmar e, aceito, relê assinatura e /me e mostra a troca agendada com os módulos da resposta", async () => {
+      const calls = serveBilling(subscription(), {
+        [`POST ${CHANGE_PATH}`]: {
+          reply: () => fakeResponse(200, { data: { scheduled_change: DOWNGRADE, lost_modules: ["financial", "client_portal"] } }),
+          after: subscription({ scheduled_change: DOWNGRADE }),
+        },
+      });
+      const user = userEvent.setup();
+      const { client } = renderView();
+      client.setQueryData(["me"], { data: { name: "Ana" } });
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(await within(dialog).findByRole("radio", { name: /Essencial/ }));
+
+      const warning = within(dialog).getByRole("note");
+      expect(warning).toHaveTextContent(MODULE_LABELS.financial);
+      expect(warning).toHaveTextContent(MODULE_LABELS.client_portal);
+      expect(writesOf(calls)).toEqual([]);
+
+      await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
+
+      expect(await screen.findByRole("status")).toHaveTextContent(/Troca agendada.*Essencial/);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("note")).toHaveTextContent(MODULE_LABELS.financial);
+      expect(screen.getByRole("note")).toHaveTextContent(MODULE_LABELS.client_portal);
+      expect(writesOf(calls)).toEqual([
+        { method: "POST", url: CHANGE_PATH, body: { plan: "essencial", interval: "monthly" } },
+      ]);
+      expect(subscriptionReads(calls)).toBe(2);
+      expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
+      expect(router.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it("conta os três módulos do Premium, que não está à venda, ao avisar o que a clínica perde trocando dele", async () => {
+      const calls = serveBilling(subscription({ plan: "premium" }));
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(await within(dialog).findByRole("radio", { name: /Profissional/ }));
+
+      const warning = within(dialog).getByRole("note");
+      expect(warning).toHaveTextContent(MODULE_LABELS.predictive_analytics);
+      expect(warning).not.toHaveTextContent(MODULE_LABELS.financial);
+      expect(writesOf(calls)).toEqual([]);
+    });
+
+    it("do mensal para o anual mostra o valor proporcional e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
+      const calls = serveBilling(subscription(), {
+        [`POST ${CHANGE_PATH}`]: {
+          reply: () => fakeResponse(201, { data: { checkout_url: UPGRADE_CHECKOUT_URL, amount_cents: 5033 } }),
+        },
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(within(dialog).getByRole("button", { name: "Anual" }));
+      await user.click(await within(dialog).findByRole("radio", { name: /Profissional/ }));
+      expect(within(dialog).queryByRole("note")).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
+
+      const pay = await within(dialog).findByRole("button", { name: "Ir para o pagamento" });
+      expect(dialog).toHaveTextContent(/R\$\s50,33/);
+      expect(navigateToExternal).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+
+      await user.click(pay);
+
+      expect(navigateToExternal).toHaveBeenCalledWith(UPGRADE_CHECKOUT_URL);
+      expect(readCheckoutExpectation()).toEqual({ plan: "profissional", interval: "annual" });
+      expect(writesOf(calls)).toEqual([
+        { method: "POST", url: CHANGE_PATH, body: { plan: "profissional", interval: "annual" } },
+      ]);
+    });
+
+    it("recusa o endereço de pagamento da troca que não é http(s): mostra o erro no diálogo e não oferece sair para ele", async () => {
+      serveBilling(subscription(), {
+        [`POST ${CHANGE_PATH}`]: { reply: () => fakeResponse(201, { data: { checkout_url: UNSAFE_URL, amount_cents: 5033 } }) },
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(within(dialog).getByRole("button", { name: "Anual" }));
+      await user.click(await within(dialog).findByRole("radio", { name: /Profissional/ }));
+      await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Não foi possível abrir o pagamento/);
+      expect(within(dialog).queryByRole("button", { name: "Ir para o pagamento" })).not.toBeInTheDocument();
+      expect(navigateToExternal).not.toHaveBeenCalled();
+      expect(readCheckoutExpectation()).toBeNull();
+    });
+
+    it("continuar o pagamento pendente da assinatura ativa grava o plano e o ciclo esperados no retorno", async () => {
+      renderSubscription(
+        subscription({
+          pending_checkout: { checkout_url: CHECKOUT_URL, plan: "profissional", interval: "annual", created_at: null },
+        }),
+      );
+      const user = userEvent.setup();
+
+      const link = await screen.findByRole("link", { name: "Continuar pagamento" });
+      stayOnPage(link);
+      await user.click(link);
+
+      expect(readCheckoutExpectation()).toEqual({ plan: "profissional", interval: "annual" });
+    });
+
+    it("desfaz a troca agendada com DELETE sem depender do corpo, avisa e relê a assinatura", async () => {
+      const calls = serveBilling(subscription({ scheduled_change: DOWNGRADE }), {
+        [`DELETE ${SCHEDULED_CHANGE_PATH}`]: { reply: noContent, after: subscription() },
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      await user.click(await screen.findByRole("button", { name: "Desfazer mudança agendada" }));
+
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+      expect(writesOf(calls)).toEqual([{ method: "DELETE", url: SCHEDULED_CHANGE_PATH, body: undefined }]);
+      expect(subscriptionReads(calls)).toBe(2);
+      expect(toast.success).toHaveBeenCalledTimes(1);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(router.refresh).toHaveBeenCalled();
+    });
+  });
+
+  describe("cancelamento", () => {
+    it("lembra até quando a clínica mantém o acesso e não envia sem o motivo", async () => {
+      const calls = serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+      expect(dialog).toHaveTextContent("Você mantém o acesso até 09/11/2026");
+
+      await user.click(within(dialog).getByRole("button", { name: "Cancelar assinatura" }));
+
+      expect(await within(dialog).findByText("Escolha o motivo do cancelamento.")).toBeInTheDocument();
+      expect(writesOf(calls)).toEqual([]);
+    });
+
+    it.each([
+      { caso: "com comentário só de espaços", reason: "A clínica não está usando o sistema", comment: "   ", body: { reason: "not_using" } },
+      {
+        caso: "com comentário",
+        reason: "O preço está alto para a clínica",
+        comment: "  caro demais  ",
+        body: { reason: "too_expensive", comment: "caro demais" },
+      },
+    ])("cancela $caso enviando o motivo e o comentário aparado, e a resposta atualiza a tela sem nova leitura", async ({ reason, comment, body }) => {
+      const canceled = subscription({ cancel_at_period_end: true });
+      const calls = serveBilling(subscription(), {
+        [`POST ${CANCEL_PATH}`]: { reply: () => fakeResponse(200, { data: canceled }), after: canceled },
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+      await submitCancellation(user, dialog, reason, comment);
+
+      await waitFor(() => expect(detail("Acesso até")).toBe("09/11/2026"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Trocar de plano" })).not.toBeInTheDocument();
+      expect(writesOf(calls)).toEqual([{ method: "POST", url: CANCEL_PATH, body }]);
+      expect(subscriptionReads(calls)).toBe(1);
+      expect(router.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      {
+        caso: "409 RESOURCE_CONFLICT",
+        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Conflict." }),
+        text: /já foi cancelada/,
+      },
+      {
+        caso: "422 VALIDATION_ERROR",
+        reply: () =>
+          fakeResponse(422, { code: "VALIDATION_ERROR", message: "Dados inválidos.", details: { reason: ["O motivo informado é inválido."] } }),
+        text: /O motivo informado é inválido\./,
+      },
+      {
+        caso: "429 com Retry-After",
+        reply: () => fakeResponse(429, { code: "TOO_MANY_REQUESTS", message: "Too Many Attempts." }, { "Retry-After": "30" }),
+        text: /Aguarde 30 segundos/,
+      },
+      {
+        caso: "503 SERVICE_UNAVAILABLE",
+        reply: () => fakeResponse(503, { code: "SERVICE_UNAVAILABLE", message: "Gateway fora." }),
+        text: /Não foi possível cancelar a assinatura/,
+      },
+    ])("mostra no diálogo a mensagem do $caso e não dá a assinatura como cancelada", async ({ reply, text }) => {
+      serveBilling(subscription(), { [`POST ${CANCEL_PATH}`]: { reply } });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+      await submitCancellation(user, dialog, "Outro motivo");
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(text);
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(router.refresh).not.toHaveBeenCalled();
+    });
   });
 });

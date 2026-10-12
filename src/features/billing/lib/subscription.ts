@@ -15,6 +15,7 @@ import type {
   PendingCheckout,
   SubscriptionPayment,
 } from "@/shared/types/billing";
+import type { CheckoutExpectation } from "./checkoutExpectation";
 
 const ACTIVE_STATUS: ClinicAccessStatus = "active";
 
@@ -80,4 +81,22 @@ export function isSubscriptionActive(
 
 export function canReactivate(subscription: BillingSubscription): boolean {
   return subscription.status !== null && REACTIVATABLE_STATUSES.has(subscription.status);
+}
+
+export function isCheckoutConfirmed(
+  subscription: BillingSubscription | null | undefined,
+  expectation: CheckoutExpectation | null,
+): boolean {
+  if (!subscription || !isSubscriptionActive(subscription)) return false;
+  if (!expectation) return true;
+
+  return (
+    subscription.plan === expectation.plan &&
+    subscription.interval === expectation.interval &&
+    subscription.pendingCheckout === null
+  );
+}
+
+export function isManageable(subscription: BillingSubscription): boolean {
+  return isSubscriptionActive(subscription) && !subscription.cancelAtPeriodEnd;
 }

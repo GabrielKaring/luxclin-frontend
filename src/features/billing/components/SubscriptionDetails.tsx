@@ -1,26 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarClock, CreditCard } from "lucide-react";
 import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { cn } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
-import type {
-  BillingSubscription,
-  PendingCheckout,
-  PlanCode,
-  PlanInterval,
-  ScheduledChange,
-} from "@/shared/types/billing";
-import { Button, CARD_FRAME } from "@/shared/ui";
-import { billingDate, MISSING_VALUE } from "../lib/format";
+import type { BillingSubscription, ClinicAccess, PlanModule } from "@/shared/types/billing";
+import { CARD_FRAME } from "@/shared/ui";
+import { MISSING_VALUE } from "../lib/format";
+import { periodDetails } from "../lib/period";
+import { isSubscriptionActive } from "../lib/subscription";
+import { PendingCheckoutNotice } from "./PendingCheckoutNotice";
+import { ScheduledChangeNotice } from "./ScheduledChangeNotice";
 import { SubscriptionStatusBadge } from "./SubscriptionStatusBadge";
-
-function planWithInterval(plan: PlanCode | null, interval: PlanInterval | null): string {
-  const name = plan ? PLAN_LABELS[plan] : MISSING_VALUE;
-
-  return interval ? `${name} (${INTERVAL_LABELS[interval].toLowerCase()})` : name;
-}
 
 function Detail({ term, children }: Readonly<{ term: string; children: ReactNode }>) {
   return (
@@ -31,47 +22,18 @@ function Detail({ term, children }: Readonly<{ term: string; children: ReactNode
   );
 }
 
-function ScheduledChangeNotice({ change }: Readonly<{ change: ScheduledChange }>) {
-  const timeZone = useClinicTimezone();
-  const effectiveAt = billingDate(change.effectiveAt, timeZone);
-  const target = planWithInterval(change.plan, change.interval);
-
-  return (
-    <output className="text-body-sm flex items-start gap-3 rounded-md border border-info-border bg-info-bg p-4 text-info-fg">
-      <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span>
-        <span className="font-semibold">Troca agendada:</span>{" "}
-        {effectiveAt
-          ? `a partir de ${effectiveAt}, o plano passa a ser ${target}.`
-          : `o plano passa a ser ${target} na próxima renovação.`}
-      </span>
-    </output>
-  );
-}
-
-function PendingCheckoutNotice({ checkout }: Readonly<{ checkout: PendingCheckout }>) {
-  const target = checkout.plan
-    ? ` do plano ${planWithInterval(checkout.plan, checkout.interval)}`
-    : "";
-
-  return (
-    <div className="text-body-sm flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-bg p-4 text-warning-fg">
-      <CreditCard aria-hidden className="size-4 shrink-0" />
-      <p className="flex-1">{`Há um pagamento${target} esperando para ser concluído.`}</p>
-      <Button asChild size="sm">
-        <a href={checkout.checkoutUrl}>Continuar pagamento</a>
-      </Button>
-    </div>
-  );
-}
-
 interface SubscriptionDetailsProps {
   subscription: BillingSubscription;
+  access: ClinicAccess | null;
+  lostModules: readonly PlanModule[];
 }
 
-export function SubscriptionDetails({ subscription }: Readonly<SubscriptionDetailsProps>) {
+export function SubscriptionDetails({
+  subscription,
+  access,
+  lostModules,
+}: Readonly<SubscriptionDetailsProps>) {
   const timeZone = useClinicTimezone();
-  const periodEnd = billingDate(subscription.currentPeriodEnd, timeZone);
 
   return (
     <div className="space-y-4">
@@ -89,19 +51,25 @@ export function SubscriptionDetails({ subscription }: Readonly<SubscriptionDetai
             MISSING_VALUE
           )}
         </Detail>
-        {periodEnd && (
-          <Detail term={subscription.cancelAtPeriodEnd ? "Acesso até" : "Próxima cobrança"}>
-            {periodEnd}
+        {periodDetails(subscription, access, timeZone).map(({ term, value }) => (
+          <Detail key={term} term={term}>
+            {value}
           </Detail>
-        )}
+        ))}
       </dl>
 
       {subscription.scheduledChange && (
-        <ScheduledChangeNotice change={subscription.scheduledChange} />
+        <ScheduledChangeNotice
+          change={subscription.scheduledChange}
+          lostModules={lostModules}
+        />
       )}
 
       {subscription.pendingCheckout && (
-        <PendingCheckoutNotice checkout={subscription.pendingCheckout} />
+        <PendingCheckoutNotice
+          checkout={subscription.pendingCheckout}
+          upgrade={isSubscriptionActive(subscription)}
+        />
       )}
     </div>
   );

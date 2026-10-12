@@ -77,8 +77,7 @@ describe("Configurações, seção Assinatura", () => {
     const calls = await renderPage();
 
     expect(await screen.findByRole("button", { name: "Assinatura" })).toHaveAttribute("aria-current", "page");
-    expect(detail("Plano")).toContain("Profissional");
-    expect(detail("Plano")).toContain("Anual");
+    expect(detail("Plano")).toBe("Profissional (anual)");
     expect(detail("Situação")).toBe("Pagamento pendente");
     expect(screen.getByRole("link", { name: "Gerenciar assinatura" })).toHaveAttribute("href", "/billing");
     expect(billingCalls(calls)).toEqual([]);

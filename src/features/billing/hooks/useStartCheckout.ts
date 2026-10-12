@@ -5,6 +5,7 @@ import { api } from "@/shared/api";
 import { navigateToExternal } from "@/shared/lib/navigation";
 import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 import { checkoutError, checkoutUrl } from "../lib/checkout";
+import { forgetCheckoutExpectation } from "../lib/checkoutExpectation";
 
 export interface CheckoutRequest {
   plan: PlanCode;
@@ -24,6 +25,9 @@ export function useStartCheckout() {
 
       return checkoutUrl(await response.json().catch(() => null));
     },
-    onSuccess: (url) => navigateToExternal(url),
+    onSuccess: (url) => {
+      forgetCheckoutExpectation();
+      navigateToExternal(url);
+    },
   });
 }
