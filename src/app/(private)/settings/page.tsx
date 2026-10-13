@@ -7,9 +7,11 @@ import { SettingsSections } from "@/features/clinic-settings/components/Settings
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { EmailAccessSection } from "@/features/auth/components/EmailAccessSection";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
+import { SubscriptionSummary } from "@/features/billing/components/SubscriptionSummary";
 import { PermissionMatrixSection } from "@/features/team-permissions/components/PermissionMatrixSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { can } from "@/shared/lib/can";
+import type { CurrentUser } from "@/shared/lib/get-current-user";
 import { requireSession, type SessionResult } from "@/shared/lib/require-session";
 import {
   LuxAccessUnconfirmed,
@@ -50,12 +52,15 @@ function teamSection(managesUsers: boolean) {
   );
 }
 
-function sectionsFor(permissions: readonly string[]) {
+function sectionsFor({ permissions, billing, access, plan }: CurrentUser) {
   const sections: Partial<Record<SettingsSection, ReactNode>> = {};
 
   if (can(permissions, "settings.view-clinic")) sections.clinic = clinicSection;
   if (can(permissions, "users.view")) sections.team = teamSection(can(permissions, "users.manage"));
   if (can(permissions, "settings.manage-team")) sections.permissions = <PermissionMatrixSection />;
+  if (billing?.canManage) {
+    sections.subscription = <SubscriptionSummary access={access} plan={plan} />;
+  }
   sections.security = securitySection;
 
   return sections;
@@ -72,7 +77,7 @@ function renderContent(result: SessionResult) {
 
   return (
     <Suspense fallback={<LuxLinesSkeleton label="Carregando configurações" />}>
-      <SettingsSections sections={sectionsFor(result.user.permissions)} />
+      <SettingsSections sections={sectionsFor(result.user)} />
     </Suspense>
   );
 }

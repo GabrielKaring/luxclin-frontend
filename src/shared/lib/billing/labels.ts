@@ -1,4 +1,10 @@
-import type { ClinicBilling, PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
+import type {
+  ClinicAccessStatus,
+  ClinicBilling,
+  PlanCode,
+  PlanInterval,
+  PlanModule,
+} from "@/shared/types/billing";
 
 export const PLAN_LABELS: Record<PlanCode, string> = {
   essencial: "Essencial",
@@ -15,6 +21,16 @@ export const MODULE_LABELS: Record<PlanModule, string> = {
 export const INTERVAL_LABELS: Record<PlanInterval, string> = {
   monthly: "Mensal",
   annual: "Anual",
+};
+
+export const ACCESS_STATUS_LABELS: Record<ClinicAccessStatus, string> = {
+  trial: "Em teste",
+  trial_expired: "Teste encerrado",
+  active: "Ativa",
+  past_due: "Pagamento pendente",
+  suspended: "Suspensa",
+  canceled: "Cancelada",
+  blocked: "Bloqueada",
 };
 
 const FALLBACK_CONTACT = "o responsável pela clínica";

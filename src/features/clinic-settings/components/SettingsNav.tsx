@@ -1,12 +1,13 @@
 "use client";
 
-import { Building2, KeyRound, ShieldCheck, Users } from "lucide-react";
+import { Building2, CreditCard, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
 export const SETTINGS_SECTIONS = [
   { id: "clinic", label: "Clínica", icon: Building2 },
   { id: "team", label: "Equipe", icon: Users },
   { id: "permissions", label: "Permissões", icon: KeyRound },
+  { id: "subscription", label: "Assinatura", icon: CreditCard },
   { id: "security", label: "Segurança", icon: ShieldCheck },
 ] as const;
 

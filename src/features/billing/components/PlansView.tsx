@@ -19,6 +19,7 @@ import { usePlans } from "../hooks/usePlans";
 import { useStartCheckout } from "../hooks/useStartCheckout";
 import { asCheckoutError, CLINIC_DATA_HREF } from "../lib/checkout";
 import { ANNUAL_DISCOUNT_HINT, COMING_SOON_PLAN, sellsComingSoonPlan } from "../lib/plans";
+import { SUBSCRIPTION_HREF } from "../lib/routes";
 import { ComingSoonPlanCard, PlanCard } from "./PlanCard";
 
 const INTERVAL_OPTIONS: readonly { value: PlanInterval; label: string }[] = [
@@ -51,6 +52,14 @@ function CheckoutFailure({ error }: Readonly<{ error: unknown }>) {
             {" "}
             <Link href={CLINIC_DATA_HREF} className="font-medium underline">
               Completar dados da clínica
+            </Link>
+          </>
+        )}
+        {failure.hasActiveSubscription && (
+          <>
+            {" "}
+            <Link href={SUBSCRIPTION_HREF} className="font-medium underline">
+              Ver minha assinatura
             </Link>
           </>
         )}

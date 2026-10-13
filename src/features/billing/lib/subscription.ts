@@ -1,5 +1,7 @@
 import {
   accessStatus,
+  cents,
+  navigableUrl,
   planCode,
   planInterval,
   record,
@@ -16,9 +18,7 @@ import type {
 
 const ACTIVE_STATUS: ClinicAccessStatus = "active";
 
-function amount(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
+const REACTIVATABLE_STATUSES = new Set<ClinicAccessStatus>(["canceled", "blocked"]);
 
 function payment(value: unknown): SubscriptionPayment[] {
   const entry = record(value);
@@ -28,16 +28,16 @@ function payment(value: unknown): SubscriptionPayment[] {
   return [
     {
       paidAt: text(entry.paid_at),
-      amountCents: amount(entry.amount_cents),
+      amountCents: cents(entry.amount_cents),
       method: text(entry.method),
-      receiptUrl: text(entry.receipt_url),
+      receiptUrl: navigableUrl(entry.receipt_url),
     },
   ];
 }
 
 function pendingCheckout(value: unknown): PendingCheckout | null {
   const checkout = record(value);
-  const checkoutUrl = text(checkout?.checkout_url);
+  const checkoutUrl = navigableUrl(checkout?.checkout_url);
 
   if (!checkout || !checkoutUrl) return null;
 
@@ -76,4 +76,8 @@ export function isSubscriptionActive(
   subscription: BillingSubscription | null | undefined,
 ): boolean {
   return subscription?.status === ACTIVE_STATUS;
+}
+
+export function canReactivate(subscription: BillingSubscription): boolean {
+  return subscription.status !== null && REACTIVATABLE_STATUSES.has(subscription.status);
 }
