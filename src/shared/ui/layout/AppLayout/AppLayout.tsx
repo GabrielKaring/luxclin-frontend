@@ -10,6 +10,7 @@ interface AppLayoutProps {
   features?: NavFeatures;
   onLogout?: () => void | Promise<void>;
   help?: React.ReactNode;
+  notice?: React.ReactNode;
 }
 
 export function AppLayout({
@@ -20,6 +21,7 @@ export function AppLayout({
   features,
   onLogout,
   help,
+  notice,
 }: Readonly<AppLayoutProps>) {
   return (
     <div className="flex h-screen overflow-hidden bg-neutral-50">
@@ -32,6 +34,7 @@ export function AppLayout({
       />
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar user={user} help={help} />
+        {notice}
         <main className="flex-1 overflow-auto p-6 px-7">{children}</main>
       </div>
     </div>

@@ -76,11 +76,10 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   store.set(COOKIE_NAMES.REFRESH_TOKEN, refresh_token, cookieOptions);
   store.delete(COOKIE_NAMES.SESSION_RETRY);
 
-  const destination = (await isClientRole(access_token)) ? "/portal" : "/dashboard";
-  redirect(destination);
+  redirect(await loginDestination(access_token));
 }
 
-async function isClientRole(accessToken: string): Promise<boolean> {
+async function loginDestination(accessToken: string): Promise<string> {
   try {
     const response = await fetch(`${API_URL}/api/v1/me`, {
       headers: {
@@ -89,12 +88,15 @@ async function isClientRole(accessToken: string): Promise<boolean> {
       },
       cache: "no-store",
     });
-    if (!response.ok) return false;
+    if (!response.ok) return "/dashboard";
     const json = await response.json();
     const roles: string[] = json?.data?.roles ?? json?.roles ?? [];
-    return roles.includes("client");
+    if (roles.includes("client")) return "/portal";
+    const clinic = json?.data?.clinic;
+    const trialEnded = clinic?.access?.status === "trial_expired";
+    return trialEnded && clinic?.billing?.can_manage === true ? "/billing/plans" : "/dashboard";
   } catch {
-    return false;
+    return "/dashboard";
   }
 }
 

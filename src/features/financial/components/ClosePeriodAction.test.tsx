@@ -69,11 +69,11 @@ async function closeRefusedWith(status: number, body: unknown, billing: ClinicBi
 
 describe("ClosePeriodAction com o fechamento recusado", () => {
   it.each([
-    { code: "TRIAL_EXPIRED", body: TRIAL_EXPIRED_BODY, text: /somente leitura/, link: "Ver assinatura", href: "/billing" },
+    { code: "TRIAL_EXPIRED", body: TRIAL_EXPIRED_BODY, text: /somente leitura/, link: "Assinar", href: "/billing/plans" },
     { code: "SUBSCRIPTION_INACTIVE", body: SUBSCRIPTION_INACTIVE_BODY, text: /somente leitura/, link: "Ver assinatura", href: "/billing" },
     { code: "CLINIC_ACCESS_BLOCKED", body: CLINIC_ACCESS_BLOCKED_BODY, text: /bloqueado/, link: "Ver assinatura", href: "/billing" },
     { code: "PLAN_UPGRADE_REQUIRED", body: PLAN_UPGRADE_BODY, text: /plano atual/, link: "Ver planos", href: "/billing/plans" },
-  ])("por $code mostra ao owner o motivo e o caminho da assinatura", async ({ body, text, link, href }) => {
+  ])("por $code mostra ao owner o motivo e o caminho para $link", async ({ body, text, link, href }) => {
     await closeRefusedWith(403, body, OWNER);
 
     expect(await screen.findByText(text)).toBeInTheDocument();
