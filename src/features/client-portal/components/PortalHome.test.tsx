@@ -1,6 +1,8 @@
 import { screen } from "@testing-library/react";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
+import { MyAppointmentsView } from "./MyAppointmentsView";
+import { MyHistoryTimeline } from "./MyHistoryTimeline";
 import { PortalHome } from "./PortalHome";
 
 const NEUTRAL = "Portal indisponível no momento. Fale com a clínica.";
@@ -33,6 +35,18 @@ describe("portal do paciente com a clínica indisponível", () => {
     const { container } = renderWithProviders(<PortalHome />);
 
     expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(PLAN_DATA);
+  });
+
+  it.each([
+    { tela: "Meus agendamentos", ui: <MyAppointmentsView /> },
+    { tela: "Meu histórico", ui: <MyHistoryTimeline /> },
+  ])("em $tela com o portal fora do plano mostra a mensagem neutra e nenhum dado de plano", async ({ ui }) => {
+    mockFetch([{ path: "/api/proxy/api/v1/portal/appointments", status: 403, body: PLAN_UPGRADE_BODY }]);
+
+    const { container } = renderWithProviders(ui);
+
+    expect(await screen.findByText(NEUTRAL)).toBeInTheDocument();
     expect(container).not.toHaveTextContent(PLAN_DATA);
   });
 });
