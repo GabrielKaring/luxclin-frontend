@@ -31,7 +31,7 @@ const TRIAL_EXPIRED_BODY = {
 };
 
 describe("PermissionMatrixSection", () => {
-  it("salvar recusado com o teste vencido mostra ao owner a clínica em somente leitura e o caminho da assinatura", async () => {
+  it("salvar recusado com o teste vencido mostra ao owner a clínica em somente leitura e o caminho para assinar", async () => {
     mockFetch([
       { path: "/api/proxy/api/v1/settings/permissions", body: { data: MATRIX } },
       {
@@ -54,7 +54,7 @@ describe("PermissionMatrixSection", () => {
     await user.click(screen.getByRole("button", { name: "Salvar permissões de Recepcionista" }));
 
     expect(await screen.findByText(/somente leitura/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver assinatura" })).toHaveAttribute("href", "/billing");
+    expect(screen.getByRole("link", { name: "Assinar" })).toHaveAttribute("href", "/billing/plans");
     expect(screen.queryByText(/Não foi possível salvar/)).not.toBeInTheDocument();
   });
 });
