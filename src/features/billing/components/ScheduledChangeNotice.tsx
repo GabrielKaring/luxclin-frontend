@@ -27,12 +27,12 @@ export function ScheduledChangeNotice({ change, currentPlan }: Readonly<Schedule
     <div className="space-y-3">
       <div className="text-body-sm flex flex-wrap items-center gap-3 rounded-md border border-info-border bg-info-bg p-4 text-info-fg">
         <CalendarClock aria-hidden className="size-4 shrink-0" />
-        <p role="status" className="flex-1">
+        <output className="flex-1">
           <span className="font-semibold">Troca agendada:</span>{" "}
           {effectiveAt
             ? `a partir de ${effectiveAt}, o plano passa a ser ${target}.`
             : `o plano passa a ser ${target} na próxima renovação.`}
-        </p>
+        </output>
         <Button
           type="button"
           size="sm"
