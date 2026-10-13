@@ -121,6 +121,21 @@ describe("PlansView", () => {
     expect(within(premium).queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("abre no ciclo contratado e marca o plano atual só nele", async () => {
+    mockFetch([PLANS_ROUTE]);
+    const user = userEvent.setup();
+    renderWithProviders(<PlansView currentPlan="essencial" currentInterval="annual" />);
+
+    const essencial = await planCard("Essencial");
+
+    expect(essencial).toHaveTextContent(/R\$\s1\.399,00\/ano/);
+    expect(within(essencial).getByText("Plano atual")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Mensal" }));
+
+    expect(within(essencial).queryByText("Plano atual")).not.toBeInTheDocument();
+  });
+
   it.each([
     {
       state: "carregando",

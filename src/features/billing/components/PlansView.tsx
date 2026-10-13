@@ -60,7 +60,9 @@ function CheckoutFailure({ error }: Readonly<{ error: unknown }>) {
 }
 
 export function PlansView(props: Readonly<PlansViewProps>) {
-  const [interval, selectInterval] = useState<PlanInterval>(props.currentInterval ?? "monthly");
+  const [billingInterval, setBillingInterval] = useState<PlanInterval>(
+    props.currentInterval ?? "monthly",
+  );
   const { data, isPending, isError, isFetching, error, refetch } = usePlans();
   const checkout = useStartCheckout();
   const opening = checkout.isPending;
@@ -74,11 +76,11 @@ export function PlansView(props: Readonly<PlansViewProps>) {
           <div className="flex flex-col items-end gap-1">
             <LuxSegmentedControl
               label="Ciclo de cobrança"
-              value={interval}
+              value={billingInterval}
               options={INTERVAL_OPTIONS}
-              onValueChange={selectInterval}
+              onValueChange={setBillingInterval}
             />
-            {interval === "annual" && (
+            {billingInterval === "annual" && (
               <span className="text-caption">{ANNUAL_DISCOUNT_HINT}</span>
             )}
           </div>
@@ -115,19 +117,19 @@ export function PlansView(props: Readonly<PlansViewProps>) {
             <PlanCard
               key={plan.code}
               plan={plan}
-              interval={interval}
-              current={isCurrent(plan.code, interval, props)}
+              interval={billingInterval}
+              current={isCurrent(plan.code, billingInterval, props)}
               opening={
                 opening &&
                 checkout.variables?.plan === plan.code &&
-                checkout.variables.interval === interval
+                checkout.variables.interval === billingInterval
               }
               disabled={opening}
-              onSubscribe={() => checkout.mutate({ plan: plan.code, interval })}
+              onSubscribe={() => checkout.mutate({ plan: plan.code, interval: billingInterval })}
             />
           ))}
           {!sellsComingSoonPlan(data) && (
-            <ComingSoonPlanCard current={isCurrent(COMING_SOON_PLAN, interval, props)} />
+            <ComingSoonPlanCard current={isCurrent(COMING_SOON_PLAN, billingInterval, props)} />
           )}
         </div>
       )}
