@@ -1,7 +1,8 @@
 import { Lock, Sparkles } from "lucide-react";
 import { planLabel } from "@/shared/lib/billing/labels";
+import { ownerAction } from "@/shared/lib/billing/owner-action";
 import type { AccessRestriction } from "@/shared/lib/http-error";
-import { LuxEmptyState } from "./lux-empty-state";
+import { LuxEmptyState } from "../../primitives/lux-empty-state";
 
 interface LuxAccessRestrictedProps {
   restriction: AccessRestriction;
@@ -21,8 +22,8 @@ export function LuxAccessRestricted({
         title="O acesso da clínica está bloqueado"
         message={
           action
-            ? "Regularize a assinatura para voltar a usar o sistema. Os dados seguem guardados."
-            : `Fale com ${contact} para regularizar a assinatura.`
+            ? "Reative a assinatura para voltar a usar o sistema. Os dados seguem guardados."
+            : `Fale com ${contact} ${ownerAction("blocked").contactPurpose}.`
         }
         action={action}
       />
@@ -38,7 +39,7 @@ export function LuxAccessRestricted({
       message={
         action
           ? "Este recurso não faz parte do plano atual da clínica."
-          : `Fale com ${contact} para mudar o plano da clínica.`
+          : `Fale com ${contact} ${ownerAction("outside_plan").contactPurpose}.`
       }
       action={action}
     />

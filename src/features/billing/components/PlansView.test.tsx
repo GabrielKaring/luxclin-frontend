@@ -7,7 +7,6 @@ import { renderWithProviders } from "../../../../tests/support/render";
 import { readCheckoutExpectation, rememberCheckoutExpectation } from "../lib/checkoutExpectation";
 import { PlansView } from "./PlansView";
 
-// Dublê da saída para a página de pagamento: registra a URL em vez de trocar de origem, o que o jsdom não faz.
 jest.mock("../../../shared/lib/navigation", () => ({ navigateToExternal: jest.fn() }));
 
 const CHECKOUT_PATH = "/api/proxy/api/v1/billing/checkout";
@@ -251,7 +250,7 @@ describe("PlansView", () => {
     await user.click(within(profissional).getByRole("button", { name: "Assinar" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Sua clínica já tem uma assinatura ativa");
+    expect(alert).toHaveTextContent("Sua clínica já tem uma assinatura em andamento. Se o pagamento estiver pendente, o cartão será cobrado de novo automaticamente; se a cobrança continuar falhando, você poderá assinar de novo.");
     expect(within(alert).getByRole("link")).toHaveAttribute("href", "/billing");
     expect(navigateToExternal).not.toHaveBeenCalled();
   });

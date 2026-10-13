@@ -1,13 +1,25 @@
 "use client";
 
 import { Button, Checkbox, LuxTable, LuxTd, LuxTh, LuxTr } from "@/shared/ui";
+import { planLabel } from "@/shared/lib/billing/labels";
 import type {
   PermissionMatrix,
   PermissionMatrixEntry,
+  PermissionMatrixModule,
   PermissionMatrixRole,
 } from "@/shared/types/permission";
 import { roleLabel } from "@/shared/types/user";
 import type { RoleErrors } from "../lib/roleErrors";
+
+function unavailableNote(module: PermissionMatrixModule): string {
+  const plan = planLabel(module.requiredPlan ?? undefined);
+
+  return plan ? `Disponível no plano ${plan}` : "Indisponível no plano da clínica";
+}
+
+function moduleNoteId(module: PermissionMatrixModule): string {
+  return `permission-module-${module.key}-plan`;
+}
 
 interface PermissionMatrixTableProps {
   matrix: PermissionMatrix;
@@ -32,9 +44,19 @@ export function PermissionMatrixTable({
 }: Readonly<PermissionMatrixTableProps>) {
   const columns = matrix.roles.length + 1;
 
-  function renderCell(role: PermissionMatrixRole, permission: PermissionMatrixEntry) {
+  function renderCell(
+    role: PermissionMatrixRole,
+    module: PermissionMatrixModule,
+    permission: PermissionMatrixEntry,
+  ) {
     const id = `permission-${role.name}-${permission.key}`;
     const error = errorsFor(role.name)?.cells[permission.key];
+    const describedBy = [
+      module.available ? undefined : moduleNoteId(module),
+      error ? `${id}-error` : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     return (
       <LuxTd key={role.name} className="text-center">
@@ -43,9 +65,11 @@ export function PermissionMatrixTable({
             id={id}
             aria-label={`${permission.label}: ${roleLabel(role.name)}`}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
+            aria-describedby={describedBy || undefined}
             checked={selectedFor(role).includes(permission.key)}
-            disabled={!role.editable || locked || savingRole === role.name}
+            disabled={
+              !role.editable || !module.available || locked || savingRole === role.name
+            }
             onCheckedChange={(checked) => onToggle(role, permission.key, checked === true)}
           />
           {error && (
@@ -117,6 +141,14 @@ export function PermissionMatrixTable({
               className="bg-neutral-50 px-4 py-2 text-left text-body-sm font-semibold"
             >
               {module.label}
+              {!module.available && (
+                <span
+                  id={moduleNoteId(module)}
+                  className="ml-2 text-caption font-normal text-neutral-600"
+                >
+                  {unavailableNote(module)}
+                </span>
+              )}
             </th>
           </tr>
           {module.permissions.map((permission) => (
@@ -124,7 +156,7 @@ export function PermissionMatrixTable({
               <th scope="row" className="px-4 py-3 text-left font-normal">
                 {permission.label}
               </th>
-              {matrix.roles.map((role) => renderCell(role, permission))}
+              {matrix.roles.map((role) => renderCell(role, module, permission))}
             </LuxTr>
           ))}
         </tbody>

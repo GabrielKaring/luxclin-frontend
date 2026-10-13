@@ -36,19 +36,19 @@ describe("AccessRestrictionNotice", () => {
       link: null,
     },
     {
-      caso: "bloqueio para o owner: link para a assinatura",
+      caso: "bloqueio para o owner: link para reativar nos planos",
       restriction: BLOCKED,
       billing: OWNER,
       title: "O acesso da clínica está bloqueado",
-      text: /Regularize a assinatura/,
-      link: { name: "Ver assinatura", href: "/billing" },
+      text: /Reative a assinatura/,
+      link: { name: "Reativar", href: "/billing/plans" },
     },
     {
       caso: "bloqueio sem dados de cobrança: fala com o responsável pela clínica, sem link",
       restriction: BLOCKED,
       billing: null,
       title: "O acesso da clínica está bloqueado",
-      text: /Fale com o responsável pela clínica para regularizar/,
+      text: /Fale com o responsável pela clínica para reativar a assinatura/,
       link: null,
     },
   ])("$caso", ({ restriction, billing, title, text, link }) => {

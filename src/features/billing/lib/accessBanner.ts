@@ -1,8 +1,8 @@
 import { billingContact } from "@/shared/lib/billing/labels";
+import { ownerAction } from "@/shared/lib/billing/owner-action";
 import { calendarDate } from "@/shared/lib/datetime";
 import type { ClinicAccess, ClinicAccessStatus, ClinicBilling } from "@/shared/types/billing";
 import { periodDetails } from "./period";
-import { PLANS_HREF, SUBSCRIPTION_HREF } from "./routes";
 
 export type AccessBannerTone = "info" | "warning" | "danger";
 
@@ -24,51 +24,15 @@ type BannerStatus = Exclude<ClinicAccessStatus, "active">;
 interface BannerRule {
   tone: AccessBannerTone;
   headline: string;
-  action: AccessBannerAction;
-  contactPurpose: string;
 }
 
-const SUBSCRIBE = { label: "Assinar", href: PLANS_HREF };
-const SETTLE = { label: "Regularizar", href: SUBSCRIPTION_HREF };
-const REACTIVATE = { label: "Reativar", href: PLANS_HREF };
-
 const BANNER_RULES: Record<BannerStatus, BannerRule> = {
-  trial: {
-    tone: "info",
-    headline: "Clínica em teste gratuito",
-    action: SUBSCRIBE,
-    contactPurpose: "para assinar",
-  },
-  trial_expired: {
-    tone: "warning",
-    headline: "Clínica em somente leitura",
-    action: SUBSCRIBE,
-    contactPurpose: "para assinar",
-  },
-  past_due: {
-    tone: "warning",
-    headline: "Assinatura não renovada",
-    action: SETTLE,
-    contactPurpose: "para regularizar a assinatura",
-  },
-  suspended: {
-    tone: "danger",
-    headline: "Assinatura suspensa, clínica em somente leitura",
-    action: SETTLE,
-    contactPurpose: "para regularizar a assinatura",
-  },
-  canceled: {
-    tone: "warning",
-    headline: "Assinatura cancelada, clínica em somente leitura",
-    action: REACTIVATE,
-    contactPurpose: "para reativar a assinatura",
-  },
-  blocked: {
-    tone: "danger",
-    headline: "Acesso da clínica bloqueado",
-    action: REACTIVATE,
-    contactPurpose: "para reativar a assinatura",
-  },
+  trial: { tone: "info", headline: "Clínica em teste gratuito" },
+  trial_expired: { tone: "warning", headline: "Clínica em somente leitura" },
+  past_due: { tone: "warning", headline: "Assinatura não renovada" },
+  suspended: { tone: "danger", headline: "Assinatura suspensa, clínica em somente leitura" },
+  canceled: { tone: "warning", headline: "Assinatura cancelada, clínica em somente leitura" },
+  blocked: { tone: "danger", headline: "Acesso da clínica bloqueado" },
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,6 +68,7 @@ export function accessBanner(
   if (!access || !status || status === "active") return null;
 
   const rule = BANNER_RULES[status];
+  const { label, href, contactPurpose } = ownerAction(status);
   const canManage = billing?.canManage === true;
 
   return {
@@ -111,7 +76,7 @@ export function accessBanner(
     headline:
       status === "trial" ? trialHeadline(access.trialEndsAt, timeZone, now) : rule.headline,
     details: periodDetails(access, timeZone).map(({ term, value }) => `${term} ${value}.`),
-    action: canManage ? rule.action : null,
-    contact: canManage ? null : `Fale com ${billingContact(billing)} ${rule.contactPurpose}.`,
+    action: canManage ? { label, href } : null,
+    contact: canManage ? null : `Fale com ${billingContact(billing)} ${contactPurpose}.`,
   };
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { INTERVAL_LABELS } from "@/shared/lib/billing/labels";
 import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 import {
   Button,
@@ -26,14 +25,10 @@ import {
   planOptions,
   type CurrentPlan,
 } from "../lib/changePlan";
+import { INTERVAL_OPTIONS } from "../lib/plans";
 import { ChangePlanPayment } from "./ChangePlanPayment";
 import { LostModulesNotice } from "./LostModulesNotice";
 import { PlanChoiceList } from "./PlanChoiceList";
-
-const INTERVAL_OPTIONS: readonly { value: PlanInterval; label: string }[] = [
-  { value: "monthly", label: INTERVAL_LABELS.monthly },
-  { value: "annual", label: INTERVAL_LABELS.annual },
-];
 
 interface ChangePlanBodyProps {
   current: CurrentPlan;

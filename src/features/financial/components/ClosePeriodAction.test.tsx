@@ -4,7 +4,7 @@ import { Toaster } from "sonner";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import type { ClinicBilling } from "@/shared/types/billing";
 import type { CommissionTotals } from "@/shared/types/financial";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { fakeResponse } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ClosePeriodAction } from "./ClosePeriodAction";
 
@@ -52,7 +52,11 @@ const PLAN_UPGRADE_BODY = {
 };
 
 async function closeRefusedWith(status: number, body: unknown, billing: ClinicBilling) {
-  mockFetch([{ method: "POST", path: "/api/proxy/api/v1/commissions/close", status, body }]);
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+    init?.method === "POST" && String(input).endsWith("/api/proxy/api/v1/commissions/close")
+      ? fakeResponse(status, body)
+      : fakeResponse(404, { code: "NOT_FOUND", message: "sem dublê" }),
+  ) as typeof fetch;
 
   renderWithProviders(
     <ClinicBillingProvider billing={billing}>
@@ -70,8 +74,9 @@ async function closeRefusedWith(status: number, body: unknown, billing: ClinicBi
 describe("ClosePeriodAction com o fechamento recusado", () => {
   it.each([
     { code: "TRIAL_EXPIRED", body: TRIAL_EXPIRED_BODY, text: /somente leitura/, link: "Assinar", href: "/billing/plans" },
-    { code: "SUBSCRIPTION_INACTIVE", body: SUBSCRIPTION_INACTIVE_BODY, text: /somente leitura/, link: "Ver assinatura", href: "/billing" },
-    { code: "CLINIC_ACCESS_BLOCKED", body: CLINIC_ACCESS_BLOCKED_BODY, text: /bloqueado/, link: "Ver assinatura", href: "/billing" },
+    { code: "SUBSCRIPTION_INACTIVE suspensa", body: SUBSCRIPTION_INACTIVE_BODY, text: /somente leitura/, link: "Regularizar", href: "/billing" },
+    { code: "SUBSCRIPTION_INACTIVE cancelada", body: { ...SUBSCRIPTION_INACTIVE_BODY, status: "canceled" }, text: /somente leitura/, link: "Reativar", href: "/billing/plans" },
+    { code: "CLINIC_ACCESS_BLOCKED", body: CLINIC_ACCESS_BLOCKED_BODY, text: /bloqueado/, link: "Reativar", href: "/billing/plans" },
     { code: "PLAN_UPGRADE_REQUIRED", body: PLAN_UPGRADE_BODY, text: /plano atual/, link: "Ver planos", href: "/billing/plans" },
   ])("por $code mostra ao owner o motivo e o caminho para $link", async ({ body, text, link, href }) => {
     await closeRefusedWith(403, body, OWNER);
@@ -92,6 +97,7 @@ describe("ClosePeriodAction com o fechamento recusado", () => {
   it.each([
     { caso: "sem permissão", status: 403, body: { error: true, code: "FORBIDDEN", message: "Acesso negado." }, text: "Você não tem permissão para fechar o período." },
     { caso: "erro do servidor", status: 500, body: { error: true, code: "SERVER_ERROR", message: "Erro interno." }, text: "Não foi possível fechar o período. Tente novamente." },
+    { caso: "erro do servidor com corpo null", status: 500, body: null, text: "Não foi possível fechar o período. Tente novamente." },
   ])("por $caso mantém a mensagem do fechamento, sem caminho da assinatura", async ({ status, body, text }) => {
     await closeRefusedWith(status, body, OWNER);
 

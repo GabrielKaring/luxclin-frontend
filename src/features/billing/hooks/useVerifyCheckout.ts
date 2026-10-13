@@ -3,7 +3,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { httpLoadError } from "@/shared/lib/http-error";
-import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import type { BillingSubscription } from "@/shared/types/billing";
 import { subscriptionFromBody } from "../lib/subscription";
 
@@ -21,7 +20,7 @@ export function useVerifyCheckout() {
       return subscriptionFromBody(await response.json().catch(() => null));
     },
     onSuccess: (subscription) => {
-      queryClient.setQueryData([BILLING_SUBSCRIPTION_KEY], subscription);
+      queryClient.setQueryData(["billing-subscription"], subscription);
     },
   });
 }

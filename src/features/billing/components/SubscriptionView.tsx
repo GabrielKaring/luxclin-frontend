@@ -14,7 +14,12 @@ import {
 } from "@/shared/ui";
 import { useSubscription } from "../hooks/useSubscription";
 import { PLANS_HREF } from "../lib/routes";
-import { canReactivate, isCancellationScheduled } from "../lib/subscription";
+import {
+  canReactivate,
+  isCancellationScheduled,
+  isPaymentPending,
+  PAYMENT_RETRY_MESSAGE,
+} from "../lib/subscription";
 import { PaymentsTable } from "./PaymentsTable";
 import { SubscriptionActions } from "./SubscriptionActions";
 import { SubscriptionDetails } from "./SubscriptionDetails";
@@ -63,6 +68,10 @@ function SubscriptionContent({ access }: Readonly<SubscriptionContentProps>) {
 
   return (
     <div className="space-y-6">
+      {isPaymentPending(data) && (
+        <p className="text-body-sm text-neutral-600">{PAYMENT_RETRY_MESSAGE}</p>
+      )}
+
       {canReactivate(data) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-neutral-600">

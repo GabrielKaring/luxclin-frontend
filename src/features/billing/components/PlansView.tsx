@@ -4,7 +4,6 @@ import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { useState } from "react";
 import { COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
-import { INTERVAL_LABELS } from "@/shared/lib/billing/labels";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
 import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 import {
@@ -19,14 +18,9 @@ import {
 import { usePlans } from "../hooks/usePlans";
 import { useStartCheckout } from "../hooks/useStartCheckout";
 import { asCheckoutError } from "../lib/checkout";
-import { ANNUAL_DISCOUNT_HINT, sellsComingSoonPlan } from "../lib/plans";
+import { ANNUAL_DISCOUNT_HINT, INTERVAL_OPTIONS, sellsComingSoonPlan } from "../lib/plans";
 import { CLINIC_DATA_HREF, SUBSCRIPTION_HREF } from "../lib/routes";
 import { ComingSoonPlanCard, PlanCard } from "./PlanCard";
-
-const INTERVAL_OPTIONS: readonly { value: PlanInterval; label: string }[] = [
-  { value: "monthly", label: INTERVAL_LABELS.monthly },
-  { value: "annual", label: INTERVAL_LABELS.annual },
-];
 
 interface PlansViewProps {
   currentPlan: PlanCode | null;

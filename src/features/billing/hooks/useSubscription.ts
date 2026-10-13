@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import type { BillingSubscription } from "@/shared/types/billing";
 import { subscriptionFromBody } from "../lib/subscription";
 
@@ -13,7 +12,7 @@ interface SubscriptionOptions {
 
 export function useSubscription({ refetchInterval }: SubscriptionOptions = {}) {
   return useQuery<BillingSubscription | null>({
-    queryKey: [BILLING_SUBSCRIPTION_KEY],
+    queryKey: ["billing-subscription"],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/billing/subscription");
 

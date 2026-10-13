@@ -145,10 +145,6 @@ async function submitCancellation(user: User, dialog: HTMLElement, reason: strin
   await user.click(within(dialog).getByRole("button", { name: "Cancelar assinatura" }));
 }
 
-function stayOnPage(link: HTMLElement) {
-  link.addEventListener("click", (event) => event.preventDefault());
-}
-
 function detail(term: string) {
   return screen.getByText(term, { selector: "dt" }).nextElementSibling?.textContent;
 }
@@ -200,7 +196,7 @@ describe("SubscriptionView", () => {
     expect(lost).toHaveTextContent(MODULE_LABELS.financial);
     expect(lost).toHaveTextContent(MODULE_LABELS.client_portal);
 
-    expect(screen.getByRole("link", { name: "Continuar pagamento" })).toHaveAttribute("href", CHECKOUT_URL);
+    expect(screen.getByRole("button", { name: "Continuar pagamento" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Reativar" })).not.toBeInTheDocument();
   });
 
@@ -267,7 +263,7 @@ describe("SubscriptionView", () => {
     expect(detail("Plano")).toBe("Profissional");
     expect(detail("Teste até")).toBe("09/11/2026");
     expect(screen.queryByText("Ciclo")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Continuar pagamento" })).toHaveAttribute("href", CHECKOUT_URL);
+    expect(screen.getByRole("button", { name: "Continuar pagamento" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Trocar de plano" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Reativar" })).not.toBeInTheDocument();
@@ -281,6 +277,21 @@ describe("SubscriptionView", () => {
     renderSubscription(subscription(overrides));
 
     expect(await screen.findByRole("link", { name: "Reativar" })).toHaveAttribute("href", "/billing/plans");
+  });
+
+  it.each([
+    { status: "past_due", shown: true },
+    { status: "suspended", shown: true },
+    { status: "canceled", shown: false },
+  ])("avisa que o cartão será cobrado de novo só com o pagamento pendente: $status mostra = $shown", async ({ status, shown }) => {
+    renderSubscription(subscription({ status }));
+
+    await screen.findByText("Plano", { selector: "dt" });
+
+    const retry = screen.queryByText(
+      "O cartão será cobrado de novo automaticamente. Se a cobrança continuar falhando, você poderá assinar de novo.",
+    );
+    expect(retry !== null).toBe(shown);
   });
 
   it("não oferece reativar à assinatura suspensa, que ainda existe e se regulariza pagando", async () => {
@@ -545,7 +556,7 @@ describe("SubscriptionView", () => {
       expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
     });
 
-    it("continuar o pagamento pendente da assinatura ativa grava o plano e o ciclo esperados no retorno", async () => {
+    it("continuar o pagamento pendente da assinatura ativa grava o plano e o ciclo esperados no retorno e sai para o endereço do pagamento", async () => {
       renderSubscription(
         subscription({
           pending_checkout: { checkout_url: CHECKOUT_URL, plan: "profissional", interval: "annual", created_at: null },
@@ -553,11 +564,10 @@ describe("SubscriptionView", () => {
       );
       const user = userEvent.setup();
 
-      const link = await screen.findByRole("link", { name: "Continuar pagamento" });
-      stayOnPage(link);
-      await user.click(link);
+      await user.click(await screen.findByRole("button", { name: "Continuar pagamento" }));
 
       expect(readCheckoutExpectation()).toEqual({ plan: "profissional", interval: "annual" });
+      expect(navigateToExternal).toHaveBeenCalledWith(CHECKOUT_URL);
     });
 
     it("desfaz a troca agendada pelo botão fora do aviso anunciado, com DELETE sem depender do corpo, avisa e relê a assinatura e o /me", async () => {

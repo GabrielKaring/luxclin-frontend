@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import type { BillingSubscription } from "@/shared/types/billing";
 import { fakeResponse } from "../../../../tests/support/fetch";
 import { createTestQueryClient, queryWrapper } from "../../../../tests/support/render";
@@ -9,8 +8,6 @@ import { readCheckoutExpectation, rememberCheckoutExpectation } from "../lib/che
 import { CHECKOUT_POLL_INTERVAL_MS, CHECKOUT_POLL_TIMEOUT_MS } from "../lib/checkoutReturn";
 import { CheckoutReturnView } from "./CheckoutReturnView";
 
-// Dublê da navegação: devolve sempre o mesmo roteador, como o do Next, e lê os parâmetros da URL atual do jsdom.
-// Não navega nem refaz o render do servidor: só registra o refresh e o destino do replace.
 const router = { replace: jest.fn(), refresh: jest.fn(), push: jest.fn() };
 jest.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -189,7 +186,7 @@ describe("CheckoutReturnView", () => {
     window.history.replaceState({}, "", "/billing/return?status=paid&billingId=bill_123");
     serveBilling({ subscription: [notYet] });
     const client = createTestQueryClient();
-    client.setQueryData([BILLING_SUBSCRIPTION_KEY], ACTIVE_IN_CACHE, { updatedAt: Date.now() - 60_000 });
+    client.setQueryData(["billing-subscription"],ACTIVE_IN_CACHE, { updatedAt: Date.now() - 60_000 });
     renderReturn(client);
 
     await advance(CHECKOUT_POLL_INTERVAL_MS);

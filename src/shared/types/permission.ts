@@ -36,6 +36,8 @@ export interface PermissionMatrixEntry {
 export interface PermissionMatrixModule {
   key: string;
   label: string;
+  available: boolean;
+  requiredPlan: string | null;
   permissions: PermissionMatrixEntry[];
 }
 
