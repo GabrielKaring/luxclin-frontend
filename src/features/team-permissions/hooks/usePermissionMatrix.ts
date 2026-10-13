@@ -5,9 +5,10 @@ import { api } from "@/shared/api";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { PERMISSION_MATRIX_KEY } from "@/shared/lib/queryKeys";
 import type { PermissionMatrix } from "@/shared/types/permission";
+import { type PermissionMatrixPayload, toPermissionMatrix } from "../lib/permissionMatrix";
 
 interface PermissionMatrixResponse {
-  data: PermissionMatrix;
+  data: PermissionMatrixPayload;
 }
 
 export function usePermissionMatrix() {
@@ -19,7 +20,7 @@ export function usePermissionMatrix() {
         throw await httpLoadError(response, "Erro ao carregar as permissões da equipe.");
       }
       const { data }: PermissionMatrixResponse = await response.json();
-      return data;
+      return toPermissionMatrix(data);
     },
     retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
