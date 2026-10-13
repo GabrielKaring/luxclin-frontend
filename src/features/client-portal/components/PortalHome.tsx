@@ -5,6 +5,7 @@ import { CalendarPlus, CalendarX } from "lucide-react";
 import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
 import { usePortalAppointments } from "../hooks/usePortalAppointments";
 import { nextAppointment } from "../lib/appointments";
+import { portalLoadMessage } from "../lib/unavailable";
 import { NextAppointmentCard } from "./NextAppointmentCard";
 
 const BOOKING_HREF = "/portal/booking";
@@ -21,7 +22,7 @@ function BookingButton({ label }: Readonly<{ label: string }>) {
 }
 
 function NextAppointmentSection() {
-  const { data, isLoading, isError, isFetching, refetch } = usePortalAppointments({
+  const { data, isLoading, isError, error, isFetching, refetch } = usePortalAppointments({
     scope: "upcoming",
   });
 
@@ -33,7 +34,7 @@ function NextAppointmentSection() {
     return (
       <LuxLoadFailed
         title="Não foi possível carregar seu próximo agendamento"
-        message="Verifique a conexão e tente de novo."
+        message={portalLoadMessage(error)}
         action={
           <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }

@@ -30,6 +30,10 @@ export class HttpLoadError extends Error {
   }
 }
 
+export function errorCode(error: unknown): string | undefined {
+  return error instanceof HttpLoadError ? error.code : undefined;
+}
+
 export function codeMatches(
   code: unknown,
   expected: string,

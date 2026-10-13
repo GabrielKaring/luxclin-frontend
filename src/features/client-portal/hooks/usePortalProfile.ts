@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { HttpLoadError } from "@/shared/lib/http-error";
 import { PORTAL_PROFILE_KEY } from "@/shared/lib/queryKeys";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
 
 export interface PortalProfile {
   name: string;
@@ -24,6 +26,13 @@ export class ProfileError extends Error {
   }
 }
 
+function updateErrorMessage(body: ApiErrorBody): string {
+  if (isPortalUnavailable(body.code)) return PORTAL_UNAVAILABLE_MESSAGE;
+  if (body.code === "VALIDATION_ERROR") return parseApiError(body, UPDATE_FALLBACK);
+
+  return UPDATE_FALLBACK;
+}
+
 export function usePortalProfile() {
   return useQuery<PortalProfile>({
     queryKey: [PORTAL_PROFILE_KEY],
@@ -33,7 +42,12 @@ export function usePortalProfile() {
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
 
-        throw new Error(parseApiError(body, READ_FALLBACK));
+        throw new HttpLoadError(
+          response.status,
+          parseApiError(body, READ_FALLBACK),
+          undefined,
+          body.code,
+        );
       }
 
       const body = (await response.json()) as { data: PortalProfile };
@@ -57,12 +71,7 @@ export function useUpdatePortalProfile() {
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
 
-        throw new ProfileError(
-          body.code === "VALIDATION_ERROR"
-            ? parseApiError(body, UPDATE_FALLBACK)
-            : UPDATE_FALLBACK,
-          parseFieldErrors(body)
-        );
+        throw new ProfileError(updateErrorMessage(body), parseFieldErrors(body));
       }
 
       const body = (await response.json()) as { data: PortalProfile };

@@ -1,4 +1,5 @@
 import { errorBody, parseApiError } from "@/shared/api";
+import { accessDenialCode, accessDenialMessage } from "@/shared/lib/billing/access-denial";
 import { codeMatches } from "@/shared/lib/http-error";
 import {
   CONFLICT,
@@ -33,6 +34,9 @@ export async function billingActionError(
   }
 
   const body = await errorBody(response);
+  const denial = accessDenialCode(body.code);
+
+  if (denial) return new BillingActionError(accessDenialMessage(denial));
 
   if (codeMatches(body.code, "VALIDATION_ERROR", response.status, UNPROCESSABLE_ENTITY)) {
     return new BillingActionError(parseApiError(body, messages.fallback));
