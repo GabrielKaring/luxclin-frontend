@@ -21,7 +21,7 @@ const ACTIVE_STATUS: ClinicAccessStatus = "active";
 
 const REACTIVATABLE_STATUSES = new Set<ClinicAccessStatus>(["canceled", "blocked"]);
 
-const PAYMENT_PENDING_STATUSES: readonly ClinicAccessStatus[] = ["past_due", "suspended"];
+const PAYMENT_PENDING_STATUSES = new Set<ClinicAccessStatus>(["past_due", "suspended"]);
 
 export const PAYMENT_RETRY_MESSAGE =
   "O cartão será cobrado de novo automaticamente. Se a cobrança continuar falhando, você poderá assinar de novo.";
@@ -95,7 +95,7 @@ export function canReactivate(subscription: BillingSubscription): boolean {
 }
 
 export function isPaymentPending(subscription: BillingSubscription): boolean {
-  return subscription.status !== null && PAYMENT_PENDING_STATUSES.includes(subscription.status);
+  return subscription.status !== null && PAYMENT_PENDING_STATUSES.has(subscription.status);
 }
 
 export function isCheckoutConfirmed(
