@@ -6,43 +6,62 @@ export interface PeriodDetail {
   value: string;
 }
 
-function detailWhen(term: string, value: string | null): PeriodDetail[] {
+export interface PeriodSituation extends ClinicAccess {
+  cancelAtPeriodEnd?: boolean;
+}
+
+function detailWhen(term: string, iso: string | null, timeZone?: string): PeriodDetail[] {
+  const value = billingDate(iso, timeZone);
+
   return value ? [{ term, value }] : [];
 }
 
-export function periodDetails(
+export function subscriptionSituation(
   subscription: BillingSubscription,
   access: ClinicAccess | null,
-  timeZone?: string,
-): PeriodDetail[] {
-  const periodEnd = billingDate(subscription.currentPeriodEnd, timeZone);
+): PeriodSituation {
+  return {
+    status: subscription.status,
+    trialEndsAt: access?.trialEndsAt ?? null,
+    deletionAt: access?.deletionAt ?? null,
+    currentPeriodEnd: subscription.currentPeriodEnd,
+    graceEndsAt: access?.graceEndsAt ?? null,
+    blockedAt: access?.blockedAt ?? null,
+    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+  };
+}
 
-  if (!periodEnd) return [];
+export function periodDetails(situation: PeriodSituation, timeZone?: string): PeriodDetail[] {
+  const { currentPeriodEnd, blockedAt } = situation;
 
-  const graceEndsAt = billingDate(access?.graceEndsAt ?? null, timeZone);
-  const blockedAt = billingDate(access?.blockedAt ?? null, timeZone);
-
-  switch (subscription.status) {
+  switch (situation.status) {
+    case "trial":
+      return detailWhen("Teste até", situation.trialEndsAt, timeZone);
+    case "trial_expired":
+      return detailWhen("Teste encerrado; dados eliminados em", situation.deletionAt, timeZone);
     case "active":
-      return [
-        {
-          term: subscription.cancelAtPeriodEnd ? "Acesso até" : "Próxima cobrança",
-          value: periodEnd,
-        },
-      ];
+      return detailWhen(
+        situation.cancelAtPeriodEnd ? "Cancelada, acesso até" : "Acesso pago até",
+        currentPeriodEnd,
+        timeZone,
+      );
     case "past_due":
       return [
-        { term: "Pagamento pendente desde", value: periodEnd },
-        ...detailWhen("Regularize até", graceEndsAt),
+        ...detailWhen("Pagamento pendente desde", currentPeriodEnd, timeZone),
+        ...detailWhen("Acesso total até", situation.graceEndsAt, timeZone),
       ];
     case "suspended":
+      return [
+        ...detailWhen("Pagamento pendente desde", currentPeriodEnd, timeZone),
+        ...detailWhen("Bloqueio em", blockedAt, timeZone),
+      ];
     case "canceled":
       return [
-        { term: "Acesso pago até", value: periodEnd },
-        ...detailWhen("Somente leitura até", blockedAt),
+        ...detailWhen("Acesso pago até", currentPeriodEnd, timeZone),
+        ...detailWhen("Bloqueio em", blockedAt, timeZone),
       ];
     case "blocked":
-      return [{ term: "Acesso pago até", value: periodEnd }];
+      return detailWhen("Bloqueada desde", blockedAt, timeZone);
     default:
       return [];
   }

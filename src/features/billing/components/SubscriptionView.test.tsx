@@ -170,7 +170,7 @@ beforeEach(() => jest.clearAllMocks());
 afterEach(() => window.sessionStorage.clear());
 
 describe("SubscriptionView", () => {
-  it("mostra plano, ciclo, situação, próxima cobrança, troca agendada com os módulos que o catálogo diz que serão perdidos e pagamento pendente, com as datas no fuso da clínica", async () => {
+  it("mostra plano, ciclo, situação, até quando o acesso está pago, troca agendada com os módulos que o catálogo diz que serão perdidos e pagamento pendente, com as datas no fuso da clínica", async () => {
     renderSubscription(
       subscription({
         scheduled_change: { plan: "essencial", interval: "annual", effective_at: NEAR_MIDNIGHT_CHANGE },
@@ -188,8 +188,8 @@ describe("SubscriptionView", () => {
     expect(detail("Plano")).toBe("Profissional");
     expect(detail("Ciclo")).toBe("Mensal");
     expect(detail("Situação")).toBe("Ativa");
-    expect(detail("Próxima cobrança")).toBe("09/11/2026");
-    expect(screen.queryByText("Acesso até")).not.toBeInTheDocument();
+    expect(detail("Acesso pago até")).toBe("09/11/2026");
+    expect(screen.queryByText("Cancelada, acesso até")).not.toBeInTheDocument();
 
     const change = screen.getByRole("status");
     expect(change).toHaveTextContent("Essencial");
@@ -229,7 +229,7 @@ describe("SubscriptionView", () => {
     expect(receipt.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
   });
 
-  it("mostra desde quando o pagamento está pendente e o prazo para regularizar, que vem do acesso da clínica", async () => {
+  it("mostra desde quando o pagamento está pendente e até quando o acesso total continua, que vem do acesso da clínica", async () => {
     renderSubscription(subscription({ status: "past_due" }), {
       status: "past_due",
       trialEndsAt: null,
@@ -242,21 +242,43 @@ describe("SubscriptionView", () => {
     await screen.findByText("Plano", { selector: "dt" });
 
     expect(detail("Pagamento pendente desde")).toBe("09/11/2026");
-    expect(detail("Regularize até")).toBe("19/11/2026");
+    expect(detail("Acesso total até")).toBe("19/11/2026");
   });
 
-  it("omite o ciclo e a data de cobrança que não vieram e avisa que não há pagamentos", async () => {
-    renderSubscription(subscription({ interval: null, current_period_end: null }));
+  it("na clínica em teste com checkout pendente, mostra o fim do teste pelo acesso, o pagamento a continuar e nenhum pagamento, sem ciclo nem ações", async () => {
+    renderSubscription(
+      subscription({
+        status: "trial",
+        interval: null,
+        current_period_end: null,
+        pending_checkout: { checkout_url: CHECKOUT_URL, plan: "profissional", interval: "monthly", created_at: null },
+      }),
+      {
+        status: "trial",
+        trialEndsAt: NEAR_MIDNIGHT_PERIOD_END,
+        deletionAt: null,
+        currentPeriodEnd: null,
+        graceEndsAt: null,
+        blockedAt: null,
+      },
+    );
 
     expect(await screen.findByText("Nenhum pagamento registrado ainda.")).toBeInTheDocument();
     expect(detail("Plano")).toBe("Profissional");
+    expect(detail("Teste até")).toBe("09/11/2026");
     expect(screen.queryByText("Ciclo")).not.toBeInTheDocument();
-    expect(screen.queryByText("Próxima cobrança")).not.toBeInTheDocument();
-    expect(screen.queryByText("Acesso até")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continuar pagamento" })).toHaveAttribute("href", CHECKOUT_URL);
+    expect(screen.queryByRole("button", { name: "Trocar de plano" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Reativar" })).not.toBeInTheDocument();
   });
 
-  it.each(["canceled", "blocked"])("oferece reativar pelos planos à assinatura %s", async (status) => {
-    renderSubscription(subscription({ status }));
+  it.each([
+    { caso: "cancelada", overrides: { status: "canceled" } },
+    { caso: "bloqueada", overrides: { status: "blocked" } },
+    { caso: "ativa com cancelamento agendado", overrides: { cancel_at_period_end: true } },
+  ])("oferece reativar pelos planos à assinatura $caso", async ({ overrides }) => {
+    renderSubscription(subscription(overrides));
 
     expect(await screen.findByRole("link", { name: "Reativar" })).toHaveAttribute("href", "/billing/plans");
   });
@@ -613,7 +635,7 @@ describe("SubscriptionView", () => {
       const dialog = await openDialog(user, "Cancelar assinatura");
       await submitCancellation(user, dialog, reason, comment);
 
-      await waitFor(() => expect(detail("Acesso até")).toBe("09/11/2026"));
+      await waitFor(() => expect(detail("Cancelada, acesso até")).toBe("09/11/2026"));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Trocar de plano" })).not.toBeInTheDocument();
       expect(writesOf(calls)).toEqual([{ method: "POST", url: CANCEL_PATH, body }]);

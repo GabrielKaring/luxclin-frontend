@@ -145,7 +145,7 @@ cada um `null` quando o `/me` não manda o bloco (o paciente não recebe `plan` 
 | Campo | Origem no `/me` | O que traz |
 |-------|-----------------|------------|
 | `access` | `clinic.access` | `status` (`trial`, `trial_expired`, `active`, `past_due`, `suspended`, `canceled` ou `blocked`) e as datas da régua: `trialEndsAt`, `deletionAt`, `currentPeriodEnd`, `graceEndsAt`, `blockedAt` |
-| `plan` | `clinic.plan` | `code`, `interval` (nulo em teste, cortesia e legado), `source`, `modules` (só os módulos pagos), `founder`, `scheduledChange` e `recommended` |
+| `plan` | `clinic.plan` | `code`, `interval` (nulo em teste, sem assinatura e na concessão manual sem ciclo), `source`, `modules` (só os módulos pagos), `founder`, `scheduledChange` e `recommended` |
 | `billing` | `clinic.billing` | `canManage` e `contactName` |
 
 O mapeamento fica em `src/shared/lib/billing/normalize.ts` e tolera o que o backend ainda não
