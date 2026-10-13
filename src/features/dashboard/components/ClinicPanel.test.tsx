@@ -9,7 +9,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 describe("ClinicPanel", () => {
-  it("na clínica bloqueada mostra o bloqueio com o caminho da assinatura no lugar dos indicadores", async () => {
+  it("na clínica bloqueada mostra o bloqueio com o caminho para reativar no lugar dos indicadores", async () => {
     mockFetch([
       {
         path: "/api/proxy/api/v1/dashboard",
@@ -32,7 +32,7 @@ describe("ClinicPanel", () => {
     );
 
     expect(await screen.findByText("O acesso da clínica está bloqueado")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver assinatura" })).toHaveAttribute("href", "/billing");
+    expect(screen.getByRole("link", { name: "Reativar" })).toHaveAttribute("href", "/billing/plans");
     expect(screen.queryByText("Não foi possível carregar os indicadores da clínica")).not.toBeInTheDocument();
   });
 

@@ -30,7 +30,7 @@ function toModule(module: PermissionMatrixModulePayload): PermissionMatrixModule
 
 export function toPermissionMatrix(payload: PermissionMatrixPayload): PermissionMatrix {
   return {
-    modules: payload.modules.filter((module) => module.key !== "billing").map(toModule),
+    modules: payload.modules.map(toModule),
     roles: payload.roles,
   };
 }

@@ -19,16 +19,4 @@ describe("toPermissionMatrix", () => {
       expect.objectContaining({ key: "appointments", available: true, requiredPlan: null }),
     ]);
   });
-
-  test("o módulo billing não entra na matriz", () => {
-    const matrix = toPermissionMatrix({
-      modules: [
-        { key: "billing", label: "Assinatura", permissions: [{ key: "billing.manage", label: "Gerenciar assinatura" }] },
-        { key: "dashboard", label: "Painel", permissions: [{ key: "dashboard.view", label: "Ver painel" }] },
-      ],
-      roles: ROLES,
-    });
-
-    expect(matrix.modules.map((module) => module.key)).toEqual(["dashboard"]);
-  });
 });

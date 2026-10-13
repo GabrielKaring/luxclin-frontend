@@ -3,7 +3,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/shared/api";
-import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import { billingActionError } from "../lib/apiError";
 import {
   CHANGE_PLAN_MESSAGES,
@@ -33,7 +32,7 @@ export function useChangePlan() {
     },
     onSuccess: (result) => {
       if (result.kind === "checkout") {
-        void queryClient.invalidateQueries({ queryKey: [BILLING_SUBSCRIPTION_KEY] });
+        void queryClient.invalidateQueries({ queryKey: ["billing-subscription"] });
         return;
       }
 

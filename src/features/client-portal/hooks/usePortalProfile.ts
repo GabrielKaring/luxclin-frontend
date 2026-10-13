@@ -2,8 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
-import { HttpLoadError } from "@/shared/lib/http-error";
+import {
+  api,
+  errorBody,
+  parseApiError,
+  parseFieldErrors,
+  type ApiErrorBody,
+} from "@/shared/api";
+import { httpLoadError } from "@/shared/lib/http-error";
 import { PORTAL_PROFILE_KEY } from "@/shared/lib/queryKeys";
 import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
 
@@ -40,14 +46,7 @@ export function usePortalProfile() {
       const response = await api("/api/proxy/api/v1/portal/profile");
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-
-        throw new HttpLoadError(
-          response.status,
-          parseApiError(body, READ_FALLBACK),
-          undefined,
-          body.code,
-        );
+        throw await httpLoadError(response, (body) => parseApiError(body, READ_FALLBACK));
       }
 
       const body = (await response.json()) as { data: PortalProfile };
@@ -69,7 +68,7 @@ export function useUpdatePortalProfile() {
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+        const body = await errorBody(response);
 
         throw new ProfileError(updateErrorMessage(body), parseFieldErrors(body));
       }

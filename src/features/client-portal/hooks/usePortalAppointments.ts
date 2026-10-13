@@ -8,7 +8,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError, type ApiErrorBody } from "@/shared/api";
+import { api, errorBody, parseApiError, type ApiErrorBody } from "@/shared/api";
 import { httpLoadError } from "@/shared/lib/http-error";
 import { PORTAL_APPOINTMENTS_KEY } from "@/shared/lib/queryKeys";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
@@ -143,7 +143,7 @@ export function useCancelPortalAppointment() {
       );
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+        const body = await errorBody(response);
         throw new Error(cancelErrorMessage(body));
       }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, parseApiError, type ApiErrorBody } from "@/shared/api";
+import { api, errorBody, parseApiError, type ApiErrorBody } from "@/shared/api";
 import { httpLoadError } from "@/shared/lib/http-error";
 import {
   PORTAL_APPOINTMENTS_KEY,
@@ -94,7 +94,7 @@ export function useCreatePortalAppointment() {
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+        const body = await errorBody(response);
         throw new SlotError(createErrorMessage(body), isSlotTaken(body));
       }
 

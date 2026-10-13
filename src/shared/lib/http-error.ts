@@ -1,4 +1,5 @@
 import { errorBody, type ApiErrorBody } from "@/shared/api/parseApiError";
+import { text } from "./billing/normalize";
 import {
   FORBIDDEN,
   isAutoRetryableStatus,
@@ -45,8 +46,12 @@ export function codeMatches(
   return status === fallbackStatus;
 }
 
+export function errorAccessStatus(error: unknown): string | undefined {
+  return error instanceof HttpLoadError ? error.meta.accessStatus : undefined;
+}
+
 function textOrUndefined(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() ? value : undefined;
+  return text(value) ?? undefined;
 }
 
 function errorMeta(body: ApiErrorBody): ApiErrorMeta {
@@ -59,12 +64,15 @@ function errorMeta(body: ApiErrorBody): ApiErrorMeta {
   };
 }
 
-export async function httpLoadError(response: Response, message: string): Promise<HttpLoadError> {
+export async function httpLoadError(
+  response: Response,
+  message: string | ((body: ApiErrorBody) => string),
+): Promise<HttpLoadError> {
   const body = await errorBody(response);
 
   return new HttpLoadError(
     response.status,
-    message,
+    typeof message === "string" ? message : message(body),
     parseRetryAfterSeconds(response),
     textOrUndefined(body.code),
     errorMeta(body),

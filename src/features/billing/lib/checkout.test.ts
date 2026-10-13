@@ -5,7 +5,8 @@ import { DEFAULT_WAIT_SECONDS, waitMessage } from "@/shared/lib/throttle";
 import { CheckoutError, checkoutError, checkoutUrl } from "./checkout";
 
 const MISSING_DOCUMENT = "Complete o CNPJ nos dados da clínica antes de assinar";
-const ACTIVE_SUBSCRIPTION = "Sua clínica já tem uma assinatura ativa";
+const ACTIVE_SUBSCRIPTION =
+  "Sua clínica já tem uma assinatura em andamento. Se o pagamento estiver pendente, o cartão será cobrado de novo automaticamente; se a cobrança continuar falhando, você poderá assinar de novo.";
 const GATEWAY_DOWN = "Não foi possível abrir o pagamento agora. Tente de novo.";
 const GENERIC = "Não foi possível iniciar a assinatura. Tente de novo.";
 

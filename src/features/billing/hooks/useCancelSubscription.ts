@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/shared/api";
-import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import type { BillingSubscription } from "@/shared/types/billing";
 import { billingActionError } from "../lib/apiError";
 import { subscriptionFromBody } from "../lib/subscription";
@@ -45,9 +44,9 @@ export function useCancelSubscription() {
     },
     onSuccess: (subscription) => {
       if (subscription === undefined) {
-        void queryClient.invalidateQueries({ queryKey: [BILLING_SUBSCRIPTION_KEY] });
+        void queryClient.invalidateQueries({ queryKey: ["billing-subscription"] });
       } else {
-        queryClient.setQueryData([BILLING_SUBSCRIPTION_KEY], subscription);
+        queryClient.setQueryData(["billing-subscription"], subscription);
       }
       void queryClient.invalidateQueries({ queryKey: ["me"] });
       router.refresh();

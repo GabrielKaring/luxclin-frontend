@@ -5,7 +5,12 @@ import { api } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
 import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
 import { filenameFromDisposition, saveBlob } from "@/shared/lib/download";
-import { errorCode, HttpLoadError } from "@/shared/lib/http-error";
+import {
+  errorAccessStatus,
+  errorCode,
+  HttpLoadError,
+  httpLoadError,
+} from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 
@@ -24,10 +29,10 @@ const KNOWN_ERRORS: Record<number, { code: string; message: string }> = {
   },
 };
 
-class MedicalRecordExportError extends HttpLoadError {}
+function exportErrorMessage(response: Response, body: ApiErrorBody): string {
+  if (response.status === TOO_MANY_REQUESTS) return waitMessage(retryAfterOrDefault(response));
 
-function exportErrorMessage(status: number, body: ApiErrorBody): string {
-  const known = KNOWN_ERRORS[status];
+  const known = KNOWN_ERRORS[response.status];
 
   return known && body.code === known.code ? known.message : FALLBACK_MESSAGE;
 }
@@ -39,21 +44,8 @@ export function useMedicalRecordExport() {
     mutationFn: async (clientId: string) => {
       const response = await api(`/api/proxy/api/v1/clients/${clientId}/medical-record.pdf`);
 
-      if (response.status === TOO_MANY_REQUESTS) {
-        throw new MedicalRecordExportError(
-          response.status,
-          waitMessage(retryAfterOrDefault(response)),
-        );
-      }
-
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-        throw new MedicalRecordExportError(
-          response.status,
-          exportErrorMessage(response.status, body),
-          undefined,
-          body.code,
-        );
+        throw await httpLoadError(response, (body) => exportErrorMessage(response, body));
       }
 
       saveBlob(
@@ -64,7 +56,8 @@ export function useMedicalRecordExport() {
     onError: (error: Error) =>
       showError(
         errorCode(error),
-        error instanceof MedicalRecordExportError ? error.message : FALLBACK_MESSAGE,
+        error instanceof HttpLoadError ? error.message : FALLBACK_MESSAGE,
+        errorAccessStatus(error),
       ),
   });
 }

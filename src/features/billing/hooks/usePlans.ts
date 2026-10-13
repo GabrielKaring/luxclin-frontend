@@ -3,13 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { BILLING_PLANS_KEY } from "@/shared/lib/queryKeys";
 import type { BillingPlan } from "@/shared/types/billing";
 import { normalizePlans } from "../lib/plans";
 
 export function usePlans() {
   return useQuery<BillingPlan[]>({
-    queryKey: [BILLING_PLANS_KEY],
+    queryKey: ["billing-plans"],
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/billing/plans");
 

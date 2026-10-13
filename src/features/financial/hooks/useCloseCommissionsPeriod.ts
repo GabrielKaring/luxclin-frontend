@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
 import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
-import { errorCode, HttpLoadError } from "@/shared/lib/http-error";
+import { errorAccessStatus, errorCode, httpLoadError } from "@/shared/lib/http-error";
 import { COMMISSIONS_KEY, FINANCIAL_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { CommissionsClosed } from "@/shared/types/financial";
@@ -48,10 +48,7 @@ export function useCloseCommissionsPeriod() {
         body: JSON.stringify({ period }),
       });
 
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-        throw new HttpLoadError(response.status, closeErrorMessage(body), undefined, body.code);
-      }
+      if (!response.ok) throw await httpLoadError(response, closeErrorMessage);
 
       const body = (await response.json()) as { data: ApiCommissionsClosed };
 
@@ -62,6 +59,6 @@ export function useCloseCommissionsPeriod() {
       queryClient.invalidateQueries({ queryKey: [FINANCIAL_SUMMARY_KEY] });
       toast.success(closedToast(result));
     },
-    onError: (error: Error) => showError(errorCode(error), error.message),
+    onError: (error: Error) => showError(errorCode(error), error.message, errorAccessStatus(error)),
   });
 }

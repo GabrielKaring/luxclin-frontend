@@ -5,14 +5,11 @@ import { mockFetch } from "../../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../../tests/support/render";
 import CheckoutReturnPage from "./page";
 
-// Dublê da leitura do /me no servidor: devolve o resultado já mapeado. O real lê o cookie e redireciona a
-// sessão não identificada para o login, o que esta página nunca recebe.
 const requireSession = jest.fn();
 jest.mock("../../../../shared/lib/require-session", () => ({
   requireSession: () => requireSession(),
 }));
 
-// Dublê da navegação: o mesmo roteador a cada render, como o do Next; não navega, só registra.
 const router = { replace: jest.fn(), refresh: jest.fn(), push: jest.fn() };
 jest.mock("next/navigation", () => ({ useRouter: () => router }));
 

@@ -139,6 +139,43 @@ describe("PermissionMatrixSection", () => {
     ]);
   });
 
+  it("o módulo da assinatura aparece na matriz e a permissão dele volta no PUT ao salvar outra mudança do papel", async () => {
+    const withBilling = {
+      modules: [
+        ...MATRIX.modules,
+        {
+          key: "billing",
+          label: "Assinatura",
+          available: true,
+          required_plan: null,
+          permissions: [{ key: "billing.manage", label: "Gerenciar assinatura" }],
+        },
+      ],
+      roles: [{ name: "receptionist", editable: true, permissions: ["billing.manage"] }],
+    };
+    mockFetch([
+      { path: "/api/proxy/api/v1/settings/permissions", body: { data: withBilling } },
+      {
+        method: "PUT",
+        path: "/api/proxy/api/v1/settings/permissions/receptionist",
+        body: {
+          data: { name: "receptionist", editable: true, permissions: ["appointments.create", "billing.manage"] },
+        },
+      },
+    ]);
+
+    renderSection();
+
+    const user = userEvent.setup();
+    expect(await screen.findByRole("checkbox", { name: "Gerenciar assinatura: Recepcionista" })).toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: "Criar agendamentos: Recepcionista" }));
+    await user.click(screen.getByRole("button", { name: "Salvar permissões de Recepcionista" }));
+
+    expect(await screen.findByText("Permissões de Recepcionista salvas.")).toBeInTheDocument();
+    expect(putBodies()).toEqual([{ permissions: ["appointments.create", "billing.manage"] }]);
+  });
+
   it("recusa 422 em details.permissions.N aparece na célula da permissão enviada naquela posição", async () => {
     mockFetch([
       { path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } },
