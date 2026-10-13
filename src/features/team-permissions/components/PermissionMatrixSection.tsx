@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { parseFieldErrors } from "@/shared/api";
+import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { isUserRetryable } from "@/shared/lib/http-error";
 import type { PermissionMatrix, PermissionMatrixRole } from "@/shared/types/permission";
@@ -13,7 +14,7 @@ import {
   RolePermissionsUpdateError,
   useUpdateRolePermissions,
 } from "../hooks/useUpdateRolePermissions";
-import { saveFailureMessage, toRoleErrors } from "../lib/roleErrors";
+import { saveFailureCode, saveFailureMessage, toRoleErrors } from "../lib/roleErrors";
 import { PermissionMatrixTable } from "./PermissionMatrixTable";
 
 function inDisplayOrder(matrix: PermissionMatrix, selected: readonly string[]): string[] {
@@ -27,6 +28,7 @@ export function PermissionMatrixSection() {
   const { data: matrix, isPending, isError, error, isFetching, refetch } = usePermissionMatrix();
   const update = useUpdateRolePermissions();
   const drafts = useRoleDrafts();
+  const showError = useActionErrorToast();
 
   async function save(role: PermissionMatrixRole) {
     if (!matrix) return;
@@ -47,7 +49,7 @@ export function PermissionMatrixSection() {
         return;
       }
 
-      toast.error(saveFailureMessage(body, label));
+      showError(saveFailureCode(body), saveFailureMessage(body, label));
     }
   }
 

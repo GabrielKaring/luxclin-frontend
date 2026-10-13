@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, parseApiError, type ApiErrorBody } from "@/shared/api";
+import { httpLoadError } from "@/shared/lib/http-error";
 import {
   PORTAL_APPOINTMENTS_KEY,
   PORTAL_AVAILABILITY_KEY,
@@ -10,6 +11,7 @@ import {
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
 import { normalizePortalAppointment, type ApiPortalAppointment } from "../lib/appointments";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
 
 export function usePortalProcedures() {
   return useQuery<PortalProcedure[]>({
@@ -18,7 +20,7 @@ export function usePortalProcedures() {
       const response = await api("/api/proxy/api/v1/portal/procedures");
 
       if (!response.ok) {
-        throw new Error("Não foi possível carregar os procedimentos.");
+        throw await httpLoadError(response, "Não foi possível carregar os procedimentos.");
       }
 
       const body = (await response.json()) as { data: PortalProcedure[] };
@@ -41,7 +43,7 @@ export function usePortalAvailability(procedureId: string | null, date: string |
       const response = await api(`/api/proxy/api/v1/portal/availability?${params}`);
 
       if (!response.ok) {
-        throw new Error("Não foi possível carregar os horários deste dia.");
+        throw await httpLoadError(response, "Não foi possível carregar os horários deste dia.");
       }
 
       const body = (await response.json()) as { data: PortalSlot[] };
@@ -70,6 +72,7 @@ export interface CreatePortalAppointmentInput {
 const CREATE_FALLBACK = "Não foi possível concluir o agendamento. Tente novamente.";
 
 function createErrorMessage(body: ApiErrorBody): string {
+  if (isPortalUnavailable(body.code)) return PORTAL_UNAVAILABLE_MESSAGE;
   if (body.code === "VALIDATION_ERROR") return parseApiError(body, CREATE_FALLBACK);
 
   return CREATE_FALLBACK;

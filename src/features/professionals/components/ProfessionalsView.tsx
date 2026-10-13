@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Search, UserCog, UserPlus } from "lucide-react";
 import { useProfessionalOptions } from "@/shared/api/lookups";
-import { isAccessDenied } from "@/shared/lib/http-error";
+import { accessRestriction, isAccessDenied } from "@/shared/lib/http-error";
 import {
+  AccessRestrictionNotice,
   Button,
   Input,
   LuxAccessUnconfirmed,
@@ -77,10 +78,12 @@ export function ProfessionalsView({
   const metrics = useTeamMetrics({ enabled: viewsReports });
 
   if (team.isError && isAccessDenied(team.error)) {
+    const restriction = accessRestriction(team.error);
+
     return (
       <div>
         <LuxPageHeader title={TITLE} />
-        <LuxAccessUnconfirmed />
+        {restriction ? <AccessRestrictionNotice restriction={restriction} /> : <LuxAccessUnconfirmed />}
       </div>
     );
   }

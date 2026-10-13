@@ -9,9 +9,11 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError, type ApiErrorBody } from "@/shared/api";
+import { httpLoadError } from "@/shared/lib/http-error";
 import { PORTAL_APPOINTMENTS_KEY } from "@/shared/lib/queryKeys";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { normalizePortalAppointment, type ApiPortalAppointment } from "../lib/appointments";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
 
 export type PortalAppointmentScope = "upcoming" | "past";
 
@@ -66,7 +68,7 @@ async function fetchPage(options: PortalAppointmentsOptions): Promise<PortalAppo
   const response = await api(listUrl(options));
 
   if (!response.ok) {
-    throw new Error("Não foi possível carregar seus agendamentos.");
+    throw await httpLoadError(response, "Não foi possível carregar seus agendamentos.");
   }
 
   const body = (await response.json()) as ApiPortalAppointmentPage;
@@ -124,6 +126,7 @@ const CANCEL_MESSAGES: Record<string, string> = {
 };
 
 function cancelErrorMessage(body: ApiErrorBody): string {
+  if (isPortalUnavailable(body.code)) return PORTAL_UNAVAILABLE_MESSAGE;
   if (body.code === "VALIDATION_ERROR") return parseApiError(body, CANCEL_FALLBACK);
 
   return CANCEL_MESSAGES[body.code ?? ""] ?? CANCEL_FALLBACK;

@@ -7,9 +7,11 @@ import { AlertTriangle, Info } from "lucide-react";
 import { Button, CARD_FRAME, Input, Label, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
 import { maskPhone } from "@/shared/lib/phone";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { errorCode } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
 import { portalProfileSchema, type PortalProfileSchema } from "../schemas";
 import { ProfileError, usePortalProfile, useUpdatePortalProfile } from "../hooks/usePortalProfile";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
 
 interface MyProfileViewProps {
   name: string;
@@ -81,8 +83,9 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
         <div className="text-body-sm rounded-md border border-danger-border bg-danger-bg p-3 text-danger-fg">
           <p role="alert" className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            Não foi possível carregar o telefone que a clínica tem hoje. Sem ele, salvar agora
-            apagaria o número atual — tente carregar de novo.
+            {isPortalUnavailable(errorCode(profile.error))
+              ? PORTAL_UNAVAILABLE_MESSAGE
+              : "Não foi possível carregar o telefone que a clínica tem hoje. Sem ele, salvar agora apagaria o número atual — tente carregar de novo."}
           </p>
           <div className="mt-3">
             <LuxRetryButton

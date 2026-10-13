@@ -25,6 +25,7 @@ import {
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { cn } from "@/shared/lib/utils";
 import { formatWhenAtClinic } from "../lib/format";
+import { portalLoadMessage } from "../lib/unavailable";
 import { AppointmentListItem } from "./AppointmentListItem";
 import { LoadMore } from "./LoadMore";
 
@@ -45,7 +46,7 @@ function AppointmentList({
   emptyAction,
   onCancel,
 }: Readonly<AppointmentListProps>) {
-  const { data, isLoading, isError, isFetching, hasNextPage, fetchNextPage, refetch } =
+  const { data, isLoading, isError, error, isFetching, hasNextPage, fetchNextPage, refetch } =
     usePortalAppointmentList(scope);
 
   if (isLoading) {
@@ -63,7 +64,7 @@ function AppointmentList({
     return (
       <LuxLoadFailed
         title="Não foi possível carregar seus agendamentos"
-        message="Verifique a conexão e tente de novo."
+        message={portalLoadMessage(error)}
         action={
           <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }
