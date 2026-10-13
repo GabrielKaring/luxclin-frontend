@@ -37,18 +37,15 @@ function ScheduledChangeNotice({ change }: Readonly<{ change: ScheduledChange }>
   const target = planWithInterval(change.plan, change.interval);
 
   return (
-    <div
-      role="status"
-      className="text-body-sm flex items-start gap-3 rounded-md border border-info-border bg-info-bg p-4 text-info-fg"
-    >
+    <output className="text-body-sm flex items-start gap-3 rounded-md border border-info-border bg-info-bg p-4 text-info-fg">
       <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <p>
+      <span>
         <span className="font-semibold">Troca agendada:</span>{" "}
         {effectiveAt
           ? `a partir de ${effectiveAt}, o plano passa a ser ${target}.`
           : `o plano passa a ser ${target} na próxima renovação.`}
-      </p>
-    </div>
+      </span>
+    </output>
   );
 }
 

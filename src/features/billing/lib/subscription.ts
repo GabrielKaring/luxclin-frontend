@@ -18,7 +18,7 @@ import type {
 
 const ACTIVE_STATUS: ClinicAccessStatus = "active";
 
-const REACTIVATABLE_STATUSES: readonly ClinicAccessStatus[] = ["canceled", "blocked"];
+const REACTIVATABLE_STATUSES = new Set<ClinicAccessStatus>(["canceled", "blocked"]);
 
 function payment(value: unknown): SubscriptionPayment[] {
   const entry = record(value);
@@ -79,5 +79,5 @@ export function isSubscriptionActive(
 }
 
 export function canReactivate(subscription: BillingSubscription): boolean {
-  return subscription.status !== null && REACTIVATABLE_STATUSES.includes(subscription.status);
+  return subscription.status !== null && REACTIVATABLE_STATUSES.has(subscription.status);
 }
