@@ -225,6 +225,26 @@ describe("SubscriptionView", () => {
     expect(receipt.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
   });
 
+  it("marca junto ao valor o pagamento reembolsado ou contestado e deixa sem marca o pagamento sem estorno", async () => {
+    renderSubscription(
+      subscription({
+        payments: [
+          { paid_at: "2026-10-10T15:00:00Z", amount_cents: 24700, method: "card", receipt_url: null, reversal: "refund" },
+          { paid_at: "2026-09-10T15:00:00Z", amount_cents: 14700, method: "card", receipt_url: null, reversal: "chargeback" },
+          { paid_at: "2026-08-10T15:00:00Z", amount_cents: 14700, method: "card", receipt_url: null, reversal: null },
+        ],
+      }),
+    );
+
+    await screen.findByRole("table", { name: "Pagamentos da assinatura" });
+
+    expect(paymentRows().map((row) => row[1])).toEqual([
+      expect.stringMatching(/^R\$ 247,00\s*Reembolsado$/),
+      expect.stringMatching(/^R\$ 147,00\s*Contestado$/),
+      "R$ 147,00",
+    ]);
+  });
+
   it("mostra desde quando o pagamento está pendente e até quando o acesso total continua, que vem do acesso da clínica", async () => {
     renderSubscription(subscription({ status: "past_due" }), {
       status: "past_due",
@@ -283,15 +303,19 @@ describe("SubscriptionView", () => {
     { status: "past_due", shown: true },
     { status: "suspended", shown: true },
     { status: "canceled", shown: false },
-  ])("avisa que o cartão será cobrado de novo só com o pagamento pendente: $status mostra = $shown", async ({ status, shown }) => {
+  ])("oferece regularizar por uma assinatura nova só com o pagamento pendente: $status mostra = $shown", async ({ status, shown }) => {
     renderSubscription(subscription({ status }));
 
     await screen.findByText("Plano", { selector: "dt" });
 
-    const retry = screen.queryByText(
-      "O cartão será cobrado de novo automaticamente. Se a cobrança continuar falhando, você poderá assinar de novo.",
+    const settle = screen.queryByText(
+      "O último pagamento não foi aprovado. Assine de novo com outro cartão para regularizar. A assinatura anterior é cancelada quando o novo pagamento for confirmado.",
     );
-    expect(retry !== null).toBe(shown);
+    expect(settle !== null).toBe(shown);
+    expect(screen.queryByRole("link", { name: "Regularizar" })?.getAttribute("href") ?? null).toBe(
+      shown ? "/billing/plans" : null,
+    );
+    expect(screen.queryByText(/será cobrado de novo automaticamente/)).not.toBeInTheDocument();
   });
 
   it("não oferece reativar à assinatura suspensa, que ainda existe e se regulariza pagando", async () => {

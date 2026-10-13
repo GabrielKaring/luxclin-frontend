@@ -35,7 +35,7 @@ describe("aviso de acesso no shell", () => {
     renderAt("/dashboard", OWNER);
 
     expect(screen.getByRole("status")).toHaveTextContent("Acesso total até 18/10/2026.");
-    expect(screen.getByRole("link", { name: "Regularizar" })).toHaveAttribute("href", "/billing");
+    expect(screen.getByRole("link", { name: "Regularizar" })).toHaveAttribute("href", "/billing/plans");
   });
 
   it("fora da assinatura mostra à equipe com quem falar, sem link", () => {

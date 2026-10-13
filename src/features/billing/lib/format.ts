@@ -1,12 +1,17 @@
 import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { calendarDate } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/utils";
-import type { PlanCode, PlanInterval } from "@/shared/types/billing";
+import type { PaymentReversal, PlanCode, PlanInterval } from "@/shared/types/billing";
 
 const PAYMENT_METHOD_LABELS = new Map<string, string>([
   ["card", "Cartão"],
   ["pix", "PIX"],
 ]);
+
+export const PAYMENT_REVERSAL_LABELS: Record<PaymentReversal, string> = {
+  refund: "Reembolsado",
+  chargeback: "Contestado",
+};
 
 export const MISSING_VALUE = "—";
 

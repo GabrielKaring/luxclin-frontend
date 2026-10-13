@@ -17,7 +17,7 @@ const SUBSCRIBE: OwnerAction = {
 
 const SETTLE: OwnerAction = {
   label: "Regularizar",
-  href: "/billing",
+  href: "/billing/plans",
   contactPurpose: "para regularizar a assinatura",
 };
 

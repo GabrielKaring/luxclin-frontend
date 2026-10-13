@@ -13,7 +13,7 @@ import { GATEWAY_UNAVAILABLE_MESSAGE } from "./apiError";
 const MISSING_DOCUMENT_MESSAGE = "Complete o CNPJ nos dados da clínica antes de assinar.";
 
 const ACTIVE_SUBSCRIPTION_MESSAGE =
-  "Sua clínica já tem uma assinatura em andamento. Se o pagamento estiver pendente, o cartão será cobrado de novo automaticamente; se a cobrança continuar falhando, você poderá assinar de novo.";
+  "Sua clínica já tem uma assinatura ativa e paga. Para mudar de plano, use Trocar de plano em Minha assinatura.";
 
 const FALLBACK_MESSAGE = "Não foi possível iniciar a assinatura. Tente de novo.";
 

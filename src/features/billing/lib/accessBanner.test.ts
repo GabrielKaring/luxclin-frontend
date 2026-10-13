@@ -86,8 +86,8 @@ describe("aviso de acesso da clínica", () => {
   it.each([
     { status: "trial", details: ["Teste até 27/10/2026."], action: { label: "Assinar", href: "/billing/plans" } },
     { status: "trial_expired", details: ["Teste encerrado; dados eliminados em 10/01/2027."], action: { label: "Assinar", href: "/billing/plans" } },
-    { status: "past_due", details: ["Pagamento pendente desde 11/10/2026.", "Acesso total até 18/10/2026."], action: { label: "Regularizar", href: "/billing" } },
-    { status: "suspended", details: ["Pagamento pendente desde 03/10/2026.", "Bloqueio em 09/11/2026."], action: { label: "Regularizar", href: "/billing" } },
+    { status: "past_due", details: ["Pagamento pendente desde 11/10/2026.", "Acesso total até 18/10/2026."], action: { label: "Regularizar", href: "/billing/plans" } },
+    { status: "suspended", details: ["Pagamento pendente desde 03/10/2026.", "Bloqueio em 09/11/2026."], action: { label: "Regularizar", href: "/billing/plans" } },
     { status: "canceled", details: ["Acesso pago até 11/10/2026.", "Bloqueio em 10/11/2026."], action: { label: "Reativar", href: "/billing/plans" } },
     { status: "blocked", details: ["Bloqueada desde 21/08/2026."], action: { label: "Reativar", href: "/billing/plans" } },
   ] as const)("em $status mostra ao owner a régua de datas e a ação $action.label", ({ status, details, action }) => {
