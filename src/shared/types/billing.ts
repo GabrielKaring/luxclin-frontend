@@ -57,3 +57,28 @@ export interface BillingPlan {
   recommended: boolean;
   prices: PlanPrice[];
 }
+
+export interface SubscriptionPayment {
+  paidAt: string | null;
+  amountCents: number | null;
+  method: string | null;
+  receiptUrl: string | null;
+}
+
+export interface PendingCheckout {
+  checkoutUrl: string;
+  plan: PlanCode | null;
+  interval: PlanInterval | null;
+  createdAt: string | null;
+}
+
+export interface BillingSubscription {
+  plan: PlanCode | null;
+  interval: PlanInterval | null;
+  status: ClinicAccessStatus | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  scheduledChange: ScheduledChange | null;
+  payments: SubscriptionPayment[];
+  pendingCheckout: PendingCheckout | null;
+}
