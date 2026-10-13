@@ -47,13 +47,13 @@ async function exportRefused(billing: ClinicBilling) {
 }
 
 describe("useMedicalRecordExport com a exportação recusada", () => {
-  it("por clínica bloqueada mostra ao owner o motivo e o caminho da assinatura", async () => {
+  it("por clínica bloqueada mostra ao owner o motivo e o caminho da reativação", async () => {
     mockFetch([{ path: EXPORT_PATH, status: 403, body: CLINIC_ACCESS_BLOCKED_BODY }]);
 
     await exportRefused(OWNER);
 
     expect(await screen.findByText("O acesso da clínica está bloqueado.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver assinatura" })).toHaveAttribute("href", "/billing");
+    expect(screen.getByRole("link", { name: "Reativar" })).toHaveAttribute("href", "/billing/plans");
   });
 
   it("por plano mostra à equipe o responsável por mudar o plano, sem link", async () => {
