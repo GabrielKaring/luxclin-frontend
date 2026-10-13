@@ -5,6 +5,7 @@ import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import type { BillingSubscription } from "@/shared/types/billing";
 import { fakeResponse } from "../../../../tests/support/fetch";
 import { createTestQueryClient, queryWrapper } from "../../../../tests/support/render";
+import { readCheckoutExpectation, rememberCheckoutExpectation } from "../lib/checkoutExpectation";
 import { CHECKOUT_POLL_INTERVAL_MS, CHECKOUT_POLL_TIMEOUT_MS } from "../lib/checkoutReturn";
 import { CheckoutReturnView } from "./CheckoutReturnView";
 
@@ -30,7 +31,7 @@ interface BillingCall {
   body: unknown;
 }
 
-function subscriptionWith(status: string) {
+function subscriptionWith(status: string, overrides: Record<string, unknown> = {}) {
   return {
     data: {
       plan: "profissional",
@@ -46,8 +47,14 @@ function subscriptionWith(status: string) {
         interval: "monthly",
         created_at: "2026-10-10T11:58:00Z",
       },
+      ...overrides,
     },
   };
+}
+
+function corruptStoredExpectation() {
+  rememberCheckoutExpectation({ plan: "profissional", interval: "annual" });
+  window.sessionStorage.setItem(window.sessionStorage.key(0) ?? "", "{não é json");
 }
 
 const ACTIVE_IN_CACHE: BillingSubscription = {
@@ -128,6 +135,7 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
   window.history.replaceState({}, "", "/");
+  window.sessionStorage.clear();
 });
 
 describe("CheckoutReturnView", () => {
@@ -222,5 +230,50 @@ describe("CheckoutReturnView", () => {
     expect(screen.getByText(/Aguarde 30 segundos/)).toBeInTheDocument();
     expect(screen.queryByText(/Ainda não recebemos a confirmação/)).not.toBeInTheDocument();
     expectStayed();
+  });
+
+  describe("voltando do pagamento de uma troca de plano", () => {
+    const pendingUpgrade = {
+      checkout_url: "https://app.abacatepay.com/pay/bill_up",
+      plan: "profissional",
+      interval: "annual",
+      created_at: "2026-10-10T11:58:00Z",
+    };
+
+    it("não confirma só porque a assinatura está active: espera o plano e o ciclo pagos sem pagamento pendente e então esquece a expectativa", async () => {
+      rememberCheckoutExpectation({ plan: "profissional", interval: "annual" });
+      const calls = serveBilling({
+        subscription: [
+          ok(subscriptionWith("active", { plan: "essencial", interval: "annual", pending_checkout: null })),
+          ok(subscriptionWith("active", { plan: "profissional", interval: "monthly", pending_checkout: null })),
+          ok(subscriptionWith("active", { plan: "profissional", interval: "annual", pending_checkout: pendingUpgrade })),
+          ok(subscriptionWith("active", { plan: "profissional", interval: "annual", pending_checkout: null })),
+        ],
+      });
+      const client = renderReturn(withCachedMe());
+
+      for (const read of [1, 2, 3]) {
+        await advance(CHECKOUT_POLL_INTERVAL_MS - 1);
+        expect(subscriptionReads(calls)).toBe(read);
+        expect(screen.getByText(WAITING)).toBeInTheDocument();
+        expectStayed();
+        await advance(1);
+      }
+
+      await waitFor(() => expectWentToDashboard(client));
+      expect(subscriptionReads(calls)).toBe(4);
+      expect(readCheckoutExpectation()).toBeNull();
+    });
+
+    it("com a expectativa gravada ilegível, confirma pela assinatura active como quem não espera troca e descarta o valor", async () => {
+      corruptStoredExpectation();
+      serveBilling({ subscription: [active] });
+      const client = renderReturn(withCachedMe());
+
+      await advance(0);
+
+      await waitFor(() => expectWentToDashboard(client));
+      expect(window.sessionStorage).toHaveLength(0);
+    });
   });
 });

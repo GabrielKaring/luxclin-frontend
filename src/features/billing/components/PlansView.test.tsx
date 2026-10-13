@@ -4,6 +4,7 @@ import { MODULE_LABELS } from "@/shared/lib/billing/labels";
 import { navigateToExternal } from "@/shared/lib/navigation";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
+import { readCheckoutExpectation, rememberCheckoutExpectation } from "../lib/checkoutExpectation";
 import { PlansView } from "./PlansView";
 
 // Dublê da saída para a página de pagamento: registra a URL em vez de trocar de origem, o que o jsdom não faz.
@@ -67,6 +68,8 @@ function holdCheckout() {
 }
 
 beforeEach(() => jest.mocked(navigateToExternal).mockReset());
+
+afterEach(() => window.sessionStorage.clear());
 
 describe("PlansView", () => {
   it("mostra o preço do ciclo escolhido em BRL e, no anual, os 2 meses de desconto", async () => {
@@ -162,11 +165,12 @@ describe("PlansView", () => {
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
 
-  it("assina o plano no ciclo escolhido e segue para a página de pagamento", async () => {
+  it("assina o plano no ciclo escolhido e segue para a página de pagamento sem levar a troca de plano esperada de antes", async () => {
     mockFetch([
       PLANS_ROUTE,
       { method: "POST", path: CHECKOUT_PATH, status: 201, body: { data: { checkout_url: CHECKOUT_URL } } },
     ]);
+    rememberCheckoutExpectation({ plan: "essencial", interval: "monthly" });
     const user = userEvent.setup();
     renderPlans();
 
@@ -177,6 +181,7 @@ describe("PlansView", () => {
     await waitFor(() => expect(navigateToExternal).toHaveBeenCalledWith(CHECKOUT_URL));
     expect(navigateToExternal).toHaveBeenCalledTimes(1);
     expect(checkoutBodies()).toEqual([{ plan: "profissional", interval: "annual" }]);
+    expect(readCheckoutExpectation()).toBeNull();
   });
 
   it("trava os botões de assinar enquanto o checkout está pendente", async () => {

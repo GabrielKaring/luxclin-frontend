@@ -17,9 +17,9 @@ import {
 } from "@/shared/ui";
 import { usePlans } from "../hooks/usePlans";
 import { useStartCheckout } from "../hooks/useStartCheckout";
-import { asCheckoutError, CLINIC_DATA_HREF } from "../lib/checkout";
+import { asCheckoutError } from "../lib/checkout";
 import { ANNUAL_DISCOUNT_HINT, COMING_SOON_PLAN, sellsComingSoonPlan } from "../lib/plans";
-import { SUBSCRIPTION_HREF } from "../lib/routes";
+import { CLINIC_DATA_HREF, SUBSCRIPTION_HREF } from "../lib/routes";
 import { ComingSoonPlanCard, PlanCard } from "./PlanCard";
 
 const INTERVAL_OPTIONS: readonly { value: PlanInterval; label: string }[] = [

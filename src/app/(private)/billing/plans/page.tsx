@@ -34,7 +34,7 @@ export default async function PlansPage() {
     return (
       <div>
         <LuxPageHeader title={TITLE} />
-        <BillingContactNotice billing={billing} />
+        <BillingContactNotice billing={billing} purpose="subscribe" />
       </div>
     );
   }
