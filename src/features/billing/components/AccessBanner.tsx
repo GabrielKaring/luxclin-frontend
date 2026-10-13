@@ -32,18 +32,17 @@ export function AccessBanner({ banner }: Readonly<AccessBannerProps>) {
 
   return (
     <div
-      role="status"
       className={cn(
         "text-body-sm flex shrink-0 flex-wrap items-center gap-3 border-b px-7 py-2.5",
         TONE_CLASSES[banner.tone],
       )}
     >
       <Icon aria-hidden className="size-4 shrink-0" />
-      <p className="flex-1">
+      <output className="flex-1">
         <span className="font-semibold">{banner.headline}.</span>{" "}
         {banner.details.join(" ")}
         {!onPlans && banner.contact && <> {banner.contact}</>}
-      </p>
+      </output>
       {!onPlans && banner.action && (
         <Button asChild size="sm" variant="outline">
           <Link href={banner.action.href}>{banner.action.label}</Link>

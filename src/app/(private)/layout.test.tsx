@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
 import { normalizeClinicAccess, normalizeClinicBilling } from "@/shared/lib/billing/normalize";
 import { mockFetch } from "../../../tests/support/fetch";
@@ -51,7 +51,9 @@ describe("shell privado", () => {
 
     const notice = screen.getByRole("status");
     expect(notice).toHaveTextContent("dados eliminados em 09/01/2027");
-    expect(within(notice).getByRole("link", { name: "Assinar" })).toHaveAttribute("href", "/billing/plans");
+    const subscribe = screen.getByRole("link", { name: "Assinar" });
+    expect(subscribe).toHaveAttribute("href", "/billing/plans");
+    expect(notice).not.toContainElement(subscribe);
     expect(screen.getByText("Conteúdo da página")).toBeInTheDocument();
   });
 });
