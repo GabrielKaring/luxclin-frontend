@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { CLINIC_SETTINGS_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { ClinicSettings } from "@/shared/types/clinic";
 
 interface ClinicSettingsResponse {
@@ -17,11 +16,7 @@ export function useClinicSettings() {
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/clinic/settings");
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar as configurações da clínica.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar as configurações da clínica.");
       }
       const { data }: ClinicSettingsResponse = await response.json();
       return data;

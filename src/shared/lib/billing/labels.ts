@@ -33,6 +33,12 @@ export const ACCESS_STATUS_LABELS: Record<ClinicAccessStatus, string> = {
   blocked: "Bloqueada",
 };
 
+export function planLabel(code: string | undefined): string | undefined {
+  return code !== undefined && Object.hasOwn(PLAN_LABELS, code)
+    ? PLAN_LABELS[code as PlanCode]
+    : undefined;
+}
+
 const FALLBACK_CONTACT = "o responsável pela clínica";
 
 export function billingContact(billing: ClinicBilling | null | undefined): string {

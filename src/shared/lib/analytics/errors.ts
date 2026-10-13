@@ -1,7 +1,5 @@
-import type { ApiErrorBody } from "@/shared/api";
-import { HttpLoadError, PayloadError } from "@/shared/lib/http-error";
+import { codeMatches, HttpLoadError, httpLoadError, PayloadError } from "@/shared/lib/http-error";
 import { SERVICE_UNAVAILABLE_STATUS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 
 export class RecommendationNotFoundError extends HttpLoadError {
   constructor(status: number, code: string | undefined) {
@@ -23,23 +21,17 @@ const SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE";
 
 const VALIDATION_ERROR = "VALIDATION_ERROR";
 
-async function errorCode(response: Response): Promise<string | undefined> {
-  const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
-
-  return typeof body?.code === "string" ? body.code : undefined;
-}
-
 export async function analyticsLoadError(
   response: Response,
   message: string,
 ): Promise<HttpLoadError> {
-  const code = await errorCode(response);
+  const error = await httpLoadError(response, message);
 
-  if (code === NOT_FOUND || (code === undefined && response.status === 404)) {
-    return new RecommendationNotFoundError(response.status, code);
+  if (codeMatches(error.code, NOT_FOUND, response.status, 404)) {
+    return new RecommendationNotFoundError(response.status, error.code);
   }
 
-  return new HttpLoadError(response.status, message, parseRetryAfterSeconds(response), code);
+  return error;
 }
 
 export function isRecommendationNotFound(error: unknown): boolean {
@@ -48,9 +40,8 @@ export function isRecommendationNotFound(error: unknown): boolean {
 
 function matchesCode(error: unknown, code: string, fallbackStatus: number): boolean {
   if (!(error instanceof HttpLoadError)) return false;
-  if (error.code !== undefined) return error.code === code;
 
-  return error.status === fallbackStatus;
+  return codeMatches(error.code, code, error.status, fallbackStatus);
 }
 
 export function isRecommendationUnavailable(error: unknown): boolean {

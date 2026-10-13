@@ -5,7 +5,7 @@ import { Percent } from "lucide-react";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { useCan } from "@/shared/providers/permissions-provider";
 import {
-  LuxAccessDenied,
+  AccessRestrictionNotice,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
@@ -16,12 +16,13 @@ import { useCommissions } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
-import { isForbidden } from "@/shared/lib/http-error";
+import { accessRestriction, isForbidden } from "@/shared/lib/http-error";
 import { CommissionsExtract } from "./CommissionsExtract";
 import { FinancialHeaderActions } from "./FinancialHeaderActions";
 import { ManagerCharts } from "./ManagerCharts";
 import { ManagerPanel } from "./ManagerPanel";
 import { ManagerSummary } from "./ManagerSummary";
+import { ModuleAccessDenied } from "./ModuleAccessDenied";
 import { ProfessionalFilter } from "./ProfessionalFilter";
 import { financialSubtitle, financialTitle } from "../lib/labels";
 
@@ -55,7 +56,9 @@ export function FinancialView({
   };
 
   const clinic = useCommissions(period, 1);
-  const moduleDenied = usesCommission && clinic.isError && isForbidden(clinic.error);
+  const restriction = accessRestriction(clinic.error);
+  const forbidden = usesCommission && clinic.isError && isForbidden(clinic.error);
+  const moduleDenied = forbidden || restriction !== null;
   const hasHistory = (clinic.data?.totals.commissions_count ?? 0) > 0;
   const offersStatement = (usesCommission || hasHistory) && (!viewsReports || Boolean(selectedId));
 
@@ -79,7 +82,8 @@ export function FinancialView({
         }
       />
 
-      {usesCommission ? <CommissionsPanel {...panel} /> : <RevenueView {...panel} />}
+      {restriction && <AccessRestrictionNotice restriction={restriction} />}
+      {!restriction && (usesCommission ? <CommissionsPanel {...panel} /> : <RevenueView {...panel} />)}
     </div>
   );
 }
@@ -99,15 +103,6 @@ function PanelFilters({
       <LuxPeriodPicker value={period} onChange={onPeriodChange} />
       {showsFilter && <ProfessionalFilter value={professionalId} onChange={onProfessionalChange} />}
     </div>
-  );
-}
-
-function ModuleAccessDenied() {
-  return (
-    <LuxAccessDenied
-      title="Você não tem acesso ao módulo financeiro"
-      message="Fale com um administrador da clínica se precisar deste acesso."
-    />
   );
 }
 

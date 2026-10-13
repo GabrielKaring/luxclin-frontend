@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { DASHBOARD_ACTIVITY_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { AppointmentActivityEntry } from "@/shared/types/dashboard";
 import { normalizeDashboardActivity } from "../lib/activity";
 
@@ -14,11 +13,7 @@ export function useDashboardActivity(limit: number) {
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/dashboard/activity?limit=${limit}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Não foi possível carregar a atividade.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Não foi possível carregar a atividade.");
       }
 
       const body = (await response.json()) as { data: unknown };

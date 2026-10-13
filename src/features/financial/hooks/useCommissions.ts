@@ -11,8 +11,7 @@ import {
   normalizePage,
   normalizeTotals,
 } from "@/shared/lib/financial/normalize";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 
 export function useCommissionsSummary(period: string, professionalId = "") {
   const { data } = useCommissions(period, 1, professionalId);
@@ -28,11 +27,7 @@ export function useCommissions(period: string, page = 1, professionalId = "") {
 
       const response = await api(`/api/proxy/api/v1/commissions?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar as comissões.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar as comissões.");
       }
 
       const body = (await response.json()) as {

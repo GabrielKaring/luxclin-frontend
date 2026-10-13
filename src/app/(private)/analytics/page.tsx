@@ -1,8 +1,10 @@
 import { AnalyticsView } from "@/features/analytics/components/AnalyticsView";
 import { ACCESS_DENIED_MESSAGE } from "@/features/analytics/lib/recommendation";
+import { comingSoonPlanWith } from "@/shared/lib/billing/coming-soon";
 import { can } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
 import {
+  AccessRestrictionNotice,
   LuxAccessDenied,
   LuxAccessUnconfirmed,
   LuxPageHeader,
@@ -44,7 +46,24 @@ export default async function AnalyticsPage({ searchParams }: Readonly<Analytics
     );
   }
 
-  if (!can(result.user.permissions, "analytics.view")) {
+  const { permissions, plan } = result.user;
+
+  if (plan && !plan.modules.includes("predictive_analytics")) {
+    return (
+      <div>
+        <LuxPageHeader title={TITLE} />
+        <AccessRestrictionNotice
+          restriction={{
+            kind: "plan",
+            module: "predictive_analytics",
+            requiredPlan: comingSoonPlanWith("predictive_analytics"),
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (!can(permissions, "analytics.view")) {
     return (
       <div>
         <LuxPageHeader title={TITLE} />

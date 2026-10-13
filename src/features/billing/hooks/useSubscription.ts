@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { BillingSubscription } from "@/shared/types/billing";
 import { subscriptionFromBody } from "../lib/subscription";
 
@@ -19,11 +18,7 @@ export function useSubscription({ refetchInterval }: SubscriptionOptions = {}) {
       const response = await api("/api/proxy/api/v1/billing/subscription");
 
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar a assinatura.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar a assinatura.");
       }
 
       return subscriptionFromBody(await response.json().catch(() => null));

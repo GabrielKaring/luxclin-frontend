@@ -8,8 +8,7 @@ import {
   type ApiFinancialSummary,
   normalizeSummary,
 } from "@/shared/lib/financial/normalize";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 
 interface FinancialSummaryOptions {
   staleTime?: number;
@@ -29,11 +28,7 @@ export function useFinancialSummary(
 
       const response = await api(`/api/proxy/api/v1/financial/summary?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar o resumo do período.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar o resumo do período.");
       }
 
       const body = (await response.json()) as { data: ApiFinancialSummary };

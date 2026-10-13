@@ -8,8 +8,7 @@ import {
   type ApiProcedureRevenue,
   normalizeProcedureRevenue,
 } from "@/shared/lib/financial/normalize";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 
 export function useRevenueByProcedure(period: string, professionalId = "") {
   return useQuery<ProcedureRevenue[]>({
@@ -20,11 +19,7 @@ export function useRevenueByProcedure(period: string, professionalId = "") {
 
       const response = await api(`/api/proxy/api/v1/financial/revenue-by-procedure?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar o faturamento por procedimento.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar o faturamento por procedimento.");
       }
 
       const body = (await response.json()) as { data: ApiProcedureRevenue[] };

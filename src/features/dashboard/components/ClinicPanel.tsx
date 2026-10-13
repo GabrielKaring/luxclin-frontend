@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
-import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
+import {
+  accessRestriction,
+  failureMessage,
+  isForbidden,
+  isUserRetryable,
+} from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
 import {
+  AccessRestrictionNotice,
   Button,
   LuxAccessDenied,
   LuxLoadFailed,
@@ -79,6 +85,17 @@ export function ClinicPanel({
   const retry = isUserRetryable(error) ? (
     <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
   ) : undefined;
+
+  const restriction = accessRestriction(error);
+
+  if (restriction) {
+    return (
+      <div>
+        {header(today)}
+        <AccessRestrictionNotice restriction={restriction} />
+      </div>
+    );
+  }
 
   if (!data || isForbidden(error)) {
     if (isForbidden(error)) {

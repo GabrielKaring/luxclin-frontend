@@ -4,7 +4,7 @@ import { useCommissionsSummary } from "../hooks/useCommissions";
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { usePreviousSummary } from "../hooks/usePreviousSummary";
 import { useProfessionalName } from "../hooks/useProfessionalName";
-import { isForbidden } from "@/shared/lib/http-error";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { ClosePeriodNote } from "./ClosePeriodAction";
 import { ManagerSummary } from "./ManagerSummary";
 
@@ -19,7 +19,7 @@ export function ManagerPanel({ period, professionalId }: Readonly<ManagerPanelPr
   const previous = usePreviousSummary(period, professionalId);
   const professionalName = useProfessionalName(professionalId);
 
-  if (isError && isForbidden(error)) return null;
+  if (isError && isAccessDenied(error)) return null;
 
   return (
     <div className="space-y-4">

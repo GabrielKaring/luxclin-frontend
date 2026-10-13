@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LuxLoadFailed, LuxPagination, LuxRefreshFailed, LuxRetryButton } from "@/shared/ui";
 import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
-import { isForbidden, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
+import { isAccessDenied, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { CommissionsSummary } from "./CommissionsSummary";
 import { CommissionsTable } from "./CommissionsTable";
 
@@ -42,7 +42,7 @@ export function CommissionsExtract({
 
   return (
     <>
-      {isError && (!data || isForbidden(error)) ? (
+      {isError && (!data || isAccessDenied(error)) ? (
         <LuxLoadFailed
           message={reason ?? "Não foi possível carregar o extrato de comissões."}
           action={retry}

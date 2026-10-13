@@ -5,7 +5,7 @@ import { api } from "@/shared/api";
 import { needsReview } from "@/shared/lib/appointments/eligibility";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
 import { calendarDate, shiftCalendarDate, todayDate } from "@/shared/lib/datetime";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
@@ -32,10 +32,7 @@ export function useAppointmentsInReview(
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar os agendamentos em revisão.",
-        );
+        throw await httpLoadError(response, "Erro ao carregar os agendamentos em revisão.");
       }
 
       const body = (await response.json()) as { data: ApiAppointment[] };

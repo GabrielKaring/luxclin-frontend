@@ -2,9 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { PROFESSIONAL_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 import { normalizeProfessionalDashboard } from "../lib/normalize";
@@ -15,11 +14,7 @@ export function useProfessionalDashboard() {
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/dashboard/professional");
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Não foi possível carregar os seus indicadores.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Não foi possível carregar os seus indicadores.");
       }
 
       const body = (await response.json()) as { data: unknown };

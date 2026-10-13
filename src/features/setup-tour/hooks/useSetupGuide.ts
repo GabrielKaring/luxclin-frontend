@@ -2,8 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { normalizeSetupGuide, type SetupGuide } from "../lib/setupGuide";
 
 export function useSetupGuide() {
@@ -12,11 +11,7 @@ export function useSetupGuide() {
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/clinic/setup-guide");
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Não foi possível carregar o progresso da clínica.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Não foi possível carregar o progresso da clínica.");
       }
 
       const body = (await response.json()) as { data: unknown };

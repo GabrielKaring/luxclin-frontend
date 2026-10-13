@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Search, UserCog, UserPlus } from "lucide-react";
 import { useProfessionalOptions } from "@/shared/api/lookups";
-import { isForbidden } from "@/shared/lib/http-error";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import {
   Button,
   Input,
@@ -76,7 +76,7 @@ export function ProfessionalsView({
   const team = useProfessionalOptions();
   const metrics = useTeamMetrics({ enabled: viewsReports });
 
-  if (team.isError && isForbidden(team.error)) {
+  if (team.isError && isAccessDenied(team.error)) {
     return (
       <div>
         <LuxPageHeader title={TITLE} />
