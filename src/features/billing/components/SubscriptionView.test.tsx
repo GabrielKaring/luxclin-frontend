@@ -387,6 +387,22 @@ describe("SubscriptionView", () => {
       expect(writesOf(calls)).toEqual([]);
     });
 
+    it("trocar o ciclo desfaz o plano escolhido e só deixa confirmar depois de escolher de novo", async () => {
+      const calls = serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(await within(dialog).findByRole("radio", { name: /Essencial/ }));
+      expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeEnabled();
+
+      await user.click(within(dialog).getByRole("button", { name: "Anual" }));
+
+      expect(within(dialog).getByRole("radio", { name: /Essencial/ })).not.toBeChecked();
+      expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
+      expect(writesOf(calls)).toEqual([]);
+    });
+
     it("do mensal para o anual mostra o valor proporcional, relê a assinatura e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
       const calls = serveBilling(subscription(), {
         [`POST ${CHANGE_PATH}`]: {

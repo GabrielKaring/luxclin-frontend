@@ -43,8 +43,10 @@ interface ChangePlanBodyProps {
 function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
   const plans = usePlans();
   const change = useChangePlan();
-  const [interval, selectInterval] = useState<PlanInterval>(current.interval ?? "monthly");
-  const [selected, select] = useState<PlanCode | null>(null);
+  const [billingInterval, setBillingInterval] = useState<PlanInterval>(
+    current.interval ?? "monthly",
+  );
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode | null>(null);
 
   if (change.data?.kind === "checkout" && change.variables) {
     return (
@@ -57,21 +59,21 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
     );
   }
 
-  const blocked = blocksIntervalChange(current, interval);
+  const blocked = blocksIntervalChange(current, billingInterval);
   const available = plans.data ?? [];
-  const options = planOptions(available, current, interval);
-  const target = options.find((plan) => plan.code === selected) ?? null;
+  const options = planOptions(available, current, billingInterval);
+  const target = options.find((plan) => plan.code === selectedPlan) ?? null;
 
   function chooseInterval(next: PlanInterval) {
-    selectInterval(next);
-    select(null);
+    setBillingInterval(next);
+    setSelectedPlan(null);
   }
 
   function confirm() {
     if (!target) return;
 
     change.mutate(
-      { plan: target.code, interval },
+      { plan: target.code, interval: billingInterval },
       {
         onSuccess: (result) => {
           if (result.kind === "scheduled") onDismiss();
@@ -84,7 +86,7 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
     <div className="space-y-4">
       <LuxSegmentedControl
         label="Ciclo de cobrança"
-        value={interval}
+        value={billingInterval}
         options={INTERVAL_OPTIONS}
         onValueChange={chooseInterval}
       />
@@ -103,9 +105,9 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
       {!blocked && plans.data && (
         <PlanChoiceList
           plans={options}
-          interval={interval}
+          interval={billingInterval}
           selected={target?.code ?? null}
-          onSelect={select}
+          onSelect={setSelectedPlan}
         />
       )}
 

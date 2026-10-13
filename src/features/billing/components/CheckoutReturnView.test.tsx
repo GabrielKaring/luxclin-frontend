@@ -273,7 +273,7 @@ describe("CheckoutReturnView", () => {
       await advance(0);
 
       await waitFor(() => expectWentToDashboard(client));
-      expect(window.sessionStorage.length).toBe(0);
+      expect(window.sessionStorage).toHaveLength(0);
     });
   });
 });
