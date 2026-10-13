@@ -1,6 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { serverApi } from "@/shared/api/server";
+import {
+  normalizeClinicAccess,
+  normalizeClinicBilling,
+  normalizeClinicPlan,
+} from "@/shared/lib/billing/normalize";
+import type { ClinicAccess, ClinicBilling, ClinicPlan } from "@/shared/types/billing";
 import { isOnboardingStep, type OnboardingStep } from "@/shared/types/onboarding";
 
 export interface CurrentUser {
@@ -14,6 +20,9 @@ export interface CurrentUser {
   clinicDocument: string | null;
   clinicTimezone: string | null;
   setupTourCompletedAt: string | null;
+  access: ClinicAccess | null;
+  plan: ClinicPlan | null;
+  billing: ClinicBilling | null;
 }
 
 export type CurrentUserResult =
@@ -48,6 +57,9 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
           onboarding_completed?: boolean;
           onboarding_step?: string;
           document?: string | null;
+          access?: unknown;
+          plan?: unknown;
+          billing?: unknown;
         };
       };
     };
@@ -68,6 +80,9 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
         clinicTimezone: data?.clinic?.timezone ?? null,
         onboardingStep: resolveStep(step, completed),
         setupTourCompletedAt: data?.setup_tour_completed_at ?? null,
+        access: normalizeClinicAccess(data?.clinic?.access),
+        plan: normalizeClinicPlan(data?.clinic?.plan),
+        billing: normalizeClinicBilling(data?.clinic?.billing),
       },
     };
   } catch {

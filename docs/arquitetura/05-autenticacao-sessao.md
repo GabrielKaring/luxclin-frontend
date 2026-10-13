@@ -41,9 +41,9 @@ concentra a lógica de sessão de borda:
 
 - **Listas explícitas de rotas** em `src/shared/lib/routes.ts`: `AUTH_ROUTES` (`/login`,
   `/register`, `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
-  `/patients`, ...). Rota privada nova precisa entrar na lista — proteção é opt-in declarado, não
-  adivinhação. As listas moram fora do `proxy.ts` porque o route handler de sessão expirada também
-  as consulta, para validar o destino do redirect.
+  `/patients`, ..., `/billing`). Rota privada nova precisa entrar na lista — proteção é opt-in
+  declarado, não adivinhação. As listas moram fora do `proxy.ts` porque o route handler de sessão
+  expirada também as consulta, para validar o destino do redirect.
 - **`/onboarding` fica fora das duas listas**, e é a única rota assim. Quem chega pelo link do
   convite ainda não tem sessão, e quem retoma o cadastro no meio já tem — como rota de auth, o
   dono autenticado seria devolvido ao dashboard, que o manda de volta para o onboarding. A
@@ -138,6 +138,23 @@ bloco `clinic` do `/me`, então o desvio não custa requisição nenhuma — a l
 memoizada por request. A alternativa avaliada foi decidir na borda, com o passo num cookie lido pelo
 middleware; ficou de fora porque criaria uma segunda fonte de verdade com validade própria sem
 economizar chamada.
+
+O mesmo bloco `clinic` traz o estado da assinatura, e o `CurrentUser` o entrega em três campos,
+cada um `null` quando o `/me` não manda o bloco (o paciente não recebe `plan` nem `billing`):
+
+| Campo | Origem no `/me` | O que traz |
+|-------|-----------------|------------|
+| `access` | `clinic.access` | `status` (`trial`, `trial_expired`, `active`, `past_due`, `suspended`, `canceled` ou `blocked`) e as datas da régua: `trialEndsAt`, `deletionAt`, `currentPeriodEnd`, `graceEndsAt`, `blockedAt` |
+| `plan` | `clinic.plan` | `code`, `interval` (nulo em teste, cortesia e legado), `source`, `modules` (só os módulos pagos), `founder`, `scheduledChange` e `recommended` |
+| `billing` | `clinic.billing` | `canManage` e `contactName` |
+
+O mapeamento fica em `src/shared/lib/billing/normalize.ts` e tolera o que o backend ainda não
+manda: campo ausente vira `null`, valor fora da lista conhecida vira `null` (ou some, dentro de
+`modules`) e `modules` ausente vira lista vazia. Os dois booleanos são a exceção: `founder` e
+`canManage` nunca são `null` e só são verdadeiros com `true` explícito, então ausente vira `false`.
+Quem decide mostrar checkout é o `billing.canManage`, não a lista de `permissions`: em
+`/billing/plans`, quem não gerencia vê só o aviso para falar com `contactName` (ou com o
+responsável pela clínica, quando o nome vem nulo).
 
 ### Os quatro estados de sessão
 

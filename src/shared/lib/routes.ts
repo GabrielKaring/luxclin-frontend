@@ -15,6 +15,7 @@ const PRIVATE_ROUTE_PREFIXES = [
   "/financial",
   "/analytics",
   "/settings",
+  "/billing",
   "/portal",
 ];
 
