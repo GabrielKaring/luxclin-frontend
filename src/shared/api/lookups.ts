@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
 import type { Professional } from "@/shared/types/professional";
@@ -33,7 +33,7 @@ export function useProfessionalOptions({ enabled = true }: { enabled?: boolean }
     enabled,
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/professionals");
-      if (!response.ok) throw new HttpLoadError(response.status, "Erro ao carregar profissionais.");
+      if (!response.ok) throw await httpLoadError(response, "Erro ao carregar profissionais.");
       const body = (await response.json()) as { data: ProfessionalOption[] };
       return body.data;
     },

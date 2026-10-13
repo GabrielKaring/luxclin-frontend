@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { useState } from "react";
+import { COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { INTERVAL_LABELS } from "@/shared/lib/billing/labels";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
 import type { PlanCode, PlanInterval } from "@/shared/types/billing";
@@ -18,7 +19,7 @@ import {
 import { usePlans } from "../hooks/usePlans";
 import { useStartCheckout } from "../hooks/useStartCheckout";
 import { asCheckoutError } from "../lib/checkout";
-import { ANNUAL_DISCOUNT_HINT, COMING_SOON_PLAN, sellsComingSoonPlan } from "../lib/plans";
+import { ANNUAL_DISCOUNT_HINT, sellsComingSoonPlan } from "../lib/plans";
 import { CLINIC_DATA_HREF, SUBSCRIPTION_HREF } from "../lib/routes";
 import { ComingSoonPlanCard, PlanCard } from "./PlanCard";
 

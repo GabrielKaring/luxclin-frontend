@@ -4,7 +4,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalAbsence } from "@/shared/types/professional";
 import { absencePayload, absenceStartDate } from "../lib/absences";
@@ -52,7 +52,7 @@ export function useProfessionalAbsences(professionalId: string) {
     queryKey: absencesKey(professionalId),
     queryFn: async () => {
       const response = await api(absencesPath(professionalId));
-      if (!response.ok) throw new HttpLoadError(response.status, "Erro ao carregar as ausências.");
+      if (!response.ok) throw await httpLoadError(response, "Erro ao carregar as ausências.");
       const body = (await response.json()) as { data: ProfessionalAbsence[] };
       return body.data;
     },

@@ -2,7 +2,7 @@
 
 import { Users } from "lucide-react";
 import { useRevenueByProfessional } from "@/shared/hooks/useRevenueByProfessional";
-import { isForbidden } from "@/shared/lib/http-error";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { ProfessionalRevenue } from "@/shared/types/financial";
@@ -34,7 +34,7 @@ export function ProfessionalRevenueChart({
 }: Readonly<ProfessionalRevenueChartProps>) {
   const { data, isPending, isError, error, refetch } = useRevenueByProfessional(period);
 
-  if (isError && isForbidden(error)) return null;
+  if (isError && isAccessDenied(error)) return null;
 
   const withCommissions = data?.some((row) => row.commissions !== null) ?? false;
 

@@ -2,7 +2,7 @@
 
 import { useFinancialSummary } from "@/shared/hooks/useFinancialSummary";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { isForbidden, isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
+import { isAccessDenied, isUserRetryable, throttleSeconds } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatWait } from "@/shared/lib/throttle";
 import { formatCurrency, formatDate } from "@/shared/lib/utils";
@@ -51,7 +51,7 @@ export function ClinicFinancialCards({
     );
   }
 
-  if (isForbidden(summary.error) || isForbidden(daily.error)) return null;
+  if (isAccessDenied(summary.error) || isAccessDenied(daily.error)) return null;
 
   const monthly: SourceState = {
     failed: Boolean(summary.error) && !summary.data,

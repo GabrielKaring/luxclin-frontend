@@ -3,6 +3,17 @@ export interface ApiErrorBody {
   code?: string;
   message?: string;
   details?: Record<string, string[] | string> | null;
+  module?: string;
+  required_plan?: string;
+  deletion_at?: string | null;
+  status?: string;
+  blocked_at?: string | null;
+}
+
+export async function errorBody(response: Response): Promise<ApiErrorBody> {
+  const body: unknown = await response.json().catch(() => null);
+
+  return body !== null && typeof body === "object" ? (body as ApiErrorBody) : {};
 }
 
 export function parseApiError(

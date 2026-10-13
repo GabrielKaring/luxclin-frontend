@@ -1,21 +1,8 @@
+import { COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { cents, planCode, planInterval, planModules, record } from "@/shared/lib/billing/normalize";
 import { PayloadError } from "@/shared/lib/http-error";
-import type {
-  BillingPlan,
-  PlanCode,
-  PlanInterval,
-  PlanModule,
-  PlanPrice,
-} from "@/shared/types/billing";
-
-export const COMING_SOON_PLAN: PlanCode = "premium";
-
-export const COMING_SOON_MODULES: readonly PlanModule[] = [
-  "financial",
-  "client_portal",
-  "predictive_analytics",
-];
+import type { BillingPlan, PlanInterval, PlanPrice } from "@/shared/types/billing";
 
 export const BASE_FEATURES = "Agenda, pacientes, prontuário, equipe e LGPD";
 

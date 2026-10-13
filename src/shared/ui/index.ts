@@ -78,6 +78,7 @@ export {
   LuxTableSkeleton,
 } from "./primitives/lux-skeleton";
 export { LuxAccessDenied } from "./primitives/lux-access-denied";
+export { LuxAccessRestricted } from "./primitives/lux-access-restricted";
 export { LuxLoadFailed, LuxRefreshFailed, LuxRetryButton } from "./primitives/lux-load-failed";
 export { LuxProfileUnavailable } from "./primitives/lux-profile-unavailable";
 export { LuxAccessUnconfirmed } from "./primitives/lux-access-unconfirmed";
@@ -101,6 +102,7 @@ export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
 export { FormAlert } from "./components/FormAlert";
+export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
 
 export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";

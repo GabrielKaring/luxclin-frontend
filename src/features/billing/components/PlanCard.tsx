@@ -1,15 +1,10 @@
 import { Check } from "lucide-react";
+import { COMING_SOON_MODULES, COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { MODULE_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { BillingPlan, PlanInterval, PlanModule } from "@/shared/types/billing";
 import { Button, CARD_FRAME, LuxBadge } from "@/shared/ui";
-import {
-  BASE_FEATURES,
-  COMING_SOON_MODULES,
-  COMING_SOON_PLAN,
-  INTERVAL_SUFFIX,
-  priceFor,
-} from "../lib/plans";
+import { BASE_FEATURES, INTERVAL_SUFFIX, priceFor } from "../lib/plans";
 
 interface PlanCardProps {
   plan: BillingPlan;

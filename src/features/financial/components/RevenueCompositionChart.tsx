@@ -2,7 +2,7 @@
 
 import { Tags } from "lucide-react";
 import { Cell, Pie, PieChart } from "recharts";
-import { isForbidden } from "@/shared/lib/http-error";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import {
   isProcedureCategory,
@@ -87,7 +87,7 @@ export function RevenueCompositionChart({
 }: Readonly<RevenueCompositionChartProps>) {
   const { data, isPending, isError, error, refetch } = revenue;
 
-  if (isError && isForbidden(error)) return null;
+  if (isError && isAccessDenied(error)) return null;
 
   return (
     <FinancialChartCard

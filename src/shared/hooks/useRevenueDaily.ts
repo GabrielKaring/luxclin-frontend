@@ -8,8 +8,7 @@ import {
   type ApiDailyRevenue,
   normalizeDailyRevenue,
 } from "@/shared/lib/financial/normalize";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 
 export function useRevenueDaily(period: string, professionalId = "", staleTime?: number) {
   return useQuery<DailyRevenue[]>({
@@ -20,11 +19,7 @@ export function useRevenueDaily(period: string, professionalId = "", staleTime?:
 
       const response = await api(`/api/proxy/api/v1/financial/revenue-daily?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar o faturamento diário.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar o faturamento diário.");
       }
 
       const body = (await response.json()) as { data: ApiDailyRevenue[] };

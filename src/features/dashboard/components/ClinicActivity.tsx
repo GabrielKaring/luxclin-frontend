@@ -4,7 +4,7 @@ import Link from "next/link";
 import { History } from "lucide-react";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { calendarDate, relativeTimeLabel } from "@/shared/lib/datetime";
-import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import { cn, formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { AppointmentActivityEntry } from "@/shared/types/dashboard";
@@ -33,7 +33,7 @@ export function ClinicActivity({ timeZone }: Readonly<ClinicActivityProps>) {
   const { data, isPending, isFetching, isError, error, refetch } =
     useDashboardActivity(ACTIVITY_LIMIT);
 
-  if (isForbidden(error)) return null;
+  if (isAccessDenied(error)) return null;
 
   return (
     <section className={cn(CARD_FRAME, "space-y-3 p-5")}>

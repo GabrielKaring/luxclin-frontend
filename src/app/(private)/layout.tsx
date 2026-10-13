@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { SetupTourButton } from "@/features/setup-tour/components/SetupTourButton";
+import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { PermissionsProvider } from "@/shared/providers/permissions-provider";
 import { requireSession } from "@/shared/lib/require-session";
@@ -91,7 +92,7 @@ export default async function PrivateLayout({
         }
       >
         <ClinicTimezoneProvider timezone={user.clinicTimezone}>
-          {children}
+          <ClinicBillingProvider billing={user.billing}>{children}</ClinicBillingProvider>
         </ClinicTimezoneProvider>
       </AppLayout>
     </PermissionsProvider>

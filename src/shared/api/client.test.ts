@@ -115,15 +115,23 @@ describe("api", () => {
     expect(location.href).toBe("/login");
   });
 
-  test("403 com ONBOARDING_INCOMPLETE leva ao onboarding e devolve a resposta com o corpo legível", async () => {
+  test("só o 403 com ONBOARDING_INCOMPLETE navega, para o onboarding; permissão, plano e bloqueio devolvem a resposta sem sair da tela", async () => {
+    const codes: Record<string, string> = {
+      "/pendente": "ONBOARDING_INCOMPLETE",
+      "/plano": "PLAN_UPGRADE_REQUIRED",
+      "/bloqueada": "CLINIC_ACCESS_BLOCKED",
+    };
     fakeFetch(
       () => new Response(null, { status: 204 }),
-      (url) => jsonResponse(403, { code: url === "/pendente" ? "ONBOARDING_INCOMPLETE" : "FORBIDDEN" }),
+      (url) => jsonResponse(403, { code: codes[url] ?? "FORBIDDEN" }),
     );
     const api = await loadApi();
 
-    await api("/proibido");
+    for (const path of ["/proibido", "/plano", "/bloqueada"]) {
+      expect((await api(path)).status).toBe(403);
+    }
     expect(location.href).toBe("http://app/appointments");
+    expect(calls.filter((call) => call.includes("refresh-token"))).toEqual([]);
 
     const pending = await api("/pendente");
     expect(location.href).toBe("/onboarding");

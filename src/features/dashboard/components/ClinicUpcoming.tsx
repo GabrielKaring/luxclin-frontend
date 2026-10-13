@@ -4,7 +4,7 @@ import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
-import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -46,7 +46,7 @@ export function ClinicUpcoming({ date, timeZone }: Readonly<ClinicUpcomingProps>
     DASHBOARD_STALE_TIME,
   );
 
-  if (isForbidden(error)) return null;
+  if (isAccessDenied(error)) return null;
 
   return (
     <section className={cn(CARD_FRAME, "space-y-3 p-5")}>

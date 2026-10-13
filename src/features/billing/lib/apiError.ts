@@ -1,4 +1,5 @@
-import { parseApiError, type ApiErrorBody } from "@/shared/api";
+import { errorBody, parseApiError } from "@/shared/api";
+import { codeMatches } from "@/shared/lib/http-error";
 import {
   CONFLICT,
   SERVICE_UNAVAILABLE_STATUS,
@@ -9,21 +10,6 @@ import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 
 export const GATEWAY_UNAVAILABLE_MESSAGE =
   "Não foi possível abrir o pagamento agora. Tente de novo.";
-
-export function codeMatches(
-  body: ApiErrorBody,
-  code: string,
-  status: number,
-  fallbackStatus: number,
-): boolean {
-  if (typeof body.code === "string") return body.code === code;
-
-  return status === fallbackStatus;
-}
-
-export async function errorBody(response: Response): Promise<ApiErrorBody> {
-  return ((await response.json().catch(() => null)) ?? {}) as ApiErrorBody;
-}
 
 export class BillingActionError extends Error {
   constructor(message: string) {
@@ -48,15 +34,15 @@ export async function billingActionError(
 
   const body = await errorBody(response);
 
-  if (codeMatches(body, "VALIDATION_ERROR", response.status, UNPROCESSABLE_ENTITY)) {
+  if (codeMatches(body.code, "VALIDATION_ERROR", response.status, UNPROCESSABLE_ENTITY)) {
     return new BillingActionError(parseApiError(body, messages.fallback));
   }
 
-  if (codeMatches(body, "RESOURCE_CONFLICT", response.status, CONFLICT)) {
+  if (codeMatches(body.code, "RESOURCE_CONFLICT", response.status, CONFLICT)) {
     return new BillingActionError(messages.conflict);
   }
 
-  if (codeMatches(body, "SERVICE_UNAVAILABLE", response.status, SERVICE_UNAVAILABLE_STATUS)) {
+  if (codeMatches(body.code, "SERVICE_UNAVAILABLE", response.status, SERVICE_UNAVAILABLE_STATUS)) {
     return new BillingActionError(messages.unavailable ?? messages.fallback);
   }
 

@@ -1,7 +1,8 @@
+import { COMING_SOON_MODULES, COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { navigableUrl, record, cents } from "@/shared/lib/billing/normalize";
 import type { BillingPlan, PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
 import { BillingActionError, GATEWAY_UNAVAILABLE_MESSAGE } from "./apiError";
-import { COMING_SOON_MODULES, COMING_SOON_PLAN, priceFor } from "./plans";
+import { priceFor } from "./plans";
 
 export interface PlanTarget {
   plan: PlanCode;
