@@ -7,7 +7,7 @@ import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { BillingSubscription, ClinicAccess } from "@/shared/types/billing";
 import { CARD_FRAME } from "@/shared/ui";
 import { MISSING_VALUE } from "../lib/format";
-import { periodDetails } from "../lib/period";
+import { periodDetails, subscriptionSituation } from "../lib/period";
 import { isSubscriptionActive } from "../lib/subscription";
 import { PendingCheckoutNotice } from "./PendingCheckoutNotice";
 import { ScheduledChangeNotice } from "./ScheduledChangeNotice";
@@ -29,6 +29,7 @@ interface SubscriptionDetailsProps {
 
 export function SubscriptionDetails({ subscription, access }: Readonly<SubscriptionDetailsProps>) {
   const timeZone = useClinicTimezone();
+  const period = periodDetails(subscriptionSituation(subscription, access), timeZone);
 
   return (
     <div className="space-y-4">
@@ -46,7 +47,7 @@ export function SubscriptionDetails({ subscription, access }: Readonly<Subscript
             MISSING_VALUE
           )}
         </Detail>
-        {periodDetails(subscription, access, timeZone).map(({ term, value }) => (
+        {period.map(({ term, value }) => (
           <Detail key={term} term={term}>
             {value}
           </Detail>

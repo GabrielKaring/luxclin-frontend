@@ -70,7 +70,7 @@ const ACTIVE_IN_CACHE: BillingSubscription = {
 
 const ok = (body: unknown): Reply => () => fakeResponse(200, body);
 const notYet = ok(subscriptionWith("trial"));
-const active = ok(subscriptionWith("active"));
+const active = ok(subscriptionWith("active", { pending_checkout: null }));
 
 function serveBilling({ subscription, verify = [] }: { subscription: Reply[]; verify?: Reply[] }) {
   const calls: BillingCall[] = [];
@@ -144,6 +144,7 @@ describe("CheckoutReturnView", () => {
     { caso: "sem assinatura (data null)", body: { data: null } },
     { caso: "com status fora do contrato (pending)", body: subscriptionWith("pending") },
     { caso: "com status em maiúsculas (ACTIVE)", body: subscriptionWith("ACTIVE") },
+    { caso: "active com o checkout ainda pendente", body: subscriptionWith("active") },
   ])(
     "com a assinatura $caso, consulta a cada 3 s sem confirmar e, esgotado 1 min, para de consultar e oferece a verificação",
     async ({ body }) => {

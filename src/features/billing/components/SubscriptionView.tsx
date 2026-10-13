@@ -14,7 +14,7 @@ import {
 } from "@/shared/ui";
 import { useSubscription } from "../hooks/useSubscription";
 import { PLANS_HREF } from "../lib/routes";
-import { canReactivate } from "../lib/subscription";
+import { canReactivate, isCancellationScheduled } from "../lib/subscription";
 import { PaymentsTable } from "./PaymentsTable";
 import { SubscriptionActions } from "./SubscriptionActions";
 import { SubscriptionDetails } from "./SubscriptionDetails";
@@ -66,7 +66,9 @@ function SubscriptionContent({ access }: Readonly<SubscriptionContentProps>) {
       {canReactivate(data) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-neutral-600">
-            Assine de novo para voltar a usar todos os recursos do seu plano.
+            {isCancellationScheduled(data)
+              ? "Assine de novo para continuar com o seu plano depois do fim do período pago."
+              : "Assine de novo para voltar a usar todos os recursos do seu plano."}
           </p>
           <Button asChild>
             <Link href={PLANS_HREF}>Reativar</Link>

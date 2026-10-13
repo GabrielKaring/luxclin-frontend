@@ -79,7 +79,13 @@ export function isSubscriptionActive(
   return subscription?.status === ACTIVE_STATUS;
 }
 
+export function isCancellationScheduled(subscription: BillingSubscription): boolean {
+  return isSubscriptionActive(subscription) && subscription.cancelAtPeriodEnd;
+}
+
 export function canReactivate(subscription: BillingSubscription): boolean {
+  if (isCancellationScheduled(subscription)) return true;
+
   return subscription.status !== null && REACTIVATABLE_STATUSES.has(subscription.status);
 }
 
@@ -88,12 +94,11 @@ export function isCheckoutConfirmed(
   expectation: CheckoutExpectation | null,
 ): boolean {
   if (!subscription || !isSubscriptionActive(subscription)) return false;
+  if (subscription.pendingCheckout !== null) return false;
   if (!expectation) return true;
 
   return (
-    subscription.plan === expectation.plan &&
-    subscription.interval === expectation.interval &&
-    subscription.pendingCheckout === null
+    subscription.plan === expectation.plan && subscription.interval === expectation.interval
   );
 }
 
