@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BillingSubscription, PlanModule } from "@/shared/types/billing";
+import type { BillingSubscription } from "@/shared/types/billing";
 import { Button } from "@/shared/ui";
 import { isManageable } from "../lib/subscription";
 import { CancelSubscriptionDialog } from "./CancelSubscriptionDialog";
@@ -11,13 +11,9 @@ type OpenDialog = "change" | "cancel" | null;
 
 interface SubscriptionActionsProps {
   subscription: BillingSubscription;
-  onScheduled: (lostModules: PlanModule[]) => void;
 }
 
-export function SubscriptionActions({
-  subscription,
-  onScheduled,
-}: Readonly<SubscriptionActionsProps>) {
+export function SubscriptionActions({ subscription }: Readonly<SubscriptionActionsProps>) {
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
 
   if (!isManageable(subscription)) return null;
@@ -39,7 +35,6 @@ export function SubscriptionActions({
         open={openDialog === "change"}
         onOpenChange={toggle("change")}
         current={{ plan: subscription.plan, interval: subscription.interval }}
-        onScheduled={onScheduled}
       />
       <CancelSubscriptionDialog
         open={openDialog === "cancel"}

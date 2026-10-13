@@ -9,11 +9,9 @@ import { renderWithProviders } from "../../../../tests/support/render";
 import { readCheckoutExpectation } from "../lib/checkoutExpectation";
 import { SubscriptionView } from "./SubscriptionView";
 
-// Dublê da navegação: devolve sempre o mesmo roteador e só registra o refresh, sem refazer o render do servidor.
 const router = { replace: jest.fn(), refresh: jest.fn(), push: jest.fn() };
 jest.mock("next/navigation", () => ({ useRouter: () => router }));
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-// Dublê da saída para a página de pagamento: registra a URL em vez de trocar de origem, o que o jsdom não faz.
 jest.mock("../../../shared/lib/navigation", () => ({ navigateToExternal: jest.fn() }));
 
 const SUBSCRIPTION_PATH = "/api/proxy/api/v1/billing/subscription";
@@ -85,7 +83,11 @@ function subscription(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function serveBilling(initial: unknown, writes: Record<string, BillingWrite> = {}) {
+function serveBilling(
+  initial: unknown,
+  writes: Record<string, BillingWrite> = {},
+  plans: () => Promise<Response> | Response = () => fakeResponse(200, PLANS),
+) {
   let current = initial;
   const calls: BillingCall[] = [];
   globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -93,7 +95,7 @@ function serveBilling(initial: unknown, writes: Record<string, BillingWrite> = {
     const method = (init?.method ?? "GET").toUpperCase();
     calls.push({ method, url, body: init?.body === undefined ? undefined : JSON.parse(String(init.body)) });
     if (method === "GET" && url === SUBSCRIPTION_PATH) return fakeResponse(200, { data: current });
-    if (method === "GET" && url === PLANS_PATH) return fakeResponse(200, PLANS);
+    if (method === "GET" && url === PLANS_PATH) return plans();
     const write = writes[`${method} ${url}`];
     if (!write) return fakeResponse(404, { code: "NOT_FOUND", message: `sem dublê: ${method} ${url}` });
     if ("after" in write) current = write.after;
@@ -102,7 +104,6 @@ function serveBilling(initial: unknown, writes: Record<string, BillingWrite> = {
   return calls;
 }
 
-// Dublê do 204: só status e corpo vazio, e a leitura de JSON falha como no fetch real. Não implementa o resto do Response.
 function noContent(): Response {
   return {
     status: 204,
@@ -144,7 +145,6 @@ async function submitCancellation(user: User, dialog: HTMLElement, reason: strin
   await user.click(within(dialog).getByRole("button", { name: "Cancelar assinatura" }));
 }
 
-// O jsdom não navega para outra origem: o clique fica na página e só o que acontece antes da saída é observável.
 function stayOnPage(link: HTMLElement) {
   link.addEventListener("click", (event) => event.preventDefault());
 }
@@ -170,7 +170,7 @@ beforeEach(() => jest.clearAllMocks());
 afterEach(() => window.sessionStorage.clear());
 
 describe("SubscriptionView", () => {
-  it("mostra plano, ciclo, situação, próxima cobrança, troca agendada e pagamento pendente, com as datas no fuso da clínica", async () => {
+  it("mostra plano, ciclo, situação, próxima cobrança, troca agendada com os módulos que o catálogo diz que serão perdidos e pagamento pendente, com as datas no fuso da clínica", async () => {
     renderSubscription(
       subscription({
         scheduled_change: { plan: "essencial", interval: "annual", effective_at: NEAR_MIDNIGHT_CHANGE },
@@ -195,6 +195,10 @@ describe("SubscriptionView", () => {
     expect(change).toHaveTextContent("Essencial");
     expect(change).toHaveTextContent(/anual/i);
     expect(change).toHaveTextContent("09/12/2026");
+
+    const lost = await screen.findByRole("note");
+    expect(lost).toHaveTextContent(MODULE_LABELS.financial);
+    expect(lost).toHaveTextContent(MODULE_LABELS.client_portal);
 
     expect(screen.getByRole("link", { name: "Continuar pagamento" })).toHaveAttribute("href", CHECKOUT_URL);
     expect(screen.queryByRole("link", { name: "Reativar" })).not.toBeInTheDocument();
@@ -335,7 +339,7 @@ describe("SubscriptionView", () => {
       expect(within(dialog).queryByRole("button", { name: "Confirmar troca" })).not.toBeInTheDocument();
     });
 
-    it("no downgrade avisa dos módulos perdidos antes de confirmar e, aceito, relê assinatura e /me e mostra a troca agendada com os módulos da resposta", async () => {
+    it("no downgrade avisa dos módulos perdidos antes de confirmar e, aceito, relê assinatura e /me e mostra a troca agendada com os módulos perdidos", async () => {
       const calls = serveBilling(subscription(), {
         [`POST ${CHANGE_PATH}`]: {
           reply: () => fakeResponse(200, { data: { scheduled_change: DOWNGRADE, lost_modules: ["financial", "client_portal"] } }),
@@ -383,7 +387,7 @@ describe("SubscriptionView", () => {
       expect(writesOf(calls)).toEqual([]);
     });
 
-    it("do mensal para o anual mostra o valor proporcional e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
+    it("do mensal para o anual mostra o valor proporcional, relê a assinatura e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
       const calls = serveBilling(subscription(), {
         [`POST ${CHANGE_PATH}`]: {
           reply: () => fakeResponse(201, { data: { checkout_url: UPGRADE_CHECKOUT_URL, amount_cents: 5033 } }),
@@ -400,6 +404,7 @@ describe("SubscriptionView", () => {
 
       const pay = await within(dialog).findByRole("button", { name: "Ir para o pagamento" });
       expect(dialog).toHaveTextContent(/R\$\s50,33/);
+      await waitFor(() => expect(subscriptionReads(calls)).toBe(2));
       expect(navigateToExternal).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
 
@@ -430,6 +435,78 @@ describe("SubscriptionView", () => {
       expect(readCheckoutExpectation()).toBeNull();
     });
 
+    it.each([
+      {
+        caso: "409 RESOURCE_CONFLICT",
+        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Conflict." }),
+        text: /não está disponível para a assinatura atual/,
+      },
+      {
+        caso: "503 SERVICE_UNAVAILABLE",
+        reply: () => fakeResponse(503, { code: "SERVICE_UNAVAILABLE", message: "Gateway fora." }),
+        text: /Não foi possível abrir o pagamento agora/,
+      },
+    ])("mostra no diálogo de troca a mensagem do $caso e não dá a troca como feita", async ({ reply, text }) => {
+      const calls = serveBilling(subscription(), { [`POST ${CHANGE_PATH}`]: { reply } });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(await within(dialog).findByRole("radio", { name: /Essencial/ }));
+      await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(text);
+      expect(screen.getByRole("dialog", { name: "Trocar de plano" })).toBe(dialog);
+      expect(screen.queryByText(/Troca agendada/)).not.toBeInTheDocument();
+      expect(subscriptionReads(calls)).toBe(1);
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(router.refresh).not.toHaveBeenCalled();
+    });
+
+    it("mostra o carregamento do catálogo no diálogo de troca sem permitir confirmar", async () => {
+      serveBilling(subscription(), {}, () => new Promise<Response>(() => {}));
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+
+      expect(within(dialog).getByText("Carregando planos")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
+    });
+
+    it("quando o catálogo falha no diálogo de troca, avisa e lista os planos ao tentar de novo", async () => {
+      let plansReads = 0;
+      serveBilling(subscription(), {}, () => {
+        plansReads += 1;
+        return plansReads === 1 ? fakeResponse(403, { code: "FORBIDDEN", message: "Sem permissão." }) : fakeResponse(200, PLANS);
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+
+      expect(await within(dialog).findByText("Não foi possível carregar os planos.")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Tentar novamente" }));
+
+      expect(await within(dialog).findByRole("radio", { name: /Essencial/ })).toBeInTheDocument();
+      expect(within(dialog).queryByText("Não foi possível carregar os planos.")).not.toBeInTheDocument();
+    });
+
+    it("avisa que não há outro plano no ciclo quando o catálogo só tem a combinação atual", async () => {
+      serveBilling(subscription(), {}, () => fakeResponse(200, { data: [PLANS.data[1]] }));
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+
+      expect(await within(dialog).findByText("Nenhum outro plano disponível neste ciclo.")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
+    });
+
     it("continuar o pagamento pendente da assinatura ativa grava o plano e o ciclo esperados no retorno", async () => {
       renderSubscription(
         subscription({
@@ -445,14 +522,17 @@ describe("SubscriptionView", () => {
       expect(readCheckoutExpectation()).toEqual({ plan: "profissional", interval: "annual" });
     });
 
-    it("desfaz a troca agendada com DELETE sem depender do corpo, avisa e relê a assinatura", async () => {
+    it("desfaz a troca agendada pelo botão fora do aviso anunciado, com DELETE sem depender do corpo, avisa e relê a assinatura e o /me", async () => {
       const calls = serveBilling(subscription({ scheduled_change: DOWNGRADE }), {
         [`DELETE ${SCHEDULED_CHANGE_PATH}`]: { reply: noContent, after: subscription() },
       });
       const user = userEvent.setup();
-      renderView();
+      const { client } = renderView();
+      client.setQueryData(["me"], { data: { name: "Ana" } });
 
-      await user.click(await screen.findByRole("button", { name: "Desfazer mudança agendada" }));
+      const undo = await screen.findByRole("button", { name: "Desfazer mudança agendada" });
+      expect(screen.getByRole("status")).not.toContainElement(undo);
+      await user.click(undo);
 
       await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
       expect(writesOf(calls)).toEqual([{ method: "DELETE", url: SCHEDULED_CHANGE_PATH, body: undefined }]);
@@ -460,6 +540,25 @@ describe("SubscriptionView", () => {
       expect(toast.success).toHaveBeenCalledTimes(1);
       expect(toast.error).not.toHaveBeenCalled();
       expect(router.refresh).toHaveBeenCalled();
+      expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
+    });
+
+    it("quando o desfazer é recusado, avisa o erro e relê a assinatura para mostrar o estado real", async () => {
+      const calls = serveBilling(subscription({ scheduled_change: DOWNGRADE }), {
+        [`DELETE ${SCHEDULED_CHANGE_PATH}`]: {
+          reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Conflict." }),
+          after: subscription(),
+        },
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      await user.click(await screen.findByRole("button", { name: "Desfazer mudança agendada" }));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Não há troca agendada/)));
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+      expect(subscriptionReads(calls)).toBe(2);
+      expect(toast.success).not.toHaveBeenCalled();
     });
   });
 
@@ -486,13 +585,14 @@ describe("SubscriptionView", () => {
         comment: "  caro demais  ",
         body: { reason: "too_expensive", comment: "caro demais" },
       },
-    ])("cancela $caso enviando o motivo e o comentário aparado, e a resposta atualiza a tela sem nova leitura", async ({ reason, comment, body }) => {
+    ])("cancela $caso enviando o motivo e o comentário aparado, a resposta atualiza a tela sem nova leitura e o /me é relido", async ({ reason, comment, body }) => {
       const canceled = subscription({ cancel_at_period_end: true });
       const calls = serveBilling(subscription(), {
         [`POST ${CANCEL_PATH}`]: { reply: () => fakeResponse(200, { data: canceled }), after: canceled },
       });
       const user = userEvent.setup();
-      renderView();
+      const { client } = renderView();
+      client.setQueryData(["me"], { data: { name: "Ana" } });
 
       const dialog = await openDialog(user, "Cancelar assinatura");
       await submitCancellation(user, dialog, reason, comment);
@@ -502,6 +602,7 @@ describe("SubscriptionView", () => {
       expect(screen.queryByRole("button", { name: "Trocar de plano" })).not.toBeInTheDocument();
       expect(writesOf(calls)).toEqual([{ method: "POST", url: CANCEL_PATH, body }]);
       expect(subscriptionReads(calls)).toBe(1);
+      expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
       expect(router.refresh).toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledTimes(1);
     });

@@ -7,12 +7,6 @@ import {
 } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 
-export const VALIDATION_ERROR = "VALIDATION_ERROR";
-
-export const RESOURCE_CONFLICT = "RESOURCE_CONFLICT";
-
-export const SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE";
-
 export const GATEWAY_UNAVAILABLE_MESSAGE =
   "Não foi possível abrir o pagamento agora. Tente de novo.";
 
@@ -54,15 +48,15 @@ export async function billingActionError(
 
   const body = await errorBody(response);
 
-  if (codeMatches(body, VALIDATION_ERROR, response.status, UNPROCESSABLE_ENTITY)) {
+  if (codeMatches(body, "VALIDATION_ERROR", response.status, UNPROCESSABLE_ENTITY)) {
     return new BillingActionError(parseApiError(body, messages.fallback));
   }
 
-  if (codeMatches(body, RESOURCE_CONFLICT, response.status, CONFLICT)) {
+  if (codeMatches(body, "RESOURCE_CONFLICT", response.status, CONFLICT)) {
     return new BillingActionError(messages.conflict);
   }
 
-  if (codeMatches(body, SERVICE_UNAVAILABLE, response.status, SERVICE_UNAVAILABLE_STATUS)) {
+  if (codeMatches(body, "SERVICE_UNAVAILABLE", response.status, SERVICE_UNAVAILABLE_STATUS)) {
     return new BillingActionError(messages.unavailable ?? messages.fallback);
   }
 

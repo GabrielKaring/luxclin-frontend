@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
-import { useState } from "react";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
-import type { ClinicAccess, PlanModule } from "@/shared/types/billing";
+import type { ClinicAccess } from "@/shared/types/billing";
 import {
   Button,
   LuxEmptyState,
@@ -26,10 +25,9 @@ const SUBSCRIPTION_SUBTITLE = "Plano, situação e pagamentos da assinatura da c
 
 interface SubscriptionContentProps {
   access: ClinicAccess | null;
-  lostModules: readonly PlanModule[];
 }
 
-function SubscriptionContent({ access, lostModules }: Readonly<SubscriptionContentProps>) {
+function SubscriptionContent({ access }: Readonly<SubscriptionContentProps>) {
   const { data, isPending, isError, isFetching, error, refetch } = useSubscription();
 
   if (isPending) return <LuxLinesSkeleton label="Carregando assinatura" />;
@@ -76,7 +74,7 @@ function SubscriptionContent({ access, lostModules }: Readonly<SubscriptionConte
         </div>
       )}
 
-      <SubscriptionDetails subscription={data} access={access} lostModules={lostModules} />
+      <SubscriptionDetails subscription={data} access={access} />
 
       <PaymentsTable payments={data.payments} />
     </div>
@@ -89,18 +87,15 @@ interface SubscriptionViewProps {
 
 export function SubscriptionView({ access }: Readonly<SubscriptionViewProps>) {
   const { data } = useSubscription();
-  const [lostModules, setLostModules] = useState<readonly PlanModule[]>([]);
 
   return (
     <div className="space-y-6">
       <LuxPageHeader
         title={SUBSCRIPTION_TITLE}
         subtitle={SUBSCRIPTION_SUBTITLE}
-        actions={
-          data ? <SubscriptionActions subscription={data} onScheduled={setLostModules} /> : undefined
-        }
+        actions={data ? <SubscriptionActions subscription={data} /> : undefined}
       />
-      <SubscriptionContent access={access} lostModules={lostModules} />
+      <SubscriptionContent access={access} />
     </div>
   );
 }

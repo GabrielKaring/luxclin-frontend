@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { INTERVAL_LABELS } from "@/shared/lib/billing/labels";
-import type { PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
+import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 import {
   Button,
   Dialog,
@@ -37,11 +37,10 @@ const INTERVAL_OPTIONS: readonly { value: PlanInterval; label: string }[] = [
 
 interface ChangePlanBodyProps {
   current: CurrentPlan;
-  onScheduled: (lostModules: PlanModule[]) => void;
   onDismiss: () => void;
 }
 
-function ChangePlanBody({ current, onScheduled, onDismiss }: Readonly<ChangePlanBodyProps>) {
+function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
   const plans = usePlans();
   const change = useChangePlan();
   const [interval, selectInterval] = useState<PlanInterval>(current.interval ?? "monthly");
@@ -75,7 +74,7 @@ function ChangePlanBody({ current, onScheduled, onDismiss }: Readonly<ChangePlan
       { plan: target.code, interval },
       {
         onSuccess: (result) => {
-          if (result.kind === "scheduled") onScheduled(result.lostModules);
+          if (result.kind === "scheduled") onDismiss();
         },
       },
     );
@@ -141,7 +140,6 @@ export function ChangePlanDialog({
   open,
   onOpenChange,
   current,
-  onScheduled,
 }: Readonly<ChangePlanDialogProps>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -150,14 +148,7 @@ export function ChangePlanDialog({
           <DialogTitle>Trocar de plano</DialogTitle>
           <DialogDescription>Escolha o novo plano e o ciclo de cobrança.</DialogDescription>
         </DialogHeader>
-        <ChangePlanBody
-          current={current}
-          onScheduled={(modules) => {
-            onScheduled(modules);
-            onOpenChange(false);
-          }}
-          onDismiss={() => onOpenChange(false)}
-        />
+        <ChangePlanBody current={current} onDismiss={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );

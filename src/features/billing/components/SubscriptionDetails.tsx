@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { cn } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
-import type { BillingSubscription, ClinicAccess, PlanModule } from "@/shared/types/billing";
+import type { BillingSubscription, ClinicAccess } from "@/shared/types/billing";
 import { CARD_FRAME } from "@/shared/ui";
 import { MISSING_VALUE } from "../lib/format";
 import { periodDetails } from "../lib/period";
@@ -25,14 +25,9 @@ function Detail({ term, children }: Readonly<{ term: string; children: ReactNode
 interface SubscriptionDetailsProps {
   subscription: BillingSubscription;
   access: ClinicAccess | null;
-  lostModules: readonly PlanModule[];
 }
 
-export function SubscriptionDetails({
-  subscription,
-  access,
-  lostModules,
-}: Readonly<SubscriptionDetailsProps>) {
+export function SubscriptionDetails({ subscription, access }: Readonly<SubscriptionDetailsProps>) {
   const timeZone = useClinicTimezone();
 
   return (
@@ -61,7 +56,7 @@ export function SubscriptionDetails({
       {subscription.scheduledChange && (
         <ScheduledChangeNotice
           change={subscription.scheduledChange}
-          lostModules={lostModules}
+          currentPlan={subscription.plan}
         />
       )}
 

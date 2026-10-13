@@ -11,9 +11,6 @@ import {
   codeMatches,
   errorBody,
   GATEWAY_UNAVAILABLE_MESSAGE,
-  RESOURCE_CONFLICT,
-  SERVICE_UNAVAILABLE,
-  VALIDATION_ERROR,
 } from "./apiError";
 
 const MISSING_DOCUMENT_MESSAGE = "Complete o CNPJ nos dados da clínica antes de assinar.";
@@ -53,17 +50,17 @@ export async function checkoutError(response: Response): Promise<CheckoutError> 
 
   const body = await errorBody(response);
 
-  if (codeMatches(body, VALIDATION_ERROR, response.status, UNPROCESSABLE_ENTITY)) {
+  if (codeMatches(body, "VALIDATION_ERROR", response.status, UNPROCESSABLE_ENTITY)) {
     return missingDocument(body)
       ? new CheckoutError(MISSING_DOCUMENT_MESSAGE, { missingClinicDocument: true })
       : new CheckoutError(parseApiError(body, FALLBACK_MESSAGE));
   }
 
-  if (codeMatches(body, RESOURCE_CONFLICT, response.status, CONFLICT)) {
+  if (codeMatches(body, "RESOURCE_CONFLICT", response.status, CONFLICT)) {
     return new CheckoutError(ACTIVE_SUBSCRIPTION_MESSAGE, { hasActiveSubscription: true });
   }
 
-  if (codeMatches(body, SERVICE_UNAVAILABLE, response.status, SERVICE_UNAVAILABLE_STATUS)) {
+  if (codeMatches(body, "SERVICE_UNAVAILABLE", response.status, SERVICE_UNAVAILABLE_STATUS)) {
     return new CheckoutError(GATEWAY_UNAVAILABLE_MESSAGE);
   }
 

@@ -1,11 +1,5 @@
-import { navigableUrl, planModules, record, cents, scheduledChange } from "@/shared/lib/billing/normalize";
-import type {
-  BillingPlan,
-  PlanCode,
-  PlanInterval,
-  PlanModule,
-  ScheduledChange,
-} from "@/shared/types/billing";
+import { navigableUrl, record, cents } from "@/shared/lib/billing/normalize";
+import type { BillingPlan, PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
 import { BillingActionError, GATEWAY_UNAVAILABLE_MESSAGE } from "./apiError";
 import { COMING_SOON_MODULES, COMING_SOON_PLAN, priceFor } from "./plans";
 
@@ -21,7 +15,7 @@ export interface CurrentPlan {
 
 export type ChangePlanResult =
   | { kind: "checkout"; checkoutUrl: string; amountCents: number | null }
-  | { kind: "scheduled"; scheduledChange: ScheduledChange | null; lostModules: PlanModule[] };
+  | { kind: "scheduled" };
 
 export const ANNUAL_TO_MONTHLY_MESSAGE =
   "Para passar do anual para o mensal, só cancelando no fim do período pago e assinando de novo.";
@@ -82,9 +76,5 @@ export function changePlanResult(body: unknown): ChangePlanResult {
     return { kind: "checkout", checkoutUrl, amountCents: cents(data.amount_cents) };
   }
 
-  return {
-    kind: "scheduled",
-    scheduledChange: scheduledChange(data?.scheduled_change),
-    lostModules: planModules(data?.lost_modules),
-  };
+  return { kind: "scheduled" };
 }

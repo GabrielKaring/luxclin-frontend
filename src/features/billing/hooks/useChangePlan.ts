@@ -1,8 +1,9 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/shared/api";
+import { BILLING_SUBSCRIPTION_KEY } from "@/shared/lib/queryKeys";
 import { billingActionError } from "../lib/apiError";
 import {
   CHANGE_PLAN_MESSAGES,
@@ -15,6 +16,7 @@ import { useRefreshSubscription } from "./useRefreshSubscription";
 const SCHEDULED_MESSAGE = "Troca de plano agendada para o fim do período pago.";
 
 export function useChangePlan() {
+  const queryClient = useQueryClient();
   const refresh = useRefreshSubscription();
 
   return useMutation<ChangePlanResult, Error, PlanTarget>({
@@ -30,7 +32,10 @@ export function useChangePlan() {
       return changePlanResult(await response.json().catch(() => null));
     },
     onSuccess: (result) => {
-      if (result.kind !== "scheduled") return;
+      if (result.kind === "checkout") {
+        void queryClient.invalidateQueries({ queryKey: [BILLING_SUBSCRIPTION_KEY] });
+        return;
+      }
 
       toast.success(SCHEDULED_MESSAGE);
       refresh();
