@@ -290,13 +290,18 @@ describe("SubscriptionView", () => {
   });
 
   it.each([
-    { caso: "cancelada", overrides: { status: "canceled" } },
-    { caso: "bloqueada", overrides: { status: "blocked" } },
-    { caso: "ativa com cancelamento agendado", overrides: { cancel_at_period_end: true } },
-  ])("oferece reativar pelos planos à assinatura $caso", async ({ overrides }) => {
+    { caso: "cancelada", overrides: { status: "canceled" }, text: "Assine de novo para voltar a usar todos os recursos do seu plano." },
+    { caso: "bloqueada", overrides: { status: "blocked" }, text: "Assine de novo para voltar a usar todos os recursos do seu plano." },
+    {
+      caso: "ativa com cancelamento agendado",
+      overrides: { cancel_at_period_end: true },
+      text: "Assine de novo para continuar depois do fim do período pago. Os dias pagos que faltam viram crédito na assinatura nova e, em outro plano, são convertidos pelo preço dele.",
+    },
+  ])("oferece reativar pelos planos à assinatura $caso, com crédito dos dias pagos só no cancelamento agendado", async ({ overrides, text }) => {
     renderSubscription(subscription(overrides));
 
     expect(await screen.findByRole("link", { name: "Reativar" })).toHaveAttribute("href", "/billing/plans");
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it.each([
@@ -396,7 +401,7 @@ describe("SubscriptionView", () => {
       expect(within(dialog).queryByRole("button", { name: "Confirmar troca" })).not.toBeInTheDocument();
     });
 
-    it("no downgrade avisa dos módulos perdidos antes de confirmar e, aceito, relê assinatura e /me e mostra a troca agendada com os módulos perdidos", async () => {
+    it("no downgrade avisa dos módulos perdidos antes de confirmar e, aceito, relê assinatura e /me, mostra a troca agendada e avisa a data no fuso da clínica e os módulos que deixam de valer nela", async () => {
       const calls = serveBilling(subscription(), {
         [`POST ${CHANGE_PATH}`]: {
           reply: () => fakeResponse(200, { data: { scheduled_change: DOWNGRADE, lost_modules: ["financial", "client_portal"] } }),
@@ -428,6 +433,9 @@ describe("SubscriptionView", () => {
       expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
       expect(router.refresh).toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledTimes(1);
+      expect(toast.success).toHaveBeenCalledWith(
+        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Cliente deixam de valer nessa data: exporte os dados antes.",
+      );
     });
 
     it("conta os três módulos do Premium, que não está à venda, ao avisar o que a clínica perde trocando dele", async () => {
@@ -489,7 +497,7 @@ describe("SubscriptionView", () => {
       expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
     });
 
-    it("do mensal para o anual mostra o valor proporcional, relê a assinatura e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
+    it("do mensal para o anual mostra o valor do plano anual e que os dias pagos da mensal somam ao período, relê a assinatura e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
       const calls = serveBilling(subscription(), {
         [`POST ${CHANGE_PATH}`]: {
           reply: () => fakeResponse(201, { data: { checkout_url: UPGRADE_CHECKOUT_URL, amount_cents: 5033 } }),
@@ -505,7 +513,9 @@ describe("SubscriptionView", () => {
       await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
 
       const pay = await within(dialog).findByRole("button", { name: "Ir para o pagamento" });
-      expect(dialog).toHaveTextContent(/R\$\s50,33/);
+      expect(dialog).toHaveTextContent(/Valor do plano Profissional \(anual\):\sR\$\s50,33\./);
+      expect(dialog).toHaveTextContent("Os dias pagos que faltam da mensal são somados ao período anual.");
+      expect(dialog).not.toHaveTextContent(/Valor proporcional/);
       await waitFor(() => expect(subscriptionReads(calls)).toBe(2));
       expect(navigateToExternal).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
@@ -517,6 +527,24 @@ describe("SubscriptionView", () => {
       expect(writesOf(calls)).toEqual([
         { method: "POST", url: CHANGE_PATH, body: { plan: "profissional", interval: "annual" } },
       ]);
+    });
+
+    it("no upgrade dentro do mesmo ciclo mostra o valor proporcional da troca, sem falar em dias somados ao período", async () => {
+      serveBilling(subscription({ plan: "essencial" }), {
+        [`POST ${CHANGE_PATH}`]: {
+          reply: () => fakeResponse(201, { data: { checkout_url: UPGRADE_CHECKOUT_URL, amount_cents: 5033 } }),
+        },
+      });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await user.click(await within(dialog).findByRole("radio", { name: /Profissional/ }));
+      await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
+
+      await within(dialog).findByRole("button", { name: "Ir para o pagamento" });
+      expect(dialog).toHaveTextContent(/Valor proporcional da troca para o plano Profissional \(mensal\):\sR\$\s50,33\./);
+      expect(dialog).not.toHaveTextContent(/somados ao período anual/);
     });
 
     it("recusa o endereço de pagamento da troca que não é http(s): mostra o erro no diálogo e não oferece sair para ele", async () => {

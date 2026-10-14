@@ -49,6 +49,7 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
     return (
       <ChangePlanPayment
         target={change.variables}
+        current={current}
         checkoutUrl={change.data.checkoutUrl}
         amountCents={change.data.amountCents}
         onDismiss={onDismiss}
@@ -75,7 +76,7 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
       { plan: target.code, interval: billingInterval },
       {
         onSuccess: (result) => {
-          if (result.kind === "scheduled") onDismiss();
+          if (result.kind !== "checkout") onDismiss();
         },
       },
     );

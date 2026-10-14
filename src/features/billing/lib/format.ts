@@ -1,7 +1,9 @@
-import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
+import { INTERVAL_LABELS, MODULE_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { calendarDate } from "@/shared/lib/datetime";
 import { formatDate } from "@/shared/lib/utils";
-import type { PaymentReversal, PlanCode, PlanInterval } from "@/shared/types/billing";
+import type { PaymentReversal, PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
+
+const MODULE_LIST = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" });
 
 const PAYMENT_METHOD_LABELS = new Map<string, string>([
   ["card", "Cartão"],
@@ -19,6 +21,10 @@ export function billingDate(iso: string | null, timeZone?: string): string | nul
   if (!iso || Number.isNaN(Date.parse(iso))) return null;
 
   return formatDate(calendarDate(iso, timeZone));
+}
+
+export function moduleList(modules: readonly PlanModule[]): string {
+  return MODULE_LIST.format(modules.map((module) => MODULE_LABELS[module]));
 }
 
 export function paymentMethodLabel(method: string | null): string {

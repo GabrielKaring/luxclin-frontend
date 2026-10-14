@@ -1,7 +1,8 @@
 import { COMING_SOON_MODULES, COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
-import { navigableUrl, record, cents } from "@/shared/lib/billing/normalize";
+import { cents, navigableUrl, planModules, record, text } from "@/shared/lib/billing/normalize";
 import type { BillingPlan, PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
 import { BillingActionError, GATEWAY_UNAVAILABLE_MESSAGE } from "./apiError";
+import { billingDate, moduleList } from "./format";
 import { priceFor } from "./plans";
 
 export interface PlanTarget {
@@ -16,7 +17,8 @@ export interface CurrentPlan {
 
 export type ChangePlanResult =
   | { kind: "checkout"; checkoutUrl: string; amountCents: number | null }
-  | { kind: "scheduled" };
+  | { kind: "scheduled"; effectiveAt: string | null; lostModules: PlanModule[] }
+  | { kind: "undone" };
 
 export const ANNUAL_TO_MONTHLY_MESSAGE =
   "Para passar do anual para o mensal, só cancelando no fim do período pago e assinando de novo.";
@@ -32,6 +34,10 @@ export const CHANGE_PLAN_MESSAGES = {
 
 export function blocksIntervalChange(current: CurrentPlan, interval: PlanInterval): boolean {
   return current.interval === "annual" && interval === "monthly";
+}
+
+export function isMonthlyToAnnual(current: CurrentPlan, target: PlanTarget): boolean {
+  return current.interval === "monthly" && target.interval === "annual";
 }
 
 function isSmallerPlan(
@@ -112,5 +118,32 @@ export function changePlanResult(body: unknown): ChangePlanResult {
     return { kind: "checkout", checkoutUrl, amountCents: cents(data.amount_cents) };
   }
 
-  return { kind: "scheduled" };
+  if (data && "scheduled_change" in data && data.scheduled_change === null) {
+    return { kind: "undone" };
+  }
+
+  return {
+    kind: "scheduled",
+    effectiveAt: text(record(data?.scheduled_change)?.effective_at),
+    lostModules: planModules(data?.lost_modules),
+  };
+}
+
+export function changePlanSuccessMessage(
+  result: Exclude<ChangePlanResult, { kind: "checkout" }>,
+  timeZone?: string,
+): string {
+  if (result.kind === "undone") return "A troca de plano agendada foi desfeita.";
+
+  const effectiveAt = billingDate(result.effectiveAt, timeZone);
+  const scheduled = effectiveAt
+    ? `Troca de plano agendada para ${effectiveAt}.`
+    : "Troca de plano agendada para a próxima cobrança.";
+
+  if (result.lostModules.length === 0) return scheduled;
+
+  const verb = result.lostModules.length === 1 ? "deixa" : "deixam";
+  const when = effectiveAt ? "nessa data" : "com a troca";
+
+  return `${scheduled} ${moduleList(result.lostModules)} ${verb} de valer ${when}: exporte os dados antes.`;
 }

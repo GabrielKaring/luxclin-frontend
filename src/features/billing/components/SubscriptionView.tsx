@@ -79,7 +79,7 @@ function SubscriptionContent({ access }: Readonly<SubscriptionContentProps>) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-neutral-600">
             {isCancellationScheduled(data)
-              ? "Assine de novo para continuar com o seu plano depois do fim do período pago."
+              ? "Assine de novo para continuar depois do fim do período pago. Os dias pagos que faltam viram crédito na assinatura nova e, em outro plano, são convertidos pelo preço dele."
               : "Assine de novo para voltar a usar todos os recursos do seu plano."}
           </p>
           <Button asChild>
