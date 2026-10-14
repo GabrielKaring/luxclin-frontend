@@ -19,11 +19,11 @@ export async function uploadPhotos({
   type,
   onProgress,
 }: UploadArgs): Promise<void> {
-  const compressed = await Promise.all(files.map(compressImage));
-
   const form = new FormData();
   form.append("type", type);
-  compressed.forEach((file) => form.append("photos[]", file));
+  for (const file of files) {
+    form.append("photos[]", await compressImage(file));
+  }
 
   const url = `/api/proxy/api/v1/appointments/${appointmentId}/records/${recordId}/photos`;
 

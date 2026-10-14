@@ -8,6 +8,28 @@ import { formatDate } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { ClientListItem } from "@/shared/types/client";
 
+export function ClientBadges({ client }: Readonly<{ client: ClientListItem }>) {
+  return (
+    <>
+      {client.is_vip && (
+        <LuxBadge variant="primary" className="shrink-0">
+          VIP
+        </LuxBadge>
+      )}
+      {client.is_new && (
+        <LuxBadge variant="info" className="shrink-0">
+          Nova
+        </LuxBadge>
+      )}
+      {!client.is_active && (
+        <LuxBadge variant="danger" className="shrink-0">
+          Inativo
+        </LuxBadge>
+      )}
+    </>
+  );
+}
+
 export function ClientRow({ client }: Readonly<{ client: ClientListItem }>) {
   const timeZone = useClinicTimezone();
   const lastVisit = client.last_visit
@@ -27,21 +49,7 @@ export function ClientRow({ client }: Readonly<{ client: ClientListItem }>) {
               >
                 {client.full_name}
               </Link>
-              {client.is_vip && (
-                <LuxBadge variant="primary" className="shrink-0">
-                  VIP
-                </LuxBadge>
-              )}
-              {client.is_new && (
-                <LuxBadge variant="info" className="shrink-0">
-                  Nova
-                </LuxBadge>
-              )}
-              {!client.is_active && (
-                <LuxBadge variant="danger" className="shrink-0">
-                  Inativo
-                </LuxBadge>
-              )}
+              <ClientBadges client={client} />
             </div>
             <p className="text-caption">
               {client.age !== null ? `${client.age} anos` : "Idade não informada"}

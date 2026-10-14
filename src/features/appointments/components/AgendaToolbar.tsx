@@ -67,7 +67,7 @@ function FilterSelect({
 }: Readonly<FilterSelectProps>) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
-      <SelectTrigger className="w-44" aria-label={label}>
+      <SelectTrigger className="w-full sm:w-44" aria-label={label}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
