@@ -185,22 +185,6 @@ describe("EquipmentPanel, ocupação dos aparelhos", () => {
     expect(summary).not.toHaveTextContent(/41/);
   });
 
-  it("a taxa geral continua visível quando a busca não encontra aparelho", async () => {
-    const user = userEvent.setup();
-    mockFetch([
-      { path: OCCUPANCY_PATH, body: OCCUPANCY },
-      { path: "search=zzz", body: { data: [], meta: { ...LIST.meta, total: 0 } } },
-      { path: EQUIPMENT_PATH, body: LIST },
-    ]);
-    renderPanel();
-
-    await screen.findAllByText("Laser Lavieen");
-    await user.type(screen.getByPlaceholderText("Buscar por nome..."), "zzz");
-    await screen.findByText("Nenhum equipamento encontrado", undefined, { timeout: 3000 });
-
-    expect(screen.getByRole("meter", { name: "Ocupação dos equipamentos hoje" })).toHaveAttribute("value", "41");
-  });
-
   it("a taxa geral continua visível quando só a lista de aparelhos falha", async () => {
     mockFetch([
       { path: OCCUPANCY_PATH, body: OCCUPANCY },

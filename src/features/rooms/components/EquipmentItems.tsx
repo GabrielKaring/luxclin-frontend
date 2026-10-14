@@ -15,6 +15,10 @@ export interface EquipmentItemHandlers {
   onDelete: (equipment: Equipment) => void;
 }
 
+function equipmentLocation(equipment: Equipment): string {
+  return equipment.room?.name ?? "Portátil";
+}
+
 function ActiveToggle({
   equipment,
   busy,
@@ -45,7 +49,7 @@ export function EquipmentRow({
       <LuxTd className="font-medium">{equipment.name}</LuxTd>
       <LuxTd className="text-neutral-600">{equipment.model ?? "—"}</LuxTd>
       <LuxTd className="text-neutral-600">{equipment.serial_number ?? "—"}</LuxTd>
-      <LuxTd className="text-neutral-600">{equipment.room?.name ?? "Portátil"}</LuxTd>
+      <LuxTd className="text-neutral-600">{equipmentLocation(equipment)}</LuxTd>
       <LuxTd className="lux-num text-neutral-600">{equipment.sessions_count}</LuxTd>
       <LuxTd className="min-w-56 max-w-72">
         <EquipmentOccupancyCell state={occupancyOf(equipment.id)} />
@@ -84,7 +88,7 @@ function EquipmentCard({
         <p className="truncate font-medium">{equipment.name}</p>
         {details && <p className="truncate text-neutral-600">{details}</p>}
         <p className="text-caption">
-          {equipment.room?.name ?? "Portátil"} ·{" "}
+          {equipmentLocation(equipment)} ·{" "}
           <span className="lux-num">{equipment.sessions_count}</span>{" "}
           {equipment.sessions_count === 1 ? "sessão" : "sessões"}
         </p>

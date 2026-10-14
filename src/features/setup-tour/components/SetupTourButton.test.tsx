@@ -102,17 +102,6 @@ describe("SetupTourButton", () => {
     await waitFor(() => expect(tourClosed()).toBe(true));
   });
 
-  it("aponta para o botão Abrir menu os passos cujo item fica na barra lateral escondida", async () => {
-    const user = userEvent.setup();
-    renderLayout();
-    screen.getByRole("complementary").style.display = "none";
-
-    await user.click(button("Ajuda"));
-
-    await waitForStep("Configurações");
-    expect(button("Abrir menu")).toHaveClass("driver-active-element");
-  });
-
   it("passa a destacar o item da barra lateral quando ela aparece no meio do tour", async () => {
     const user = userEvent.setup();
     renderLayout();

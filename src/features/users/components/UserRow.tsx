@@ -19,7 +19,7 @@ export interface UserRowProps {
 
 export function UserRow(props: Readonly<UserRowProps>) {
   const { user, onEdit } = props;
-  const { canManage, roleOutsideStaff } = useUserItem(props);
+  const { canManage, roleOutsideStaff, blockReason } = useUserItem(props);
 
   return (
     <LuxTr className="hover:bg-neutral-50">
@@ -27,7 +27,7 @@ export function UserRow(props: Readonly<UserRowProps>) {
       <LuxTd className="text-neutral-600">{user.email}</LuxTd>
       <LuxTd>{roleLabel(user.roles?.[0])}</LuxTd>
       <LuxTd>
-        <UserActiveToggle {...props} />
+        <UserActiveToggle {...props} canManage={canManage} blockReason={blockReason} />
       </LuxTd>
       {canManage && (
         <LuxTd className="text-right">
@@ -42,7 +42,7 @@ export function UserRow(props: Readonly<UserRowProps>) {
 
 export function UserCard(props: Readonly<UserRowProps>) {
   const { user, onEdit } = props;
-  const { canManage, roleOutsideStaff } = useUserItem(props);
+  const { canManage, roleOutsideStaff, blockReason } = useUserItem(props);
 
   return (
     <li className="space-y-2 px-4 py-3.5 text-body-sm">
@@ -56,7 +56,7 @@ export function UserCard(props: Readonly<UserRowProps>) {
           <EditUserButton user={user} disabled={props.busy || roleOutsideStaff} onEdit={onEdit} />
         )}
       </div>
-      <UserActiveToggle {...props} />
+      <UserActiveToggle {...props} canManage={canManage} blockReason={blockReason} />
     </li>
   );
 }
@@ -70,10 +70,14 @@ function useUserItem({ user, currentUserId, actorLoaded, actorIsOwner }: Readonl
   return { canManage, roleOutsideStaff, blockReason };
 }
 
-function UserActiveToggle(props: Readonly<UserRowProps>) {
-  const { user, actorLoaded, busy, onToggleActive } = props;
-  const { canManage, blockReason } = useUserItem(props);
-
+function UserActiveToggle({
+  user,
+  actorLoaded,
+  busy,
+  onToggleActive,
+  canManage,
+  blockReason,
+}: Readonly<UserRowProps & { canManage: boolean; blockReason: string | undefined }>) {
   return (
     <div className="flex items-center gap-2">
       <LuxToggle

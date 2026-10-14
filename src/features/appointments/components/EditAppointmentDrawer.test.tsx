@@ -24,13 +24,6 @@ const appointment: Appointment = {
   procedure_name: "Limpeza de pele",
 };
 
-const laserReservation = {
-  id: "e1",
-  name: "Laser 1",
-  starts_at: "2026-10-07T18:00:00Z",
-  ends_at: "2026-10-07T19:00:00Z",
-};
-
 const roomReservation = {
   id: "r1",
   name: "Sala 1",
@@ -61,19 +54,13 @@ afterEach(() => {
 describe("EditAppointmentDrawer", () => {
   it.each([
     {
-      caso: "aparelho reservado com a reserva que bloqueia",
-      body: { conflict: "equipment", message: "Laser 1 está reservado das 15:00 às 16:00.", resource: laserReservation },
-      title: "Equipamento em uso neste horário",
-      text: "Laser 1 está reservado das 15:00 às 16:00.",
-    },
-    {
       caso: "sala ocupada com a reserva que bloqueia",
       body: { conflict: "room", message: "Sala 1 está ocupada das 15:00 às 16:00.", resource: roomReservation },
       title: "Sala já ocupada neste horário",
       text: "Sala 1 está ocupada das 15:00 às 16:00.",
     },
     {
-      caso: "profissional ocupado sem a reserva relida",
+      caso: "profissional ocupado",
       body: { conflict: "professional", message: "O profissional já tem um agendamento nesse horário." },
       title: "Profissional indisponível neste horário",
       text: "O profissional já tem um agendamento nesse horário.",

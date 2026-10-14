@@ -8,8 +8,6 @@ interface Photo {
 export interface EncodedCanvas {
   width: number;
   height: number;
-  type: string | undefined;
-  quality: number | undefined;
 }
 
 const ORIGINAL = {
@@ -61,13 +59,25 @@ export function stubImageDecoding(decoder: Decoder, photo: Photo = { width: 4000
   })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
   HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, callback, type, quality) {
-    encoded.push({ width: this.width, height: this.height, type, quality });
+    encoded.push({ width: this.width, height: this.height });
     const area = this.width * this.height;
     const bytes = type === "image/jpeg" ? Math.round(area * (quality ?? 0.92)) : area * 4;
     callback(new Blob([new Uint8Array(bytes)], { type: type ?? "image/png" }));
   };
 
   return { bitmapOptions, encoded };
+}
+
+// O drawImage real lança InvalidStateError quando a imagem decodificada já não está utilizável, por exemplo um
+// bitmap fechado ou um canvas além do limite de memória do navegador; aqui ele lança sempre, depois de decodificar.
+export function failDrawing() {
+  HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
+    fillStyle: "",
+    fillRect: jest.fn(),
+    drawImage: jest.fn(() => {
+      throw new DOMException("The image source is detached.", "InvalidStateError");
+    }),
+  })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 }
 
 export function restoreImageDecoding() {

@@ -19,6 +19,10 @@ function paymentKey(payment: SubscriptionPayment, index: number): string {
   return `${payment.paidAt ?? "sem-data"}-${index}`;
 }
 
+function paidAtLabel(payment: SubscriptionPayment, timeZone: string | undefined): string {
+  return billingDate(payment.paidAt, timeZone) ?? MISSING_VALUE;
+}
+
 function PaymentAmount({ payment }: Readonly<{ payment: SubscriptionPayment }>) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -59,7 +63,7 @@ function PaymentCardList({
       {payments.map((payment, index) => (
         <li key={paymentKey(payment, index)} className="space-y-1 px-4 py-3.5 text-body-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium">{billingDate(payment.paidAt, timeZone) ?? MISSING_VALUE}</span>
+            <span className="font-medium">{paidAtLabel(payment, timeZone)}</span>
             <PaymentAmount payment={payment} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -99,7 +103,7 @@ export function PaymentsTable({ payments }: Readonly<PaymentsTableProps>) {
               <tbody>
                 {payments.map((payment, index) => (
                   <LuxTr key={paymentKey(payment, index)}>
-                    <LuxTd>{billingDate(payment.paidAt, timeZone) ?? MISSING_VALUE}</LuxTd>
+                    <LuxTd>{paidAtLabel(payment, timeZone)}</LuxTd>
                     <LuxTd>
                       <PaymentAmount payment={payment} />
                     </LuxTd>
