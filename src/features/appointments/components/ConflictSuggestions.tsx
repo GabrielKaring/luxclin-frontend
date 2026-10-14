@@ -5,6 +5,7 @@ import { formatTime } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface ConflictSuggestionsProps {
+  title: string;
   message: string;
   suggestions: string[];
   onDismiss: () => void;
@@ -12,6 +13,7 @@ interface ConflictSuggestionsProps {
 }
 
 export function ConflictSuggestions({
+  title,
   message,
   suggestions,
   onDismiss,
@@ -21,7 +23,7 @@ export function ConflictSuggestions({
 
   return (
     <div className="flex flex-col gap-2">
-      <LuxConflictBanner title="Conflito de recurso" message={message} onDismiss={onDismiss} />
+      <LuxConflictBanner title={title} message={message} onDismiss={onDismiss} />
       {suggestions.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <p id="suggestions-label" className="text-caption text-neutral-600">
