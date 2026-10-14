@@ -12,6 +12,8 @@ import type { CancelSubscriptionValues } from "../schemas";
 export const CANCEL_MESSAGES = {
   conflict: "A assinatura já foi cancelada ou não pode ser cancelada agora.",
   fallback: "Não foi possível cancelar a assinatura. Tente de novo.",
+  unavailable:
+    "Não foi possível falar com o gateway de pagamento, e a assinatura não foi cancelada. Tente de novo em alguns minutos.",
 };
 
 function readSubscription(body: unknown): BillingSubscription | null | undefined {

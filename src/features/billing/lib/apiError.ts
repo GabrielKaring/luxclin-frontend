@@ -25,6 +25,10 @@ export interface BillingActionMessages {
   unavailable?: string;
 }
 
+function backMessage(message: unknown): string | null {
+  return typeof message === "string" && message.trim() ? message : null;
+}
+
 export async function billingActionError(
   response: Response,
   messages: BillingActionMessages,
@@ -43,7 +47,7 @@ export async function billingActionError(
   }
 
   if (codeMatches(body.code, "RESOURCE_CONFLICT", response.status, CONFLICT)) {
-    return new BillingActionError(messages.conflict);
+    return new BillingActionError(backMessage(body.message) ?? messages.conflict);
   }
 
   if (codeMatches(body.code, "SERVICE_UNAVAILABLE", response.status, SERVICE_UNAVAILABLE_STATUS)) {

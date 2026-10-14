@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { MODULE_LABELS } from "@/shared/lib/billing/labels";
@@ -445,19 +445,48 @@ describe("SubscriptionView", () => {
     });
 
     it("trocar o ciclo desfaz o plano escolhido e só deixa confirmar depois de escolher de novo", async () => {
-      const calls = serveBilling(subscription());
+      const calls = serveBilling(subscription({ plan: "essencial" }));
       const user = userEvent.setup();
       renderView();
 
       const dialog = await openDialog(user, "Trocar de plano");
-      await user.click(await within(dialog).findByRole("radio", { name: /Essencial/ }));
+      await user.click(await within(dialog).findByRole("radio", { name: /Profissional/ }));
       expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeEnabled();
 
       await user.click(within(dialog).getByRole("button", { name: "Anual" }));
 
-      expect(within(dialog).getByRole("radio", { name: /Essencial/ })).not.toBeChecked();
+      expect(within(dialog).getByRole("radio", { name: /Profissional/ })).not.toBeChecked();
       expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
       expect(writesOf(calls)).toEqual([]);
+    });
+
+    it("do Profissional mensal no ciclo Anual não oferece o Essencial, que é menor, e oferece o Profissional anual", async () => {
+      serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await within(dialog).findByRole("radio", { name: /Essencial/ });
+      await user.click(within(dialog).getByRole("button", { name: "Anual" }));
+
+      expect(within(dialog).getAllByRole("radio")).toEqual([within(dialog).getByRole("radio", { name: /Profissional/ })]);
+      expect(dialog).not.toHaveTextContent(/troque o plano no ciclo atual/);
+    });
+
+    it("explica que o plano menor se troca no ciclo atual quando trocar o ciclo deixaria só planos menores", async () => {
+      const monthlyOnlyProfissional = { ...PLANS.data[1], prices: [PLANS.data[1].prices[0]] };
+      serveBilling(subscription(), {}, () => fakeResponse(200, { data: [PLANS.data[0], monthlyOnlyProfissional] }));
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      await within(dialog).findByRole("radio", { name: /Essencial/ });
+      await user.click(within(dialog).getByRole("button", { name: "Anual" }));
+
+      expect(dialog).toHaveTextContent("Para ir a um plano menor, troque o plano no ciclo atual e, depois, o ciclo.");
+      expect(within(dialog).queryByText("Nenhum outro plano disponível neste ciclo.")).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Confirmar troca" })).toBeDisabled();
     });
 
     it("do mensal para o anual mostra o valor proporcional, relê a assinatura e, em Ir para o pagamento, grava o plano e o ciclo esperados e sai para o checkout", async () => {
@@ -510,9 +539,14 @@ describe("SubscriptionView", () => {
 
     it.each([
       {
-        caso: "409 RESOURCE_CONFLICT",
-        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Conflict." }),
-        text: /não está disponível para a assinatura atual/,
+        caso: "409 com o motivo do back",
+        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "A assinatura já tem uma troca agendada." }),
+        text: "A assinatura já tem uma troca agendada.",
+      },
+      {
+        caso: "409 sem motivo",
+        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT" }),
+        text: "Essa troca não está disponível para a assinatura atual.",
       },
       {
         caso: "503 SERVICE_UNAVAILABLE",
@@ -615,10 +649,10 @@ describe("SubscriptionView", () => {
       expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
     });
 
-    it("quando o desfazer é recusado, avisa o erro e relê a assinatura para mostrar o estado real", async () => {
+    it("quando o desfazer é recusado, avisa o motivo do back e relê a assinatura para mostrar o estado real", async () => {
       const calls = serveBilling(subscription({ scheduled_change: DOWNGRADE }), {
         [`DELETE ${SCHEDULED_CHANGE_PATH}`]: {
-          reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Conflict." }),
+          reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "O downgrade já foi cobrado e não pode ser desfeito." }),
           after: subscription(),
         },
       });
@@ -627,7 +661,7 @@ describe("SubscriptionView", () => {
 
       await user.click(await screen.findByRole("button", { name: "Desfazer mudança agendada" }));
 
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Não há troca agendada/)));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("O downgrade já foi cobrado e não pode ser desfeito."));
       await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
       expect(subscriptionReads(calls)).toBe(2);
       expect(toast.success).not.toHaveBeenCalled();
@@ -646,6 +680,24 @@ describe("SubscriptionView", () => {
       await user.click(within(dialog).getByRole("button", { name: "Cancelar assinatura" }));
 
       expect(await within(dialog).findByText("Escolha o motivo do cancelamento.")).toBeInTheDocument();
+      expect(writesOf(calls)).toEqual([]);
+    });
+
+    it("recusa no cliente o comentário acima de 1000 caracteres, marca o campo e não envia", async () => {
+      const calls = serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+      const comment = within(dialog).getByLabelText("Comentário (opcional)");
+      expect(comment).toHaveAttribute("maxLength", "1000");
+
+      await user.selectOptions(within(dialog).getByLabelText("Motivo do cancelamento"), "Outro motivo");
+      fireEvent.change(comment, { target: { value: "a".repeat(1001) } });
+      await user.click(within(dialog).getByRole("button", { name: "Cancelar assinatura" }));
+
+      expect(await within(dialog).findByText("O comentário deve ter no máximo 1000 caracteres.")).toBeInTheDocument();
+      expect(comment).toHaveAttribute("aria-invalid", "true");
       expect(writesOf(calls)).toEqual([]);
     });
 
@@ -681,9 +733,14 @@ describe("SubscriptionView", () => {
 
     it.each([
       {
-        caso: "409 RESOURCE_CONFLICT",
-        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Conflict." }),
-        text: /já foi cancelada/,
+        caso: "409 com o motivo do back",
+        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "A assinatura já está cancelada." }),
+        text: "A assinatura já está cancelada.",
+      },
+      {
+        caso: "409 com motivo em branco",
+        reply: () => fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "   " }),
+        text: "A assinatura já foi cancelada ou não pode ser cancelada agora.",
       },
       {
         caso: "422 VALIDATION_ERROR",
@@ -699,7 +756,7 @@ describe("SubscriptionView", () => {
       {
         caso: "503 SERVICE_UNAVAILABLE",
         reply: () => fakeResponse(503, { code: "SERVICE_UNAVAILABLE", message: "Gateway fora." }),
-        text: /Não foi possível cancelar a assinatura/,
+        text: "Não foi possível falar com o gateway de pagamento, e a assinatura não foi cancelada. Tente de novo em alguns minutos.",
       },
     ])("mostra no diálogo a mensagem do $caso e não dá a assinatura como cancelada", async ({ reply, text }) => {
       serveBilling(subscription(), { [`POST ${CANCEL_PATH}`]: { reply } });

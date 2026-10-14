@@ -21,8 +21,10 @@ import {
   ANNUAL_TO_MONTHLY_MESSAGE,
   blocksIntervalChange,
   CHANGE_PLAN_MESSAGES,
+  hidesSmallerPlans,
   lostModules,
   planOptions,
+  SMALLER_PLAN_INTERVAL_MESSAGE,
   type CurrentPlan,
 } from "../lib/changePlan";
 import { INTERVAL_OPTIONS } from "../lib/plans";
@@ -58,6 +60,8 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
   const available = plans.data ?? [];
   const options = planOptions(available, current, billingInterval);
   const target = options.find((plan) => plan.code === selectedPlan) ?? null;
+  const onlySmallerPlans =
+    options.length === 0 && hidesSmallerPlans(available, current, billingInterval);
 
   function chooseInterval(next: PlanInterval) {
     setBillingInterval(next);
@@ -97,7 +101,11 @@ function ChangePlanBody({ current, onDismiss }: Readonly<ChangePlanBodyProps>) {
         </div>
       )}
 
-      {!blocked && plans.data && (
+      {!blocked && plans.data && onlySmallerPlans && (
+        <p className="text-body-sm text-neutral-600">{SMALLER_PLAN_INTERVAL_MESSAGE}</p>
+      )}
+
+      {!blocked && plans.data && !onlySmallerPlans && (
         <PlanChoiceList
           plans={options}
           interval={billingInterval}

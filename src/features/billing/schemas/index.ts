@@ -20,7 +20,11 @@ export const cancelSubscriptionSchema = z.object({
   reason: z.enum(CANCELLATION_REASONS, {
     errorMap: () => ({ message: "Escolha o motivo do cancelamento." }),
   }),
-  comment: z.string().trim().optional(),
+  comment: z
+    .string()
+    .trim()
+    .max(1000, "O comentário deve ter no máximo 1000 caracteres.")
+    .optional(),
 });
 
 export type CancelSubscriptionValues = z.infer<typeof cancelSubscriptionSchema>;
