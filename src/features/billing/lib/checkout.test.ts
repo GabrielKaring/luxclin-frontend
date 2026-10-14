@@ -6,7 +6,7 @@ import { CheckoutError, checkoutError, checkoutUrl } from "./checkout";
 
 const MISSING_DOCUMENT = "Complete o CNPJ nos dados da clínica antes de assinar";
 const ACTIVE_SUBSCRIPTION =
-  "Sua clínica já tem uma assinatura em andamento. Se o pagamento estiver pendente, o cartão será cobrado de novo automaticamente; se a cobrança continuar falhando, você poderá assinar de novo.";
+  "Sua clínica já tem uma assinatura ativa e paga. Para mudar de plano, use Trocar de plano em Minha assinatura.";
 const GATEWAY_DOWN = "Não foi possível abrir o pagamento agora. Tente de novo.";
 const GENERIC = "Não foi possível iniciar a assinatura. Tente de novo.";
 

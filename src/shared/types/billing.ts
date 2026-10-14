@@ -58,11 +58,14 @@ export interface BillingPlan {
   prices: PlanPrice[];
 }
 
+export type PaymentReversal = "refund" | "chargeback";
+
 export interface SubscriptionPayment {
   paidAt: string | null;
   amountCents: number | null;
   method: string | null;
   receiptUrl: string | null;
+  reversal: PaymentReversal | null;
 }
 
 export interface PendingCheckout {

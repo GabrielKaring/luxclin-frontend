@@ -250,7 +250,7 @@ describe("PlansView", () => {
     await user.click(within(profissional).getByRole("button", { name: "Assinar" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Sua clínica já tem uma assinatura em andamento. Se o pagamento estiver pendente, o cartão será cobrado de novo automaticamente; se a cobrança continuar falhando, você poderá assinar de novo.");
+    expect(alert).toHaveTextContent("Sua clínica já tem uma assinatura ativa e paga. Para mudar de plano, use Trocar de plano em Minha assinatura.");
     expect(within(alert).getByRole("link")).toHaveAttribute("href", "/billing");
     expect(navigateToExternal).not.toHaveBeenCalled();
   });

@@ -30,7 +30,7 @@ export function ProfessionalFilter({ value, onChange }: Readonly<ProfessionalFil
       onValueChange={(selected) => onChange(selected === ALL ? "" : selected)}
       disabled={isPending}
     >
-      <SelectTrigger className="w-56" aria-label="Filtrar por profissional">
+      <SelectTrigger className="w-full sm:w-56" aria-label="Filtrar por profissional">
         <SelectValue placeholder="Todos os profissionais" />
       </SelectTrigger>
       <SelectContent>

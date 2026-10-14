@@ -12,6 +12,7 @@ import { PayloadError } from "@/shared/lib/http-error";
 import type {
   BillingSubscription,
   ClinicAccessStatus,
+  PaymentReversal,
   PendingCheckout,
   SubscriptionPayment,
 } from "@/shared/types/billing";
@@ -23,8 +24,11 @@ const REACTIVATABLE_STATUSES = new Set<ClinicAccessStatus>(["canceled", "blocked
 
 const PAYMENT_PENDING_STATUSES = new Set<ClinicAccessStatus>(["past_due", "suspended"]);
 
-export const PAYMENT_RETRY_MESSAGE =
-  "O cartão será cobrado de novo automaticamente. Se a cobrança continuar falhando, você poderá assinar de novo.";
+const PAYMENT_REVERSALS: readonly PaymentReversal[] = ["refund", "chargeback"];
+
+function paymentReversal(value: unknown): PaymentReversal | null {
+  return PAYMENT_REVERSALS.find((reversal) => reversal === value) ?? null;
+}
 
 function payment(value: unknown): SubscriptionPayment[] {
   const entry = record(value);
@@ -37,6 +41,7 @@ function payment(value: unknown): SubscriptionPayment[] {
       amountCents: cents(entry.amount_cents),
       method: text(entry.method),
       receiptUrl: navigableUrl(entry.receipt_url),
+      reversal: paymentReversal(entry.reversal),
     },
   ];
 }

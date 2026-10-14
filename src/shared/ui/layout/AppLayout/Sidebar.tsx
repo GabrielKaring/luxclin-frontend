@@ -13,7 +13,7 @@ interface SidebarUser {
   avatarSrc?: string;
 }
 
-interface SidebarProps {
+export interface SidebarProps {
   counts?: Record<string, number>;
   user?: SidebarUser;
   permissions?: readonly string[];
@@ -21,17 +21,22 @@ interface SidebarProps {
   onLogout?: () => void | Promise<void>;
 }
 
-export function Sidebar({
+interface SidebarContentProps extends SidebarProps {
+  onNavigate?: () => void;
+}
+
+export function SidebarContent({
   counts = {},
   user,
   permissions,
   features,
   onLogout,
-}: Readonly<SidebarProps>) {
+  onNavigate,
+}: Readonly<SidebarContentProps>) {
   const groups = visibleNav(permissions, features);
 
   return (
-    <aside className="flex h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-neutral-200 bg-neutral-100 px-4 py-5">
+    <>
       <div className="flex items-center gap-2.5 px-2 pb-6">
         <LuxclinMark size="md" />
         <div className="min-w-0">
@@ -50,6 +55,7 @@ export function Sidebar({
                   key={item.href}
                   item={item}
                   count={item.countKey ? counts[item.countKey] : undefined}
+                  onNavigate={onNavigate}
                 />
               ))}
             </div>
@@ -78,6 +84,14 @@ export function Sidebar({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+export function Sidebar(props: Readonly<SidebarProps>) {
+  return (
+    <aside className="hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-neutral-200 bg-neutral-100 px-4 py-5 lg:flex">
+      <SidebarContent {...props} />
     </aside>
   );
 }

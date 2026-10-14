@@ -129,7 +129,7 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
           error={errors.category?.message}
         />
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="proc-duration">Duração (min) *</Label>
             <Input
@@ -151,7 +151,7 @@ export function ProcedureFormDrawer({ procedure, onClose }: Readonly<Props>) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <ControlledSelect
             control={form.control}
             name="commission_type"

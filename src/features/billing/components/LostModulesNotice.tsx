@@ -1,8 +1,6 @@
 import { AlertTriangle } from "lucide-react";
-import { MODULE_LABELS } from "@/shared/lib/billing/labels";
 import type { PlanModule } from "@/shared/types/billing";
-
-const MODULE_LIST = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" });
+import { moduleList } from "../lib/format";
 
 interface LostModulesNoticeProps {
   modules: readonly PlanModule[];
@@ -12,7 +10,7 @@ interface LostModulesNoticeProps {
 export function LostModulesNotice({ modules, deadline }: Readonly<LostModulesNoticeProps>) {
   if (modules.length === 0) return null;
 
-  const lost = MODULE_LIST.format(modules.map((module) => MODULE_LABELS[module]));
+  const lost = moduleList(modules);
   const until = deadline ? ` até ${deadline}` : " antes da troca";
 
   return (

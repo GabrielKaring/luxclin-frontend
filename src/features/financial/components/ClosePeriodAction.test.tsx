@@ -74,7 +74,7 @@ async function closeRefusedWith(status: number, body: unknown, billing: ClinicBi
 describe("ClosePeriodAction com o fechamento recusado", () => {
   it.each([
     { code: "TRIAL_EXPIRED", body: TRIAL_EXPIRED_BODY, text: /somente leitura/, link: "Assinar", href: "/billing/plans" },
-    { code: "SUBSCRIPTION_INACTIVE suspensa", body: SUBSCRIPTION_INACTIVE_BODY, text: /somente leitura/, link: "Regularizar", href: "/billing" },
+    { code: "SUBSCRIPTION_INACTIVE suspensa", body: SUBSCRIPTION_INACTIVE_BODY, text: /somente leitura/, link: "Regularizar", href: "/billing/plans" },
     { code: "SUBSCRIPTION_INACTIVE cancelada", body: { ...SUBSCRIPTION_INACTIVE_BODY, status: "canceled" }, text: /somente leitura/, link: "Reativar", href: "/billing/plans" },
     { code: "CLINIC_ACCESS_BLOCKED", body: CLINIC_ACCESS_BLOCKED_BODY, text: /bloqueado/, link: "Reativar", href: "/billing/plans" },
     { code: "PLAN_UPGRADE_REQUIRED", body: PLAN_UPGRADE_BODY, text: /plano atual/, link: "Ver planos", href: "/billing/plans" },

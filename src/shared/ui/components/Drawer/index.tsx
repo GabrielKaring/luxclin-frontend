@@ -36,7 +36,7 @@ export function LuxDrawer({
       <SheetContent
         side="right"
         className={cn(
-          "w-[30vw] min-w-[340px] max-w-[600px] sm:max-w-[600px]",
+          "w-full max-w-full sm:w-[30vw] sm:min-w-[340px] sm:max-w-[600px]",
           "flex flex-col gap-0 p-0",
           className,
         )}

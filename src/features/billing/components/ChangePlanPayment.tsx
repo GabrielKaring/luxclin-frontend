@@ -1,12 +1,13 @@
 import { navigateToExternal } from "@/shared/lib/navigation";
 import { formatCurrency } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
-import type { PlanTarget } from "../lib/changePlan";
+import { isMonthlyToAnnual, type CurrentPlan, type PlanTarget } from "../lib/changePlan";
 import { rememberCheckoutExpectation } from "../lib/checkoutExpectation";
 import { planWithInterval } from "../lib/format";
 
 interface ChangePlanPaymentProps {
   target: PlanTarget;
+  current: CurrentPlan;
   checkoutUrl: string;
   amountCents: number | null;
   onDismiss: () => void;
@@ -14,11 +15,16 @@ interface ChangePlanPaymentProps {
 
 export function ChangePlanPayment({
   target,
+  current,
   checkoutUrl,
   amountCents,
   onDismiss,
 }: Readonly<ChangePlanPaymentProps>) {
   const targetLabel = planWithInterval(target.plan, target.interval);
+  const toAnnual = isMonthlyToAnnual(current, target);
+  const amountLabel = toAnnual
+    ? `Valor do plano ${targetLabel}:`
+    : `Valor proporcional da troca para o plano ${targetLabel}:`;
 
   function goToPayment() {
     rememberCheckoutExpectation(target);
@@ -32,11 +38,16 @@ export function ChangePlanPayment({
           `A troca para o plano ${targetLabel} precisa de um pagamento.`
         ) : (
           <>
-            Valor proporcional da troca para o plano {targetLabel}:{" "}
+            {amountLabel}{" "}
             <span className="lux-num font-semibold">{formatCurrency(amountCents, true)}</span>.
           </>
         )}
       </p>
+      {toAnnual && (
+        <p className="text-body-sm text-neutral-600">
+          Os dias pagos que faltam da mensal são somados ao período anual.
+        </p>
+      )}
       <p className="text-body-sm text-neutral-600">
         Os recursos do novo plano são liberados depois que o pagamento for confirmado.
       </p>

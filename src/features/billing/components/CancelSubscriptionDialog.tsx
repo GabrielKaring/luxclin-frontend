@@ -78,7 +78,16 @@ function CancelSubscriptionForm({ periodEnd, onDone }: Readonly<CancelSubscripti
 
       <div className="space-y-1">
         <Label htmlFor="cancel-subscription-comment">Comentário (opcional)</Label>
-        <Textarea id="cancel-subscription-comment" rows={3} {...form.register("comment")} />
+        <Textarea
+          id="cancel-subscription-comment"
+          rows={3}
+          maxLength={1000}
+          aria-invalid={errors.comment ? true : undefined}
+          {...form.register("comment")}
+        />
+        {errors.comment?.message && (
+          <p className="text-body-sm text-danger-fg">{errors.comment.message}</p>
+        )}
       </div>
 
       {cancel.isError && (

@@ -7,4 +7,22 @@ describe("subscriptionFromBody", () => {
     expect(() => subscriptionFromBody({})).toThrow(PayloadError);
     expect(() => subscriptionFromBody(null)).toThrow(PayloadError);
   });
+
+  it("lê o estorno do pagamento só como reembolso ou contestação e trata outro valor como pagamento sem estorno", () => {
+    const payment = (reversal: unknown) => ({ paid_at: null, amount_cents: 14700, method: "card", receipt_url: null, reversal });
+    const subscription = subscriptionFromBody({
+      data: {
+        plan: "profissional",
+        interval: "monthly",
+        status: "active",
+        current_period_end: null,
+        cancel_at_period_end: false,
+        scheduled_change: null,
+        payments: [payment("refund"), payment("chargeback"), payment("dispute"), payment(undefined)],
+        pending_checkout: null,
+      },
+    });
+
+    expect(subscription?.payments.map((entry) => entry.reversal)).toEqual(["refund", "chargeback", null, null]);
+  });
 });

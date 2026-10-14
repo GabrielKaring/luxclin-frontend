@@ -1,3 +1,4 @@
+import { MobileNav } from "./MobileNav";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import type { NavFeatures } from "./nav-config";
@@ -32,10 +33,22 @@ export function AppLayout({
         features={features}
         onLogout={onLogout}
       />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar user={user} help={help} />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <TopBar
+          user={user}
+          help={help}
+          menu={
+            <MobileNav
+              counts={counts}
+              user={user}
+              permissions={permissions}
+              features={features}
+              onLogout={onLogout}
+            />
+          }
+        />
         {notice}
-        <main className="flex-1 overflow-auto p-6 px-7">{children}</main>
+        <main className="flex-1 overflow-auto p-4 lg:p-6 lg:px-7">{children}</main>
       </div>
     </div>
   );

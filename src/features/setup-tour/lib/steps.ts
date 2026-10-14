@@ -11,6 +11,8 @@ export interface TourStep {
 
 export const HELP_TARGET = "help";
 
+export const MENU_TARGET = "menu";
+
 const TOUR_ORDER = [
   "/settings",
   "/professionals",

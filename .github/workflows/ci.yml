@@ -1,11 +1,15 @@
 name: CI — Frontend
 
+# Economia de minutos: o push na develop não roda (o PR já rodou o mesmo código) e Markdown não dispara. Draft não
+# roda; o converted_to_draft cancela a rodada em andamento (mesmo grupo de concurrency).
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
+    paths-ignore: ['**/*.md']
   pull_request:
     branches: [main, develop]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    paths-ignore: ['**/*.md']
 
 permissions:
   contents: read

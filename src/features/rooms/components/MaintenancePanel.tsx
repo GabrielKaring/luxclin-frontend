@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Trash2, Wrench } from "lucide-react";
-import { formatDateTimeIn } from "@/shared/lib/datetime";
+import { Wrench } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
   Button,
-  LuxBadge,
   LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
@@ -20,7 +19,7 @@ import {
 } from "@/shared/ui";
 import type { MaintenanceWindow } from "@/shared/types/maintenance";
 import { useCancelMaintenance, useMaintenanceWindows } from "../hooks/useMaintenanceWindows";
-import { maintenancePhase, PHASE_BADGE } from "../lib/maintenance";
+import { MaintenanceCardList, MaintenanceRow } from "./MaintenanceItems";
 
 const COLUMNS = ["Recurso", "Início", "Fim", "Observação", "Situação", "Ações"];
 
@@ -47,83 +46,58 @@ export function MaintenancePanel({ onCreate }: Readonly<{ onCreate: () => void }
     if (succeeded) setCancelTarget(null);
   }
 
+  const items = isError ? [] : (data?.data ?? []);
+  const hasItems = items.length > 0;
+  const itemProps = { timeZone, cancelling: cancel.isPending, onCancel: setCancelTarget };
+
   return (
     <div className="space-y-6">
-      <LuxTable label="Manutenções da clínica">
-        <thead>
-          <tr>
-            {COLUMNS.map((column, index) => (
-              <LuxTh key={column} className={index === COLUMNS.length - 1 ? "text-right" : undefined}>
-                {column}
-              </LuxTh>
+      {hasItems && <MaintenanceCardList items={items} {...itemProps} />}
+
+      <div className={cn(hasItems && "hidden md:block")}>
+        <LuxTable label="Manutenções da clínica">
+          <thead className="hidden md:table-header-group">
+            <tr>
+              {COLUMNS.map((column, index) => (
+                <LuxTh key={column} className={index === COLUMNS.length - 1 ? "text-right" : undefined}>
+                  {column}
+                </LuxTh>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading && <LuxTableSkeleton label="Carregando manutenções" columns={COLUMNS.length} />}
+
+            {isError && (
+              <LuxTr>
+                <LuxTd colSpan={COLUMNS.length} className="p-0">
+                  <LuxLoadFailed
+                    title="Não foi possível carregar as manutenções"
+                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+                  />
+                </LuxTd>
+              </LuxTr>
+            )}
+
+            {!isLoading && !isError && data?.data.length === 0 && (
+              <LuxTr>
+                <LuxTd colSpan={COLUMNS.length} className="p-0">
+                  <LuxEmptyState
+                    icon={<Wrench className="size-6" />}
+                    title="Nenhuma manutenção agendada"
+                    message="Agende a parada de uma sala ou de um equipamento para bloquear a agenda no período."
+                    action={<Button onClick={onCreate}>Agendar manutenção</Button>}
+                  />
+                </LuxTd>
+              </LuxTr>
+            )}
+
+            {items.map((item) => (
+              <MaintenanceRow key={item.id} item={item} {...itemProps} />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading && <LuxTableSkeleton label="Carregando manutenções" columns={COLUMNS.length} />}
-
-          {isError && (
-            <LuxTr>
-              <LuxTd colSpan={COLUMNS.length} className="p-0">
-                <LuxLoadFailed
-                  title="Não foi possível carregar as manutenções"
-                  action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-                />
-              </LuxTd>
-            </LuxTr>
-          )}
-
-          {!isLoading && !isError && data?.data.length === 0 && (
-            <LuxTr>
-              <LuxTd colSpan={COLUMNS.length} className="p-0">
-                <LuxEmptyState
-                  icon={<Wrench className="size-6" />}
-                  title="Nenhuma manutenção agendada"
-                  message="Agende a parada de uma sala ou de um equipamento para bloquear a agenda no período."
-                  action={<Button onClick={onCreate}>Agendar manutenção</Button>}
-                />
-              </LuxTd>
-            </LuxTr>
-          )}
-
-          {!isError &&
-            data?.data.map((item) => {
-              const phase = PHASE_BADGE[maintenancePhase(item)];
-              const name = item.resource.name ?? "Recurso removido";
-
-              return (
-                <LuxTr key={item.id} className="hover:bg-neutral-50">
-                  <LuxTd className="font-medium">
-                    {name}
-                    <span className="ml-2 text-body-sm font-normal text-neutral-600">
-                      {item.resource.type === "room" ? "Sala" : "Equipamento"}
-                    </span>
-                  </LuxTd>
-                  <LuxTd className="lux-num text-neutral-600">{formatDateTimeIn(item.starts_at, timeZone)}</LuxTd>
-                  <LuxTd className="lux-num text-neutral-600">{formatDateTimeIn(item.ends_at, timeZone)}</LuxTd>
-                  <LuxTd className="text-neutral-600">{item.notes ?? "—"}</LuxTd>
-                  <LuxTd>
-                    <LuxBadge variant={phase.variant} dot>
-                      {phase.label}
-                    </LuxBadge>
-                  </LuxTd>
-                  <LuxTd className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Cancelar manutenção de ${name}`}
-                      className="text-danger-fg hover:text-danger-fg"
-                      disabled={cancel.isPending}
-                      onClick={() => setCancelTarget(item)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </LuxTd>
-                </LuxTr>
-              );
-            })}
-        </tbody>
-      </LuxTable>
+          </tbody>
+        </LuxTable>
+      </div>
 
       {!isError && data && data.data.length > 0 && (
         <LuxPagination

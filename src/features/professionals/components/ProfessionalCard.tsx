@@ -65,8 +65,8 @@ export function ProfessionalCard({
       {viewsReports && (
         <dl
           className={cn(
-            "grid gap-3 border-t border-neutral-100 pt-4",
-            usesCommission ? "grid-cols-3" : "grid-cols-2",
+            "grid grid-cols-1 gap-3 border-t border-neutral-100 pt-4",
+            usesCommission ? "sm:grid-cols-3" : "sm:grid-cols-2",
           )}
         >
           {figures.map((figure) => (

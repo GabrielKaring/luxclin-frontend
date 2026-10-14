@@ -3,6 +3,7 @@ import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterHeaderOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { PhotoType } from "@/shared/types/medicalRecord";
 import { compressImage } from "./compressImage";
+import { UnreadableImageError } from "./errors";
 
 interface UploadArgs {
   appointmentId: string;
@@ -19,15 +20,24 @@ export async function uploadPhotos({
   type,
   onProgress,
 }: UploadArgs): Promise<void> {
-  const compressed = await Promise.all(files.map(compressImage));
-
   const form = new FormData();
   form.append("type", type);
-  compressed.forEach((file) => form.append("photos[]", file));
+  for (const file of files) {
+    form.append("photos[]", await prepare(file));
+  }
 
   const url = `/api/proxy/api/v1/appointments/${appointmentId}/records/${recordId}/photos`;
 
   await send(url, form, onProgress);
+}
+
+async function prepare(file: File): Promise<File> {
+  try {
+    return await compressImage(file);
+  } catch (error) {
+    if (error instanceof UnreadableImageError) throw error;
+    throw new Error("Não foi possível preparar a foto. Tente de novo.");
+  }
 }
 
 function send(url: string, form: FormData, onProgress?: (percent: number) => void, retry = true): Promise<void> {
