@@ -138,9 +138,9 @@ export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }
       )}
 
       {preparing && !file && (
-        <p role="status" className="text-caption">
+        <output className="block text-caption">
           Preparando a foto…
-        </p>
+        </output>
       )}
 
       <div className="flex justify-end">

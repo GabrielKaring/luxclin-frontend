@@ -19,10 +19,10 @@ export function EquipmentOccupancySummary({
 }: Readonly<{ data: EquipmentOccupancyToday | undefined; isError: boolean }>) {
   if (!data && !isError) {
     return (
-      <div role="status" aria-label="Carregando ocupação dos equipamentos" className="max-w-sm space-y-2">
+      <output aria-label="Carregando ocupação dos equipamentos" className="block max-w-sm space-y-2">
         <LuxSkeleton className="h-4 w-56" />
         <LuxSkeleton className="h-1.5 w-full" />
-      </div>
+      </output>
     );
   }
 

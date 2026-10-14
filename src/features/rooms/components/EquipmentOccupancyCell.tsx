@@ -17,10 +17,10 @@ export function EquipmentOccupancyCell({
 
   if (state.kind === "loading") {
     return (
-      <div role="status" aria-label="Carregando ocupação" className="space-y-2">
+      <output aria-label="Carregando ocupação" className="block space-y-2">
         <LuxSkeleton className="h-4 w-24" />
         <LuxSkeleton className="h-1.5 w-full" />
-      </div>
+      </output>
     );
   }
 
