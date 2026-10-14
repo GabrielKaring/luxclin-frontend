@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, SearchX, Trash2, Wrench } from "lucide-react";
+import { SearchX, Wrench } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 import {
   Button,
   Input,
@@ -14,7 +15,6 @@ import {
   LuxTableSkeleton,
   LuxTd,
   LuxTh,
-  LuxToggle,
   LuxTr,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
@@ -25,9 +25,13 @@ import {
   useDeleteEquipment,
   useEquipment,
 } from "../hooks/useEquipment";
+import { useEquipmentOccupancy } from "../hooks/useEquipmentOccupancy";
+import { occupancyStateFor } from "../lib/equipmentOccupancy";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
+import { EquipmentCardList, EquipmentRow, type EquipmentItemHandlers } from "./EquipmentItems";
+import { EquipmentOccupancySummary } from "./EquipmentOccupancySummary";
 
-const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Sessões", "Ativo", "Ações"];
+const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Sessões", "Ocupação hoje", "Ativo", "Ações"];
 
 export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
@@ -39,6 +43,7 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
   const deactivate = useDeactivateEquipment();
   const activate = useActivateEquipment();
   const deleteEquipment = useDeleteEquipment();
+  const occupancy = useEquipmentOccupancy();
 
   const togglingId = [deactivate, activate].find((mutation) => mutation.isPending)?.variables ?? null;
 
@@ -57,6 +62,16 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
     if (succeeded) setDeleteTarget(null);
   }
 
+  const equipmentList = isError ? [] : (data?.data ?? []);
+  const hasEquipment = equipmentList.length > 0;
+  const itemHandlers: EquipmentItemHandlers = {
+    togglingId,
+    occupancyOf: occupancyStateFor(occupancy),
+    onToggleActive: toggleActive,
+    onEdit: setDrawerEquipment,
+    onDelete: setDeleteTarget,
+  };
+
   return (
     <div className="space-y-6">
       <Input
@@ -66,102 +81,72 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
         className="max-w-sm"
       />
 
-      <LuxTable label="Equipamentos da clínica">
-        <thead>
-          <tr>
-            {COLUMNS.map((column, index) => (
-              <LuxTh
-                key={column}
-                className={index === COLUMNS.length - 1 ? "text-right" : undefined}
-              >
-                {column}
-              </LuxTh>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading && <LuxTableSkeleton label="Carregando equipamentos" columns={COLUMNS.length} />}
+      {(hasEquipment || occupancy.data) && (
+        <EquipmentOccupancySummary data={occupancy.data} isError={occupancy.isError} />
+      )}
 
-          {isError && (
-            <LuxTr>
-              <LuxTd colSpan={COLUMNS.length} className="p-0">
-                <LuxLoadFailed
-                  title="Não foi possível carregar os equipamentos"
-                  action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-                />
-              </LuxTd>
-            </LuxTr>
-          )}
+      {hasEquipment && <EquipmentCardList equipment={equipmentList} {...itemHandlers} />}
 
-          {!isLoading && !isError && data?.data.length === 0 && (
-            <LuxTr>
-              <LuxTd colSpan={COLUMNS.length} className="p-0">
-                {debouncedSearch ? (
-                  <LuxEmptyState
-                    icon={<SearchX className="size-6" />}
-                    title="Nenhum equipamento encontrado"
-                    message={`Nenhum equipamento corresponde a “${debouncedSearch}”.`}
-                    action={
-                      <Button variant="outline" onClick={clearSearch}>
-                        Limpar busca
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <LuxEmptyState
-                    icon={<Wrench className="size-6" />}
-                    title="Nenhum equipamento cadastrado"
-                    message="Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar."
-                    action={<Button onClick={onCreate}>Novo equipamento</Button>}
-                  />
-                )}
-              </LuxTd>
-            </LuxTr>
-          )}
+      <div className={cn(hasEquipment && "hidden md:block")}>
+        <LuxTable label="Equipamentos da clínica">
+          <thead className="hidden md:table-header-group">
+            <tr>
+              {COLUMNS.map((column, index) => (
+                <LuxTh
+                  key={column}
+                  className={index === COLUMNS.length - 1 ? "text-right" : undefined}
+                >
+                  {column}
+                </LuxTh>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading && <LuxTableSkeleton label="Carregando equipamentos" columns={COLUMNS.length} />}
 
-          {!isError &&
-            data?.data.map((equipment) => (
-              <LuxTr key={equipment.id} className="hover:bg-neutral-50">
-                <LuxTd className="font-medium">{equipment.name}</LuxTd>
-                <LuxTd className="text-neutral-600">{equipment.model ?? "—"}</LuxTd>
-                <LuxTd className="text-neutral-600">{equipment.serial_number ?? "—"}</LuxTd>
-                <LuxTd className="text-neutral-600">{equipment.room?.name ?? "Portátil"}</LuxTd>
-                <LuxTd className="lux-num text-neutral-600">{equipment.sessions_count}</LuxTd>
-                <LuxTd>
-                  <LuxToggle
-                    checked={equipment.is_active}
-                    disabled={equipment.id === togglingId}
-                    label={`Equipamento ativo: ${equipment.name}`}
-                    onCheckedChange={() => toggleActive(equipment)}
+            {isError && (
+              <LuxTr>
+                <LuxTd colSpan={COLUMNS.length} className="p-0">
+                  <LuxLoadFailed
+                    title="Não foi possível carregar os equipamentos"
+                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
                   />
-                </LuxTd>
-                <LuxTd className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Editar ${equipment.name}`}
-                      disabled={equipment.id === togglingId}
-                      onClick={() => setDrawerEquipment(equipment)}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Excluir ${equipment.name}`}
-                      className="text-danger-fg hover:text-danger-fg"
-                      disabled={equipment.id === togglingId}
-                      onClick={() => setDeleteTarget(equipment)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
                 </LuxTd>
               </LuxTr>
+            )}
+
+            {!isLoading && !isError && data?.data.length === 0 && (
+              <LuxTr>
+                <LuxTd colSpan={COLUMNS.length} className="p-0">
+                  {debouncedSearch ? (
+                    <LuxEmptyState
+                      icon={<SearchX className="size-6" />}
+                      title="Nenhum equipamento encontrado"
+                      message={`Nenhum equipamento corresponde a “${debouncedSearch}”.`}
+                      action={
+                        <Button variant="outline" onClick={clearSearch}>
+                          Limpar busca
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <LuxEmptyState
+                      icon={<Wrench className="size-6" />}
+                      title="Nenhum equipamento cadastrado"
+                      message="Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar."
+                      action={<Button onClick={onCreate}>Novo equipamento</Button>}
+                    />
+                  )}
+                </LuxTd>
+              </LuxTr>
+            )}
+
+            {equipmentList.map((equipment) => (
+              <EquipmentRow key={equipment.id} equipment={equipment} {...itemHandlers} />
             ))}
-        </tbody>
-      </LuxTable>
+          </tbody>
+        </LuxTable>
+      </div>
 
       {!isError && data && data.data.length > 0 && (
         <LuxPagination

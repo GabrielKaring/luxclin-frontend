@@ -7,7 +7,7 @@ import { isOwner, isStaffRole, roleLabel, type User } from "@/shared/types/user"
 
 const ROLE_OUTSIDE_STAFF_REASON = "Papel fora da equipe: não pode ser alterado por aqui.";
 
-interface UserRowProps {
+export interface UserRowProps {
   user: User;
   currentUserId: string;
   actorLoaded: boolean;
@@ -17,19 +17,9 @@ interface UserRowProps {
   onToggleActive: () => void;
 }
 
-export function UserRow({
-  user,
-  currentUserId,
-  actorLoaded,
-  actorIsOwner,
-  busy,
-  onEdit,
-  onToggleActive,
-}: Readonly<UserRowProps>) {
-  const canManage = useCan("users.manage");
-  const roleOutsideStaff = !isStaffRole(user.roles?.[0]);
-  const blockReason =
-    canManage && actorLoaded ? toggleBlockReason(user, currentUserId, actorIsOwner) : undefined;
+export function UserRow(props: Readonly<UserRowProps>) {
+  const { user, onEdit } = props;
+  const { canManage, roleOutsideStaff } = useUserItem(props);
 
   return (
     <LuxTr className="hover:bg-neutral-50">
@@ -37,33 +27,82 @@ export function UserRow({
       <LuxTd className="text-neutral-600">{user.email}</LuxTd>
       <LuxTd>{roleLabel(user.roles?.[0])}</LuxTd>
       <LuxTd>
-        <div className="flex items-center gap-2">
-          <LuxToggle
-            checked={user.is_active}
-            disabled={!canManage || busy || !actorLoaded || blockReason !== undefined}
-            label={`Usuário ativo: ${user.name}`}
-            onCheckedChange={onToggleActive}
-          />
-          {blockReason && <span className="text-caption">{blockReason}</span>}
-          {user.pending_activation && <LuxBadge variant="warning">Aguardando ativação</LuxBadge>}
-        </div>
+        <UserActiveToggle {...props} />
       </LuxTd>
       {canManage && (
         <LuxTd className="text-right">
           <div className="flex justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Editar ${user.name}`}
-              disabled={busy || roleOutsideStaff}
-              onClick={onEdit}
-            >
-              <Pencil className="size-4" />
-            </Button>
+            <EditUserButton user={user} disabled={props.busy || roleOutsideStaff} onEdit={onEdit} />
           </div>
         </LuxTd>
       )}
     </LuxTr>
+  );
+}
+
+export function UserCard(props: Readonly<UserRowProps>) {
+  const { user, onEdit } = props;
+  const { canManage, roleOutsideStaff } = useUserItem(props);
+
+  return (
+    <li className="space-y-2 px-4 py-3.5 text-body-sm">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{user.name}</p>
+          <p className="truncate text-neutral-600">{user.email}</p>
+          <p className="text-caption">{roleLabel(user.roles?.[0])}</p>
+        </div>
+        {canManage && (
+          <EditUserButton user={user} disabled={props.busy || roleOutsideStaff} onEdit={onEdit} />
+        )}
+      </div>
+      <UserActiveToggle {...props} />
+    </li>
+  );
+}
+
+function useUserItem({ user, currentUserId, actorLoaded, actorIsOwner }: Readonly<UserRowProps>) {
+  const canManage = useCan("users.manage");
+  const roleOutsideStaff = !isStaffRole(user.roles?.[0]);
+  const blockReason =
+    canManage && actorLoaded ? toggleBlockReason(user, currentUserId, actorIsOwner) : undefined;
+
+  return { canManage, roleOutsideStaff, blockReason };
+}
+
+function UserActiveToggle(props: Readonly<UserRowProps>) {
+  const { user, actorLoaded, busy, onToggleActive } = props;
+  const { canManage, blockReason } = useUserItem(props);
+
+  return (
+    <div className="flex items-center gap-2">
+      <LuxToggle
+        checked={user.is_active}
+        disabled={!canManage || busy || !actorLoaded || blockReason !== undefined}
+        label={`Usuário ativo: ${user.name}`}
+        onCheckedChange={onToggleActive}
+      />
+      {blockReason && <span className="text-caption">{blockReason}</span>}
+      {user.pending_activation && <LuxBadge variant="warning">Aguardando ativação</LuxBadge>}
+    </div>
+  );
+}
+
+function EditUserButton({
+  user,
+  disabled,
+  onEdit,
+}: Readonly<{ user: User; disabled: boolean; onEdit: () => void }>) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={`Editar ${user.name}`}
+      disabled={disabled}
+      onClick={onEdit}
+    >
+      <Pencil className="size-4" />
+    </Button>
   );
 }
 

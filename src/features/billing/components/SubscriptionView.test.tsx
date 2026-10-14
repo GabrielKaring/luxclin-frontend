@@ -219,10 +219,19 @@ describe("SubscriptionView", () => {
       ["10/08/2026", "R$ 147,00", "boleto", "—"],
     ]);
 
-    const receipt = screen.getByRole("link", { name: "Ver recibo" });
-    expect(receipt).toHaveAttribute("href", RECEIPT_URL);
-    expect(receipt).toHaveAttribute("target", "_blank");
-    expect(receipt.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
+    const cards = within(screen.getByRole("list", { name: "Pagamentos da assinatura" })).getAllByRole("listitem");
+    expect(cards.map((card) => card.textContent)).toEqual([
+      expect.stringMatching(/09\/10\/2026.*R\$\s247,00.*Cartão.*Ver recibo/),
+      expect.stringMatching(/10\/09\/2026.*R\$\s147,00.*PIX.*—/),
+      expect.stringMatching(/10\/08\/2026.*R\$\s147,00.*boleto.*—/),
+    ]);
+
+    for (const receipt of screen.getAllByRole("link", { name: "Ver recibo" })) {
+      expect(receipt).toHaveAttribute("href", RECEIPT_URL);
+      expect(receipt).toHaveAttribute("target", "_blank");
+      expect(receipt.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
+    }
+    expect(screen.getAllByRole("link", { name: "Ver recibo" })).toHaveLength(2);
   });
 
   it("marca junto ao valor o pagamento reembolsado ou contestado e deixa sem marca o pagamento sem estorno", async () => {

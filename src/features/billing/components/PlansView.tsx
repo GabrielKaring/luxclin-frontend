@@ -77,7 +77,7 @@ export function PlansView(props: Readonly<PlansViewProps>) {
         title="Planos"
         subtitle="Escolha o plano da clínica e o ciclo de cobrança."
         actions={
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-col items-start gap-1 sm:items-end">
             <LuxSegmentedControl
               label="Ciclo de cobrança"
               value={billingInterval}
