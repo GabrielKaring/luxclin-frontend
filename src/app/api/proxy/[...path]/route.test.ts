@@ -35,6 +35,24 @@ test("encaminha a chamada do navegador para a API do API_URL com o caminho e a q
   await expect(response.json()).resolves.toEqual({ data: [] });
 });
 
+test("segmento com barra, interrogação ou cerquilha chega codificado à API e a query segue a do request", async () => {
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) =>
+    String(input) === "http://api.test/api/v1/files/a%2Fb%3Fc%23d?q=ana"
+      ? new Response(JSON.stringify({ data: [] }), { status: 200 })
+      : new Response(null, { status: 404 }),
+  ) as typeof fetch;
+  const { GET } = await import("./route");
+  const request = new NextRequest("http://app.test/api/proxy/api/v1/files/a%2Fb%3Fc%23d?q=ana", {
+    headers: { "x-forwarded-for": "203.0.113.7" },
+  });
+
+  const response = await GET(request, {
+    params: Promise.resolve({ path: ["api", "v1", "files", "a/b?c#d"] }),
+  });
+
+  expect(response.status).toBe(200);
+});
+
 describe("com a API inalcançável", () => {
   const API_UNAVAILABLE = {
     error: true,
@@ -95,7 +113,7 @@ describe("com a API inalcançável", () => {
 
   test("quebra de linha no caminho e na causa sai percent-codificada numa linha só, com o acento intacto", async () => {
     globalThis.fetch = jest.fn(async () => {
-      throw new Error("ab");
+      throw new Error("a\u2028b");
     }) as typeof fetch;
     const { GET } = await import("./route");
     const request = new NextRequest("http://app.test/api/proxy/api/v1/x", {
@@ -108,6 +126,54 @@ describe("com a API inalcançável", () => {
     expect(consoleError).toHaveBeenCalledWith(
       "[proxy] falha ao chamar a API em GET /api/v1/joão%0A[proxy] forjada: a%E2%80%A8b",
     );
+  });
+
+  describe("com a API sem responder", () => {
+    let signal: AbortSignal | undefined;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      signal = undefined;
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test("cabeçalho que não chega em 50000 ms aborta a chamada e vira 502 API_UNAVAILABLE com o prazo no log", async () => {
+      globalThis.fetch = jest.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal = init?.signal ?? undefined;
+            signal?.addEventListener("abort", () => reject(signal?.reason));
+          }),
+      ) as typeof fetch;
+
+      const pending = postThroughProxy();
+      await jest.advanceTimersByTimeAsync(49_999);
+      expect(signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      const response = await pending;
+
+      expect(response.status).toBe(502);
+      await expect(response.json()).resolves.toEqual(API_UNAVAILABLE);
+      expect(consoleError).toHaveBeenCalledWith(
+        "[proxy] falha ao chamar a API em POST /api/v1/patients: sem resposta em 50000 ms",
+      );
+    });
+
+    test("resposta que chega antes do prazo não é abortada depois dele", async () => {
+      globalThis.fetch = jest.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        signal = init?.signal ?? undefined;
+        return new Response(JSON.stringify({ data: [] }), { status: 201 });
+      }) as typeof fetch;
+
+      const response = await postThroughProxy();
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(response.status).toBe(201);
+      expect(signal?.aborted).toBe(false);
+    });
   });
 });
 

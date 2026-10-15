@@ -5,6 +5,10 @@ import { COOKIE_NAMES } from "@/shared/lib/session";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
+const API_RESPONSE_TIMEOUT_MS = 50_000;
+
+type StreamingRequestInit = RequestInit & { duplex: "half" };
+
 const CLIENT_CONTROLLED_HEADERS = [
   "forwarded",
   "x-forwarded-for",
@@ -41,7 +45,7 @@ async function handler(
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
-  const targetUrl = `${API_URL}/${path.join("/")}${req.nextUrl.search}`;
+  const targetUrl = `${API_URL}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
   const store = await cookies();
   const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
@@ -63,15 +67,24 @@ async function handler(
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
+  const timeout = new AbortController();
+  const timer = setTimeout(
+    () => timeout.abort(new Error(`sem resposta em ${API_RESPONSE_TIMEOUT_MS} ms`)),
+    API_RESPONSE_TIMEOUT_MS,
+  );
+
+  const init: StreamingRequestInit = {
+    method: req.method,
+    headers,
+    body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
+    duplex: "half",
+    signal: timeout.signal,
+  };
+
   let response: Response;
 
   try {
-    response = await fetch(targetUrl, {
-      method: req.method,
-      headers,
-      body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
-      duplex: "half",
-    });
+    response = await fetch(targetUrl, init);
   } catch (error) {
     console.error(
       `[proxy] falha ao chamar a API em ${req.method} /${loggable(path.join("/"))}: ${loggable(failureCause(error))}`,
@@ -85,6 +98,8 @@ async function handler(
       },
       { status: 502 },
     );
+  } finally {
+    clearTimeout(timer);
   }
 
   return new NextResponse(response.body, {
