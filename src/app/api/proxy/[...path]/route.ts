@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES } from "@/shared/lib/session";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 const CLIENT_CONTROLLED_HEADERS = [
   "forwarded",

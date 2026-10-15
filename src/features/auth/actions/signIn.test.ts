@@ -8,7 +8,7 @@ jest.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }),
 }));
 
-const ORIGINAL_API_URL = process.env.NEXT_PUBLIC_API_URL;
+const ORIGINAL_API_URL = process.env.API_URL;
 const LOGIN_URL = "http://api.test/api/v1/auth/login";
 const ME_URL = "http://api.test/api/v1/me";
 const ACCESS_TOKEN = "access-do-login";
@@ -100,13 +100,13 @@ async function destinationAfterLogin(): Promise<string> {
 }
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_API_URL = "http://api.test";
+  process.env.API_URL = "http://api.test";
   jest.resetModules();
 });
 
 afterAll(() => {
-  if (ORIGINAL_API_URL === undefined) delete process.env.NEXT_PUBLIC_API_URL;
-  else process.env.NEXT_PUBLIC_API_URL = ORIGINAL_API_URL;
+  if (ORIGINAL_API_URL === undefined) delete process.env.API_URL;
+  else process.env.API_URL = ORIGINAL_API_URL;
 });
 
 describe("destino depois do login", () => {

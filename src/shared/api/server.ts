@@ -1,7 +1,7 @@
 import "server-only";
 import { getSession } from "@/shared/lib/get-session";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 export async function serverApi(path: string, init?: RequestInit): Promise<Response> {
   const session = await getSession();

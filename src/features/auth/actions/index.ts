@@ -10,7 +10,7 @@ import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-statu
 import { parseRetryAfterSeconds, retryAfterOrDefault } from "@/shared/lib/throttle";
 import type { LoginSchema, NewPasswordSchema } from "../schemas";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 const LOGIN_FAILURE_CODES = [
   "INVALID_CREDENTIALS",

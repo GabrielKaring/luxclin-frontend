@@ -1,8 +1,7 @@
 import { bigFile, restoreImageDecoding, stubImageDecoding } from "../../../../tests/support/image";
 
 const UPLOAD_URL = "/api/proxy/api/v1/appointments/a1/records/r1/photos";
-const REFRESH_URL = "http://app.test/api/auth/refresh-token";
-const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+const REFRESH_URL = "/api/auth/refresh-token";
 const ORIGINAL_XHR = globalThis.XMLHttpRequest;
 
 type Reply = { status: number; body?: string; headers?: Record<string, string> };
@@ -56,7 +55,6 @@ async function upload(): Promise<void> {
 }
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_APP_URL = "http://app.test";
   jest.resetModules();
   replies = [];
   sent = [];
@@ -75,8 +73,6 @@ afterEach(() => restoreImageDecoding());
 
 afterAll(() => {
   globalThis.XMLHttpRequest = ORIGINAL_XHR;
-  if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
-  else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL;
 });
 
 describe("uploadPhotos", () => {

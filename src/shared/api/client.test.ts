@@ -4,8 +4,7 @@ import { jsonResponse } from "../../../tests/support/fetch";
 
 type FakeLocation = { href: string; pathname: string };
 
-const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL;
-const REFRESH_URL = "http://app.test/api/auth/refresh-token";
+const REFRESH_URL = "/api/auth/refresh-token";
 
 let location: FakeLocation;
 let calls: string[];
@@ -36,7 +35,6 @@ async function loadApi(): Promise<typeof import("./client").api> {
 }
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_APP_URL = "http://app.test";
   // window mínimo: atribuir href não navega nem atualiza pathname, então o destino é lido de href.
   location = { href: "http://app/appointments", pathname: "/appointments" };
   (globalThis as { window?: unknown }).window = { location };
@@ -46,8 +44,6 @@ beforeEach(() => {
 
 afterAll(() => {
   delete (globalThis as { window?: unknown }).window;
-  if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
-  else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL;
 });
 
 describe("api", () => {

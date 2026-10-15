@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 export type OnboardingSessionResult =
   | { status: "ok" }
