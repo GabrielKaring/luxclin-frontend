@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { apiUrl } from "@/shared/lib/api-url";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES } from "@/shared/lib/session";
-
-const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 const API_RESPONSE_TIMEOUT_MS = 50_000;
 
@@ -45,7 +44,7 @@ async function handler(
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
-  const targetUrl = `${API_URL}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
+  const targetUrl = `${apiUrl()}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
   const store = await cookies();
   const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;

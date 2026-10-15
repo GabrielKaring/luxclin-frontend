@@ -3,14 +3,13 @@
 import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { apiUrl } from "@/shared/lib/api-url";
 import { forgetIssuedTokens } from "@/shared/lib/auth-tokens";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { parseRetryAfterSeconds, retryAfterOrDefault } from "@/shared/lib/throttle";
 import type { LoginSchema, NewPasswordSchema } from "../schemas";
-
-const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 const LOGIN_FAILURE_CODES = [
   "INVALID_CREDENTIALS",
@@ -41,7 +40,7 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
   let response: Response;
 
   try {
-    response = await fetch(`${API_URL}/api/v1/auth/login`, {
+    response = await fetch(`${apiUrl()}/api/v1/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -81,7 +80,7 @@ export async function signInAction(data: LoginSchema): Promise<ActionResult> {
 
 async function loginDestination(accessToken: string): Promise<string> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/me`, {
+    const response = await fetch(`${apiUrl()}/api/v1/me`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
@@ -121,7 +120,7 @@ export async function confirmPatientRegistrationAction({
   let response: Response;
 
   try {
-    response = await fetch(`${API_URL}/api/v1/portal/register/confirm`, {
+    response = await fetch(`${apiUrl()}/api/v1/portal/register/confirm`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -173,7 +172,7 @@ export async function signOutAction(): Promise<void> {
   forgetIssuedTokens(store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value);
 
   if (accessToken) {
-    await fetch(`${API_URL}/api/v1/auth/logout`, {
+    await fetch(`${apiUrl()}/api/v1/auth/logout`, {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}` },
     }).catch(() => {});
