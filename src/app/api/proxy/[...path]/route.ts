@@ -20,6 +20,22 @@ const CLIENT_CONTROLLED_HEADERS = [
   "fastly-client-ip",
 ];
 
+const LOG_UNSAFE_CHARACTERS = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
+
+function loggable(value: string): string {
+  return value.replace(LOG_UNSAFE_CHARACTERS, (char) => encodeURIComponent(char));
+}
+
+function failureCause(error: unknown): string {
+  const cause = error instanceof Error ? error.cause : undefined;
+
+  if (cause instanceof Error) {
+    return (cause as NodeJS.ErrnoException).code ?? cause.message;
+  }
+
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function handler(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
@@ -47,13 +63,29 @@ async function handler(
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
-  const response = await fetch(targetUrl, {
-    method: req.method,
-    headers,
-    body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
-    // @ts-expect-error — duplex é obrigatório para streaming de body
-    duplex: "half",
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
+      duplex: "half",
+    });
+  } catch (error) {
+    console.error(
+      `[proxy] falha ao chamar a API em ${req.method} /${loggable(path.join("/"))}: ${loggable(failureCause(error))}`,
+    );
+
+    return NextResponse.json(
+      {
+        error: true,
+        code: "API_UNAVAILABLE",
+        message: "Não foi possível falar com o servidor. Tente novamente em instantes.",
+      },
+      { status: 502 },
+    );
+  }
 
   return new NextResponse(response.body, {
     status: response.status,
