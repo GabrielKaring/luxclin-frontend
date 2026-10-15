@@ -199,6 +199,8 @@ Os três jobs reprovam de verdade: `Lint, Typecheck e Build` quando o ESLint, o 
 
 Um job só bloqueia merge se o nome dele estiver entre os checks exigidos pela proteção da branch. Renomear um job sem atualizar a proteção deixa a PR presa esperando um check que ninguém reporta.
 
+O CI verde de um push na `main` dispara o `deploy.yml`, que publica o commit na VPS. Ele fica fora deste diagrama e está no [documento 10](10-imagem-e-deploy.md).
+
 ---
 
 ## 6. Testes
