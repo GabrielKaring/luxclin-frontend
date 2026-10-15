@@ -87,6 +87,11 @@ Fora de produção nada disso acontece: `npm run dev` sem `API_URL` usa `http://
   tocar na VPS, com um aviso, e a publicação fica com o commit mais novo. Erro do próprio `git` e um
   `ci.yml` cujo push usa `paths:` ou cujo `paths-ignore` não é lista deixam o job vermelho. Todos os
   passos seguintes dependem dessa guarda.
+- **Dependências do runner:** `git`, o cliente `ssh`, `docker` com buildx, `gh` e `python3` com
+  PyYAML (a guarda da ponta faz `import yaml`). O `ubuntu-latest` traz tudo; um runner self-hosted
+  em `DEPLOY_RUNS_ON` precisa ter cada um. Quando o SHA já é a ponta, a guarda sai antes de chamar o
+  `python3`; sem o PyYAML, ela fica vermelha sempre que o commit não é a ponta, e nada é publicado.
+  Por isso um deploy verde não prova que o PyYAML está no runner.
 
 ### Build e push no GHCR
 
@@ -150,8 +155,6 @@ versão mais velha.
 - **Permissão:** o passo usa o `GITHUB_TOKEN` com o `packages: write` do job. Se a listagem ou o
   `DELETE` derem 403, o ajuste é no pacote, não um token pessoal: **Package settings → Manage Actions
   access**, com o repositório `luxclin-frontend` no papel **Admin**.
-- **Dependências:** `gh`, `docker buildx` e `python3`. O `ubuntu-latest` traz os três; um runner
-  self-hosted em `DEPLOY_RUNS_ON` precisa tê-los.
 
 O último passo, `Remover a chave`, roda sempre e apaga o diretório do SSH no `RUNNER_TEMP`.
 

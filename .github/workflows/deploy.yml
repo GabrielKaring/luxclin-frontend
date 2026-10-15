@@ -26,7 +26,8 @@ jobs:
   deploy:
     name: Build e deploy
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    # Trocar por um runner self-hosted é só mudar a variável do repositório.
+    # Trocar por um runner self-hosted é só mudar a variável do repositório. Ele precisa ter git, o cliente
+    # ssh, docker com buildx, gh e python3 com PyYAML (a guarda da ponta faz import yaml); o ubuntu-latest traz tudo.
     runs-on: ${{ vars.DEPLOY_RUNS_ON || 'ubuntu-latest' }}
     environment: production
     timeout-minutes: 30
@@ -182,8 +183,7 @@ jobs:
       # Cada publicação deixa no GHCR um índice com a tag do SHA e, sem tag, a imagem e a atestação de
       # provenance que ele referencia. Ficam os KEEP índices mais novos e tudo o que eles referenciam; o
       # resto sai. O rollback do próximo deploy volta para o SHA publicado agora, que sempre fica; as outras
-      # servem para voltar à mão a uma versão velha. Usa gh, python3 e docker buildx: o runner self-hosted
-      # do DEPLOY_RUNS_ON precisa ter o gh.
+      # servem para voltar à mão a uma versão velha.
       - name: Apagar do GHCR as versões antigas da imagem
         if: steps.tip.outputs.current == 'true'
         env:

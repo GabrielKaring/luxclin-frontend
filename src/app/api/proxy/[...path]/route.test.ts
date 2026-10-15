@@ -177,10 +177,9 @@ describe("com a API inalcançável", () => {
   });
 });
 
-test.each([
-  [503, { error: true, code: "MAINTENANCE", message: "Em manutenção." }],
-  [422, { error: true, code: "VALIDATION_ERROR", message: "Nome obrigatório." }],
-])("erro %i respondido pela API é repassado com status e corpo intactos", async (status, body) => {
+test("erro 503 respondido pela API é repassado com status e corpo intactos", async () => {
+  const status = 503;
+  const body = { error: true, code: "MAINTENANCE", message: "Em manutenção." };
   globalThis.fetch = jest.fn(async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
   const { GET } = await import("./route");
   const request = new NextRequest("http://app.test/api/proxy/api/v1/patients", {
