@@ -183,8 +183,9 @@ A resolução só é confiável com **exatamente um proxy confiável** na frente
 - **dois proxies em série** fazem o hop mais próximo ser o endereço do primeiro proxy.
 
 A configuração do proxy (nginx) está na seção 14.5 do `docs/deploy.md` do repositório do backend. O
-lado do Laravel, com a regra do `TRUSTED_PROXIES` e a mesma linha do `X-Forwarded-For`, está na
-seção 14.6 do mesmo arquivo, "IP do cliente e `TRUSTED_PROXIES`". Nenhum dos dois é repetido aqui.
+lado do Laravel, com a regra do `TRUSTED_PROXIES` e a linha do nginx que acrescenta o IP do cliente
+(`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`), está na seção 14.6 do mesmo
+arquivo, "IP do cliente e `TRUSTED_PROXIES`". Nenhum dos dois é repetido aqui.
 
 ### Caminhos que não repassam o IP, por desenho
 
