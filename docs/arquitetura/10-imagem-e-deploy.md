@@ -149,7 +149,10 @@ versão mais velha.
 
 - **Falha fechada:** se a tag recém-publicada não está entre as 10 mais novas, ou se a listagem ou o
   `docker buildx imagetools inspect` são recusados, o passo fica vermelho **sem apagar nada**. Um
-  `DELETE` recusado no meio para o passo; o que já saiu fica fora.
+  `DELETE` recusado no meio para o passo; o que já saiu fica fora. Uma causa possível do primeiro caso
+  é o GHCR ainda não listar a versão recém-publicada: a listagem roda minutos depois do push e o SHA
+  publicado não aparece nela. Não é deploy ruim: a versão nova já está no ar, nada foi apagado e a
+  próxima publicação faz a limpeza.
 - **Só depois do deploy verde:** é passo comum, sem `always()`. Rollback (saída 6) ou qualquer falha
   antes pula a limpeza.
 - **Permissão:** o passo usa o `GITHUB_TOKEN` com o `packages: write` do job. Se a listagem ou o
