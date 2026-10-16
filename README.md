@@ -107,7 +107,7 @@ import { Button } from "@/shared/ui/primitives/button";
 
 ## Deploy
 
-Cada commit da `main` que passa no CI vira uma imagem `ghcr.io/gabrielkaring/luxclin-frontend` com a tag do SHA e é publicado na VPS pelo `.github/workflows/deploy.yml`. Em produção a `API_URL` é obrigatória: sem ela o servidor não sobe e o deploy volta à versão anterior (no primeiro deploy do front não há versão anterior: o deploy falha e o front segue fora do ar). Imagem, pipeline, secrets e a limpeza do GHCR em [`docs/arquitetura/10-imagem-e-deploy.md`](docs/arquitetura/10-imagem-e-deploy.md); o runbook da VPS fica no `docs/deploy.md` do repositório do backend.
+Cada commit da `main` que passa no CI vira uma imagem `ghcr.io/gabrielkaring/luxclin-frontend` com a tag do SHA e é publicado na VPS pelo `.github/workflows/deploy.yml`. Em produção a `API_URL` é obrigatória: sem ela o servidor não sobe e o deploy volta à versão anterior (no primeiro deploy do front não há versão anterior: o deploy falha e o front segue fora do ar). A porta de entrada é o [`docs/deploy.md`](docs/deploy.md), que aponta onde está cada parte: imagem, pipeline, secrets e a limpeza do GHCR em [`docs/arquitetura/10-imagem-e-deploy.md`](docs/arquitetura/10-imagem-e-deploy.md); o runbook da VPS no `docs/deploy.md` do repositório do backend.
 
 ## Testes
 
@@ -120,6 +120,10 @@ npm run test:coverage                     # suíte inteira com cobertura; reprov
 ```
 
 Um caso por regra de comportamento, só o necessário. Estratégia, regra de volume e o que fica de fora em [`docs/arquitetura/07-testes-unitarios.md`](docs/arquitetura/07-testes-unitarios.md).
+
+## Requisitos
+
+A especificação de requisitos do sistema é mantida no repositório do backend: [`luxclin-backend/docs/requisitos`](https://github.com/GabrielKaring/luxclin-backend/tree/develop/docs/requisitos).
 
 ## Fluxo de contribuição (Git Flow)
 

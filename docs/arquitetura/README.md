@@ -42,3 +42,10 @@ ser atualizada.
   (`src/shared/lib/utils.ts`).
 - Comandos: `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`
   (e `npm run test:coverage` para a suíte com o mínimo de cobertura).
+
+## Outros documentos
+
+- [Deploy do frontend](../deploy.md): o que o front publica e onde está cada parte, no
+  [documento 10](10-imagem-e-deploy.md) e na seção 14 do `docs/deploy.md` do backend.
+- [Especificação de requisitos](https://github.com/GabrielKaring/luxclin-backend/tree/develop/docs/requisitos):
+  mantida no repositório do backend.

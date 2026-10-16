@@ -34,9 +34,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# docs locais ignorados, exceto a documentação de arquitetura versionada
+# docs locais ignorados, exceto a documentação de arquitetura e o guia de deploy versionados
 /docs/*
 !/docs/arquitetura
+!/docs/deploy.md
 
 /DOCUMENTOS
 
