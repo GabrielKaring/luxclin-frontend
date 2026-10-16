@@ -6,7 +6,7 @@ import type { OptionsPage, OptionsPageParams } from "@/shared/api/lookups";
 import type { PaginatedSelectSource, SelectOption } from "@/shared/ui";
 import { useSearchFilter } from "./useSearchFilter";
 
-export interface OptionsPager {
+interface OptionsPager {
   search: string;
   setSearch: (search: string) => void;
   params: OptionsPageParams;
@@ -14,9 +14,9 @@ export interface OptionsPager {
   setPerPage: (perPage: number) => void;
 }
 
-export function useOptionsPager(initialPerPage = 10): OptionsPager {
+export function useOptionsPager(): OptionsPager {
   const { search, setSearch, debouncedSearch, page, setPage } = useSearchFilter();
-  const [perPage, setPerPageState] = useState(initialPerPage);
+  const [perPage, setPerPageState] = useState(10);
 
   function setPerPage(next: number) {
     setPerPageState(next);

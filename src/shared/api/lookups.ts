@@ -90,12 +90,12 @@ export function useEquipmentOptions({ enabled = true }: { enabled?: boolean } = 
   });
 }
 
-export function useProcedureOptions(params: OptionsPageParams) {
+export function useProcedureOptions(params: OptionsPageParams, { enabled = true }: { enabled?: boolean } = {}) {
   return useOptionsPage<Procedure>({
     queryKey: ["procedures", "options", params.search, params.page, params.perPage],
     url: `/api/proxy/api/v1/procedures?active=true&${pageSearchParams(params)}`,
     errorMessage: "Erro ao carregar procedimentos.",
-    enabled: true,
+    enabled,
   });
 }
 

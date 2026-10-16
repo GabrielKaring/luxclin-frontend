@@ -177,13 +177,18 @@ describe("AgendaView, filtro de sala", () => {
     renderWithProviders(<AgendaView initialDate="2026-10-07" />, { permissions: ["resources.manage"] });
 
     await screen.findAllByText(/Bruno Reis/);
-    await user.click(screen.getByRole("button", { name: "Filtrar por sala" }));
+    const trigger = screen.getByRole("button", { name: "Filtrar por sala" });
+    await user.click(trigger);
     expect(screen.getByRole("searchbox", { name: "Buscar sala" })).toHaveFocus();
+    const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+    const focusInsidePicker = () => trigger === document.activeElement || !!panel?.contains(document.activeElement);
 
-    await user.tab({ shift: true });
-    expect(screen.getByRole("searchbox", { name: "Buscar sala" })).toBeInTheDocument();
-    await user.tab({ shift: true });
+    for (let presses = 0; presses < 20 && focusInsidePicker(); presses++) {
+      expect(screen.getByRole("searchbox", { name: "Buscar sala" })).toBeInTheDocument();
+      await user.tab({ shift: true });
+    }
 
+    expect(focusInsidePicker()).toBe(false);
     expect(screen.queryByRole("searchbox", { name: "Buscar sala" })).not.toBeInTheDocument();
   });
 

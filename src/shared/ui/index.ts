@@ -98,11 +98,7 @@ export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 export { ControlledSelect } from "./components/ControlledSelect";
 export { PaginatedPicker, PaginatedSelect } from "./components/PaginatedSelect";
-export type {
-  PaginatedSelectMessages,
-  PaginatedSelectSource,
-  SelectOption,
-} from "./components/PaginatedSelect";
+export type { PaginatedSelectSource, SelectOption } from "./components/PaginatedSelect";
 export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
-import { fakeResponse } from "../../../../tests/support/fetch";
+import { pagedList, servePagedLists } from "../../../../tests/support/pagedLists";
 import { renderWithProviders } from "../../../../tests/support/render";
 import type { AppointmentForm } from "../schemas";
 import { PatientSelect, ProcedureSelect } from "./AppointmentLookupFields";
@@ -12,8 +12,8 @@ interface Row {
   active: boolean;
 }
 
-const PAGE_SIZES = new Set([10, 25, 50, 100]);
-const SERVER_DEFAULT_PER_PAGE = 15;
+const CLIENTS_PATH = "/api/proxy/api/v1/clients";
+const PROCEDURES_PATH = "/api/proxy/api/v1/procedures";
 
 function numbered(prefix: string, count: number): Row[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -23,64 +23,30 @@ function numbered(prefix: string, count: number): Row[] {
   }));
 }
 
-function paginate(url: URL, rows: Row[]) {
-  const perPage = url.searchParams.has("per_page") ? Number(url.searchParams.get("per_page")) : SERVER_DEFAULT_PER_PAGE;
-  if (!PAGE_SIZES.has(perPage) && url.searchParams.has("per_page")) {
-    return fakeResponse(422, { code: "VALIDATION_ERROR", details: { per_page: ["inválido"] } });
-  }
-  const page = Number(url.searchParams.get("page") ?? "1");
-  const search = (url.searchParams.get("search") ?? "").toLowerCase();
-  const active = url.searchParams.get("active");
-  const filtered = rows
-    .filter((row) => (active === "true" ? row.active : true))
-    .filter((row) => row.name.toLowerCase().includes(search));
-  const data = filtered.slice((page - 1) * perPage, page * perPage);
-  const meta = {
-    current_page: page,
-    last_page: Math.max(1, Math.ceil(filtered.length / perPage)),
-    per_page: perPage,
-    total: filtered.length,
-  };
-  return { data, meta };
-}
-
 function serveLookups({
   clients = numbered("Paciente", 17),
   procedures = numbered("Procedimento", 3),
   clientsStatus = () => 200,
 }: { clients?: Row[]; procedures?: Row[]; clientsStatus?: () => number } = {}) {
-  const calls: URL[] = [];
-  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
-    const url = new URL(String(input), "http://localhost");
-    calls.push(url);
-    if (url.pathname === "/api/proxy/api/v1/clients") {
-      const status = clientsStatus();
-      if (status !== 200) return fakeResponse(status, { code: "TOO_MANY_REQUESTS" });
-      const page = paginate(url, clients);
-      if ("status" in page) return page;
-      return fakeResponse(200, {
-        data: page.data.map((row) => ({ id: row.id, full_name: row.name, is_active: row.active })),
-        meta: page.meta,
-      });
-    }
-    if (url.pathname === "/api/proxy/api/v1/procedures") {
-      const page = paginate(url, procedures);
-      if ("status" in page) return page;
-      return fakeResponse(200, {
-        data: page.data.map((row, i) => ({ id: row.id, name: row.name, duration_minutes: 30 * (i + 1) })),
-        meta: page.meta,
-      });
-    }
-    return fakeResponse(404, { code: "NOT_FOUND" });
-  }) as typeof fetch;
+  const server = servePagedLists([
+    pagedList({
+      path: CLIENTS_PATH,
+      rows: clients.map((row) => ({ id: row.id, full_name: row.name, is_active: row.active })),
+      name: (client) => client.full_name,
+      active: (client) => client.is_active,
+      status: clientsStatus,
+    }),
+    pagedList({
+      path: PROCEDURES_PATH,
+      rows: procedures.map((row, i) => ({ id: row.id, name: row.name, active: row.active, duration_minutes: 30 * (i + 1) })),
+      name: (procedure) => procedure.name,
+      active: (procedure) => procedure.active,
+    }),
+  ]);
   return {
-    clientCalls: () => calls.filter((url) => url.pathname.endsWith("/clients")),
-    procedureCalls: () => calls.filter((url) => url.pathname.endsWith("/procedures")),
+    clientParams: () => server.params(CLIENTS_PATH),
+    procedureParams: () => server.params(PROCEDURES_PATH),
   };
-}
-
-function params(url: URL | undefined) {
-  return Object.fromEntries(url?.searchParams ?? []);
 }
 
 function Form() {
@@ -106,7 +72,7 @@ describe("PatientSelect", () => {
 
     await openPatients(user);
     expect(await screen.findByRole("button", { name: "Paciente 10" })).toBeInTheDocument();
-    expect(params(server.clientCalls()[0])).toEqual({ active: "true", page: "1", per_page: "10" });
+    expect(server.clientParams()[0]).toEqual({ active: "true", page: "1", per_page: "10" });
 
     await user.click(screen.getByRole("button", { name: "Página 2" }));
     await user.click(await screen.findByRole("button", { name: "Paciente 16" }));
@@ -125,7 +91,7 @@ describe("PatientSelect", () => {
     await user.type(search, "Paciente 1");
 
     await waitFor(() =>
-      expect(params(server.clientCalls().at(-1))).toEqual({
+      expect(server.clientParams().at(-1)).toEqual({
         active: "true",
         page: "1",
         per_page: "10",
@@ -146,7 +112,7 @@ describe("PatientSelect", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Itens por página" }), "25");
 
     await waitFor(() =>
-      expect(params(server.clientCalls().at(-1))).toEqual({ active: "true", page: "1", per_page: "25" }),
+      expect(server.clientParams().at(-1)).toEqual({ active: "true", page: "1", per_page: "25" }),
     );
     expect(await screen.findByRole("button", { name: "Paciente 25" })).toBeInTheDocument();
   });
@@ -222,6 +188,6 @@ describe("ProcedureSelect", () => {
     const list = await screen.findByRole("list", { name: "Procedimento" });
 
     expect(within(list).getByRole("button", { name: "Procedimento 02 (60min)" })).toBeInTheDocument();
-    expect(params(server.procedureCalls()[0])).toEqual({ active: "true", page: "1", per_page: "10" });
+    expect(server.procedureParams()[0]).toEqual({ active: "true", page: "1", per_page: "10" });
   });
 });
