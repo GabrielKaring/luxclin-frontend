@@ -1,8 +1,7 @@
-export {};
+import { bigFile, restoreImageDecoding, stubImageDecoding } from "../../../../tests/support/image";
 
 const UPLOAD_URL = "/api/proxy/api/v1/appointments/a1/records/r1/photos";
-const REFRESH_URL = "http://app.test/api/auth/refresh-token";
-const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+const REFRESH_URL = "/api/auth/refresh-token";
 const ORIGINAL_XHR = globalThis.XMLHttpRequest;
 
 type Reply = { status: number; body?: string; headers?: Record<string, string> };
@@ -56,7 +55,6 @@ async function upload(): Promise<void> {
 }
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_APP_URL = "http://app.test";
   jest.resetModules();
   replies = [];
   sent = [];
@@ -71,10 +69,10 @@ beforeEach(() => {
   }) as typeof fetch;
 });
 
+afterEach(() => restoreImageDecoding());
+
 afterAll(() => {
   globalThis.XMLHttpRequest = ORIGINAL_XHR;
-  if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
-  else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL;
 });
 
 describe("uploadPhotos", () => {
@@ -110,5 +108,34 @@ describe("uploadPhotos", () => {
 
     replies = [{ status: 502, body: "<html>Bad Gateway</html>" }];
     await expect(upload()).rejects.toThrow("Erro ao enviar as fotos.");
+  });
+
+  test("reduz as fotos grandes uma de cada vez e as envia num único POST na ordem escolhida", async () => {
+    replies = [{ status: 201 }];
+    stubImageDecoding("bitmap");
+    const decode = globalThis.createImageBitmap as jest.Mock;
+    const decoded = decode.getMockImplementation()!;
+    let open = 0;
+    let peak = 0;
+    decode.mockImplementation(async (...args: unknown[]) => {
+      open += 1;
+      peak = Math.max(peak, open);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const bitmap = await decoded(...args);
+      return { ...bitmap, close: () => (open -= 1) };
+    });
+    const { uploadPhotos } = await import("./uploadPhotos");
+
+    await uploadPhotos({
+      appointmentId: "a1",
+      recordId: "r1",
+      type: "after",
+      files: ["a.jpeg", "b.jpeg", "c.jpeg"].map((name) => bigFile(name, 2_000_000)),
+    });
+
+    expect(peak).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].form.get("type")).toBe("after");
+    expect((sent[0].form.getAll("photos[]") as File[]).map((file) => file.name)).toEqual(["a.jpg", "b.jpg", "c.jpg"]);
   });
 });

@@ -1,12 +1,22 @@
+import { errorBody, type ApiErrorBody } from "@/shared/api/parseApiError";
+import { text } from "./billing/normalize";
 import {
   FORBIDDEN,
   isAutoRetryableStatus,
   isRetryableStatus,
   TOO_MANY_REQUESTS,
 } from "./http-status";
-import { DEFAULT_WAIT_SECONDS, waitMessage } from "./throttle";
+import { DEFAULT_WAIT_SECONDS, parseRetryAfterSeconds, waitMessage } from "./throttle";
 
 const FORBIDDEN_CODE = "FORBIDDEN";
+
+export interface ApiErrorMeta {
+  module?: string;
+  requiredPlan?: string;
+  deletionAt?: string;
+  accessStatus?: string;
+  blockedAt?: string;
+}
 
 export class HttpLoadError extends Error {
   constructor(
@@ -14,10 +24,75 @@ export class HttpLoadError extends Error {
     message: string,
     public readonly retryAfterSeconds?: number,
     public readonly code?: string,
+    public readonly meta: ApiErrorMeta = {},
   ) {
     super(message);
     this.name = "HttpLoadError";
   }
+}
+
+export function errorCode(error: unknown): string | undefined {
+  return error instanceof HttpLoadError ? error.code : undefined;
+}
+
+export function codeMatches(
+  code: unknown,
+  expected: string,
+  status: number,
+  fallbackStatus: number,
+): boolean {
+  if (typeof code === "string") return code === expected;
+
+  return status === fallbackStatus;
+}
+
+export function errorAccessStatus(error: unknown): string | undefined {
+  return error instanceof HttpLoadError ? error.meta.accessStatus : undefined;
+}
+
+function textOrUndefined(value: unknown): string | undefined {
+  return text(value) ?? undefined;
+}
+
+function errorMeta(body: ApiErrorBody): ApiErrorMeta {
+  return {
+    module: textOrUndefined(body.module),
+    requiredPlan: textOrUndefined(body.required_plan),
+    deletionAt: textOrUndefined(body.deletion_at),
+    accessStatus: textOrUndefined(body.status),
+    blockedAt: textOrUndefined(body.blocked_at),
+  };
+}
+
+export async function httpLoadError(
+  response: Response,
+  message: string | ((body: ApiErrorBody) => string),
+): Promise<HttpLoadError> {
+  const body = await errorBody(response);
+
+  return new HttpLoadError(
+    response.status,
+    typeof message === "string" ? message : message(body),
+    parseRetryAfterSeconds(response),
+    textOrUndefined(body.code),
+    errorMeta(body),
+  );
+}
+
+export type AccessRestriction =
+  | { kind: "plan"; module?: string; requiredPlan?: string }
+  | { kind: "blocked" };
+
+export function accessRestriction(error: unknown): AccessRestriction | null {
+  if (!(error instanceof HttpLoadError)) return null;
+
+  if (error.code === "PLAN_UPGRADE_REQUIRED") {
+    return { kind: "plan", module: error.meta.module, requiredPlan: error.meta.requiredPlan };
+  }
+
+  if (error.code === "CLINIC_ACCESS_BLOCKED") return { kind: "blocked" };
+
+  return null;
 }
 
 export class PayloadError extends Error {
@@ -43,9 +118,12 @@ export function isAutoRetryable(error: unknown): boolean {
 
 export function isForbidden(error: unknown): boolean {
   if (!(error instanceof HttpLoadError)) return false;
-  if (error.code !== undefined) return error.code === FORBIDDEN_CODE;
 
-  return error.status === FORBIDDEN;
+  return codeMatches(error.code, FORBIDDEN_CODE, error.status, FORBIDDEN);
+}
+
+export function isAccessDenied(error: unknown): boolean {
+  return isForbidden(error) || accessRestriction(error) !== null;
 }
 
 export function throttleSeconds(error: unknown): number | undefined {

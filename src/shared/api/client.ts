@@ -1,14 +1,12 @@
 import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
 import type { ApiErrorBody } from "./parseApiError";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-
 let refreshPromise: Promise<void> | null = null;
 
 class SessionExpiredError extends Error {}
 
 async function refreshToken(): Promise<void> {
-  const response = await fetch(`${APP_URL}/api/auth/refresh-token`, {
+  const response = await fetch("/api/auth/refresh-token", {
     method: "POST",
     credentials: "include",
   });

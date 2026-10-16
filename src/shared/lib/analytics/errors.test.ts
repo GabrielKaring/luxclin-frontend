@@ -1,7 +1,12 @@
 /** @jest-environment node */
 import { HttpLoadError } from "@/shared/lib/http-error";
 import { jsonResponse } from "../../../../tests/support/fetch";
-import { analyticsLoadError, isRecommendationNotFound } from "./errors";
+import {
+  analyticsLoadError,
+  isRecommendationNotFound,
+  isRecommendationRejected,
+  isRecommendationUnavailable,
+} from "./errors";
 
 describe("analyticsLoadError", () => {
   test("NOT_FOUND, ou 404 sem code, é falta de dados; 404 com outro code não é", async () => {
@@ -23,5 +28,19 @@ describe("analyticsLoadError", () => {
       retryAfterSeconds: 30,
       message: "Não foi possível carregar as recomendações.",
     });
+  });
+});
+
+describe("serviço indisponível e recorte recusado", () => {
+  test("são reconhecidos pelo code da resposta, que vence o status", async () => {
+    const unavailable = await analyticsLoadError(jsonResponse(500, { code: "SERVICE_UNAVAILABLE" }), "x");
+    const rejected = await analyticsLoadError(jsonResponse(400, { code: "VALIDATION_ERROR" }), "x");
+    const otherOn503 = await analyticsLoadError(jsonResponse(503, { code: "TOO_MANY_REQUESTS" }), "x");
+    const otherOn422 = await analyticsLoadError(jsonResponse(422, { code: "FORBIDDEN" }), "x");
+
+    expect([isRecommendationUnavailable(unavailable), isRecommendationRejected(unavailable)]).toEqual([true, false]);
+    expect([isRecommendationUnavailable(rejected), isRecommendationRejected(rejected)]).toEqual([false, true]);
+    expect(isRecommendationUnavailable(otherOn503)).toBe(false);
+    expect(isRecommendationRejected(otherOn422)).toBe(false);
   });
 });

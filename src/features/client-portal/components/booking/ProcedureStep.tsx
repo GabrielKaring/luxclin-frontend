@@ -6,13 +6,14 @@ import type { PortalProcedure } from "@/shared/types/portalBooking";
 import { cn } from "@/shared/lib/utils";
 import { usePortalProcedures } from "../../hooks/usePortalBooking";
 import { formatDuration, formatPrice } from "../../lib/format";
+import { portalLoadMessage } from "../../lib/unavailable";
 
 interface ProcedureStepProps {
   onSelect: (procedure: PortalProcedure) => void;
 }
 
 export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
-  const { data, isLoading, isError, isFetching, refetch } = usePortalProcedures();
+  const { data, isLoading, isError, error, isFetching, refetch } = usePortalProcedures();
 
   if (isLoading) {
     return (
@@ -27,7 +28,7 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
     return (
       <LuxLoadFailed
         title="Não foi possível carregar os procedimentos"
-        message="Verifique a conexão e tente de novo."
+        message={portalLoadMessage(error)}
         action={
           <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }

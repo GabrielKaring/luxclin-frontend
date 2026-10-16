@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
+import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { AgendaView } from "./AgendaView";
 
 jest.mock("next/navigation", () => ({
@@ -44,6 +45,34 @@ describe("AgendaView", () => {
     renderWithProviders(<AgendaView initialDate="2026-10-07" />, { permissions: ["appointments.create"] });
 
     expect(await screen.findByText(/Seu perfil não tem acesso à agenda da clínica/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Novo agendamento/ })).not.toBeInTheDocument();
+  });
+
+  it("na clínica bloqueada mostra o bloqueio com o responsável no lugar do acesso negado", async () => {
+    mockFetch([
+      {
+        path: "/api/v1/appointments?",
+        status: 403,
+        body: {
+          error: true,
+          code: "CLINIC_ACCESS_BLOCKED",
+          message:
+            "O acesso da clínica está bloqueado até a assinatura ser regularizada. Os dados seguem guardados e podem ser exportados.",
+          status: "blocked",
+        },
+      },
+    ]);
+
+    renderWithProviders(
+      <ClinicBillingProvider billing={{ canManage: false, contactName: "Emiliano Lucio Sales Neto" }}>
+        <AgendaView initialDate="2026-10-07" />
+      </ClinicBillingProvider>,
+      { permissions: ["appointments.create"] },
+    );
+
+    expect(await screen.findByText("O acesso da clínica está bloqueado")).toBeInTheDocument();
+    expect(screen.getByText(/Fale com Emiliano Lucio Sales Neto/)).toBeInTheDocument();
+    expect(screen.queryByText(/Seu perfil não tem acesso à agenda da clínica/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Novo agendamento/ })).not.toBeInTheDocument();
   });
 

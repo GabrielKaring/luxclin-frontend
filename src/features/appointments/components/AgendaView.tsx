@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import {
   Button,
-  LuxAccessDenied,
   LuxConflictBanner,
   LuxListSkeleton,
   LuxLoadFailed,
@@ -23,7 +22,8 @@ import { describeInReview, describePeriod } from "../lib/labels";
 import { agendaPeriod, type AgendaRange } from "../lib/period";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
-import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
+import { AgendaAccessDenied } from "./AgendaAccessDenied";
 import { AgendaToolbar } from "./AgendaToolbar";
 import { AgendaCalendar } from "./AgendaCalendar";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
@@ -116,14 +116,7 @@ export function AgendaView({
     });
   }
 
-  if (isForbidden(error)) {
-    return (
-      <div>
-        <LuxPageHeader title="Agenda" />
-        <LuxAccessDenied message="Seu perfil não tem acesso à agenda da clínica. Fale com um administrador se precisar dele." />
-      </div>
-    );
-  }
+  if (isAccessDenied(error)) return <AgendaAccessDenied error={error} />;
 
   return (
     <div>

@@ -3,12 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import type { LookupOption } from "@/shared/api/lookups";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { PaginatedProcedures } from "@/shared/types/procedure";
 
 async function fetchActivePage(page: number): Promise<PaginatedProcedures> {
   const params = new URLSearchParams({ active: "true", page: String(page) });
   const response = await api(`/api/proxy/api/v1/procedures?${params}`);
-  if (!response.ok) throw new Error("Erro ao carregar procedimentos.");
+  if (!response.ok) throw await httpLoadError(response, "Erro ao carregar procedimentos.");
   return response.json();
 }
 
@@ -27,5 +28,6 @@ export function useActiveProcedures() {
         .flatMap((page) => page.data)
         .map((procedure) => ({ id: procedure.id, name: procedure.name }));
     },
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }

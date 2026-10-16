@@ -6,6 +6,7 @@ import { useClientSearch } from "@/shared/hooks/useClientSearch";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
 import { LuxClientSearch, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { useClientPropensity } from "../hooks/useClientPropensity";
+import { ClientNextProcedureBlock } from "./ClientNextProcedureBlock";
 import { ClientRecommendationResult } from "./ClientRecommendationResult";
 import {
   RecommendationFailure,
@@ -54,7 +55,6 @@ export function ClientRecommendationPanel({
 function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedClient }>) {
   const confirmation = useClient(client.name ? "" : client.id);
   const name = client.name ?? confirmation.data?.data.full_name ?? null;
-  const propensity = useClientPropensity(name ? client.id : null);
 
   if (confirmation.error instanceof ClientNotFoundError) {
     return (
@@ -79,8 +79,24 @@ function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedCli
 
   if (!name) return <RecommendationSkeleton label="Carregando a paciente" />;
 
+  return (
+    <div className="space-y-5">
+      <ClientPropensity clientId={client.id} clientName={name} />
+      <ClientNextProcedureBlock clientId={client.id} />
+    </div>
+  );
+}
+
+interface ClientPropensityProps {
+  clientId: string;
+  clientName: string;
+}
+
+function ClientPropensity({ clientId, clientName }: Readonly<ClientPropensityProps>) {
+  const propensity = useClientPropensity(clientId);
+
   if (propensity.data) {
-    return <ClientRecommendationResult clientName={name} recommendation={propensity.data} />;
+    return <ClientRecommendationResult clientName={clientName} recommendation={propensity.data} />;
   }
 
   if (propensity.isError) {

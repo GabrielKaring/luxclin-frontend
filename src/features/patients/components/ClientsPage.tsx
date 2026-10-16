@@ -18,9 +18,11 @@ import {
   LuxTr,
 } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { cn } from "@/shared/lib/utils";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { useClients } from "../hooks/useClients";
+import { ClientCardList } from "./ClientCardList";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ClientRow } from "./ClientRow";
 
@@ -54,6 +56,8 @@ export function ClientsPage() {
     activeValue,
     page
   );
+  const clients = isLoading ? [] : (data?.data ?? []);
+  const hasClients = clients.length > 0;
 
   return (
     <div>
@@ -103,38 +107,42 @@ export function ClientsPage() {
           />
         )}
 
+        {!isError && hasClients && <ClientCardList clients={clients} />}
+
         {!isError && (
-          <LuxTable label="Pacientes">
-            <thead>
-              <tr>
-                {COLUMNS.map((column) => (
-                  <LuxTh key={column}>{column}</LuxTh>
-                ))}
-                <LuxTh aria-hidden className="w-10" />
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading && (
-                <LuxTableSkeleton label="Carregando pacientes" columns={COLUMN_COUNT} />
-              )}
+          <div className={cn(hasClients && "hidden md:block")}>
+            <LuxTable label="Pacientes">
+              <thead className="hidden md:table-header-group">
+                <tr>
+                  {COLUMNS.map((column) => (
+                    <LuxTh key={column}>{column}</LuxTh>
+                  ))}
+                  <LuxTh aria-hidden className="w-10" />
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading && (
+                  <LuxTableSkeleton label="Carregando pacientes" columns={COLUMN_COUNT} />
+                )}
 
-              {!isLoading && data?.data.length === 0 && (
-                <LuxTr>
-                  <LuxTd colSpan={COLUMN_COUNT} className="p-0">
-                    <ClientsEmptyState
-                      search={debouncedSearch}
-                      attendedOnly={attendedOnly}
-                      canCreate={canCreate}
-                      onClearSearch={clearSearch}
-                      onCreate={() => setDrawerOpen(true)}
-                    />
-                  </LuxTd>
-                </LuxTr>
-              )}
+                {!isLoading && data?.data.length === 0 && (
+                  <LuxTr>
+                    <LuxTd colSpan={COLUMN_COUNT} className="p-0">
+                      <ClientsEmptyState
+                        search={debouncedSearch}
+                        attendedOnly={attendedOnly}
+                        canCreate={canCreate}
+                        onClearSearch={clearSearch}
+                        onCreate={() => setDrawerOpen(true)}
+                      />
+                    </LuxTd>
+                  </LuxTr>
+                )}
 
-              {!isLoading && data?.data.map((client) => <ClientRow key={client.id} client={client} />)}
-            </tbody>
-          </LuxTable>
+                {clients.map((client) => <ClientRow key={client.id} client={client} />)}
+              </tbody>
+            </LuxTable>
+          </div>
         )}
 
         {!isError && data && data.data.length > 0 && (

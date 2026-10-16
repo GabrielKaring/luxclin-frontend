@@ -2,6 +2,7 @@ import type {
   AgeBandRecommendation,
   ClientRecommendation,
   ProcedureRecommendation,
+  RecommendationEvidence,
 } from "@/shared/types/analytics";
 import { AnalyticsPayloadError } from "./errors";
 
@@ -39,7 +40,7 @@ export interface ApiClientRecommendation extends ApiRecommendationSnapshot {
 
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
-function toNumber(field: string, value: number | string | null | undefined): number {
+export function toNumber(field: string, value: number | string | null | undefined): number {
   const raw = typeof value === "string" ? value.trim() : value;
   const parsed = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
 
@@ -48,31 +49,41 @@ function toNumber(field: string, value: number | string | null | undefined): num
   return parsed;
 }
 
-function requireText(field: string, value: unknown): string {
+export function requireText(field: string, value: unknown): string {
   if (typeof value !== "string" || !value.trim()) throw new AnalyticsPayloadError(field);
 
   return value;
 }
 
-function optionalText(field: string, value: unknown): string | null {
+export function optionalText(field: string, value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string") throw new AnalyticsPayloadError(field);
 
   return value.trim() ? value : null;
 }
 
-function requireDate(value: string): string {
-  if (!DATE.test(value)) throw new AnalyticsPayloadError("data de cálculo");
+export function requireDate(value: unknown, field = "data de cálculo"): string {
+  if (typeof value !== "string" || !DATE.test(value)) throw new AnalyticsPayloadError(field);
 
   return value;
 }
 
-function requireObject<T extends object>(field: string, value: T | null | undefined): T {
+export function requireObject<T extends object>(field: string, value: T | null | undefined): T {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new AnalyticsPayloadError(field);
   }
 
   return value;
+}
+
+export function normalizeEvidence(
+  evidence: ApiRecommendationEvidence | null | undefined,
+): RecommendationEvidence {
+  return {
+    share_percent: toNumber("percentual da evidência", evidence?.share_percent),
+    sample_size: toNumber("tamanho da amostra", evidence?.sample_size),
+    summary: requireText("resumo da evidência", evidence?.summary),
+  };
 }
 
 function normalizeRecommendation(
@@ -84,11 +95,7 @@ function normalizeRecommendation(
     procedure_id: requireText("identificador do procedimento", row.procedure_id),
     procedure_name: requireText("nome do procedimento", row.procedure_name),
     propensity_score: toNumber("propensão", row.propensity_score),
-    evidence: {
-      share_percent: toNumber("percentual da evidência", row.evidence?.share_percent),
-      sample_size: toNumber("tamanho da amostra", row.evidence?.sample_size),
-      summary: requireText("resumo da evidência", row.evidence?.summary),
-    },
+    evidence: normalizeEvidence(row.evidence),
   };
 }
 

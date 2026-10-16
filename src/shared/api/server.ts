@@ -1,7 +1,6 @@
 import "server-only";
+import { apiUrl } from "@/shared/lib/api-url";
 import { getSession } from "@/shared/lib/get-session";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export async function serverApi(path: string, init?: RequestInit): Promise<Response> {
   const session = await getSession();
@@ -9,7 +8,7 @@ export async function serverApi(path: string, init?: RequestInit): Promise<Respo
   if (session.accessToken) {
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
-  return fetch(`${API_URL}/${path.replace(/^\/+/, "")}`, {
+  return fetch(`${apiUrl()}/${path.replace(/^\/+/, "")}`, {
     ...init,
     headers,
     cache: "no-store",

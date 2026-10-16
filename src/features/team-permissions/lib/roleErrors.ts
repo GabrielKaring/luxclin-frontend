@@ -25,10 +25,12 @@ export function toRoleErrors(
   return { role, cells };
 }
 
-export function saveFailureMessage(body: unknown, roleLabel: string): string {
-  const code = body && typeof body === "object" ? (body as ApiErrorBody).code : undefined;
+export function saveFailureCode(body: unknown): string | undefined {
+  return body && typeof body === "object" ? (body as ApiErrorBody).code : undefined;
+}
 
-  if (code === "FORBIDDEN") {
+export function saveFailureMessage(body: unknown, roleLabel: string): string {
+  if (saveFailureCode(body) === "FORBIDDEN") {
     return "Seu perfil não pode alterar as permissões da equipe.";
   }
 

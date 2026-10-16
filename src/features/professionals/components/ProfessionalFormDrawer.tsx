@@ -9,7 +9,7 @@ import {
   editProfessionalSchema,
   type ProfessionalSchema,
 } from "../schemas";
-import { useActiveProcedures } from "../hooks/useActiveProcedures";
+import { useActiveProcedures } from "@/shared/hooks/useActiveProcedures";
 import {
   showProfessionalFieldErrors,
   useCreateProfessional,

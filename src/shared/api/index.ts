@@ -3,5 +3,5 @@
 // e, se exposto neste barrel, é arrastado para dentro de client components,
 // quebrando o build. Server Components devem importar de "@/shared/api/server".
 export { api, refreshSession } from "./client";
-export { parseApiError, type ApiErrorBody } from "./parseApiError";
+export { errorBody, parseApiError, type ApiErrorBody } from "./parseApiError";
 export { parseFieldErrors } from "./parseFieldErrors";

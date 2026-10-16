@@ -17,12 +17,12 @@ export function jsonResponse(status: number, body?: unknown, headers: Record<str
   });
 }
 
-function fakeResponse(status: number, body: unknown): Response {
+export function fakeResponse(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   const make = () =>
     ({
       status,
       ok: status >= 200 && status < 300,
-      headers: new Headers({ "content-type": "application/json" }),
+      headers: new Headers({ "content-type": "application/json", ...headers }),
       json: async () => body,
       text: async () => JSON.stringify(body),
       clone: make,

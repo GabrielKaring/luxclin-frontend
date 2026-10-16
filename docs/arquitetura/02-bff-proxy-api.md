@@ -16,7 +16,7 @@ O navegador **nunca fala com o Laravel**. Toda chamada de dados vai para o próp
 
 ```ts
 const { path } = await params;                       // params é async no Next 15
-const targetUrl = `${API_URL}/${path.join("/")}${req.nextUrl.search}`;
+const targetUrl = `${apiUrl()}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
 const store = await cookies();
 const accessToken = store.get(COOKIE_NAMES.ACCESS_TOKEN)?.value;
@@ -35,7 +35,17 @@ if (accessToken) {
   headers.set("Authorization", `Bearer ${accessToken}`);
 }
 
-const response = await fetch(targetUrl, { method: req.method, headers, body: ..., duplex: "half" });
+const timeout = new AbortController();                   // 50 s até o cabeçalho da API
+const timer = setTimeout(() => timeout.abort(...), API_RESPONSE_TIMEOUT_MS);
+
+try {
+  response = await fetch(targetUrl, { method: req.method, headers, body: ..., duplex: "half", signal: timeout.signal });
+} catch (error) {
+  console.error(`[proxy] falha ao chamar a API em ${req.method} /<caminho>: <causa>`);
+  return NextResponse.json({ error: true, code: "API_UNAVAILABLE", message: "..." }, { status: 502 });
+} finally {
+  clearTimeout(timer);
+}
 return new NextResponse(response.body, { status: response.status, headers: response.headers });
 ```
 
@@ -53,7 +63,56 @@ Pontos de projeto:
   `x-forwarded-port`, `x-forwarded-prefix`, `x-forwarded-proto`, `x-real-ip` e os equivalentes
   de CDN) são **apagados** antes de encaminhar. O único que volta é
   `x-forwarded-for`, reescrito com o IP do cliente que o próprio Next resolveu (seção abaixo).
-- `NEXT_PUBLIC_API_URL` só é usada **no servidor** — o navegador não conhece o endereço do Laravel.
+- Cada segmento do caminho passa por `encodeURIComponent` antes de montar a URL da API: o Next
+  entrega os segmentos já decodificados, e um `%2F` ou `%3F` vindo do navegador voltaria a ser `/` ou
+  `?` e mudaria a rota ou a query que a API recebe.
+- O endereço da API vem de `apiUrl()`, só no servidor (seção abaixo). O navegador não conhece o
+  endereço do Laravel.
+
+### O endereço da API: `API_URL`, lida em runtime
+
+`API_URL` é variável **só de servidor**, lida em runtime, e o único ponto de leitura é `apiUrl()`
+(`src/shared/lib/api-url.ts`, marcado com `server-only`). Todo `fetch` do servidor para o backend
+passa por ela: o proxy, o `serverApi` (`src/shared/api/server.ts`), as Server Actions de
+`features/auth` e `features/onboarding` e a renovação em `src/shared/lib/auth-tokens.ts`.
+
+| Situação | O que `apiUrl()` devolve |
+|---|---|
+| `API_URL` definida | o valor, sem os espaços das pontas |
+| ausente, vazia ou só espaços, com `NODE_ENV=production` | lança `API_URL não definida: o front não sobe em produção sem o endereço da API` |
+| ausente, vazia ou só espaços, fora de produção | `http://localhost:8000` |
+
+Por ser lida em runtime e nunca entrar no bundle, a mesma imagem serve a qualquer ambiente: o
+endereço chega pelo ambiente do container, não pelo build. Em produção ele é `http://nginx:8080`,
+o listener que o nginx abre só na rede interna do Compose para a API inteira (o `web.env` e o
+deploy estão no [documento 10](10-imagem-e-deploy.md)). Em produção a falta da variável não espera a
+primeira requisição: o `register()` de `src/instrumentation.ts` chama `apiUrl()` no boot e encerra o
+processo (documento 10).
+
+### API fora do ar: 502 `API_UNAVAILABLE`
+
+Quando o `fetch` para a API falha (conexão recusada, DNS, API inalcançável ou o prazo vencido), o
+proxy não deixa o erro subir como 500 com stack. Ele responde **502** com o corpo de erro que o
+cliente já entende:
+
+```json
+{ "error": true, "code": "API_UNAVAILABLE", "message": "Não foi possível falar com o servidor. Tente novamente em instantes." }
+```
+
+- **Prazo de 50 s até o cabeçalho** (`API_RESPONSE_TIMEOUT_MS`): o `AbortController` aborta o
+  `fetch` se a API não começar a responder nesse tempo, e o timer é limpo no `finally`. O prazo
+  cobre só a chegada do cabeçalho; o corpo de uma resposta que já começou segue em streaming sem
+  prazo.
+- **Uma linha de log por falha**, com `console.error`, sem stack:
+  `[proxy] falha ao chamar a API em <MÉTODO> /<caminho>: <causa>`. A causa é o código do erro de
+  rede (`ECONNREFUSED`, `ENOTFOUND`) ou `sem resposta em 50000 ms`. Caminho e causa passam por
+  `loggable()`, que codifica caracteres de controle e separadores de linha: um caminho forjado não
+  injeta linha falsa no log.
+- **O navegador não recebe detalhe**: nem endereço, nem código de erro de rede, só a mensagem fixa.
+- **Resposta da API não é falha**: um 4xx ou 5xx que o backend devolveu, inclusive o 504 do nginx
+  interno, é repassado como veio. O 502 é só para quando nenhuma resposta chegou.
+- No navegador, o `api()` não trata 502 como sessão expirada: não chama o refresh nem leva ao
+  `/login`; o `parseApiError` lê a mensagem do corpo como lê qualquer outro erro da API.
 
 ## IP do cliente: login e BFF
 
@@ -187,7 +246,8 @@ O que ele acrescenta sobre o `fetch`:
 1. `credentials: "include"` sempre — os cookies de sessão acompanham a requisição.
 2. **Refresh transparente em 401**: se o backend responde 401, o cliente chama
    `POST /api/auth/refresh-token`, renova os cookies e **repete a requisição original uma vez**
-   (`retry = false` na repetição — sem loop infinito).
+   (`retry = false` na repetição, sem loop infinito). O caminho é **relativo**, na mesma origem
+   da página: nenhum domínio entra no bundle no build, e a imagem não fica presa a um endereço.
 3. **Single-flight anti-corrida** (`refreshPromise`): se cinco queries recebem 401 ao mesmo tempo,
    apenas **uma** dispara o refresh e as outras aguardam a mesma promise. Sem isso, cinco refreshes
    paralelos invalidariam os tokens uns dos outros.

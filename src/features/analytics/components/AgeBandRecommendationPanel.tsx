@@ -4,6 +4,7 @@ import { useAgeBandPropensity } from "../hooks/useAgeBandPropensity";
 import { useAgeBands } from "../hooks/useAgeBands";
 import { AgeBandRecommendationResult } from "./AgeBandRecommendationResult";
 import { AgeBandSelect, AgeBandSelectSkeleton } from "./AgeBandSelect";
+import { NextProcedureBlock } from "./NextProcedureBlock";
 import {
   RecommendationFailure,
   RecommendationPrompt,
@@ -47,6 +48,15 @@ export function AgeBandRecommendationPanel({
 }
 
 function SelectedAgeBandRecommendation({ band }: Readonly<{ band: string }>) {
+  return (
+    <div className="space-y-5">
+      <AgeBandPropensity band={band} />
+      <NextProcedureBlock ageBand={band} />
+    </div>
+  );
+}
+
+function AgeBandPropensity({ band }: Readonly<{ band: string }>) {
   const propensity = useAgeBandPropensity(band);
 
   if (propensity.data) return <AgeBandRecommendationResult recommendation={propensity.data} />;

@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
+import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
+import { errorAccessStatus, errorCode, httpLoadError } from "@/shared/lib/http-error";
 import { COMMISSIONS_KEY, FINANCIAL_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import { formatCurrency } from "@/shared/lib/utils";
 import type { CommissionsClosed } from "@/shared/types/financial";
@@ -36,6 +38,7 @@ function closedToast(result?: CommissionsClosed): string {
 
 export function useCloseCommissionsPeriod() {
   const queryClient = useQueryClient();
+  const showError = useActionErrorToast();
 
   return useMutation<CommissionsClosed | undefined, Error, string>({
     mutationFn: async (period: string) => {
@@ -45,10 +48,7 @@ export function useCloseCommissionsPeriod() {
         body: JSON.stringify({ period }),
       });
 
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-        throw new Error(closeErrorMessage(body));
-      }
+      if (!response.ok) throw await httpLoadError(response, closeErrorMessage);
 
       const body = (await response.json()) as { data: ApiCommissionsClosed };
 
@@ -59,6 +59,6 @@ export function useCloseCommissionsPeriod() {
       queryClient.invalidateQueries({ queryKey: [FINANCIAL_SUMMARY_KEY] });
       toast.success(closedToast(result));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error) => showError(errorCode(error), error.message, errorAccessStatus(error)),
   });
 }

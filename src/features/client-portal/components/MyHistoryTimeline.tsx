@@ -13,6 +13,7 @@ import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { cn } from "@/shared/lib/utils";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
+import { portalLoadMessage } from "../lib/unavailable";
 import { LoadMore } from "./LoadMore";
 
 function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointment }>) {
@@ -51,7 +52,7 @@ function TimelineEntry({ appointment }: Readonly<{ appointment: PortalAppointmen
 }
 
 export function MyHistoryTimeline() {
-  const { data, isLoading, isError, isFetching, hasNextPage, fetchNextPage, refetch } =
+  const { data, isLoading, isError, error, isFetching, hasNextPage, fetchNextPage, refetch } =
     usePortalAppointmentList("past", "completed");
 
   const appointments = data?.appointments ?? [];
@@ -70,7 +71,7 @@ export function MyHistoryTimeline() {
       return (
         <LuxLoadFailed
           title="Não foi possível carregar seu histórico"
-          message="Verifique a conexão e tente de novo."
+          message={portalLoadMessage(error)}
           action={
             <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
           }

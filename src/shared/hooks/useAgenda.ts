@@ -3,9 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { Appointment } from "@/shared/types/appointment";
 
 export function useAgenda(
@@ -25,11 +24,7 @@ export function useAgenda(
 
       const response = await api(`/api/proxy/api/v1/appointments?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar a agenda.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar a agenda.");
       }
 
       const body = (await response.json()) as { data: ApiAppointment[] };

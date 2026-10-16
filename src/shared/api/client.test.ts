@@ -4,8 +4,7 @@ import { jsonResponse } from "../../../tests/support/fetch";
 
 type FakeLocation = { href: string; pathname: string };
 
-const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL;
-const REFRESH_URL = "http://app.test/api/auth/refresh-token";
+const REFRESH_URL = "/api/auth/refresh-token";
 
 let location: FakeLocation;
 let calls: string[];
@@ -36,7 +35,6 @@ async function loadApi(): Promise<typeof import("./client").api> {
 }
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_APP_URL = "http://app.test";
   // window mínimo: atribuir href não navega nem atualiza pathname, então o destino é lido de href.
   location = { href: "http://app/appointments", pathname: "/appointments" };
   (globalThis as { window?: unknown }).window = { location };
@@ -46,8 +44,6 @@ beforeEach(() => {
 
 afterAll(() => {
   delete (globalThis as { window?: unknown }).window;
-  if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
-  else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL;
 });
 
 describe("api", () => {
@@ -115,15 +111,23 @@ describe("api", () => {
     expect(location.href).toBe("/login");
   });
 
-  test("403 com ONBOARDING_INCOMPLETE leva ao onboarding e devolve a resposta com o corpo legível", async () => {
+  test("só o 403 com ONBOARDING_INCOMPLETE navega, para o onboarding; permissão, plano e bloqueio devolvem a resposta sem sair da tela", async () => {
+    const codes: Record<string, string> = {
+      "/pendente": "ONBOARDING_INCOMPLETE",
+      "/plano": "PLAN_UPGRADE_REQUIRED",
+      "/bloqueada": "CLINIC_ACCESS_BLOCKED",
+    };
     fakeFetch(
       () => new Response(null, { status: 204 }),
-      (url) => jsonResponse(403, { code: url === "/pendente" ? "ONBOARDING_INCOMPLETE" : "FORBIDDEN" }),
+      (url) => jsonResponse(403, { code: codes[url] ?? "FORBIDDEN" }),
     );
     const api = await loadApi();
 
-    await api("/proibido");
+    for (const path of ["/proibido", "/plano", "/bloqueada"]) {
+      expect((await api(path)).status).toBe(403);
+    }
     expect(location.href).toBe("http://app/appointments");
+    expect(calls.filter((call) => call.includes("refresh-token"))).toEqual([]);
 
     const pending = await api("/pendente");
     expect(location.href).toBe("/onboarding");

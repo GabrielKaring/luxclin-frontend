@@ -3,9 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import type { LookupOption } from "@/shared/api/lookups";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { CLIENT_SEARCH_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { PaginatedClients } from "@/shared/types/client";
 import { useSearchFilter } from "./useSearchFilter";
 
@@ -20,11 +19,7 @@ export function useClientSearch() {
 
       const response = await api(`/api/proxy/api/v1/clients?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao buscar pacientes.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao buscar pacientes.");
       }
 
       const body = (await response.json()) as PaginatedClients;

@@ -17,7 +17,7 @@ import {
 } from "@/shared/ui/charts";
 import type { RevenueByProcedureQuery } from "../hooks/useRevenueByProcedure";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
-import { isForbidden, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
+import { isAccessDenied, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 
 const CONFIG: ChartConfig = { revenue: { label: "Faturamento" } };
 const TOP = 5;
@@ -74,7 +74,7 @@ export function ProcedureRevenueChart({
 }: Readonly<ProcedureRevenueChartProps>) {
   const { data, isPending, isError, error, refetch } = revenue;
 
-  if (isError && isForbidden(error)) return null;
+  if (isError && isAccessDenied(error)) return null;
 
   return (
     <section className={cn(CARD_FRAME, "space-y-3 p-5")}>

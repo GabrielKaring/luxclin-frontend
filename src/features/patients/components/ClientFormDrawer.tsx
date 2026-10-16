@@ -111,7 +111,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
         <Input id="full_name" placeholder="Ex: Maria Silva" {...register("full_name")} />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="CPF *" htmlFor="cpf" error={errors.cpf?.message}>
           <Controller
             control={control}
@@ -133,7 +133,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Telefone *" htmlFor="phone" error={errors.phone?.message}>
           <Controller
             control={control}

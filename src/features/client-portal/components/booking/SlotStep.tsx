@@ -14,6 +14,7 @@ import type { PortalSlot } from "@/shared/types/portalBooking";
 import { usePortalAvailability } from "../../hooks/usePortalBooking";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { formatAppointmentTime } from "../../lib/format";
+import { portalLoadMessage } from "../../lib/unavailable";
 
 interface SlotStepProps {
   procedureId: string;
@@ -28,7 +29,7 @@ function SlotGrid({
   date,
   onSelect,
 }: Readonly<Omit<SlotStepProps, "onDateChange" | "minDate">>) {
-  const { data, isLoading, isError, refetch, isFetching } = usePortalAvailability(
+  const { data, isLoading, isError, error, refetch, isFetching } = usePortalAvailability(
     procedureId,
     date
   );
@@ -42,7 +43,7 @@ function SlotGrid({
     return (
       <LuxLoadFailed
         title="Não foi possível carregar os horários"
-        message="Verifique a conexão e tente de novo."
+        message={portalLoadMessage(error)}
         action={
           <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
         }

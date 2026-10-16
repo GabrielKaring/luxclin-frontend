@@ -8,8 +8,7 @@ import {
   type ApiProfessionalRevenue,
   normalizeProfessionalRevenue,
 } from "@/shared/lib/financial/normalize";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 
 export function useRevenueByProfessional(
   period: string,
@@ -23,11 +22,7 @@ export function useRevenueByProfessional(
 
       const response = await api(`/api/proxy/api/v1/financial/revenue-by-professional?${params}`);
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar a repartição por profissional.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar a repartição por profissional.");
       }
 
       const body = (await response.json()) as { data: ApiProfessionalRevenue[] };

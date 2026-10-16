@@ -130,7 +130,7 @@ export function AppointmentFormFields({
         fallbackLabel={selectedNames?.procedure}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="date">Data *</Label>
           <Input id="date" type="date" {...register("date")} />

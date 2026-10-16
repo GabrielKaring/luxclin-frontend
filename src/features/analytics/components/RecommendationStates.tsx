@@ -1,7 +1,13 @@
 import { MousePointerClick, Sparkles } from "lucide-react";
 import { isRecommendationNotFound } from "@/shared/lib/analytics/errors";
-import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
 import {
+  accessRestriction,
+  failureMessage,
+  isForbidden,
+  isUserRetryable,
+} from "@/shared/lib/http-error";
+import {
+  AccessRestrictionNotice,
   LuxAccessDenied,
   LuxEmptyState,
   LuxLoadFailed,
@@ -64,6 +70,10 @@ export function RecommendationFailure({
   onRetry,
 }: Readonly<RecommendationFailureProps>) {
   if (isRecommendationNotFound(error)) return <NoRecommendationData />;
+
+  const restriction = accessRestriction(error);
+
+  if (restriction) return <AccessRestrictionNotice restriction={restriction} />;
 
   if (isForbidden(error)) return <LuxAccessDenied message={ACCESS_DENIED_MESSAGE} />;
 

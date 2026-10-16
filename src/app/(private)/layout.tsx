@@ -9,9 +9,13 @@ import {
   LuxProfileUnavailable,
 } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
+import { AccessBanner } from "@/features/billing/components/AccessBanner";
+import { accessBanner } from "@/features/billing/lib/accessBanner";
 import { SetupTourButton } from "@/features/setup-tour/components/SetupTourButton";
+import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { PermissionsProvider } from "@/shared/providers/permissions-provider";
+import { safeTimeZone } from "@/shared/lib/datetime";
 import { requireSession } from "@/shared/lib/require-session";
 import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
 import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
@@ -89,9 +93,14 @@ export default async function PrivateLayout({
             tourCompletedAt={user.setupTourCompletedAt}
           />
         }
+        notice={
+          <AccessBanner
+            banner={accessBanner(user.access, user.billing, safeTimeZone(user.clinicTimezone))}
+          />
+        }
       >
         <ClinicTimezoneProvider timezone={user.clinicTimezone}>
-          {children}
+          <ClinicBillingProvider billing={user.billing}>{children}</ClinicBillingProvider>
         </ClinicTimezoneProvider>
       </AppLayout>
     </PermissionsProvider>

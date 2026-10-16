@@ -13,11 +13,13 @@ interface TopBarUser {
 interface TopBarProps {
   user?: TopBarUser;
   help?: React.ReactNode;
+  menu?: React.ReactNode;
 }
 
-export function TopBar({ user, help }: Readonly<TopBarProps>) {
+export function TopBar({ user, help, menu }: Readonly<TopBarProps>) {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-4 border-b border-neutral-200 bg-white px-7">
+    <header className="flex h-14 shrink-0 items-center gap-4 border-b border-neutral-200 bg-white px-4 lg:px-7">
+      {menu}
       <div className="ml-auto flex items-center gap-1">
         {help}
         <Button

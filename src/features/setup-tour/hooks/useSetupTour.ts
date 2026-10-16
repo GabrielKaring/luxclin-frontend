@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { driver, type Driver, type DriveStep, type PopoverDOM } from "driver.js";
 import type { NavFeatures } from "@/shared/ui";
 import type { SetupStepKey } from "../lib/setupGuide";
-import { tourSteps, type TourStep } from "../lib/steps";
+import { MENU_TARGET, tourSteps, type TourStep } from "../lib/steps";
 
 interface ProgressSlot {
   element: HTMLElement;
@@ -12,9 +12,24 @@ interface ProgressSlot {
   tourKeys: SetupStepKey[];
 }
 
+function isRendered(element: Element): boolean {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (getComputedStyle(node).display === "none") return false;
+  }
+  return true;
+}
+
+function renderedTarget(target: string): Element | undefined {
+  return Array.from(document.querySelectorAll(`[data-tour="${target}"]`)).find(isRendered);
+}
+
+function stepElement(target: string): () => Element {
+  return () => (renderedTarget(target) ?? renderedTarget(MENU_TARGET)) as Element;
+}
+
 function toDriveStep(step: TourStep, index: number): DriveStep {
   return {
-    element: `[data-tour="${step.target}"]`,
+    element: stepElement(step.target),
     popover: {
       title: step.title,
       description: step.description,

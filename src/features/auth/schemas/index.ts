@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { isValidCpf } from "@/shared/lib/cpf";
 import { passwordSchema } from "@/shared/lib/password";
+import { PHONE_PATTERN } from "@/shared/lib/phone";
 
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -44,6 +46,27 @@ export const registerClinicSchema = z.object({
 });
 
 export type RegisterClinicSchema = z.infer<typeof registerClinicSchema>;
+
+export const registerPatientSchema = z.object({
+  name: requiredRegisterText("Informe seu nome."),
+  email: requiredRegisterText("Informe seu e-mail.").email(
+    "Digite um e-mail válido, como nome@email.com.br."
+  ),
+  cpf: z
+    .string()
+    .trim()
+    .min(1, "Informe seu CPF.")
+    .refine((value) => isValidCpf(value), "Confira o CPF: os dígitos não formam um CPF válido."),
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || PHONE_PATTERN.test(value),
+      "Digite o telefone com DDD, como (11) 98888-7777."
+    ),
+});
+
+export type RegisterPatientSchema = z.infer<typeof registerPatientSchema>;
 
 export const emailChangeSchema = z.object({
   email: accountEmailSchema,

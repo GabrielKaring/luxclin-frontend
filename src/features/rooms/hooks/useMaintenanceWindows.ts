@@ -32,6 +32,7 @@ export function useMaintenanceWindows(page = 1) {
 function invalidateMaintenance(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: [MAINTENANCE_KEY] });
   queryClient.invalidateQueries({ queryKey: ["rooms", "occupancy"] });
+  queryClient.invalidateQueries({ queryKey: ["equipment", "occupancy"] });
 }
 
 export function useScheduleMaintenance() {

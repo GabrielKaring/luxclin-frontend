@@ -1,10 +1,16 @@
 "use client";
 
-import { failureMessage, isForbidden, isUserRetryable } from "@/shared/lib/http-error";
+import {
+  accessRestriction,
+  failureMessage,
+  isForbidden,
+  isUserRetryable,
+} from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
 import type { ProfessionalDashboard } from "@/shared/types/dashboard";
 import {
+  AccessRestrictionNotice,
   LuxAccessDenied,
   LuxLoadFailed,
   LuxPageHeader,
@@ -65,6 +71,17 @@ export function ProfessionalPanel({
   const retry = isUserRetryable(error) ? (
     <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
   ) : undefined;
+
+  const restriction = accessRestriction(error);
+
+  if (restriction) {
+    return (
+      <div>
+        {header(today)}
+        <AccessRestrictionNotice restriction={restriction} />
+      </div>
+    );
+  }
 
   if (!data || isForbidden(error)) {
     if (isForbidden(error)) {

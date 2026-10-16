@@ -2,13 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { HttpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { PERMISSION_MATRIX_KEY } from "@/shared/lib/queryKeys";
-import { parseRetryAfterSeconds } from "@/shared/lib/throttle";
 import type { PermissionMatrix } from "@/shared/types/permission";
+import { type PermissionMatrixPayload, toPermissionMatrix } from "../lib/permissionMatrix";
 
 interface PermissionMatrixResponse {
-  data: PermissionMatrix;
+  data: PermissionMatrixPayload;
 }
 
 export function usePermissionMatrix() {
@@ -17,14 +17,10 @@ export function usePermissionMatrix() {
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/settings/permissions");
       if (!response.ok) {
-        throw new HttpLoadError(
-          response.status,
-          "Erro ao carregar as permissões da equipe.",
-          parseRetryAfterSeconds(response),
-        );
+        throw await httpLoadError(response, "Erro ao carregar as permissões da equipe.");
       }
       const { data }: PermissionMatrixResponse = await response.json();
-      return data;
+      return toPermissionMatrix(data);
     },
     retry: (count, error) => isAutoRetryable(error) && count < 1,
   });

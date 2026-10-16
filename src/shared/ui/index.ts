@@ -101,6 +101,8 @@ export { NativeSelect } from "./components/NativeSelect";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
 export { FormAlert } from "./components/FormAlert";
+export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
+export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";
 
 export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";

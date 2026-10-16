@@ -5,7 +5,7 @@ import { CalendarRange } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
-import { isForbidden, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
+import { isAccessDenied, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { currentPeriod, formatPeriod } from "@/shared/lib/period";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
@@ -69,7 +69,7 @@ export function DailyRevenueChart({
     staleTime,
   );
 
-  if (isError && isForbidden(error)) return null;
+  if (isError && isAccessDenied(error)) return null;
 
   return (
     <section className={cn(CARD_FRAME, "space-y-3 p-5")}>

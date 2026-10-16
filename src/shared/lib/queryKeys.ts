@@ -18,6 +18,10 @@ export const CLIENT_SUMMARY_KEY = "client-summary";
 
 export const CLIENT_PROPENSITY_KEY = "analytics-client-propensity";
 
+export const NEXT_PROCEDURE_KEY = "analytics-next-procedure";
+
+export const CLIENT_NEXT_PROCEDURE_KEY = "analytics-next-procedure-client";
+
 export const CLIENT_SEARCH_KEY = ["clients", "search"] as const;
 
 export const CLINIC_SETTINGS_KEY = "clinic-settings";

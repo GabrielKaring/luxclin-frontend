@@ -15,6 +15,7 @@ import { calendarDate, formatTime, instantAt } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface ConflictState {
+  title: string;
   message: string;
   suggestions: string[];
 }
@@ -76,7 +77,11 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<N
       onOpenChange(false);
     } catch (error) {
       if (error instanceof AppointmentConflictError) {
-        setConflict({ message: conflictLabel(error.conflict), suggestions: error.suggestions });
+        setConflict({
+          title: conflictLabel(error.conflict),
+          message: error.message,
+          suggestions: error.suggestions,
+        });
       }
     }
   }
@@ -105,6 +110,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<N
     >
       {conflict && (
         <ConflictSuggestions
+          title={conflict.title}
           message={conflict.message}
           suggestions={conflict.suggestions}
           onDismiss={() => setConflict(null)}

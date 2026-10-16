@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRevenueDaily } from "@/shared/hooks/useRevenueDaily";
-import { isForbidden } from "@/shared/lib/http-error";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { DailyRevenueChartSkeleton } from "@/shared/ui/charts/DailyRevenueChartSkeleton";
 import { DASHBOARD_STALE_TIME } from "../lib/cache";
 
@@ -18,7 +18,7 @@ interface ClinicRevenueChartProps {
 export function ClinicRevenueChart({ period }: Readonly<ClinicRevenueChartProps>) {
   const { isPending, error } = useRevenueDaily(period, "", DASHBOARD_STALE_TIME);
 
-  if (isForbidden(error)) return null;
+  if (isAccessDenied(error)) return null;
 
   if (isPending) return <DailyRevenueChartSkeleton />;
 

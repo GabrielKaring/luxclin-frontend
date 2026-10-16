@@ -15,13 +15,14 @@ export const PILL_ITEM =
 
 const LIST_VARIANTS: Record<TabsVariant, string> = {
   pill: PILL_LIST,
-  underline: "flex items-center gap-0.5 border-b border-neutral-200",
+  underline:
+    "flex items-center gap-0.5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-neutral-200)]",
 };
 
 const TRIGGER_VARIANTS: Record<TabsVariant, string> = {
   pill: PILL_ITEM,
   underline:
-    "-mb-px border-b-2 border-transparent px-3.5 py-2.5 data-[state=active]:border-primary-600 data-[state=active]:font-semibold data-[state=active]:hover:text-primary-600 data-[state=active]:text-primary-600",
+    "shrink-0 border-b-2 border-transparent px-3.5 py-2.5 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-primary-600 data-[state=active]:font-semibold data-[state=active]:hover:text-primary-600 data-[state=active]:text-primary-600",
 };
 
 function Tabs({

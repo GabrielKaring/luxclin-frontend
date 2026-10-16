@@ -9,7 +9,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 |---|-----------|--------------|
 | 0 | [Diagramas de arquitetura](00-diagramas.md) | Camada visual: camadas FSD, sessão, fluxo de dados e CI |
 | 1 | [Feature-Sliced Design](01-fsd.md) | Camadas `app`/`features`/`shared` e fronteiras de import |
-| 2 | [BFF proxy e cliente `api()`](02-bff-proxy-api.md) | Token server-side e refresh transparente |
+| 2 | [BFF proxy e cliente `api()`](02-bff-proxy-api.md) | Token server-side, `API_URL` em runtime, API fora do ar e refresh transparente |
 | 3 | [Dados e estado](03-dados-estado.md) | TanStack Query para dados do servidor; store só para estado de UI |
 | 4 | [Formulários](04-formularios.md) | React Hook Form + Zod por feature |
 | 5 | [Autenticação e sessão](05-autenticacao-sessao.md) | Cookies httpOnly e proteção de rotas no middleware |
@@ -17,6 +17,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 | 7 | [Testes unitários com Jest](07-testes-unitarios.md) | Estratégia, regra de volume, cobertura mínima de 25%, execução local e na CI |
 | 8 | [Fuso horário da clínica](08-fuso-da-clinica.md) | Por que o produto exibe o relógio da clínica, no portal e na agenda, e quando o rótulo aparece |
 | 9 | [Gate de hidratação](09-gate-de-hidratacao.md) | Por que formulário no HTML do servidor trava o submit até o JavaScript ligar |
+| 10 | [Imagem de produção e deploy](10-imagem-e-deploy.md) | Dockerfile standalone, boot recusado sem `API_URL` e o pipeline que publica a `main` na VPS |
 
 Os documentos citam caminhos reais (ex.: `src/shared/api/client.ts`) — em caso de divergência
 entre a documentação e o código, o código na `develop` é a fonte da verdade e a documentação deve
