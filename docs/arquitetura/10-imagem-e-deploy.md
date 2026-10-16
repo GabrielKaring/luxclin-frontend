@@ -17,7 +17,7 @@ Três estágios, todos sobre a mesma base:
 | Estágio | O que faz |
 |---|---|
 | `deps` | `npm ci` a partir do `package.json` e do `package-lock.json` |
-| `build` | `npm run build` com o `node_modules` do estágio anterior |
+| `build` | `npm run build` com o `node_modules` do estágio anterior, e apaga os `.map` no mesmo passo |
 | `runtime` | só a saída `standalone` do Next e os estáticos; é a imagem publicada |
 
 - **Base fixada por digest.** `NODE_IMAGE` (Node 22 em Alpine) e `NODE_IMAGE_DIGEST` são `ARG` no topo
@@ -99,7 +99,9 @@ Fora de produção nada disso acontece: `npm run dev` sem `API_URL` usa `http://
 do GitHub Actions no escopo `web-prod`. A imagem é `ghcr.io/gabrielkaring/luxclin-frontend` com uma
 tag só: o SHA completo do commit. Não existe tag `latest`; a VPS só conhece a tag que o `deploy.sh`
 grava. Os labels `org.opencontainers.image.source` e `org.opencontainers.image.revision` apontam o
-repositório e o commit.
+repositório e o commit. O passo passa ao build as variáveis do Sentry como `build-args` e o
+`SENTRY_AUTH_TOKEN` como build secret; sem elas o build não envia nada
+([documento 11](11-observabilidade.md#source-maps-no-build)).
 
 ### O `web.env` a partir do secret `WEB_ENV`
 
@@ -116,7 +118,8 @@ API_URL=http://nginx:8080
 ```
 
 O `write-env.sh` não confere o conteúdo; quem recusa a falta de `API_URL` é o boot do próprio front
-(seção anterior), e o deploy sai com 6. `PORT` já vem `3000` da imagem.
+(seção anterior), e o deploy sai com 6. `PORT` já vem `3000` da imagem. `SENTRY_DSN` é opcional e
+liga o envio de erros do servidor ([documento 11](11-observabilidade.md)).
 
 ### Publicação
 
@@ -173,6 +176,10 @@ O último passo, `Remover a chave`, roda sempre e apaga o diretório do SSH no `
 | `DEPLOY_PATH` | variável | diretório do `docker-compose.prod.yml` na VPS |
 | `DEPLOY_KNOWN_HOSTS` | variável | linhas do `ssh-keyscan` da VPS, conferidas contra o fingerprint do provedor |
 | `DEPLOY_RUNS_ON` | variável, opcional | label do runner; vazia, `ubuntu-latest` |
+| `SENTRY_AUTH_TOKEN` | secret, opcional | token de envio de source maps, montado como build secret ([documento 11](11-observabilidade.md#source-maps-no-build)) |
+| `NEXT_PUBLIC_SENTRY_DSN` | variável, opcional | DSN do navegador, build arg ([documento 11](11-observabilidade.md#variáveis-e-secrets)) |
+| `SENTRY_ORG` | variável, opcional | organização do Sentry, build arg |
+| `SENTRY_PROJECT` | variável, opcional | projeto do Sentry, build arg |
 
 ## O que o front não faz
 

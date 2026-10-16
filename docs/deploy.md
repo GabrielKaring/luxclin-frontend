@@ -13,6 +13,10 @@ em dois documentos, e não é repetido aqui.
 - **Uma variável obrigatória:** `API_URL`, só de servidor e lida em runtime, aponta para
   `http://nginx:8080`, a rede interna do Compose. Sem ela o servidor não sobe em produção
   (`src/instrumentation.ts`).
+- **Sentry opcional:** `SENTRY_DSN` no `web.env` liga o envio de erros do servidor; no build,
+  `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` (variáveis do GitHub) e o secret
+  `SENTRY_AUTH_TOKEN` ligam o navegador e o envio de source maps. Sem nenhum deles o front sobe e
+  publica igual.
 - **Atrás do mesmo nginx da API:** o front roda como o serviço `web` da pilha do backend e responde
   em `app.luxclin.app.br`.
 
@@ -21,7 +25,9 @@ em dois documentos, e não é repetido aqui.
 No front, o [documento 10](arquitetura/10-imagem-e-deploy.md): a imagem, o boot recusado sem
 `API_URL`, o pipeline, as saídas do `deploy.sh`, a limpeza do GHCR e os secrets do repositório. O
 endereço da API lido em runtime está no
-[documento 2](arquitetura/02-bff-proxy-api.md#o-endereço-da-api-api_url-lida-em-runtime).
+[documento 2](arquitetura/02-bff-proxy-api.md#o-endereço-da-api-api_url-lida-em-runtime). O Sentry
+(variáveis, secret, source maps e o que ligar no projeto) está no
+[documento 11](arquitetura/11-observabilidade.md).
 
 No backend, a seção 14 do [`docs/deploy.md`][deploy-backend], dona da pilha e da VPS:
 

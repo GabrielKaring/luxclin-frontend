@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
 
 export default withSentryConfig(nextConfig, {
   tunnelRoute: "/monitoring",
-  sourcemaps: { disable: true },
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
   telemetry: false,
   webpack: {
     autoInstrumentServerFunctions: false,
