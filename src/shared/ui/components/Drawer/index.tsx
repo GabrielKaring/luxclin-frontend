@@ -35,6 +35,11 @@ export function LuxDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
+        onEscapeKeyDown={(event) => {
+          if (event.target instanceof Element && event.target.closest("[data-dismissable-panel]")) {
+            event.preventDefault();
+          }
+        }}
         className={cn(
           "w-full max-w-full sm:w-[30vw] sm:min-w-[340px] sm:max-w-[600px]",
           "flex flex-col gap-0 p-0",

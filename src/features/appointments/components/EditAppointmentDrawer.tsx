@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
 import { LuxDrawer, Button } from "@/shared/ui";
-import { useClientOptions, useProcedureOptions } from "@/shared/api/lookups";
 import type { Appointment } from "@/shared/types/appointment";
 import { appointmentFormSchema, type AppointmentForm } from "../schemas";
 import { useUpdateAppointment } from "../hooks/useAppointments";
@@ -42,8 +41,6 @@ function formValues(appointment: Appointment, timeZone?: string): AppointmentFor
 export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Readonly<EditAppointmentDrawerProps>) {
   const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
-  const { data: patients } = useClientOptions();
-  const { data: procedures } = useProcedureOptions();
   const updateAppointment = useUpdateAppointment();
 
   const {
@@ -136,8 +133,6 @@ export function EditAppointmentDrawer({ appointment, open, onOpenChange }: Reado
         register={register}
         errors={errors}
         setValue={setValue}
-        patients={patients}
-        procedures={procedures}
         selectedNames={{ patient: appointment.patient_name, procedure: appointment.procedure_name }}
         lockPatient
         editing={editing}

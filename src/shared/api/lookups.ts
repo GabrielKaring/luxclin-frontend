@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
-import type { Client, PaginatedClients } from "@/shared/types/client";
-import type { PaginatedProcedures, Procedure } from "@/shared/types/procedure";
+import type { ClientListItem, PaginationMeta } from "@/shared/types/client";
+import type { Procedure } from "@/shared/types/procedure";
 import type { Professional } from "@/shared/types/professional";
 import type { PaginatedRooms, Room } from "@/shared/types/room";
 
@@ -15,15 +15,51 @@ export interface LookupOption {
 
 export type ProfessionalOption = Professional;
 
-export function useClientOptions() {
-  return useQuery<Client[]>({
-    queryKey: ["clients", "options"],
+export interface OptionsPageParams {
+  search: string;
+  page: number;
+  perPage: number;
+}
+
+export interface OptionsPage<T> {
+  data: T[];
+  meta: PaginationMeta;
+}
+
+interface OptionsPageQuery {
+  queryKey: readonly [string, "options", string, number, number];
+  url: string;
+  errorMessage: string;
+  enabled: boolean;
+}
+
+function pageSearchParams({ search, page, perPage }: OptionsPageParams): URLSearchParams {
+  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  if (search) params.set("search", search);
+  return params;
+}
+
+function useOptionsPage<T>({ queryKey, url, errorMessage, enabled }: OptionsPageQuery) {
+  return useQuery<OptionsPage<T>>({
+    queryKey,
+    enabled,
     queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/clients?active=true");
-      if (!response.ok) throw new Error("Erro ao carregar pacientes.");
-      const body = (await response.json()) as PaginatedClients;
-      return body.data;
+      const response = await api(url);
+      if (!response.ok) throw await httpLoadError(response, errorMessage);
+      return (await response.json()) as OptionsPage<T>;
     },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === queryKey[2] ? previous : undefined,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
+  });
+}
+
+export function useClientOptions(params: OptionsPageParams, { enabled = true }: { enabled?: boolean } = {}) {
+  return useOptionsPage<ClientListItem>({
+    queryKey: ["clients", "options", params.search, params.page, params.perPage],
+    url: `/api/proxy/api/v1/clients?active=true&${pageSearchParams(params)}`,
+    errorMessage: "Erro ao carregar pacientes.",
+    enabled,
   });
 }
 
@@ -54,15 +90,12 @@ export function useEquipmentOptions({ enabled = true }: { enabled?: boolean } = 
   });
 }
 
-export function useProcedureOptions() {
-  return useQuery<Procedure[]>({
-    queryKey: ["procedures", "options"],
-    queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/procedures?page=1");
-      if (!response.ok) throw new Error("Erro ao carregar procedimentos.");
-      const body = (await response.json()) as PaginatedProcedures;
-      return body.data;
-    },
+export function useProcedureOptions(params: OptionsPageParams) {
+  return useOptionsPage<Procedure>({
+    queryKey: ["procedures", "options", params.search, params.page, params.perPage],
+    url: `/api/proxy/api/v1/procedures?active=true&${pageSearchParams(params)}`,
+    errorMessage: "Erro ao carregar procedimentos.",
+    enabled: true,
   });
 }
 
