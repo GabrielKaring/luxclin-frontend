@@ -11,7 +11,7 @@ function isAbort(error: unknown): boolean {
   return typeof error === "object" && error !== null && "name" in error && error.name === "AbortError";
 }
 
-export function isExpectedError(error: unknown): boolean {
+function isExpectedError(error: unknown): boolean {
   return (
     isClientStatusError(error) ||
     error instanceof PayloadError ||

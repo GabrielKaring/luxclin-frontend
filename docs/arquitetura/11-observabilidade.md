@@ -40,8 +40,9 @@ Sobre cada evento e breadcrumb, o filtro:
 
 - apaga `user` e reduz `request` ao método e à URL;
 - tira query string e fragmento de toda URL e troca segmento numérico ou uuid por `:id`
-  (`/patients/123` vira `/patients/:id`); vale para a URL da requisição, a `transaction` e as chaves
-  com `url`, `path`, `from` ou `to` no nome;
+  (`/patients/123` vira `/patients/:id`); vale para a URL da requisição, a `transaction`, as chaves
+  com `url` ou `path` em qualquer parte do nome e as chaves de nome exato `from` ou `to` (sem
+  diferenciar maiúscula: `baseURL` entra, `redirectTo` não);
 - remove, em `contexts`, `extra`, `tags` e no `data` do breadcrumb, as chaves `token`, `search`,
   `cookie`, `cookies`, `authorization`, `access_token`, `refresh_token`, `session_retry`,
   `query_string`, `http.query` e `http.fragment`;
@@ -130,7 +131,9 @@ variável não existe e o build segue sem envio. `NEXT_PUBLIC_SENTRY_DSN`, `SENT
 
 O secret não entra na chave do cache do BuildKit, e os `ARG` entram. Criar só o `SENTRY_AUTH_TOKEN`
 num commit cujo contexto não mudou reaproveita o build do cache, sem envio; o primeiro deploy com
-mudança de código ou de uma das três variáveis envia.
+mudança de código ou de uma das três variáveis envia. O mesmo vale para um build cujo envio foi
+recusado (token inválido, Sentry fora do ar): ele também fica no cache, e os deploys seguintes sem
+mudança de código o reaproveitam sem tentar enviar de novo.
 
 Para gerar a imagem localmente com envio (o token num arquivo fora do repositório):
 
