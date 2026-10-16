@@ -1,10 +1,9 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { apiUrl } from "@/shared/lib/api-url";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type OnboardingSessionResult =
   | { status: "ok" }
@@ -18,7 +17,7 @@ export async function startOnboardingSessionAction(
   let response: Response;
 
   try {
-    response = await fetch(`${API_URL}/api/v1/onboarding/session`, {
+    response = await fetch(`${apiUrl()}/api/v1/onboarding/session`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ token }),

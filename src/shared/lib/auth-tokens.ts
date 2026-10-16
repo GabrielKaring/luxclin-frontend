@@ -1,9 +1,8 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { apiUrl } from "@/shared/lib/api-url";
 import { isRetryableStatus } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const REFRESH_TIMEOUT_MS = 5_000;
 
@@ -69,7 +68,7 @@ async function requestRefresh(refreshToken: string): Promise<RefreshResult> {
   let response: Response;
 
   try {
-    response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+    response = await fetch(`${apiUrl()}/api/v1/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

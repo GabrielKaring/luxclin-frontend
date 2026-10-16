@@ -34,6 +34,7 @@ npm install
 # 3. Configure as variáveis de ambiente
 cp .env.example .env.local
 # Edite .env.local com suas configurações
+# API_URL é o endereço da API, lido só no servidor; sem ela, fora de produção, vale http://localhost:8000
 
 # 4. Suba o servidor de desenvolvimento
 npm run dev
@@ -101,8 +102,12 @@ import { Button } from "@/shared/ui/primitives/button";
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento com Turbopack |
 | `npm run build` | Build de produção |
-| `npm start` | Inicia servidor de produção |
+| `npm start` | Inicia o build local com `next start` (o Next avisa que, com `output: standalone`, produção roda `node .next/standalone/server.js`, que é o que a imagem faz) |
 | `npm run lint` | Executa ESLint |
+
+## Deploy
+
+Cada commit da `main` que passa no CI vira uma imagem `ghcr.io/gabrielkaring/luxclin-frontend` com a tag do SHA e é publicado na VPS pelo `.github/workflows/deploy.yml`. Em produção a `API_URL` é obrigatória: sem ela o servidor não sobe e o deploy volta à versão anterior (no primeiro deploy do front não há versão anterior: o deploy falha e o front segue fora do ar). Imagem, pipeline, secrets e a limpeza do GHCR em [`docs/arquitetura/10-imagem-e-deploy.md`](docs/arquitetura/10-imagem-e-deploy.md); o runbook da VPS fica no `docs/deploy.md` do repositório do backend.
 
 ## Testes
 
