@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Input } from "../../primitives/input";
@@ -37,6 +37,11 @@ export interface PaginatedPickerProps {
   triggerRef?: (element: HTMLButtonElement | null) => void;
 }
 
+function withoutRequiredMark(label: string): string {
+  const trimmed = label.trimEnd();
+  return trimmed.endsWith("*") ? trimmed.slice(0, -1).trimEnd() : trimmed;
+}
+
 export function PaginatedPicker({
   value,
   onChange,
@@ -60,17 +65,32 @@ export function PaginatedPicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<SelectOption | null>(null);
   const expanded = open && !disabled;
   const status = sourceStatus(source, messages);
   const options = source.isError ? [] : (source.options ?? []);
   const listed = emptyLabel ? [{ value: "", label: emptyLabel }, ...options] : options;
-  const listLabel = label.replace(/\s*\*\s*$/, "");
+  const listLabel = withoutRequiredMark(label);
   const current = labelFor(value, source.options, picked, selectedLabel);
 
   useEffect(() => {
     if (expanded) searchRef.current?.focus();
+  }, [expanded]);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!expanded || !panel) return;
+
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+
+    panel.addEventListener("keydown", handleKeyDown);
+    return () => panel.removeEventListener("keydown", handleKeyDown);
   }, [expanded]);
 
   useEffect(() => {
@@ -81,8 +101,18 @@ export function PaginatedPicker({
       setOpen(false);
     }
 
+    function handleFocusOut(event: FocusEvent) {
+      const next = event.relatedTarget;
+      if (next instanceof Node && !rootRef.current?.contains(next)) setOpen(false);
+    }
+
+    const root = rootRef.current;
     document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
+    root?.addEventListener("focusout", handleFocusOut);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      root?.removeEventListener("focusout", handleFocusOut);
+    };
   }, [expanded, floating]);
 
   function close() {
@@ -95,15 +125,6 @@ export function PaginatedPicker({
     externalTriggerRef?.(element);
   }
 
-  function handleRootBlur(event: FocusEvent<HTMLDivElement>) {
-    const next = event.relatedTarget;
-    if (floating && next instanceof Node && !event.currentTarget.contains(next)) setOpen(false);
-  }
-
-  function handlePanelKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") close();
-  }
-
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") event.preventDefault();
   }
@@ -111,7 +132,6 @@ export function PaginatedPicker({
   return (
     <div
       ref={rootRef}
-      onBlur={handleRootBlur}
       className={cn("flex flex-col gap-1.5", floating && "relative", className)}
     >
       <Label htmlFor={fieldId} className={cn(hideLabel && "sr-only")}>
@@ -121,6 +141,7 @@ export function PaginatedPicker({
         ref={setTriggerRef}
         id={fieldId}
         type="button"
+        aria-haspopup="dialog"
         aria-expanded={expanded}
         aria-controls={expanded ? panelId : undefined}
         disabled={disabled}
@@ -137,9 +158,11 @@ export function PaginatedPicker({
 
       {expanded && (
         <div
+          ref={panelRef}
           id={panelId}
+          role="dialog"
+          aria-label={listLabel}
           data-dismissable-panel=""
-          onKeyDown={handlePanelKeyDown}
           className={cn(
             "flex flex-col gap-2 rounded-md border border-neutral-200 bg-card p-2",
             floating && "absolute left-0 top-full z-50 mt-1 w-full max-w-[calc(100vw-2rem)] shadow-md sm:w-72",

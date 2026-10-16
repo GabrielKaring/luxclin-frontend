@@ -16,10 +16,10 @@ interface OptionsPager {
 
 export function useOptionsPager(): OptionsPager {
   const { search, setSearch, debouncedSearch, page, setPage } = useSearchFilter();
-  const [perPage, setPerPageState] = useState(10);
+  const [perPage, setPerPage] = useState(10);
 
-  function setPerPage(next: number) {
-    setPerPageState(next);
+  function changePerPage(next: number) {
+    setPerPage(next);
     setPage(1);
   }
 
@@ -28,7 +28,7 @@ export function useOptionsPager(): OptionsPager {
     setSearch,
     params: { search: debouncedSearch.trim(), page, perPage },
     setPage,
-    setPerPage,
+    setPerPage: changePerPage,
   };
 }
 
