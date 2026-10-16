@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { apiUrl } from "@/shared/lib/api-url";
@@ -37,6 +38,18 @@ function failureCause(error: unknown): string {
   }
 
   return error instanceof Error ? error.message : String(error);
+}
+
+function reportApiUnavailable(method: string, cause: string): void {
+  Sentry.withScope((scope) => {
+    scope.setTags({ method, cause });
+    scope.addEventProcessor((event) => ({
+      ...event,
+      request: { method },
+      transaction: undefined,
+    }));
+    Sentry.captureMessage("Proxy sem resposta da API", "error");
+  });
 }
 
 async function handler(
@@ -85,6 +98,7 @@ async function handler(
   try {
     response = await fetch(targetUrl, init);
   } catch (error) {
+    reportApiUnavailable(req.method, failureCause(error));
     console.error(
       `[proxy] falha ao chamar a API em ${req.method} /${loggable(path.join("/"))}: ${loggable(failureCause(error))}`,
     );

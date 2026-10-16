@@ -1,6 +1,11 @@
 /** @jest-environment node */
 
+import * as Sentry from "@sentry/nextjs";
+import type { ErrorEvent, NodeOptions } from "@sentry/nextjs";
 import { NextRequest } from "next/server";
+import { sentryPrivacyOptions } from "@/shared/lib/sentry-scrub";
+
+type Envelope = Parameters<ReturnType<NonNullable<NodeOptions["transport"]>>["send"]>[0];
 
 jest.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
@@ -95,6 +100,78 @@ describe("com a API inalcançável", () => {
     expect(consoleError).toHaveBeenCalledWith(
       "[proxy] falha ao chamar a API em POST /api/v1/patients: ECONNREFUSED",
     );
+  });
+
+  describe("com o Sentry ligado", () => {
+    let envelopes: Envelope[];
+
+    let consoleWarn: jest.SpyInstance;
+
+    beforeEach(() => {
+      envelopes = [];
+      consoleWarn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      Sentry.init({
+        dsn: "https://chavepublica@o1.ingest.sentry.io/2",
+        ...sentryPrivacyOptions,
+        defaultIntegrations: false,
+        integrations: [Sentry.requestDataIntegration()],
+        transport: () => ({
+          send: async (envelope: Envelope) => {
+            envelopes.push(envelope);
+            return {};
+          },
+          flush: async () => true,
+        }),
+      });
+    });
+
+    afterEach(async () => {
+      await Sentry.close();
+      consoleWarn.mockRestore();
+    });
+
+    function sentEvents(): ErrorEvent[] {
+      return envelopes.flatMap((envelope) =>
+        envelope[1].filter(([header]) => header.type === "event").map(([, payload]) => payload as ErrorEvent),
+      );
+    }
+
+    test("conexão recusada vira um evento com método e causa, sem caminho, query, cookie ou authorization", async () => {
+      globalThis.fetch = jest.fn(async () => {
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:80"), { code: "ECONNREFUSED" }),
+        });
+      }) as typeof fetch;
+      const { POST } = await import("./route");
+      const url = "http://app.test/api/proxy/api/v1/patients/884127?cpf=12345678900";
+      const headers = {
+        cookie: "luxclin_session=sessao-secreta",
+        authorization: "Bearer segredo",
+        "x-forwarded-for": "203.0.113.7",
+      };
+
+      const response = await Sentry.withIsolationScope(async (scope) => {
+        scope.setSDKProcessingMetadata({
+          normalizedRequest: { url, method: "POST", headers, query_string: "cpf=12345678900" },
+        });
+        return POST(new NextRequest(url, { method: "POST", body: "{}", headers }), {
+          params: Promise.resolve({ path: ["api", "v1", "patients", "884127"] }),
+        });
+      });
+      await Sentry.flush();
+
+      expect(response.status).toBe(502);
+      const events = sentEvents();
+      expect(events).toHaveLength(1);
+      expect(events[0].message).toBe("Proxy sem resposta da API");
+      expect(events[0].level).toBe("error");
+      expect(events[0].tags).toMatchObject({ method: "POST", cause: "ECONNREFUSED" });
+      expect(events[0].request).toEqual({ method: "POST" });
+      const serialized = JSON.stringify(events[0]);
+      for (const leak of ["/api/v1/patients", "/884127", "cpf=", "sessao-secreta", "Bearer"]) {
+        expect(serialized).not.toContain(leak);
+      }
+    });
   });
 
   test("falha sem causa vira o mesmo 502 e loga a mensagem do erro", async () => {
