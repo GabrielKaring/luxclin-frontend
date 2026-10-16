@@ -6,7 +6,7 @@ import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { ClientListItem, PaginationMeta } from "@/shared/types/client";
 import type { Procedure } from "@/shared/types/procedure";
 import type { Professional } from "@/shared/types/professional";
-import type { PaginatedRooms, Room } from "@/shared/types/room";
+import type { Room } from "@/shared/types/room";
 
 export interface LookupOption {
   id: string;
@@ -27,7 +27,7 @@ export interface OptionsPage<T> {
 }
 
 interface OptionsPageQuery {
-  queryKey: readonly [string, "options", string, number, number];
+  queryKey: readonly [string, "options", string, number, number, ...string[]];
   url: string;
   errorMessage: string;
   enabled: boolean;
@@ -99,15 +99,14 @@ export function useProcedureOptions(params: OptionsPageParams) {
   });
 }
 
-export function useRoomOptions({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery<Room[]>({
-    queryKey: ["rooms", "all"],
+export function useRoomOptions(
+  params: OptionsPageParams,
+  { active, enabled = true }: { active?: boolean; enabled?: boolean } = {},
+) {
+  return useOptionsPage<Room>({
+    queryKey: ["rooms", "options", params.search, params.page, params.perPage, active ? "active" : "all"],
+    url: `/api/proxy/api/v1/rooms?${active ? "active=true&" : ""}${pageSearchParams(params)}`,
+    errorMessage: "Erro ao carregar salas.",
     enabled,
-    queryFn: async () => {
-      const response = await api("/api/proxy/api/v1/rooms?per_page=100");
-      if (!response.ok) throw new Error("Erro ao carregar salas.");
-      const body = (await response.json()) as PaginatedRooms;
-      return body.data;
-    },
   });
 }

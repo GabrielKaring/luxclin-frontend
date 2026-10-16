@@ -97,7 +97,7 @@ export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 export { ControlledSelect } from "./components/ControlledSelect";
-export { PaginatedSelect } from "./components/PaginatedSelect";
+export { PaginatedPicker, PaginatedSelect } from "./components/PaginatedSelect";
 export type {
   PaginatedSelectMessages,
   PaginatedSelectSource,

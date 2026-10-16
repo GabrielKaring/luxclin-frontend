@@ -1,7 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { fakeResponse, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
+import { numberedRooms, roomId, serveRooms, type RecordedCall } from "../../../../tests/support/rooms";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { AgendaView } from "./AgendaView";
 
@@ -108,5 +109,90 @@ describe("AgendaView", () => {
     expect(within(details).getByText("Limpeza de pele")).toBeInTheDocument();
     expect(within(details).getByText("Dra. Bia")).toBeInTheDocument();
     expect(within(details).getAllByText("10:00 – 11:00").length).toBeGreaterThan(0);
+  });
+});
+
+describe("AgendaView, filtro de sala", () => {
+  const inRoom16 = { ...pendingAppointment, id: "a16", room_id: roomId(16), client: { name: "Ana Lima" } };
+  const inRoom1 = { ...pendingAppointment, id: "a01", room_id: roomId(1), client: { name: "Bruno Reis" } };
+
+  function agendaRoutes({ url }: RecordedCall) {
+    if (url.pathname === "/api/proxy/api/v1/appointments") {
+      const week = url.searchParams.get("date") === "2026-10-05" && url.searchParams.get("to") === "2026-10-11";
+      return fakeResponse(200, { data: week ? [inRoom16, inRoom1] : [] });
+    }
+    if (url.pathname === "/api/proxy/api/v1/equipment/lookup") return fakeResponse(200, { data: [] });
+    return undefined;
+  }
+
+  function agendaCalls(calls: RecordedCall[]) {
+    return calls.filter((call) => call.url.pathname === "/api/proxy/api/v1/appointments").length;
+  }
+
+  it("deixa escolher a 16ª sala na página 2 entre todas as salas e filtra a agenda já carregada sem pedir de novo", async () => {
+    const server = serveRooms(numberedRooms(18, [3]), agendaRoutes);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" />, { permissions: ["resources.manage"] });
+
+    await screen.findAllByText(/Bruno Reis/);
+    const loaded = agendaCalls(server.calls);
+    await user.click(screen.getByRole("button", { name: "Filtrar por sala" }));
+    expect(await screen.findByRole("button", { name: "Sala 03" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Todas as salas" })).toBeInTheDocument();
+    expect(server.roomParams()[0]).toEqual({ page: "1", per_page: "10" });
+
+    await user.click(screen.getByRole("button", { name: "Página 2" }));
+    await user.click(await screen.findByRole("button", { name: "Sala 16" }));
+
+    expect(screen.queryByText(/Bruno Reis/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Ana Lima/).length).toBeGreaterThan(0);
+    expect(agendaCalls(server.calls)).toBe(loaded);
+  });
+
+  it("mantém a sala filtrada no gatilho depois de voltar para a página 1 e Todas as salas desfaz o filtro", async () => {
+    serveRooms(numberedRooms(18), agendaRoutes);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" />, { permissions: ["resources.manage"] });
+
+    await screen.findAllByText(/Bruno Reis/);
+    const trigger = screen.getByRole("button", { name: "Filtrar por sala" });
+    await user.click(trigger);
+    await user.click(await screen.findByRole("button", { name: "Página 2" }));
+    await user.click(await screen.findByRole("button", { name: "Sala 16" }));
+
+    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: "Página 1" }));
+    await screen.findByRole("button", { name: "Sala 01" });
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveTextContent("Sala 16");
+
+    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: "Todas as salas" }));
+    expect(screen.getAllByText(/Bruno Reis/).length).toBeGreaterThan(0);
+  });
+
+  it("o painel do filtro de sala fecha quando o foco sai dele pelo teclado", async () => {
+    serveRooms(numberedRooms(3), agendaRoutes);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" />, { permissions: ["resources.manage"] });
+
+    await screen.findAllByText(/Bruno Reis/);
+    await user.click(screen.getByRole("button", { name: "Filtrar por sala" }));
+    expect(screen.getByRole("searchbox", { name: "Buscar sala" })).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(screen.getByRole("searchbox", { name: "Buscar sala" })).toBeInTheDocument();
+    await user.tab({ shift: true });
+
+    expect(screen.queryByRole("searchbox", { name: "Buscar sala" })).not.toBeInTheDocument();
+  });
+
+  it("sem permissão de gerir recursos não mostra o filtro de sala nem pede as salas", async () => {
+    const server = serveRooms(numberedRooms(3), agendaRoutes);
+    renderWithProviders(<AgendaView initialDate="2026-10-07" />, { permissions: ["appointments.create"] });
+
+    await screen.findAllByText(/Bruno Reis/);
+    expect(screen.queryByRole("button", { name: "Filtrar por sala" })).not.toBeInTheDocument();
+    expect(server.roomParams()).toHaveLength(0);
   });
 });

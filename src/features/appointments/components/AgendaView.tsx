@@ -11,7 +11,7 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { useEquipmentOptions, useRoomOptions } from "@/shared/api/lookups";
+import { useEquipmentOptions } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
 import { useAgendaFilters } from "../hooks/useAgendaFilters";
@@ -57,7 +57,6 @@ export function AgendaView({
   const [prefill, setPrefill] = useState<AppointmentPrefill | undefined>();
   const [editing, setEditing] = useState<Appointment | null>(null);
 
-  const { data: rooms = [] } = useRoomOptions({ enabled: canFilterResources });
   const { data: equipment = [] } = useEquipmentOptions({ enabled: canFilterResources });
   const period = useMemo(() => agendaPeriod(range, date), [range, date]);
   const { days } = period;
@@ -152,7 +151,6 @@ export function AgendaView({
             filters={filters}
             onFiltersChange={setFilters}
             professionals={professionals}
-            rooms={rooms}
             equipment={equipment}
           />
 
