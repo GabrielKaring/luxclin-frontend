@@ -141,7 +141,6 @@ export function PaginatedPicker({
         ref={setTriggerRef}
         id={fieldId}
         type="button"
-        aria-haspopup="dialog"
         aria-expanded={expanded}
         aria-controls={expanded ? panelId : undefined}
         disabled={disabled}
@@ -160,8 +159,6 @@ export function PaginatedPicker({
         <div
           ref={panelRef}
           id={panelId}
-          role="dialog"
-          aria-label={listLabel}
           data-dismissable-panel=""
           className={cn(
             "flex flex-col gap-2 rounded-md border border-neutral-200 bg-card p-2",
