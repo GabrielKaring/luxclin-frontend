@@ -10,6 +10,19 @@ describe("scrubUrl", () => {
     );
     expect(scrubUrl("/clinics/12a/v2/users/9")).toBe("/clinics/12a/v2/users/:id");
   });
+
+  test("uuid em maiúsculas também vira :id", () => {
+    expect(scrubUrl(`/records/${PATIENT_UUID.toUpperCase()}/files`)).toBe("/records/:id/files");
+  });
+
+  test("segmento com formato de uuid mas bloco de tamanho errado fica como está", () => {
+    expect(scrubUrl("/records/3f2b8c1e-9a4d-4e6f1-b1c2-7d8e9f0a1b2c")).toBe(
+      "/records/3f2b8c1e-9a4d-4e6f1-b1c2-7d8e9f0a1b2c",
+    );
+    expect(scrubUrl("/records/3f2b8c1e-9a4d-4e6f-b1c2-c3d4-7d8e9f0a1b2c")).toBe(
+      "/records/3f2b8c1e-9a4d-4e6f-b1c2-c3d4-7d8e9f0a1b2c",
+    );
+  });
 });
 
 describe("scrubEvent", () => {

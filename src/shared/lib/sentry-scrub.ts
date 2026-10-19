@@ -19,7 +19,7 @@ const REMOVED_KEYS = new Set([
 const URL_KEY = /(url|path|^from$|^to$)/i;
 
 const ID_SEGMENT =
-  /\/(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=\/|$)/gi;
+  /\/(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?=\/|$)/gi;
 
 const SENSITIVE_PARAM = /([?&](?:token|search)=)[^&#\s"']*/gi;
 
