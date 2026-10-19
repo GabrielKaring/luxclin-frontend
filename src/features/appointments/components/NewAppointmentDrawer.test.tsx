@@ -35,6 +35,53 @@ afterEach(() => {
 });
 
 describe("NewAppointmentDrawer", () => {
+  function serveEmptyLookups() {
+    mockFetch([
+      { path: "/api/v1/appointments/availability?", body: { data: [] } },
+      { path: "/api/v1/procedures/x1/professionals", body: { data: [] } },
+      { path: "/api/v1/procedures/x1/rooms", body: { data: [] } },
+      { path: "/api/v1/clients?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
+      { path: "/api/v1/procedures?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
+    ]);
+  }
+
+  it("Esc dentro do painel de busca fecha só o painel e devolve o foco ao campo, sem fechar o drawer", async () => {
+    serveEmptyLookups();
+    const onOpenChange = jest.fn();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<NewAppointmentDrawer open onOpenChange={onOpenChange} prefill={prefill} />);
+
+    const patient = await screen.findByRole("button", { name: "Paciente *" });
+    await user.click(patient);
+    expect(screen.getByRole("searchbox", { name: "Buscar paciente" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("searchbox", { name: "Buscar paciente" })).not.toBeInTheDocument();
+    expect(patient).toHaveFocus();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Esc fora do painel de busca fecha o drawer", async () => {
+    serveEmptyLookups();
+    const onOpenChange = jest.fn();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<NewAppointmentDrawer open onOpenChange={onOpenChange} prefill={prefill} />);
+
+    await user.click(await screen.findByLabelText("Data *"));
+    await user.keyboard("{Escape}");
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("ao reagendar mostra paciente e procedimento do prefill pelo nome mesmo fora da página carregada", async () => {
+    serveEmptyLookups();
+
+    renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+    expect(await screen.findByRole("button", { name: "Paciente *" })).toHaveTextContent("Ana Lima");
+    expect(screen.getByRole("button", { name: "Procedimento *" })).toHaveTextContent("Limpeza de pele");
+  });
+
   it("no conflito de aparelho ao criar mostra o nome e o horário da reserva e o próximo horário livre preenche data e hora", async () => {
     const calls = mockFetch([
       {
@@ -53,8 +100,8 @@ describe("NewAppointmentDrawer", () => {
       { path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T18:00:00Z", nextFreeSlot] } },
       { path: "/api/v1/procedures/x1/professionals", body: { data: [{ id: "p1", name: "Dra. Bia" }] } },
       { path: "/api/v1/procedures/x1/rooms", body: { data: [{ id: "r1", name: "Sala 1" }] } },
-      { path: "/api/v1/clients?active=true", body: { data: [] } },
-      { path: "/api/v1/procedures?page=1", body: { data: [] } },
+      { path: "/api/v1/clients?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
+      { path: "/api/v1/procedures?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
     ]);
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 

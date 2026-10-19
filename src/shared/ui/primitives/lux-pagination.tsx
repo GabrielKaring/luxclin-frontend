@@ -45,6 +45,7 @@ export function LuxPagination({
       {lastPage > 1 && (
         <nav aria-label="Paginação" className="flex items-center gap-1">
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="px-2"
@@ -63,6 +64,7 @@ export function LuxPagination({
             ) : (
               <Button
                 key={item}
+                type="button"
                 variant={item === page ? "secondary" : "ghost"}
                 size="sm"
                 className="min-w-9"
@@ -77,6 +79,7 @@ export function LuxPagination({
           )}
 
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="px-2"
