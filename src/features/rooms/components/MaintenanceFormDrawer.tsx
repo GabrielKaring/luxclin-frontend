@@ -2,10 +2,11 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEquipmentOptions, useRoomOptions } from "@/shared/api/lookups";
+import { useEquipmentOptions } from "@/shared/api/lookups";
 import { Button, Input, Label, LuxDrawer, NativeSelect, Textarea } from "@/shared/ui";
 import { maintenanceSchema, type MaintenanceSchema } from "../schemas";
 import { useScheduleMaintenance } from "../hooks/useMaintenanceWindows";
+import { RoomSelect } from "./RoomSelect";
 
 const FORM_ID = "maintenance-form";
 
@@ -19,7 +20,6 @@ function FieldError({ message }: Readonly<{ message?: string }>) {
 
 export function MaintenanceFormDrawer({ onClose }: Readonly<MaintenanceFormDrawerProps>) {
   const schedule = useScheduleMaintenance();
-  const rooms = useRoomOptions();
   const equipment = useEquipmentOptions();
 
   const form = useForm<MaintenanceSchema>({
@@ -34,7 +34,6 @@ export function MaintenanceFormDrawer({ onClose }: Readonly<MaintenanceFormDrawe
   });
 
   const type = form.watch("maintainable_type");
-  const options = type === "room" ? (rooms.data ?? []) : (equipment.data ?? []);
   const errors = form.formState.errors;
 
   async function onSubmit(data: MaintenanceSchema) {
@@ -81,18 +80,28 @@ export function MaintenanceFormDrawer({ onClose }: Readonly<MaintenanceFormDrawe
           </NativeSelect>
         </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="maintenance-resource">{type === "room" ? "Sala *" : "Equipamento *"}</Label>
-          <NativeSelect id="maintenance-resource" {...form.register("maintainable_id")}>
-            <option value="">Selecione</option>
-            {options.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </NativeSelect>
-          <FieldError message={errors.maintainable_id?.message} />
-        </div>
+        {type === "room" ? (
+          <RoomSelect
+            control={form.control}
+            name="maintainable_id"
+            label="Sala *"
+            placeholder="Selecione"
+            error={errors.maintainable_id?.message}
+          />
+        ) : (
+          <div className="space-y-1">
+            <Label htmlFor="maintenance-resource">Equipamento *</Label>
+            <NativeSelect id="maintenance-resource" {...form.register("maintainable_id")}>
+              <option value="">Selecione</option>
+              {(equipment.data ?? []).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </NativeSelect>
+            <FieldError message={errors.maintainable_id?.message} />
+          </div>
+        )}
 
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="space-y-1">

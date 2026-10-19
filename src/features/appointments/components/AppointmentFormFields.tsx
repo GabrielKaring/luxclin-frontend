@@ -9,8 +9,6 @@ import {
   type UseFormSetValue,
 } from "react-hook-form";
 import { ControlledSelect, Input, Label, Textarea } from "@/shared/ui";
-import type { Client } from "@/shared/types/client";
-import type { Procedure } from "@/shared/types/procedure";
 import type { AppointmentForm } from "../schemas";
 import {
   useAvailability,
@@ -20,14 +18,13 @@ import {
 import { calendarDate, formatTime } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { TimeSlotField } from "./TimeSlotField";
+import { PatientSelect, ProcedureSelect } from "./AppointmentLookupFields";
 
 interface AppointmentFormFieldsProps {
   control: Control<AppointmentForm>;
   register: UseFormRegister<AppointmentForm>;
   errors: FieldErrors<AppointmentForm>;
   setValue: UseFormSetValue<AppointmentForm>;
-  patients: Client[] | undefined;
-  procedures: Procedure[] | undefined;
   lockPatient?: boolean;
   editing?: EditingSlot;
   selectedNames?: { patient?: string; procedure?: string };
@@ -61,8 +58,6 @@ export function AppointmentFormFields({
   register,
   errors,
   setValue,
-  patients,
-  procedures,
   lockPatient,
   editing,
   selectedNames,
@@ -108,26 +103,17 @@ export function AppointmentFormFields({
 
   return (
     <>
-      <ControlledSelect
+      <PatientSelect
         control={control}
-        name="patient_id"
-        label="Paciente *"
-        placeholder="Selecione o paciente"
-        options={(patients ?? []).map((p) => ({ value: p.id, label: p.full_name }))}
         error={errors.patient_id?.message}
-        fallbackLabel={selectedNames?.patient}
-        disabled={lockPatient}
-        hint={lockPatient ? "O paciente não pode ser alterado na edição." : undefined}
+        selectedLabel={selectedNames?.patient}
+        locked={lockPatient}
       />
 
-      <ControlledSelect
+      <ProcedureSelect
         control={control}
-        name="procedure_id"
-        label="Procedimento *"
-        placeholder="Selecione o procedimento"
-        options={(procedures ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.duration_minutes}min)` }))}
         error={errors.procedure_id?.message}
-        fallbackLabel={selectedNames?.procedure}
+        selectedLabel={selectedNames?.procedure}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">

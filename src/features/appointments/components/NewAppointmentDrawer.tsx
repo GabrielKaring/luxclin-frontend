@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarPlus } from "lucide-react";
 import { LuxDrawer, Button } from "@/shared/ui";
-import { useClientOptions, useProcedureOptions } from "@/shared/api/lookups";
 import { appointmentFormSchema, type AppointmentForm } from "../schemas";
 import { useCreateAppointment } from "../hooks/useAppointments";
 import { ConflictSuggestions } from "./ConflictSuggestions";
@@ -39,8 +38,6 @@ interface NewAppointmentDrawerProps {
 export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<NewAppointmentDrawerProps>) {
   const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
-  const { data: patients } = useClientOptions();
-  const { data: procedures } = useProcedureOptions();
   const createAppointment = useCreateAppointment();
 
   const {
@@ -123,8 +120,6 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<N
         register={register}
         errors={errors}
         setValue={setValue}
-        patients={patients}
-        procedures={procedures}
         selectedNames={{ patient: prefill?.patientName, procedure: prefill?.procedureName }}
       />
     </LuxDrawer>

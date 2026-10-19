@@ -37,8 +37,7 @@ function serveUpdateConflict(conflictBody: Record<string, unknown>) {
     { path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T13:00:00Z"] } },
     { path: "/api/v1/procedures/x1/professionals", body: { data: [{ id: "p1", name: "Dra. Bia" }] } },
     { path: "/api/v1/procedures/x1/rooms", body: { data: [{ id: "r1", name: "Sala 1" }] } },
-    { path: "/api/v1/clients?active=true", body: { data: [] } },
-    { path: "/api/v1/procedures?page=1", body: { data: [] } },
+    { path: "/api/v1/procedures?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
   ]);
 }
 
@@ -52,6 +51,19 @@ afterEach(() => {
 });
 
 describe("EditAppointmentDrawer", () => {
+  it("mostra paciente e procedimento do agendamento pelo nome, com o paciente travado e sem consultar a lista de pacientes", async () => {
+    const calls = serveUpdateConflict({});
+
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    await screen.findByRole("combobox", { name: "Profissional *" });
+    const patient = screen.getByRole("button", { name: "Paciente *" });
+    expect(patient).toHaveTextContent("Ana Lima");
+    expect(patient).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Procedimento *" })).toHaveTextContent("Limpeza de pele");
+    expect(calls.some((call) => call.url.includes("/api/v1/clients"))).toBe(false);
+  });
+
   it.each([
     {
       caso: "sala ocupada com a reserva que bloqueia",

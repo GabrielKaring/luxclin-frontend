@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, ControlledSelect, Input, Label, LuxDrawer } from "@/shared/ui";
+import { Button, Input, Label, LuxDrawer } from "@/shared/ui";
 import type { Equipment } from "@/shared/types/equipment";
 import {
   createEquipmentSchema,
@@ -10,8 +10,8 @@ import {
   type CreateEquipmentSchema,
   type UpdateEquipmentSchema,
 } from "../schemas";
-import { useRoomOptions } from "@/shared/api/lookups";
 import { useCreateEquipment, useUpdateEquipment } from "../hooks/useEquipment";
+import { RoomSelect } from "./RoomSelect";
 
 const FORM_ID = "equipment-form";
 
@@ -24,7 +24,6 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
   const isEditing = !!equipment;
   const createEquipment = useCreateEquipment();
   const updateEquipment = useUpdateEquipment();
-  const { data: rooms } = useRoomOptions();
 
   const form = useForm<CreateEquipmentSchema>({
     resolver: zodResolver(isEditing ? updateEquipmentSchema : createEquipmentSchema),
@@ -49,9 +48,6 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
 
   const isPending = createEquipment.isPending || updateEquipment.isPending;
   const submitLabel = isEditing ? "Salvar" : "Criar equipamento";
-  const roomOptions = (rooms ?? [])
-    .filter((r) => r.is_active)
-    .map((r) => ({ value: r.id, label: r.name }));
 
   return (
     <LuxDrawer
@@ -98,13 +94,14 @@ export function EquipmentFormDrawer({ equipment, onClose }: Readonly<Props>) {
           />
         </div>
 
-        <ControlledSelect
+        <RoomSelect
           control={form.control}
           name="room_id"
           label="Sala (opcional)"
+          placeholder="Portátil (sem sala fixa)"
           emptyLabel="Portátil (sem sala fixa)"
-          fallbackLabel={equipment?.room?.name}
-          options={roomOptions}
+          selectedLabel={equipment?.room?.name}
+          activeOnly
         />
       </form>
     </LuxDrawer>
