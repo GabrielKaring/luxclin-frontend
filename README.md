@@ -35,6 +35,7 @@ npm install
 cp .env.example .env.local
 # Edite .env.local com suas configurações
 # API_URL é o endereço da API, lido só no servidor; sem ela, fora de produção, vale http://localhost:8000
+# SENTRY_DSN e NEXT_PUBLIC_SENTRY_DSN são opcionais; vazias, nada vai ao Sentry
 
 # 4. Suba o servidor de desenvolvimento
 npm run dev
@@ -108,6 +109,10 @@ import { Button } from "@/shared/ui/primitives/button";
 ## Deploy
 
 Cada commit da `main` que passa no CI vira uma imagem `ghcr.io/gabrielkaring/luxclin-frontend` com a tag do SHA e é publicado na VPS pelo `.github/workflows/deploy.yml`. Em produção a `API_URL` é obrigatória: sem ela o servidor não sobe e o deploy volta à versão anterior (no primeiro deploy do front não há versão anterior: o deploy falha e o front segue fora do ar). A porta de entrada é o [`docs/deploy.md`](docs/deploy.md), que aponta onde está cada parte: imagem, pipeline, secrets e a limpeza do GHCR em [`docs/arquitetura/10-imagem-e-deploy.md`](docs/arquitetura/10-imagem-e-deploy.md); o runbook da VPS no `docs/deploy.md` do repositório do backend.
+
+## Observabilidade
+
+Erros do servidor e do navegador vão ao projeto `luxclin-frontend` do Sentry quando há DSN, sem dados pessoais e com os source maps enviados no build do deploy. Variáveis, o secret do build, o túnel `/monitoring` e o que ligar no projeto estão em [`docs/arquitetura/11-observabilidade.md`](docs/arquitetura/11-observabilidade.md). Não rode o `@sentry/wizard`: ele reescreve a configuração e liga a coleta de dados pessoais.
 
 ## Testes
 

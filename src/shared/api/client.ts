@@ -3,7 +3,7 @@ import type { ApiErrorBody } from "./parseApiError";
 
 let refreshPromise: Promise<void> | null = null;
 
-class SessionExpiredError extends Error {}
+export class SessionExpiredError extends Error {}
 
 async function refreshToken(): Promise<void> {
   const response = await fetch("/api/auth/refresh-token", {

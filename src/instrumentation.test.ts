@@ -1,8 +1,19 @@
 /** @jest-environment node */
 
-import { register } from "./instrumentation";
+import * as Sentry from "@sentry/nextjs";
+import type { Breadcrumb, ErrorEvent, EventHint } from "@sentry/nextjs";
+import { onRequestError, register } from "./instrumentation";
+
+jest.mock("@sentry/nextjs", () => ({
+  init: jest.fn(),
+  captureRequestError: jest.fn(),
+}));
+
+const init = jest.mocked(Sentry.init);
+const DSN = "https://chavepublica@o1.ingest.sentry.io/2";
 
 const ORIGINAL_ENV = {
+  SENTRY_DSN: process.env.SENTRY_DSN,
   API_URL: process.env.API_URL,
   NODE_ENV: process.env.NODE_ENV,
   NEXT_RUNTIME: process.env.NEXT_RUNTIME,
@@ -21,6 +32,8 @@ beforeEach(() => {
   exit = jest.spyOn(process, "exit").mockImplementation((() => undefined) as never);
   error = jest.spyOn(console, "error").mockImplementation(() => {});
   setEnv("NODE_ENV", "production");
+  setEnv("API_URL", "http://api.interna:8000");
+  init.mockClear();
 });
 
 afterEach(() => {
@@ -57,5 +70,62 @@ describe("register", () => {
 
     expect(() => register()).not.toThrow();
     expect(exit).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sentry no servidor", () => {
+  test.each(["nodejs", "edge"])("no runtime %s com SENTRY_DSN vazio o Sentry não inicializa e o boot segue", (runtime) => {
+    setEnv("NEXT_RUNTIME", runtime);
+    setEnv("SENTRY_DSN", "");
+
+    register();
+
+    expect(init).not.toHaveBeenCalled();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  test.each(["nodejs", "edge"])(
+    "no runtime %s com SENTRY_DSN o Sentry inicializa com o DSN, sem dado pessoal e com o filtro em eventos e breadcrumbs",
+    (runtime) => {
+      setEnv("NEXT_RUNTIME", runtime);
+      setEnv("SENTRY_DSN", DSN);
+
+      register();
+
+      expect(init).toHaveBeenCalledTimes(1);
+      const options = init.mock.calls[0][0]!;
+      expect(options.dsn).toBe(DSN);
+      expect(options.dataCollection).toMatchObject({
+        userInfo: false,
+        cookies: false,
+        httpHeaders: false,
+        urlQueryParams: false,
+      });
+      const event = options.beforeSend!(
+        {
+          type: undefined,
+          user: { email: "ana@clinica.test" },
+          request: { method: "GET", url: "http://app.test/patients/77?search=Maria", cookies: { s: "segredo" } },
+        } as ErrorEvent,
+        {} as EventHint,
+      ) as ErrorEvent;
+      expect(event.user).toBeUndefined();
+      expect(event.request).toEqual({ method: "GET", url: "http://app.test/patients/:id" });
+      const breadcrumb = options.beforeBreadcrumb!({
+        category: "http",
+        data: { url: "http://api.interna:8000/api/v1/patients/77?search=Maria" },
+      } as Breadcrumb);
+      expect(breadcrumb?.data).toEqual({ url: "http://api.interna:8000/api/v1/patients/:id" });
+    },
+  );
+
+  test("erro não tratado de requisição do servidor é entregue ao Sentry com a requisição e o contexto", async () => {
+    const error = new Error("falhou no Server Component");
+    const request = { path: "/patients/77", method: "GET", headers: {} };
+    const context = { routerKind: "App Router", routePath: "/patients/[id]", routeType: "render" } as const;
+
+    await onRequestError(error, request, context);
+
+    expect(Sentry.captureRequestError).toHaveBeenCalledWith(error, request, context);
   });
 });

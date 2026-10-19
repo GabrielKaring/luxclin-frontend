@@ -18,6 +18,7 @@ ela funciona por dentro, sempre apontando para os arquivos reais do código.
 | 8 | [Fuso horário da clínica](08-fuso-da-clinica.md) | Por que o produto exibe o relógio da clínica, no portal e na agenda, e quando o rótulo aparece |
 | 9 | [Gate de hidratação](09-gate-de-hidratacao.md) | Por que formulário no HTML do servidor trava o submit até o JavaScript ligar |
 | 10 | [Imagem de produção e deploy](10-imagem-e-deploy.md) | Dockerfile standalone, boot recusado sem `API_URL` e o pipeline que publica a `main` na VPS |
+| 11 | [Observabilidade](11-observabilidade.md) | Erros do servidor e do navegador no Sentry sem dados pessoais, o túnel `/monitoring` e os source maps no build |
 
 Os documentos citam caminhos reais (ex.: `src/shared/api/client.ts`) — em caso de divergência
 entre a documentação e o código, o código na `develop` é a fonte da verdade e a documentação deve
