@@ -1,0 +1,33 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/shared/api";
+import { REVENUE_DAILY_KEY } from "@/shared/lib/queryKeys";
+import type { DailyRevenue } from "@/shared/types/financial";
+import {
+  type ApiDailyRevenue,
+  normalizeDailyRevenue,
+} from "@/shared/lib/financial/normalize";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+
+export function useRevenueDaily(period: string, professionalId = "", staleTime?: number) {
+  return useQuery<DailyRevenue[]>({
+    queryKey: [REVENUE_DAILY_KEY, period, professionalId],
+    queryFn: async () => {
+      const params = new URLSearchParams({ period });
+      if (professionalId) params.set("professional_id", professionalId);
+
+      const response = await api(`/api/proxy/api/v1/financial/revenue-daily?${params}`);
+      if (!response.ok) {
+        throw await httpLoadError(response, "Erro ao carregar o faturamento diário.");
+      }
+
+      const body = (await response.json()) as { data: ApiDailyRevenue[] };
+
+      return normalizeDailyRevenue(body.data);
+    },
+    ...(staleTime !== undefined && { staleTime }),
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
+    retryOnMount: false,
+  });
+}

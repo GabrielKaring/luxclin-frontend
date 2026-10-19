@@ -1,0 +1,212 @@
+"use client";
+
+import { useEffect } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { UserPlus, Save } from "lucide-react";
+import {
+  LuxDrawer,
+  Button,
+  Checkbox,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@/shared/ui";
+import { maskCpf } from "@/shared/lib/cpf";
+import { maskPhone } from "@/shared/lib/phone";
+import type { Client } from "@/shared/types/client";
+import { clientSchema, ageFrom, type ClientSchema } from "../schemas";
+import { useCreateClient, useUpdateClient } from "../hooks/useClients";
+import { FormField as Field } from "./FormField";
+import { GuardianFields } from "./GuardianFields";
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  client?: Client;
+}
+
+function defaultsFrom(client?: Client): Partial<ClientSchema> {
+  return {
+    full_name: client?.full_name ?? "",
+    cpf: client?.cpf ?? "",
+    birth_date: client?.birth_date ?? "",
+    phone: client?.phone ?? "",
+    email: client?.email ?? "",
+    gender: client?.gender ?? undefined,
+    notes: client?.notes ?? "",
+    guardian_name: client?.guardian_name ?? "",
+    guardian_cpf: client?.guardian_cpf ?? "",
+    is_vip: client?.is_vip ?? false,
+  };
+}
+
+export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>) {
+  const isEdit = Boolean(client);
+  const createClient = useCreateClient();
+  const updateClient = useUpdateClient(client?.id ?? "");
+  const mutation = isEdit ? updateClient : createClient;
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<ClientSchema>({
+    resolver: zodResolver(clientSchema),
+    defaultValues: defaultsFrom(client),
+  });
+
+  useEffect(() => {
+    if (open) reset(defaultsFrom(client));
+  }, [open, client, reset]);
+
+  const birthDate = watch("birth_date");
+  const isMinor = Boolean(birthDate) && ageFrom(birthDate) < 18;
+
+  async function onSubmit(data: ClientSchema) {
+    try {
+      await mutation.mutateAsync(data);
+      onOpenChange(false);
+    } catch {
+    }
+  }
+
+  const submitLabel = isEdit ? "Salvar alterações" : "Cadastrar paciente";
+
+  return (
+    <LuxDrawer
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEdit ? "Editar paciente" : "Novo paciente"}
+      subtitle={
+        isEdit
+          ? "Atualize os dados cadastrais do paciente"
+          : "Preencha os dados para cadastrar um novo paciente"
+      }
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+            Cancelar
+          </Button>
+          <Button onClick={handleSubmit(onSubmit)} disabled={mutation.isPending}>
+            {isEdit ? <Save className="size-4" /> : <UserPlus className="size-4" />}
+            {mutation.isPending ? "Salvando..." : submitLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-h3">
+        Dados pessoais
+      </p>
+
+      <Field label="Nome completo *" htmlFor="full_name" error={errors.full_name?.message}>
+        <Input id="full_name" placeholder="Ex: Maria Silva" {...register("full_name")} />
+      </Field>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="CPF *" htmlFor="cpf" error={errors.cpf?.message}>
+          <Controller
+            control={control}
+            name="cpf"
+            render={({ field }) => (
+              <Input
+                id="cpf"
+                placeholder="000.000.000-00"
+                value={field.value ?? ""}
+                onChange={(e) => field.onChange(maskCpf(e.target.value))}
+                disabled={isEdit}
+                readOnly={isEdit}
+              />
+            )}
+          />
+        </Field>
+        <Field label="Data de nascimento *" htmlFor="birth_date" error={errors.birth_date?.message}>
+          <Input id="birth_date" type="date" {...register("birth_date")} />
+        </Field>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Telefone *" htmlFor="phone" error={errors.phone?.message}>
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <Input
+                id="phone"
+                placeholder="(00) 00000-0000"
+                value={field.value ?? ""}
+                onChange={(e) => field.onChange(maskPhone(e.target.value))}
+              />
+            )}
+          />
+        </Field>
+        <Field label="Gênero *" htmlFor="gender" error={errors.gender?.message}>
+          <Controller
+            control={control}
+            name="gender"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="gender">
+                  <SelectValue placeholder="Selecionar" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="female">Feminino</SelectItem>
+                  <SelectItem value="male">Masculino</SelectItem>
+                  <SelectItem value="other">Outro</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
+      </div>
+
+      <Field label="E-mail" htmlFor="email" error={errors.email?.message}>
+        <Input
+          id="email"
+          type="email"
+          placeholder="paciente@email.com"
+          disabled={isEdit}
+          readOnly={isEdit}
+          {...register("email")}
+        />
+      </Field>
+
+      <div className="flex items-center gap-3">
+        <Controller
+          control={control}
+          name="is_vip"
+          render={({ field }) => (
+            <Checkbox
+              id="is_vip"
+              checked={field.value}
+              onCheckedChange={(checked) => field.onChange(checked === true)}
+            />
+          )}
+        />
+        <Label htmlFor="is_vip">Paciente VIP</Label>
+      </div>
+
+      {isMinor && <GuardianFields register={register} control={control} errors={errors} />}
+
+      <p className="text-h3 mt-1">
+        Observações
+      </p>
+      <Field label="Notas" htmlFor="notes" error={errors.notes?.message}>
+        <Textarea
+          id="notes"
+          rows={3}
+          placeholder="Alergias, preferências ou informações relevantes..."
+          {...register("notes")}
+        />
+      </Field>
+    </LuxDrawer>
+  );
+}

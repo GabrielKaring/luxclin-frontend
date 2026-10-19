@@ -30,9 +30,16 @@ yarn-error.log*
 .env.test.local
 .env.production.local
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# docs locais ignorados, exceto a documentação de arquitetura e o guia de deploy versionados
+/docs/*
+!/docs/arquitetura
+!/docs/deploy.md
+
+/DOCUMENTOS
+
+# Pacote de design do rebrand (referência local, não versionado)
+/design-rebrand/

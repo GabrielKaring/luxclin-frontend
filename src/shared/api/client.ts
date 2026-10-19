@@ -1,29 +1,64 @@
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+import { ONBOARDING_ROUTE } from "@/shared/lib/routes";
+import type { ApiErrorBody } from "./parseApiError";
 
-let isRefreshing = false;
-let refreshQueue: Array<(token: string) => void> = [];
+let refreshPromise: Promise<void> | null = null;
 
-async function refreshToken(): Promise<string> {
-  const response = await fetch(`${APP_URL}/api/auth/refresh-token`, {
+export class SessionExpiredError extends Error {}
+
+async function refreshToken(): Promise<void> {
+  const response = await fetch("/api/auth/refresh-token", {
     method: "POST",
     credentials: "include",
   });
 
-  if (!response.ok) {
-    throw new Error("Sessão expirada. Faça login novamente.");
+  if (response.status === 401) {
+    throw new SessionExpiredError("Sessão expirada. Faça login novamente.");
   }
 
-  const data = await response.json();
-  return data.access_token as string;
+  if (!response.ok) {
+    throw new Error("Não foi possível renovar sua sessão. Tente novamente em instantes.");
+  }
 }
 
-/**
- * Cliente HTTP com refresh token automático e transparente.
- * Use este cliente para todas as chamadas a rotas protegidas da API.
- *
- * @example
- * const data = await api("/api/proxy/v1/appointments").then(r => r.json());
- */
+function refreshTokenOnce(): Promise<void> {
+  if (!refreshPromise) {
+    refreshPromise = refreshToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+async function refreshOrRedirect(): Promise<void> {
+  try {
+    await refreshTokenOnce();
+  } catch (error) {
+    if (error instanceof SessionExpiredError && typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
+    throw error;
+  }
+}
+
+export async function refreshSession(): Promise<void> {
+  await refreshOrRedirect();
+}
+
+async function redirectPendingOnboarding(response: Response): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+
+  if ((body as ApiErrorBody | null)?.code !== "ONBOARDING_INCOMPLETE") return;
+
+  if (window.location.pathname === ONBOARDING_ROUTE) return;
+
+  window.location.href = ONBOARDING_ROUTE;
+}
+
 export async function api(
   input: string,
   init?: RequestInit,
@@ -35,32 +70,12 @@ export async function api(
   });
 
   if (response.status === 401 && retry) {
-    if (isRefreshing) {
-      // Aguarda o refresh em andamento
-      return new Promise((resolve) => {
-        refreshQueue.push(async () => {
-          resolve(await api(input, init, false));
-        });
-      });
-    }
+    await refreshOrRedirect();
+    return api(input, init, false);
+  }
 
-    isRefreshing = true;
-
-    try {
-      await refreshToken();
-      const queued = refreshQueue;
-      refreshQueue = [];
-      isRefreshing = false;
-      queued.forEach((cb) => cb(""));
-      return api(input, init, false);
-    } catch {
-      isRefreshing = false;
-      refreshQueue = [];
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
-      throw new Error("Sessão expirada.");
-    }
+  if (response.status === 403) {
+    await redirectPendingOnboarding(response);
   }
 
   return response;

@@ -1,124 +1,139 @@
-# Luxclin — Frontend
+# Luxclin – Frontend
 
-Interface web do **Luxclin**, um sistema de gestão operacional para clínicas de estética de pequeno e médio porte. O frontend oferece a experiência de uso dos módulos de agendamento, financeiro e prontuário digital, consumindo a API do backend.
+Frontend da plataforma SaaS B2B **Luxclin**, desenvolvida para modernizar a gestão operacional de clínicas estéticas de pequeno e médio porte.
 
-> Projeto de portfólio — Universidade Católica de Santa Catarina (2026).
+## Tecnologias
 
----
+| Camada | Tecnologia |
+|---|---|
+| Framework | Next.js 15 (App Router) |
+| Linguagem | TypeScript (strict) |
+| Estilização | Tailwind CSS v4 |
+| Componentes | shadcn/ui + Radix UI |
+| Autenticação | Tokens Laravel Passport em cookies httpOnly (refresh transparente) |
+| Estado servidor | TanStack Query v5 |
+| Estado UI | `useState` local (sem store hoje) |
+| Formulários | React Hook Form + Zod |
+| Gerenciador | npm |
 
-## Funcionalidades
+## Pré-requisitos
 
-- **Agenda visual:** marcação de atendimentos com checagem de profissional, sala e equipamento.
-- **Painel financeiro:** visualização de comissões, repasses e fechamento por período.
-- **Prontuário digital:** linha do tempo do cliente com fotos de antes/depois e anotações por sessão.
-- **Design System próprio:** componentes reutilizáveis para consistência visual e responsividade.
-
----
-
-## Stack
-
-- **Framework:** Next.js (React)
-- **Linguagem:** TypeScript
-- **Estilização:** Tailwind CSS
-- **Gerenciador de pacotes:** npm / yarn / pnpm
-
----
+- Node.js 22+
+- npm (vem com o Node.js)
 
 ## Como rodar localmente
 
-### Pré-requisitos
-- Node.js (versão LTS recomendada)
-- npm, yarn ou pnpm
-- Backend do Luxclin em execução (para consumir a API)
-
-### Passos
-
 ```bash
-# 1. Clonar o repositório
-git clone https://github.com/<usuario>/<repo-frontend>.git
-cd <repo-frontend>
+# 1. Clone o repositório
+git clone <url-do-repositorio>
+cd luxclin-frontend
 
-# 2. Instalar dependências
+# 2. Instale as dependências
 npm install
 
-# 3. Configurar variáveis de ambiente
+# 3. Configure as variáveis de ambiente
 cp .env.example .env.local
+# Edite .env.local com suas configurações
+# API_URL é o endereço da API, lido só no servidor; sem ela, fora de produção, vale http://localhost:8000
+# SENTRY_DSN e NEXT_PUBLIC_SENTRY_DSN são opcionais; vazias, nada vai ao Sentry
 
-# 4. Rodar o servidor de desenvolvimento
+# 4. Suba o servidor de desenvolvimento
 npm run dev
 ```
 
-A aplicação ficará disponível em `http://localhost:3000`.
+A aplicação estará disponível em `http://localhost:3000`.
 
----
+## Arquitetura
 
-## Variáveis de ambiente
+O projeto segue o padrão **Feature-Sliced Design (FSD)** com três camadas principais dentro de `src/`:
 
-Crie um arquivo `.env.local` na raiz com, por exemplo:
-
-```env
-# URL base da API do backend
-NEXT_PUBLIC_API_URL=http://localhost/api
+```
+src/
+├── app/            # Rotas, layouts e API Routes (Next.js App Router)
+│   ├── (public)/   # Área pública (landing, login, registro)
+│   └── (private)/  # Área privada (requer autenticação)
+├── features/       # Módulos de negócio independentes
+│   ├── auth/
+│   ├── agendamentos/
+│   ├── pacientes/
+│   ├── financeiro/
+│   ├── profissionais/
+│   ├── dashboard/
+│   └── landing/
+└── shared/         # Código reutilizável sem dependência de negócio
+    ├── api/        # Cliente HTTP com refresh token automático
+    ├── config/     # Configuração de auth
+    ├── lib/        # Utilitários (formatadores, cn)
+    ├── providers/  # Providers globais (TanStack, Theme, Sonner)
+    ├── types/      # Tipos globais TypeScript
+    └── ui/         # Design system (shadcn/ui + barrel exports)
 ```
 
-> Variáveis expostas ao navegador devem ter o prefixo `NEXT_PUBLIC_`.
+### Regras de importação
 
----
+- **app/** pode importar de `@/shared/ui`, `@/features/*/components`
+- **features/** pode importar de `@/shared/*`, **nunca** entre features
+- **shared/** importa apenas de bibliotecas externas
+
+### Cliente HTTP
+
+**Sempre** use o `api()` de `@/shared/api` para chamadas protegidas — ele gerencia o refresh token automaticamente:
+
+```typescript
+import { api } from "@/shared/api";
+
+const response = await api("/api/proxy/v1/appointments");
+```
+
+### Componentes UI
+
+**Sempre** importe de `@/shared/ui` (barrel export), nunca dos primitivos diretamente:
+
+```typescript
+// ✅ Correto
+import { Button, Card, CardContent } from "@/shared/ui";
+
+// ❌ Errado
+import { Button } from "@/shared/ui/primitives/button";
+```
 
 ## Scripts disponíveis
 
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento com Turbopack |
+| `npm run build` | Build de produção |
+| `npm start` | Inicia o build local com `next start` (o Next avisa que, com `output: standalone`, produção roda `node .next/standalone/server.js`, que é o que a imagem faz) |
+| `npm run lint` | Executa ESLint |
+
+## Deploy
+
+Cada commit da `main` que passa no CI vira uma imagem `ghcr.io/gabrielkaring/luxclin-frontend` com a tag do SHA e é publicado na VPS pelo `.github/workflows/deploy.yml`. Em produção a `API_URL` é obrigatória: sem ela o servidor não sobe e o deploy volta à versão anterior (no primeiro deploy do front não há versão anterior: o deploy falha e o front segue fora do ar). A porta de entrada é o [`docs/deploy.md`](docs/deploy.md), que aponta onde está cada parte: imagem, pipeline, secrets e a limpeza do GHCR em [`docs/arquitetura/10-imagem-e-deploy.md`](docs/arquitetura/10-imagem-e-deploy.md); o runbook da VPS no `docs/deploy.md` do repositório do backend.
+
+## Observabilidade
+
+Erros do servidor e do navegador vão ao projeto `luxclin-frontend` do Sentry quando há DSN, sem dados pessoais e com os source maps enviados no build do deploy. Variáveis, o secret do build, o túnel `/monitoring` e o que ligar no projeto estão em [`docs/arquitetura/11-observabilidade.md`](docs/arquitetura/11-observabilidade.md). Não rode o `@sentry/wizard`: ele reescreve a configuração e liga a coleta de dados pessoais.
+
+## Testes
+
+A suíte é unitária, em Jest com jsdom e Testing Library, e roda sem servidor nenhum no ar. Os testes ficam ao lado do código em `src/` (`*.test.ts` e `*.test.tsx`) e os helpers em `tests/support/`.
+
 ```bash
-npm run dev      # Ambiente de desenvolvimento
-npm run build    # Build de produção
-npm run start    # Servir o build de produção
-npm run lint     # Análise estática (ESLint)
+npm test                                  # suíte inteira
+npx jest src/shared/lib/cpf.test.ts       # um arquivo
+npm run test:coverage                     # suíte inteira com cobertura; reprova abaixo de 25% das linhas
 ```
 
----
+Um caso por regra de comportamento, só o necessário. Estratégia, regra de volume e o que fica de fora em [`docs/arquitetura/07-testes-unitarios.md`](docs/arquitetura/07-testes-unitarios.md).
 
-## Estrutura do repositório
+## Requisitos
 
-```
-.
-├── src/
-│   ├── app/         # Rotas e páginas (App Router)
-│   ├── components/  # Componentes reutilizáveis (Design System)
-│   ├── lib/         # Helpers, clientes de API, hooks
-│   └── styles/      # Estilos globais / Tailwind
-├── public/          # Assets estáticos
-├── .env.example
-└── package.json
-```
+A especificação de requisitos do sistema é mantida no repositório do backend: [`luxclin-backend/docs/requisitos`](https://github.com/GabrielKaring/luxclin-backend/tree/develop/docs/requisitos).
 
-> Ajuste a estrutura acima conforme a organização real do repositório.
+## Fluxo de contribuição (Git Flow)
 
----
-
-## Integração com o backend
-
-O frontend consome a API do backend do Luxclin (Laravel). Garanta que:
-
-1. O backend esteja rodando e acessível.
-2. A variável `NEXT_PUBLIC_API_URL` aponte para o endereço correto da API.
-3. As credenciais/tokens de autenticação estejam configurados conforme o fluxo de login.
-
----
-
-## Contribuição
-
-1. Crie uma branch a partir da `main` (`git checkout -b feature/minha-feature`).
-2. Faça commits claros e objetivos.
-3. Rode `npm run lint` e `npm run build` antes de abrir o Pull Request.
-
----
-
-## Licença
-
-Uso acadêmico
-
----
-
-## Autor
-
-**Gabriel Henrique Karing** — gabriel.karing@catolicasc.edu.br
-Portfólio Católica SC — 2026
+1. Crie uma branch a partir de `develop`: `git checkout -b feat/nome-da-feature`
+2. Faça seus commits com mensagens descritivas em português
+3. Abra um Pull Request para `develop`
+4. O merge só é liberado após aprovação de code review e CI passando
+5. Commits diretos em `main` e `develop` são bloqueados
