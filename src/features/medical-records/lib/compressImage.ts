@@ -23,6 +23,16 @@ export async function compressImage(file: File): Promise<File> {
     return file;
   }
 
+  return (await reencodeAsJpeg(file)) ?? file;
+}
+
+export async function preparePhoto(file: File): Promise<File> {
+  const prepared = await reencodeAsJpeg(file);
+  if (!prepared) throw new Error(`O navegador não regravou a foto "${file.name}".`);
+  return prepared;
+}
+
+async function reencodeAsJpeg(file: File): Promise<File | null> {
   const image = await decodeImage(file);
   const canvas = document.createElement("canvas");
 
@@ -35,8 +45,7 @@ export async function compressImage(file: File): Promise<File> {
     canvas.height = height;
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    // JPEG não tem canal alfa: sem isso, áreas transparentes de PNG viram fundo preto.
+    if (!ctx) return null;
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(image.source, 0, 0, width, height);
@@ -49,7 +58,7 @@ export async function compressImage(file: File): Promise<File> {
       blob = await toBlob(canvas, quality);
     }
 
-    if (!blob) return file;
+    if (!blob) return null;
 
     const name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
     return new File([blob], name, { type: "image/jpeg" });

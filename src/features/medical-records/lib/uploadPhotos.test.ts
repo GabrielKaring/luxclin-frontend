@@ -110,32 +110,23 @@ describe("uploadPhotos", () => {
     await expect(upload()).rejects.toThrow("Erro ao enviar as fotos.");
   });
 
-  test("reduz as fotos grandes uma de cada vez e as envia num único POST na ordem escolhida", async () => {
+  test("envia as fotos já preparadas como recebeu, sem decodificar nem regravar de novo", async () => {
     replies = [{ status: 201 }];
     stubImageDecoding("bitmap");
-    const decode = globalThis.createImageBitmap as jest.Mock;
-    const decoded = decode.getMockImplementation()!;
-    let open = 0;
-    let peak = 0;
-    decode.mockImplementation(async (...args: unknown[]) => {
-      open += 1;
-      peak = Math.max(peak, open);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      const bitmap = await decoded(...args);
-      return { ...bitmap, close: () => (open -= 1) };
-    });
     const { uploadPhotos } = await import("./uploadPhotos");
 
     await uploadPhotos({
       appointmentId: "a1",
       recordId: "r1",
       type: "after",
-      files: ["a.jpeg", "b.jpeg", "c.jpeg"].map((name) => bigFile(name, 2_000_000)),
+      files: [bigFile("a.jpeg", 2_000_000), bigFile("b.jpeg", 3_000_000)],
     });
 
-    expect(peak).toBe(1);
-    expect(sent).toHaveLength(1);
-    expect(sent[0].form.get("type")).toBe("after");
-    expect((sent[0].form.getAll("photos[]") as File[]).map((file) => file.name)).toEqual(["a.jpg", "b.jpg", "c.jpg"]);
+    const sentPhotos = sent[0].form.getAll("photos[]") as File[];
+    expect(sentPhotos.map((file) => [file.name, file.size])).toEqual([
+      ["a.jpeg", 2_000_000],
+      ["b.jpeg", 3_000_000],
+    ]);
+    expect(globalThis.createImageBitmap).not.toHaveBeenCalled();
   });
 });
