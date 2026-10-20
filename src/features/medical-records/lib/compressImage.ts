@@ -1,6 +1,5 @@
 import { UnreadableImageError } from "./errors";
 
-const KEEP_AS_IS_BYTES = 1_000_000;
 const MAX_BYTES = 4_000_000;
 const MAX_DIMENSION = 2560;
 const INITIAL_QUALITY = 0.85;
@@ -12,18 +11,6 @@ interface DecodedImage {
   width: number;
   height: number;
   release: () => void;
-}
-
-export async function compressImage(file: File): Promise<File> {
-  if (typeof document === "undefined" || !file.type.startsWith("image/")) {
-    return file;
-  }
-
-  if (file.size <= KEEP_AS_IS_BYTES) {
-    return file;
-  }
-
-  return (await reencodeAsJpeg(file)) ?? file;
 }
 
 export async function preparePhoto(file: File): Promise<File> {

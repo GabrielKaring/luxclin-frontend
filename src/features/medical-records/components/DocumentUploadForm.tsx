@@ -9,14 +9,14 @@ import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, Input, Label, LuxFileDropzone, NativeSelect } from "@/shared/ui";
 import { clientDocumentSchema, DOCUMENT_CATEGORIES, type ClientDocumentSchema } from "../schemas";
 import { useUploadClientDocument } from "../hooks/useClientDocuments";
-import { compressImage } from "../lib/compressImage";
+import { preparePhoto } from "../lib/compressImage";
 import { UnreadableImageError } from "../lib/errors";
 
 const ACCEPTED = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_BYTES = 7812 * 1024;
 
-function isOversizedPhoto(file: File): boolean {
-  return file.type.startsWith("image/") && file.size > MAX_BYTES;
+function isPhoto(file: File): boolean {
+  return file.type.startsWith("image/");
 }
 
 function warnPreparationFailure(error: unknown) {
@@ -52,9 +52,9 @@ export function DocumentUploadForm({ patientId }: Readonly<{ patientId: string }
     }
 
     let candidate = picked;
-    if (isOversizedPhoto(picked)) {
+    if (isPhoto(picked)) {
       setPreparing(true);
-      const prepared = await compressImage(picked).then(
+      const prepared = await preparePhoto(picked).then(
         (file) => ({ file }),
         (error: unknown) => ({ error }),
       );
