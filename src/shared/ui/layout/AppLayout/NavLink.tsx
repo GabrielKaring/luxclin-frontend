@@ -23,7 +23,7 @@ export function NavLink({ item, count, onNavigate }: Readonly<NavLinkProps>) {
       data-tour={item.href}
       onClick={onNavigate}
       className={cn(
-        "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+        "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11",
         "text-neutral-600 hover:bg-neutral-200 hover:text-neutral-800",
         active && "bg-primary-50 text-primary-800 font-semibold hover:bg-primary-50",
       )}

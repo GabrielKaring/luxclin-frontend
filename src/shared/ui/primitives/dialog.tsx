@@ -50,7 +50,7 @@ const DialogContent = React.forwardRef<
       >
         {children}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-sm text-neutral-600 opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+          className="absolute right-4 top-4 rounded-sm text-neutral-600 opacity-70 transition-opacity hover:opacity-100 focus:outline-none pointer-coarse:right-1 pointer-coarse:top-1 pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:items-center pointer-coarse:justify-center"
           aria-label="Fechar"
         >
           <X className="size-5" />

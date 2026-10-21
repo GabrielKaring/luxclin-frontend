@@ -97,7 +97,7 @@ export function LuxClientSearch({
                   aria-pressed={selected}
                   onClick={() => onSelect(client)}
                   className={cn(
-                    "w-full px-3 py-2 text-left text-body-sm text-neutral-800 transition-colors hover:bg-primary-50",
+                    "w-full px-3 py-2 text-left text-body-sm text-neutral-800 transition-colors hover:bg-primary-50 pointer-coarse:min-h-11",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     selected && "bg-primary-50 font-semibold text-primary-800",
                   )}
