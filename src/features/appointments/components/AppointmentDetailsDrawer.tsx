@@ -134,14 +134,14 @@ export function AppointmentDetailsDrawer({
       onOpenChange={onOpenChange}
       title={appointment.patient_name ?? "Agendamento"}
       subtitle={formatRange(appointment, timeZone)}
-      footerLeading={
+      footerLeading={(showCancel || showNoShow) && (
         <AppointmentDestructiveActions
           showCancel={showCancel}
           showNoShow={showNoShow}
           onNoShow={() => setMarkingNoShow(true)}
           onCancel={() => setCancelling(true)}
         />
-      }
+      )}
       footer={
         <AppointmentDetailsActions
           recordHref={showRecord ? recordHref(appointment) : undefined}

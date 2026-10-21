@@ -63,7 +63,7 @@ export function LuxDrawer({
 
         {(footer || footerLeading) && (
           <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2">{footerLeading}</div>
+            {footerLeading && <div className="flex flex-wrap items-center gap-2">{footerLeading}</div>}
             <div className="flex flex-auto flex-wrap items-center justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
               {footer}
             </div>

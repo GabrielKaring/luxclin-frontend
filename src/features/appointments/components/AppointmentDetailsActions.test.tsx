@@ -65,3 +65,22 @@ describe("rodapé da gaveta do agendamento com todas as ações", () => {
     expect(primaryGroup).toHaveClass("flex-wrap", "justify-end");
   });
 });
+
+describe("rodapé da gaveta sem ações à esquerda", () => {
+  it("monta só o grupo das ações, sem grupo vazio antes dele", () => {
+    render(
+      <LuxDrawer
+        open
+        onOpenChange={jest.fn()}
+        title="Agendamento"
+        subtitle="Consulta de avaliação"
+        footer={<button type="button">Fechar</button>}
+      >
+        <p>detalhes</p>
+      </LuxDrawer>,
+    );
+
+    const actionsGroup = screen.getByRole("button", { name: "Fechar" }).parentElement as HTMLElement;
+    expect(Array.from((actionsGroup.parentElement as HTMLElement).children)).toEqual([actionsGroup]);
+  });
+});
