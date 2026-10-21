@@ -29,7 +29,7 @@ export interface ClientSummary {
   first_visit: string | null;
   last_visit: string | null;
   next_appointment: string | null;
-  total_investment: number;
+  total_investment: number | null;
 }
 
 export type ClientAppointmentStatus =
@@ -45,7 +45,7 @@ export interface ClientAppointment {
   status: ClientAppointmentStatus;
   starts_at: string;
   ends_at: string;
-  price: string;
+  price: string | null;
   procedure?: { id: string; name: string };
   professional?: { id: string; name: string };
 }

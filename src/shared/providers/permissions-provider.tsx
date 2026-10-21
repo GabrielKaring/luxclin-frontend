@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { can } from "@/shared/lib/can";
+import { can, canAny } from "@/shared/lib/can";
 import type { PermissionKey } from "@/shared/types/permission";
 
 const PermissionsContext = createContext<readonly string[]>([]);
@@ -17,4 +17,8 @@ export function PermissionsProvider({ permissions, children }: Readonly<Permissi
 
 export function useCan(key: PermissionKey): boolean {
   return can(useContext(PermissionsContext), key);
+}
+
+export function useCanAny(keys: readonly PermissionKey[]): boolean {
+  return canAny(useContext(PermissionsContext), keys);
 }

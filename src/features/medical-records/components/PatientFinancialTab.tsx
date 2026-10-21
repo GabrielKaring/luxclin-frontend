@@ -64,7 +64,7 @@ export function PatientFinancialTab({ patientId }: Readonly<{ patientId: string 
               </p>
             </div>
             <span className="lux-num shrink-0 text-body-sm font-medium text-neutral-800">
-              {formatBRL(Number(appointment.price))}
+              {appointment.price === null ? "—" : formatBRL(Number(appointment.price))}
             </span>
           </li>
         ))}

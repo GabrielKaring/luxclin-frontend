@@ -15,6 +15,7 @@ import { cn, formatBRL, formatDate } from "@/shared/lib/utils";
 import { calendarDate, formatTime } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { ClientAppointment } from "@/shared/types/client";
+import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useClientAppointments } from "@/shared/hooks/useClientAppointments";
 
 const STATUS_MAP: Record<ClientAppointment["status"], { label: string; variant: LuxBadgeVariant }> = {
@@ -29,6 +30,7 @@ const STATUS_MAP: Record<ClientAppointment["status"], { label: string; variant: 
 export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string }>) {
   const [page, setPage] = useState(1);
   const timeZone = useClinicTimezone();
+  const canViewPrices = useCanViewPrices();
   const { data, isLoading, isError, isFetching, refetch } = useClientAppointments(clientId, { page });
 
   if (isLoading) return <LuxListSkeleton label="Carregando os atendimentos" rows={3} />;
@@ -62,9 +64,11 @@ export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string 
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <span className="text-body-sm text-neutral-600 hidden sm:inline">
-                  {formatBRL(Number(appointment.price))}
-                </span>
+                {canViewPrices && (
+                  <span className="text-body-sm text-neutral-600 hidden sm:inline">
+                    {appointment.price === null ? "—" : formatBRL(Number(appointment.price))}
+                  </span>
+                )}
                 <LuxBadge variant={status.variant}>{status.label}</LuxBadge>
               </div>
             </li>
