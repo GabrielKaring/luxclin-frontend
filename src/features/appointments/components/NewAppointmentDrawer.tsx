@@ -35,6 +35,18 @@ interface NewAppointmentDrawerProps {
   prefill?: AppointmentPrefill;
 }
 
+function formValues(prefill?: AppointmentPrefill): AppointmentForm {
+  return {
+    patient_id: prefill?.patientId ?? "",
+    procedure_id: prefill?.procedureId ?? "",
+    date: prefill?.date ?? "",
+    time: prefill?.time ?? "",
+    professional_id: prefill?.professionalId ?? "",
+    room_id: "",
+    notes: "",
+  };
+}
+
 export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<NewAppointmentDrawerProps>) {
   const timeZone = useClinicTimezone();
   const [conflict, setConflict] = useState<ConflictState | null>(null);
@@ -47,18 +59,16 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<N
     setValue,
     reset,
     formState: { errors },
-  } = useForm<AppointmentForm>({ resolver: zodResolver(appointmentFormSchema) });
+  } = useForm<AppointmentForm>({
+    resolver: zodResolver(appointmentFormSchema),
+    defaultValues: formValues(),
+  });
 
   useEffect(() => {
     if (!open) return;
-    reset();
+    reset(formValues(prefill));
     setConflict(null);
-    if (prefill?.patientId) setValue("patient_id", prefill.patientId);
-    if (prefill?.procedureId) setValue("procedure_id", prefill.procedureId);
-    if (prefill?.date) setValue("date", prefill.date);
-    if (prefill?.time) setValue("time", prefill.time);
-    if (prefill?.professionalId) setValue("professional_id", prefill.professionalId);
-  }, [open, prefill, reset, setValue]);
+  }, [open, prefill, reset]);
 
   async function onSubmit(data: AppointmentForm) {
     setConflict(null);
