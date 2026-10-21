@@ -16,4 +16,32 @@ describe("DialogContent", () => {
     expect(close).not.toHaveClass("size-11");
     expect(close.querySelector("svg")).toHaveClass("size-5");
   });
+
+  it("limita a altura à área visível e rola por dentro, com o X de fechar no próprio conteúdo", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const content = screen.getByRole("dialog");
+    expect(content).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    expect(content).toContainElement(screen.getByRole("button", { name: "Fechar" }));
+  });
+
+  it("deixa a altura máxima passada pelo className vencer a da base", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined} className="max-h-[85dvh]">
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const content = screen.getByRole("dialog");
+    expect(content).toHaveClass("max-h-[85dvh]");
+    expect(content).not.toHaveClass("max-h-[calc(100dvh-2rem)]");
+  });
 });

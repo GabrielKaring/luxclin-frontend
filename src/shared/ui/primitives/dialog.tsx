@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef<
         data-slot="dialog-content"
         data-motion={motion}
         className={cn(
-          "pointer-events-auto relative grid w-[calc(100%-2rem)] max-w-lg gap-4",
+          "pointer-events-auto relative grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-4 overflow-y-auto",
           "rounded-xl border border-neutral-200 bg-card p-5 shadow-xl",
           className,
         )}

@@ -59,7 +59,7 @@ export function CompareModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         motion="fade"
-        className="grid h-[92vh] w-[96vw] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+        className="grid h-[92dvh] w-[96vw] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
         <DialogHeader>
           <DialogTitle>Comparar evolução</DialogTitle>
           <DialogDescription>
