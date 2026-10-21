@@ -105,6 +105,7 @@ export function NewAppointmentDrawer({ open, onOpenChange, prefill }: Readonly<N
       onOpenChange={onOpenChange}
       title="Novo agendamento"
       subtitle="Preencha os dados para criar um novo agendamento"
+      footerGrid
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>

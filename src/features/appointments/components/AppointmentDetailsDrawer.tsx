@@ -14,10 +14,7 @@ import {
 } from "../hooks/useAppointments";
 import { AppointmentCancelForm } from "./AppointmentCancelForm";
 import { AppointmentDetailRow } from "./AppointmentDetailRow";
-import {
-  AppointmentDestructiveActions,
-  AppointmentDetailsActions,
-} from "./AppointmentDetailsActions";
+import { AppointmentDetailsActions } from "./AppointmentDetailsActions";
 import { formatTime, safeTimeZone } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
@@ -134,14 +131,7 @@ export function AppointmentDetailsDrawer({
       onOpenChange={onOpenChange}
       title={appointment.patient_name ?? "Agendamento"}
       subtitle={formatRange(appointment, timeZone)}
-      footerLeading={(showCancel || showNoShow) && (
-        <AppointmentDestructiveActions
-          showCancel={showCancel}
-          showNoShow={showNoShow}
-          onNoShow={() => setMarkingNoShow(true)}
-          onCancel={() => setCancelling(true)}
-        />
-      )}
+      footerGrid
       footer={
         <AppointmentDetailsActions
           recordHref={showRecord ? recordHref(appointment) : undefined}
@@ -149,12 +139,16 @@ export function AppointmentDetailsDrawer({
           showEdit={showEdit}
           showConfirm={showConfirm}
           showReschedule={showReschedule}
+          showCancel={showCancel}
+          showNoShow={showNoShow}
           confirming={confirm.isPending}
           checkingIn={checkIn.isPending}
           onEdit={() => onEdit?.(appointment)}
           onConfirm={handleConfirm}
           onReschedule={() => onReschedule?.(appointment)}
           onCheckIn={handleCheckIn}
+          onNoShow={() => setMarkingNoShow(true)}
+          onCancel={() => setCancelling(true)}
           onClose={() => onOpenChange(false)}
         />
       }
