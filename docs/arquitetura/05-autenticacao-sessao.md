@@ -97,8 +97,8 @@ permissão precisa chamar
 O `/me` também traz `permissions`, a matriz que a clínica configurou para o papel do usuário, e
 `getCurrentUserResult()` a entrega em `user.permissions`. Para perguntar por uma permissão existem
 `can(permissions, chave)` e `canAny(permissions, chaves)`, funções puras em `src/shared/lib/can.ts`
-que servem ao servidor e ao cliente, e `useCan(chave)` para client component, lido do
-`PermissionsProvider` que o layout privado monta com as permissões do `/me`
+que servem ao servidor e ao cliente, e `useCan(chave)` e `useCanAny(chaves)` para client component,
+lidos do `PermissionsProvider` que o layout privado monta com as permissões do `/me`
 (`src/shared/providers/permissions-provider.tsx`). O menu lateral decide cada item por permissão:
 cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Painel,
 agenda, financeiro, recomendações, profissionais, pacientes e prontuário seguem a mesma regra, sem
@@ -106,7 +106,7 @@ flag de papel recebida por prop. No painel, em recomendações, em profissionais
 prontuário, a página server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com
 `dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
 decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
-`useCan`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
+`useCan` ou ao `useCanAny`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
 `appointments.edit`, `appointments.check-in`), como nas rotas. A lista e a ficha de pacientes abrem
 com `canAny()` sobre `patients.view` e `medical-records.view`; quem tem só a segunda, sem
 `medical-records.full-access`, recebe da API a lista recortada aos pacientes que já atendeu, e a
@@ -117,7 +117,15 @@ recomendações pede `analytics.view`. No prontuário, cada ação segue a permi
 `patients.edit` também nos alertas). Finalizar pede as duas, `medical-records.update` e
 `medical-records.create`, porque a tela grava o prontuário com um `PUT` antes do `/finalize`. Sem
 `medical-records.create`, os adendos existentes continuam visíveis e só o formulário de adendo novo
-some. A aba LGPD pede `privacy.manage`. Em Configurações, a página escolhe as seções com `can()`:
+some. A aba LGPD pede `privacy.manage`. O preço do atendimento segue a regra do backend, num hook
+só, `useCanViewPrices()` (`src/shared/hooks/useCanViewPrices.ts`): `financial.view-reports` ou
+`appointments.view-all`, qualquer uma basta. Ele decide a aba Financeiro do prontuário, a coluna de
+valor da aba de agendamentos do paciente e o "Investimento total" do cabeçalho da ficha e do
+prontuário; sem a permissão, a aba some, a coluna some e o cabeçalho fica com três números. Para
+quem vê, preço ou investimento que a API devolve como `null` não vira "R$ 0,00": na aba e na
+coluna aparece `—`, e o "Investimento total" some. O `patients.view-own-portal`, que o backend
+também aceita, fica de fora de propósito: só o papel do portal o tem, e o layout privado manda
+esse papel para `/portal` antes de qualquer destas telas. Em Configurações, a página escolhe as seções com `can()`:
 Clínica aparece com `settings.view-clinic` e só edita com `settings.manage-clinic` (sem ela, os
 campos ficam desabilitados e os botões de salvar e de trocar o modelo de remuneração somem); Equipe
 aparece com `users.view`, e convidar, editar e ativar ou desativar pedem `users.manage`; Permissões,
