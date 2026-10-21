@@ -17,7 +17,7 @@ export function PortalLayout({
   children,
 }: Readonly<PortalLayoutProps>) {
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-dvh bg-neutral-50">
       <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
           <Link href="/portal" className="flex shrink-0 items-center gap-2 text-primary-600">
