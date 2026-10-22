@@ -3,11 +3,11 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMe } from "@/shared/hooks/useMe";
-import { isOwner } from "@/shared/types/user";
+import { ASSIGNABLE_ROLES, STAFF_ROLES, isOwner } from "@/shared/types/user";
 import { Button, Input, Label, LuxDrawer } from "@/shared/ui";
 import { createUserSchema, type CreateUserSchema } from "../schemas";
-import { showInviteFieldErrors, useCreateUser } from "../hooks/useUsers";
-import { InviteRoleFields } from "./InviteRoleFields";
+import { showUserFieldErrors, useCreateUser } from "../hooks/useUsers";
+import { RoleProfileFields } from "./RoleProfileFields";
 
 const FORM_ID = "user-create-form";
 
@@ -36,7 +36,7 @@ export function CreateUserModal({ onClose }: Readonly<Props>) {
       await createMutation.mutateAsync(data);
       onClose();
     } catch (err) {
-      showInviteFieldErrors(err, form.setError);
+      showUserFieldErrors(err, form.setError);
     }
   }
 
@@ -89,9 +89,10 @@ export function CreateUserModal({ onClose }: Readonly<Props>) {
           )}
         </div>
 
-        <InviteRoleFields
+        <RoleProfileFields
           control={form.control}
-          actorIsOwner={isOwner(me?.data.roles)}
+          idPrefix="user"
+          roles={isOwner(me?.data.roles) ? STAFF_ROLES : ASSIGNABLE_ROLES}
           roleError={form.formState.errors.role?.message}
         />
       </form>

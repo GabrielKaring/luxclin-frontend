@@ -3,19 +3,19 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Button, Checkbox, ControlledSelect, Input, Label, LuxDrawer } from "@/shared/ui";
+import { notifyFieldSaveError } from "@/shared/api";
+import { Button, Checkbox, Input, Label, LuxDrawer } from "@/shared/ui";
 import {
   ASSIGNABLE_ROLES,
-  ROLE_LABELS,
   STAFF_ROLES,
   isOwner,
   toStaffRole,
   type User,
 } from "@/shared/types/user";
 import { updateUserSchema, type UpdateUserSchema } from "../schemas";
-import { useUpdateUser } from "../hooks/useUsers";
+import { showUserFieldErrors, updateUserPayload, useUpdateUser } from "../hooks/useUsers";
 import { useMe } from "@/shared/hooks/useMe";
-import { toRoleOptions } from "../lib/roles";
+import { RoleProfileFields } from "./RoleProfileFields";
 
 const FORM_ID = "user-edit-form";
 
@@ -33,21 +33,30 @@ export function EditUserModal({ user, onClose }: Readonly<Props>) {
   const roleOptions = actorIsOwner ? STAFF_ROLES : ASSIGNABLE_ROLES;
 
   const form = useForm<UpdateUserSchema>({
-    resolver: zodResolver(updateUserSchema),
+    resolver: zodResolver(updateUserSchema(user.is_professional)),
     defaultValues: {
       name: user.name,
       role: toStaffRole(user.roles[0]),
       is_active: user.is_active,
+      is_professional: false,
+      job_title: "",
+      council_registration: "",
+      procedure_ids: [],
     },
   });
 
   async function onSubmit(data: UpdateUserSchema) {
     try {
-      await updateMutation.mutateAsync({ id: user.id, data });
+      await updateMutation.mutateAsync({
+        id: user.id,
+        data: updateUserPayload(data, user.is_professional),
+      });
       toast.success("Usuário atualizado com sucesso.");
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao atualizar usuário.");
+      showUserFieldErrors(err, form.setError);
+      if (err instanceof Error) notifyFieldSaveError(err);
+      else toast.error("Erro ao atualizar usuário.");
     }
   }
 
@@ -99,26 +108,14 @@ export function EditUserModal({ user, onClose }: Readonly<Props>) {
           />
         </div>
 
-        {roleIsReadOnly ? (
-          <div className="space-y-1">
-            <Label htmlFor="edit-role">Papel</Label>
-            <Input
-              id="edit-role"
-              value={ROLE_LABELS.owner}
-              readOnly
-              disabled
-              className="opacity-60 cursor-not-allowed"
-            />
-          </div>
-        ) : (
-          <ControlledSelect
-            control={form.control}
-            name="role"
-            label="Papel"
-            placeholder="Selecione o papel"
-            options={toRoleOptions(roleOptions)}
-          />
-        )}
+        <RoleProfileFields
+          control={form.control}
+          idPrefix="edit"
+          roles={roleOptions}
+          roleError={form.formState.errors.role?.message}
+          roleReadOnly={roleIsReadOnly}
+          hasProfile={user.is_professional}
+        />
 
         <div className="flex items-center gap-3">
           <Controller
