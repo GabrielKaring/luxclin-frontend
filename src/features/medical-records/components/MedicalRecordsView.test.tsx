@@ -92,4 +92,33 @@ describe("MedicalRecordsView", () => {
       expect(await screen.findByText(/R\$\s150,00/)).toBeInTheDocument();
     },
   );
+
+  it("não mostra a aba LGPD nem busca as solicitações de quem não gerencia privacidade", async () => {
+    servePatientRecord();
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="" />, {
+      permissions: PROFESSIONAL_PERMISSIONS,
+    });
+
+    expect(await screen.findByText("Sessões totais")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /LGPD/ })).not.toBeInTheDocument();
+    expect(
+      jest.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes("/privacy/requests")),
+    ).toBe(false);
+  });
+
+  it("dá a quem gerencia privacidade a aba LGPD com o registro de solicitação do paciente", async () => {
+    servePatientRecord();
+    const user = userEvent.setup();
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="" />, {
+      permissions: [...PROFESSIONAL_PERMISSIONS, "privacy.manage"],
+    });
+
+    await user.click(await screen.findByRole("tab", { name: /LGPD/ }));
+
+    expect(
+      await screen.findByRole("button", { name: "Registrar solicitação do paciente" }),
+    ).toBeInTheDocument();
+  });
 });

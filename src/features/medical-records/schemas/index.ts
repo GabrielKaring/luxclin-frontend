@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PrivacyRequestChannel, PrivacyRequestType } from "@/shared/types/privacyRequest";
 
 export const MAX_LIST_ITEM_LENGTH = 255;
 
@@ -72,3 +73,28 @@ export const clientAlertSchema = z.object({
 });
 
 export type ClientAlertSchema = z.infer<typeof clientAlertSchema>;
+
+export const PRIVACY_REQUEST_TYPE_LABELS: Record<PrivacyRequestType, string> = {
+  export: "Exportação",
+  deletion: "Exclusão",
+};
+
+export const PRIVACY_REQUEST_CHANNEL_LABELS: Record<PrivacyRequestChannel, string> = {
+  in_person: "Presencial",
+  phone: "Telefone",
+  email: "E-mail",
+  whatsapp: "WhatsApp",
+  other: "Outro",
+};
+
+export const registerPrivacyRequestSchema = z.object({
+  type: z.enum(["export", "deletion"], {
+    errorMap: () => ({ message: "Escolha o tipo de solicitação." }),
+  }),
+  channel: z.enum(["in_person", "phone", "email", "whatsapp", "other"], {
+    errorMap: () => ({ message: "Escolha o canal pelo qual o paciente fez o pedido." }),
+  }),
+  notes: z.string().trim().max(500, "A observação deve ter no máximo 500 caracteres."),
+});
+
+export type RegisterPrivacyRequestSchema = z.infer<typeof registerPrivacyRequestSchema>;
