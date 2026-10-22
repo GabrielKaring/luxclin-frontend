@@ -114,7 +114,6 @@ export function EmailChangeForm({
           id="emailChangeCurrentPassword"
           type="password"
           autoComplete="current-password"
-          placeholder="••••••••"
           aria-invalid={!!errors.currentPassword}
           aria-describedby={
             errors.currentPassword ? "email-change-current-password-error" : undefined

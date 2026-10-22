@@ -51,7 +51,6 @@ export function PasswordStep() {
           id="password"
           type="password"
           autoComplete="new-password"
-          placeholder="••••••••"
           aria-describedby="password-hint"
           {...register("password")}
         />
@@ -69,7 +68,6 @@ export function PasswordStep() {
           id="password_confirmation"
           type="password"
           autoComplete="new-password"
-          placeholder="••••••••"
           {...register("password_confirmation")}
         />
       </StepField>

@@ -365,7 +365,7 @@ O topo e a navegação do portal não têm quebra nas seis rotas: com toque, o l
 |---|---|---|
 | `/financial`, tabela do extrato de comissões | 320, 375, 768 | Tabela de cinco colunas (data, procedimento, profissional, valor cobrado, comissão) que não se lê empilhada; rola dentro do próprio quadro, e o resto da página fica parado. |
 | `/rooms?tab=equipment`, tabela de equipamentos | 768 | Tabela de seis colunas (nome, modelo, número de série, sala, sessões, ocupação); rola dentro do próprio quadro. |
-| `/settings?section=permissions`, matriz de permissões | 320, 375, 390 | Matriz de permissão por papel (685px), com uma caixa de seleção por papel em cada linha: empilhada, perde a comparação entre os papéis que é o motivo da tela. Rola dentro do próprio quadro (685 para 286 a 320, 341 a 375 e 356 a 390), o resto da página fica parado, e o cabeçalho dos papéis e a coluna das permissões, com o nome quebrando em linhas, continuam legíveis. A 768 cabe; a 1024, com a navegação ao lado, rola dentro do quadro (685 para 494), como já rolava antes. |
+| `/settings?section=permissions`, matriz de permissões | 320, 375, 390 | Matriz de permissão por papel (685px), com uma caixa de seleção por papel em cada linha: empilhada, perde a comparação entre os papéis que é o motivo da tela. Rola dentro do próprio quadro (685 para 286 a 320, 341 a 375 e 356 a 390), o resto da página fica parado, e o cabeçalho dos papéis e a coluna das permissões, com o nome quebrando em linhas, continuam legíveis. A 768 cabe; a 1024, com a navegação ao lado, rola dentro do quadro (685 para 494). |
 
 Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não entram como aceitas: ficam com o card da tela.
 

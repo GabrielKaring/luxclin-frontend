@@ -80,7 +80,6 @@ export function SetPasswordForm() {
             <Input
               id="password"
               type="password"
-              placeholder="••••••••"
               autoComplete="new-password"
               aria-describedby="password-hint"
               {...register("password")}
@@ -95,7 +94,7 @@ export function SetPasswordForm() {
 
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirmar senha</Label>
-            <Input id="confirmPassword" type="password" placeholder="••••••••" {...register("confirmPassword")} />
+            <Input id="confirmPassword" type="password" {...register("confirmPassword")} />
             {errors.confirmPassword && (
               <p className="text-body-sm text-danger-fg">{errors.confirmPassword.message}</p>
             )}
