@@ -94,7 +94,12 @@ export function SetPasswordForm() {
 
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirmar senha</Label>
-            <Input id="confirmPassword" type="password" {...register("confirmPassword")} />
+            <Input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              {...register("confirmPassword")}
+            />
             {errors.confirmPassword && (
               <p className="text-body-sm text-danger-fg">{errors.confirmPassword.message}</p>
             )}

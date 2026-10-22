@@ -99,6 +99,7 @@ export function ChangePasswordForm() {
             id="currentPassword"
             type="password"
             autoComplete="current-password"
+            aria-label="Senha atual para trocar a senha"
             aria-invalid={!!errors.currentPassword}
             aria-describedby={errors.currentPassword ? "current-password-error" : undefined}
             {...register("currentPassword")}
