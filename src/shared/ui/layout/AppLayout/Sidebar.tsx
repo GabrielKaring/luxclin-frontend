@@ -90,7 +90,7 @@ export function SidebarContent({
 
 export function Sidebar(props: Readonly<SidebarProps>) {
   return (
-    <aside className="hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-neutral-200 bg-neutral-100 px-4 py-5 lg:flex">
+    <aside className="hidden h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-neutral-200 bg-neutral-100 px-4 py-5 lg:flex">
       <SidebarContent {...props} />
     </aside>
   );

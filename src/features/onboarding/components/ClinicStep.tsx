@@ -3,18 +3,9 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Button,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui";
+import { Button, FormAlert, Input } from "@/shared/ui";
 import { formatCnpj } from "@/shared/lib/cnpj";
 import { maskPhone } from "@/shared/lib/phone";
-import { maskZipCode } from "@/shared/lib/zip-code";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   onboardingClinicSchema,
@@ -23,7 +14,7 @@ import {
 } from "../schemas";
 import { useOnboardingStep } from "../hooks/useOnboardingStep";
 import { applyStepErrors } from "../lib/stepErrors";
-import { STATES } from "../lib/states";
+import { ClinicAddressFields } from "./ClinicAddressFields";
 import { StepField } from "./StepField";
 
 const RENDERED_FIELDS = [
@@ -84,119 +75,57 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
       </div>
 
       <StepField label="Razão social" htmlFor="legal_name" error={errors.legal_name?.message}>
-        <Input id="legal_name" placeholder="Ex: Clínica Bem Estar LTDA" {...register("legal_name")} />
-      </StepField>
-
-      <StepField label="CNPJ" htmlFor="document" error={errors.document?.message}>
-        {cnpj ? (
-          <Input id="document" className="lux-num bg-neutral-50" value={formatCnpj(cnpj)} readOnly />
-        ) : (
+        {(fieldProps) => (
           <Input
-            id="document"
-            className="lux-num"
-            placeholder="00.000.000/0000-00"
-            {...register("document")}
+            {...fieldProps}
+            placeholder="Ex: Clínica Bem Estar LTDA"
+            {...register("legal_name")}
           />
         )}
       </StepField>
 
-      <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
-        <Controller
-          control={control}
-          name="phone"
-          render={({ field }) => (
+      <StepField label="CNPJ" htmlFor="document" error={errors.document?.message}>
+        {(fieldProps) =>
+          cnpj ? (
             <Input
-              {...field}
-              id="phone"
-              inputMode="tel"
-              value={field.value ?? ""}
-              placeholder="(00) 00000-0000"
-              onChange={(event) => field.onChange(maskPhone(event.target.value))}
+              {...fieldProps}
+              className="lux-num bg-neutral-50"
+              value={formatCnpj(cnpj)}
+              readOnly
             />
-          )}
-        />
+          ) : (
+            <Input
+              {...fieldProps}
+              className="lux-num"
+              placeholder="00.000.000/0000-00"
+              {...register("document")}
+            />
+          )
+        }
       </StepField>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StepField label="CEP" htmlFor="zip_code" error={errors.zip_code?.message}>
+      <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
+        {(fieldProps) => (
           <Controller
             control={control}
-            name="zip_code"
+            name="phone"
             render={({ field }) => (
               <Input
                 {...field}
-                id="zip_code"
-                inputMode="numeric"
+                {...fieldProps}
+                inputMode="tel"
                 value={field.value ?? ""}
-                placeholder="00000-000"
-                onChange={(event) => field.onChange(maskZipCode(event.target.value))}
+                placeholder="(00) 00000-0000"
+                onChange={(event) => field.onChange(maskPhone(event.target.value))}
               />
             )}
           />
-        </StepField>
-
-        <StepField
-          label="Logradouro"
-          htmlFor="street"
-          error={errors.street?.message}
-          className="sm:col-span-2"
-        >
-          <Input id="street" placeholder="Ex: Rua das Flores" {...register("street")} />
-        </StepField>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StepField label="Número" htmlFor="number" error={errors.number?.message}>
-          <Input id="number" placeholder="Ex: 120" {...register("number")} />
-        </StepField>
-
-        <StepField
-          label="Complemento"
-          htmlFor="complement"
-          error={errors.complement?.message}
-          className="sm:col-span-2"
-        >
-          <Input id="complement" placeholder="Opcional" {...register("complement")} />
-        </StepField>
-      </div>
-
-      <StepField label="Bairro" htmlFor="district" error={errors.district?.message}>
-        <Input id="district" placeholder="Ex: Centro" {...register("district")} />
+        )}
       </StepField>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StepField
-          label="Cidade"
-          htmlFor="city"
-          error={errors.city?.message}
-          className="sm:col-span-2"
-        >
-          <Input id="city" placeholder="Ex: Curitiba" {...register("city")} />
-        </StepField>
+      <ClinicAddressFields register={register} control={control} errors={errors} />
 
-        <StepField label="Estado" htmlFor="state" error={errors.state?.message}>
-          <Controller
-            control={control}
-            name="state"
-            render={({ field }) => (
-              <Select value={field.value ?? ""} onValueChange={field.onChange}>
-                <SelectTrigger id="state">
-                  <SelectValue placeholder="UF" />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATES.map((state) => (
-                    <SelectItem key={state} value={state}>
-                      {state}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </StepField>
-      </div>
-
-      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
+      {generalError && <FormAlert>{generalError}</FormAlert>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}

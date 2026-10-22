@@ -33,7 +33,7 @@ export function SettingsNav({ active, available, onSelect }: Readonly<SettingsNa
             aria-current={current ? "page" : undefined}
             onClick={() => onSelect(section.id)}
             className={cn(
-              "flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-body-sm transition-colors",
+              "flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-body-sm transition-colors pointer-coarse:min-h-11",
               current
                 ? "bg-primary-50 text-primary-800"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900",

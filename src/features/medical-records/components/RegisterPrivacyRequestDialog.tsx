@@ -81,6 +81,7 @@ export function RegisterPrivacyRequestDialog({
             <NativeSelect
               id="privacy-request-type"
               aria-invalid={errors.type ? true : undefined}
+              aria-describedby={errors.type ? "privacy-request-type-error" : undefined}
               {...form.register("type")}
             >
               {TYPE_OPTIONS.map(([value, label]) => (
@@ -90,7 +91,13 @@ export function RegisterPrivacyRequestDialog({
               ))}
             </NativeSelect>
             {errors.type?.message && (
-              <p className="text-body-sm text-danger-fg">{errors.type.message}</p>
+              <p
+                id="privacy-request-type-error"
+                role="alert"
+                className="text-body-sm text-danger-fg"
+              >
+                {errors.type.message}
+              </p>
             )}
           </div>
 
@@ -99,6 +106,7 @@ export function RegisterPrivacyRequestDialog({
             <NativeSelect
               id="privacy-request-channel"
               aria-invalid={errors.channel ? true : undefined}
+              aria-describedby={errors.channel ? "privacy-request-channel-error" : undefined}
               {...form.register("channel")}
             >
               <option value="">Selecione o canal</option>
@@ -109,7 +117,13 @@ export function RegisterPrivacyRequestDialog({
               ))}
             </NativeSelect>
             {errors.channel?.message && (
-              <p className="text-body-sm text-danger-fg">{errors.channel.message}</p>
+              <p
+                id="privacy-request-channel-error"
+                role="alert"
+                className="text-body-sm text-danger-fg"
+              >
+                {errors.channel.message}
+              </p>
             )}
           </div>
 
@@ -119,10 +133,17 @@ export function RegisterPrivacyRequestDialog({
               id="privacy-request-notes"
               rows={3}
               aria-invalid={errors.notes ? true : undefined}
+              aria-describedby={errors.notes ? "privacy-request-notes-error" : undefined}
               {...form.register("notes")}
             />
             {errors.notes?.message && (
-              <p className="text-body-sm text-danger-fg">{errors.notes.message}</p>
+              <p
+                id="privacy-request-notes-error"
+                role="alert"
+                className="text-body-sm text-danger-fg"
+              >
+                {errors.notes.message}
+              </p>
             )}
           </div>
 

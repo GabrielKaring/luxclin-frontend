@@ -1,5 +1,4 @@
 import * as Sentry from "@sentry/nextjs";
-import { apiUrl } from "@/shared/lib/api-url";
 import { sentryPrivacyOptions } from "@/shared/lib/sentry-scrub";
 
 function initSentry(): void {
@@ -10,21 +9,15 @@ function initSentry(): void {
   Sentry.init({ dsn, ...sentryPrivacyOptions });
 }
 
-export function register(): void {
+export async function register(): Promise<void> {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { exitWithoutApiUrl } = await import("./instrumentation-node");
+    exitWithoutApiUrl();
+    initSentry();
+  }
   if (process.env.NEXT_RUNTIME === "edge") {
     initSentry();
-    return;
   }
-  if (process.env.NEXT_RUNTIME !== "nodejs") {
-    return;
-  }
-  try {
-    apiUrl();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(1);
-  }
-  initSentry();
 }
 
 export const onRequestError = Sentry.captureRequestError;

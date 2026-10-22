@@ -99,7 +99,7 @@ export function ChangePasswordForm() {
             id="currentPassword"
             type="password"
             autoComplete="current-password"
-            placeholder="••••••••"
+            aria-label="Senha atual para trocar a senha"
             aria-invalid={!!errors.currentPassword}
             aria-describedby={errors.currentPassword ? "current-password-error" : undefined}
             {...register("currentPassword")}
@@ -117,7 +117,6 @@ export function ChangePasswordForm() {
             id="newPassword"
             type="password"
             autoComplete="new-password"
-            placeholder="••••••••"
             aria-invalid={!!errors.password}
             aria-describedby={
               errors.password ? "new-password-hint new-password-error" : "new-password-hint"
@@ -140,7 +139,6 @@ export function ChangePasswordForm() {
             id="confirmNewPassword"
             type="password"
             autoComplete="new-password"
-            placeholder="••••••••"
             aria-invalid={!!errors.confirmPassword}
             aria-describedby={errors.confirmPassword ? "confirm-new-password-error" : undefined}
             {...register("confirmPassword")}

@@ -93,6 +93,15 @@ describe("UsersTable no card do celular", () => {
     expect(within(card).getByRole("switch", { name: "Usuário ativo: Bia" })).toBeDisabled();
   });
 
+  it("trunca o e-mail e deixa o endereço inteiro no title", async () => {
+    renderUsers([]);
+
+    const email = within(await colleagueCard()).getByText("u2@clinica.com");
+
+    expect(email).toHaveClass("truncate");
+    expect(email).toHaveAttribute("title", "u2@clinica.com");
+  });
+
   it("com users.manage edita o colega pelo card e trava a própria desativação com o motivo", async () => {
     const user = userEvent.setup();
     renderUsers(["users.manage"]);
