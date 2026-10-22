@@ -333,5 +333,17 @@ describe("SetupTourButton", () => {
       expect(await screen.findByRole("button", { name: /Configure sua clínica/ })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Ajuda" })).not.toBeInTheDocument();
     });
+
+    it("abaixo de 375px tira o texto só da vista, mantendo o nome acessível e o ponto sem encolher", async () => {
+      mockFetch([guide(null, ["patients"])]);
+      renderLayout();
+
+      const help = await screen.findByRole("button", { name: /Configure sua clínica/ });
+      const label = within(help).getByText("Configure sua clínica");
+      expect(label).toHaveClass("max-[375px]:sr-only");
+      expect(label).not.toHaveClass("sr-only");
+      expect(label.className).not.toMatch(/hidden/);
+      expect(help.querySelector("[aria-hidden].rounded-full")).toHaveClass("size-2", "shrink-0");
+    });
   });
 });

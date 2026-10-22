@@ -11,17 +11,19 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **Rolagem horizontal:** além do `document.documentElement.scrollWidth`, foi medida a rolagem do `main` do painel. O shell do painel corta o que passa da largura (`overflow-hidden`) e o `main` rola sozinho, então uma tela pode passar na conta do documento e ainda rolar de lado dentro do `main`. As duas aparecem aqui.
 - **Dados:** banco local com pouco conteúdo (dois pacientes, um procedimento, uma sala, um equipamento, um agendamento). Lista longa, agenda cheia e prontuário com atendimentos não foram exercitados. O cliente não tem agendamento nem histórico.
 - **Rotas com token:** `reset-password`, `set-password`, `confirm-email-change`, `register/patient/confirm`, `onboarding` e `billing/return` foram medidas no estado que o app mostra sem token válido.
-- **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) é da LUX-265 mesmo dentro de tela de outro card. Linha só com quebras de peça compartilhada leva LUX-265; linha que mistura as duas leva o card da tela, com a peça compartilhada marcada "LUX-265" no texto; linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
+- **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) era da LUX-265 mesmo dentro de tela de outro card; todas foram resolvidas nesta branch e saíram das tabelas. Linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
 - **Card `LUX-265`:** é a base responsiva, a própria branch deste inventário. O que está atribuído a ela é shell ou peça compartilhada e se resolve aqui, antes dos cards de tela.
 
 ## Resumo por card
 
 ### LUX-265: base responsiva (esta branch)
 
-- **Barra do topo do painel a 320px (todas as telas do painel, os quatro papéis):** o conteúdo do topo tem 359px numa barra de 320. O avatar fica cortado (331 a 359) e some da tela. Somam o menu (44px), o logo e o botão "Configure sua clínica" (202px). Pela largura antiga do botão de menu lida no código (32px, agora 44), o alvo de toque teria acrescentado 12px e, sem ele, o topo ainda passaria 27px; essa conta é inferida do código, não medida.
-- **`SelectTrigger` (`select.tsx`):** 40px de altura. Ganhou a fonte de 16px no toque, mas não o alvo de 44px. Aparece nos filtros da agenda e de `/financial`.
-- **Interruptor (`lux-toggle.tsx`):** 36x20. Aparece em `/procedures`, `/rooms`, `/rooms?tab=equipment` e na Equipe das configurações.
-- **Caixa de seleção (`checkbox.tsx`):** 16x16. Aparece na matriz de permissões, nos dias de funcionamento e no aceite dos termos de `/register`.
+- **Barra do topo do painel abaixo de 375px (todas as telas do painel, os quatro papéis), resolvido:** antes, o conteúdo do topo tinha 359px numa barra de 320 e o avatar ficava cortado (331 a 359); com mouse eram 347px, então o topo já passava da largura antes do alvo de toque. Abaixo de 375px, o botão "Configure sua clínica" fica só com o ícone e o ponto indicador, com 56x44 no toque, e o texto continua como nome acessível do botão. A 375px e acima o botão mostra o texto (202x44). Medido com toque no owner a 320, 360, 374 e 375px: o topo cabe em todas, o avatar fica inteiro e a margem direita é de 16px (avatar em 276 a 304 a 320, 316 a 344 a 360, 330 a 358 a 374 e 331 a 359 a 375). Admin, profissional e recepcionista medidos a 320 com o mesmo resultado. Com mouse, a 1280px, nada muda (202x32, margem direita de 28px). Com a configuração concluída, o botão já é só o ícone de ajuda.
+- **`SelectTrigger` (`select.tsx`), resolvido:** com toque, o gatilho passa a ter 44px de altura (era 40). Medido nos filtros de `/appointments` e nos seletores "Mês", "Ano" e "Filtrar por profissional" de `/financial`, a 320, 375 e 768px. Com mouse, a 1280px, continua com 40px.
+- **Interruptor (`lux-toggle.tsx`), resolvido:** o desenho continua 36x20, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nele. Medido em `/procedures`, `/rooms`, `/rooms?tab=equipment` e na Equipe das configurações, a 320, 375 e 768px.
+- **Caixa de seleção (`checkbox.tsx`), resolvido:** o desenho continua 16x16, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nela. Medido na matriz de permissões, nos dias de funcionamento e no aceite dos termos de `/register`, a 320, 375 e 768px.
+
+Como a área de toque do interruptor e da caixa fica fora da caixa do elemento, a medida do tamanho do elemento continua dando 36x20 e 16x16. A prova é o toque: um ponto a 21,5px do centro, acima, abaixo, à esquerda, à direita e nas diagonais, acerta o controle em todas as rotas acima. Nos dias de funcionamento, para o profissional e a recepcionista, o ponto à direita cai no rótulo do dia, que fica ao lado da caixa e está ligado a ela pelo `htmlFor`. Com mouse, a 1280px, nada muda.
 
 Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item do menu lateral, botão "Sair", X do menu lateral e X do diálogo medem 44x44 com toque.
 
@@ -44,10 +46,9 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 - `/settings?section=permissions` a 320, 375 e 390px: a matriz de permissões alarga o `main` para 703px. A página inteira rola de lado e o texto da seção fica cortado. A 768px cabe.
 - `/settings` (seção Clínica e Equipe) a 320px, owner e admin: o `main` rola de lado (327 para 320 na Clínica, 326 na Equipe). Quem alarga é o conteúdo da seção, a coluna ao lado da navegação: a coluna fica com 311px (Clínica) e 310px (Equipe) numa largura útil de 288. Escondendo a navegação, a rolagem continua igual; escondendo o conteúdo da seção, some. Na Equipe, o que mais pesa é o cartão de usuário com o e-mail longo (`recepcao.inventario@luxclin.app.br`, 220px); na Clínica, o cartão "Dados da clínica" (311px). Na Permissões a mesma coluna fica com 687px, puxada pela tabela da matriz (685px). Profissional e recepcionista, que veem só Clínica e Segurança, não têm essa rolagem.
-- Navegação das seções de `/settings`: rola dentro de si a 320 e a 375px (543 para 311 e 543 para 343 no owner; 427 para 311 e 343 no admin), sem alargar o `main`.
+- Navegação das seções de `/settings`: rola dentro de si a 320, 375 e 390px (543 para 311, 343 e 358 no owner; 427 para 311, 343 e 358 no admin), sem alargar o `main`.
 - `/settings`, todas as seções: os botões de seção ("Clínica", "Equipe", "Permissões", "Assinatura", "Segurança") têm 36px de altura.
-- `/settings` (Clínica): as caixas dos dias de funcionamento não têm rótulo acessível. O tamanho delas é da caixa de seleção compartilhada (LUX-265).
-- `/financial` a 320px: a navegação de período quebra em duas linhas, com "anterior" e "Mês" numa linha e "Ano" e "próximo" na outra.
+- `/financial`: a navegação de período quebra em duas linhas. A 320px, "Mês anterior" e "Mês" ficam numa linha e "Ano" e "Próximo mês" na outra (owner, admin e profissional). A 375 e a 390px, "Próximo mês" cai sozinho na segunda linha (owner e profissional a 375, owner a 390).
 - `/rooms` e `/rooms?tab=equipment` a 320px: as abas "Salas", "Equipamentos" e "Manutenções" rolam de lado.
 
 ### LUX-269: portal do cliente
@@ -94,7 +95,7 @@ Com sessão, `owner`, `admin`, `professional` e `receptionist` vão para `/dashb
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | Caixa de aceite dos termos 16x16, fora de um rótulo com área de 44px (caixa de seleção compartilhada, LUX-265); rodapé com 16px de altura. Links "Entrar", "Termos de uso" e "Política de privacidade" em frase. | LUX-266 |
+| 320 | visitante | Rodapé com 16px de altura. Links "Entrar", "Termos de uso" e "Política de privacidade" em frase. A caixa de aceite dos termos tem área de toque de 44x44 (ver o resumo da base responsiva). | LUX-266 |
 | 375 | visitante | As mesmas da 320. | LUX-266 |
 | 768 | visitante | As mesmas da 320. | LUX-266 |
 
@@ -180,13 +181,13 @@ Sem token: cartão "Abra o link que enviamos por e-mail". Com sessão de clínic
 
 ## Painel
 
-Em todas as telas do painel a 320px vale a quebra da barra do topo (avatar cortado), atribuída à LUX-265 e não repetida em cada tabela. Sem sessão, toda rota do painel redireciona para `/login`; com a sessão do cliente, para `/portal`.
+Sem sessão, toda rota do painel redireciona para `/login`; com a sessão do cliente, para `/portal`.
 
 ### `/dashboard`
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional, receptionist | Nenhuma própria. | sem card |
+| 320 | owner, admin, professional, receptionist | Nenhuma. | sem card |
 | 375 | owner, admin, professional, receptionist | Nenhuma. | sem card |
 | 768 | owner, admin, professional, receptionist | Nenhuma. | sem card |
 
@@ -194,10 +195,10 @@ Em todas as telas do painel a 320px vale a quebra da barra do topo (avatar corta
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Filtros "Profissionais" e "Equipamentos" com 40px de altura (`SelectTrigger`). | LUX-265 |
-| 375 | owner, admin | As mesmas da 320. | LUX-265 |
-| 768 | owner, admin | As mesmas da 320. Visão de semana com um agendamento só; agenda cheia não foi exercitada. | LUX-265 |
-| 320, 375, 768 | receptionist | Filtro "Filtrar por profissional" com 40px de altura (`SelectTrigger`). | LUX-265 |
+| 320 | owner, admin | Nenhuma. Filtros "Profissionais" e "Equipamentos" com 44px de altura. | LUX-267 |
+| 375 | owner, admin | Nenhuma. | LUX-267 |
+| 768 | owner, admin | Nenhuma. Visão de semana com um agendamento só; agenda cheia não foi exercitada. | LUX-267 |
+| 320, 375, 768 | receptionist | Nenhuma. Filtro "Filtrar por profissional" com 44px de altura. | LUX-267 |
 | 320, 375, 768 | professional | Nenhuma: o profissional não vê os filtros. | LUX-267 |
 
 ### `/patients`
@@ -234,9 +235,7 @@ Medida com o paciente "teste" do banco local.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Interruptor "Procedimento ativo" 36x20 (`lux-toggle`). | LUX-265 |
-| 375 | owner, admin | O mesmo da 320. | LUX-265 |
-| 768 | owner, admin | O mesmo da 320. | LUX-265 |
+| 320, 375, 768 | owner, admin | Nenhuma. Interruptor "Procedimento ativo" com área de toque de 44x44. | LUX-268 |
 | 320, 375, 768 | professional | Nenhuma de layout. | LUX-268 |
 | 320, 375, 768 | receptionist | Nenhuma de layout. A tela abre em estado de erro (ver "Para o Gabriel decidir"). | LUX-268 |
 
@@ -253,9 +252,8 @@ Medida com o paciente "teste" do banco local.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional | Abas "Salas", "Equipamentos" e "Manutenções" rolam de lado (325 para 288). Interruptor "Sala ativa" 36x20 (`lux-toggle`, LUX-265; o profissional não vê). | LUX-268 |
-| 375 | owner, admin | Interruptor 36x20 (`lux-toggle`). | LUX-265 |
-| 768 | owner, admin | Interruptor 36x20 (`lux-toggle`). | LUX-265 |
+| 320 | owner, admin, professional | Abas "Salas", "Equipamentos" e "Manutenções" rolam de lado (325 para 288). Interruptor "Sala ativa" com área de toque de 44x44 (o profissional não vê). | LUX-268 |
+| 375, 768 | owner, admin | Nenhuma. | LUX-268 |
 | 375, 768 | professional | Nenhuma. | LUX-268 |
 | 320 | receptionist | Abas rolam de lado (297 para 288). A tela abre em estado de erro (ver "Para o Gabriel decidir"). | LUX-268 |
 | 375, 768 | receptionist | Nenhuma de layout; estado de erro. | LUX-268 |
@@ -266,9 +264,9 @@ Redireciona para `/rooms?tab=equipment`; medida na aba de equipamentos.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional | Abas rolam de lado (325 para 288). Interruptor "Equipamento ativo" 36x20 (`lux-toggle`, LUX-265; o profissional não vê). | LUX-268 |
-| 375 | owner, admin | Interruptor 36x20 (`lux-toggle`). | LUX-265 |
-| 768 | owner, admin | Interruptor 36x20 (`lux-toggle`). A tabela de equipamentos rola dentro do próprio quadro (883 para 734), rolagem aceita; ver "Rolagens horizontais aceitas". | LUX-265 |
+| 320 | owner, admin, professional | Abas rolam de lado (325 para 288). Interruptor "Equipamento ativo" com área de toque de 44x44 (o profissional não vê). | LUX-268 |
+| 375 | owner, admin | Nenhuma. | LUX-268 |
+| 768 | owner, admin | Nenhuma. A tabela de equipamentos rola dentro do próprio quadro (883 para 734), rolagem aceita; ver "Rolagens horizontais aceitas". | LUX-268 |
 | 375, 768 | professional | Nenhuma. | LUX-268 |
 | 320 | receptionist | Abas rolam de lado (297 para 288). Estado de erro (ver "Para o Gabriel decidir"). | LUX-268 |
 | 375, 768 | receptionist | Nenhuma de layout; estado de erro. | LUX-268 |
@@ -277,11 +275,12 @@ Redireciona para `/rooms?tab=equipment`; medida na aba de equipamentos.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Navegação de período quebra em duas linhas ("anterior" e "Mês" numa, "Ano" e "próximo" na outra). Seletores "Mês", "Ano" e "Filtrar por profissional" com 40px (`SelectTrigger`, LUX-265). Tabela do extrato rola dentro do quadro (758 para 286). | LUX-268 |
-| 375 | owner, admin | Seletores com 40px (`SelectTrigger`). Tabela rola dentro do quadro (758 para 341), rolagem aceita. | LUX-265 |
-| 768 | owner, admin | Seletores com 40px (`SelectTrigger`). Tabela rola dentro do quadro (758 para 734), rolagem aceita. | LUX-265 |
-| 320, 375 | professional | Seletores "Mês" e "Ano" com 40px (`SelectTrigger`). Tabela rola dentro do quadro (625 para 286 e 341), rolagem aceita. | LUX-265 |
-| 768 | professional | Seletores com 40px (`SelectTrigger`). | LUX-265 |
+| 320 | owner, admin | Navegação de período quebra em duas linhas ("Mês anterior" e "Mês" numa, "Ano" e "Próximo mês" na outra). Seletores "Mês", "Ano" e "Filtrar por profissional" com 44px. Tabela do extrato rola dentro do quadro (758 para 286), rolagem aceita. | LUX-268 |
+| 375 | owner, admin | Navegação de período quebra em duas linhas, com "Próximo mês" sozinho na segunda (medido no owner, também a 390). Tabela rola dentro do quadro (758 para 341), rolagem aceita. | LUX-268 |
+| 768 | owner, admin | Nenhuma. Tabela rola dentro do quadro (758 para 734), rolagem aceita. | LUX-268 |
+| 320 | professional | Navegação de período quebra em duas linhas ("Mês anterior" e "Mês" numa, "Ano" e "Próximo mês" na outra). Seletores "Mês" e "Ano" com 44px. Tabela rola dentro do quadro (625 para 286), rolagem aceita. | LUX-268 |
+| 375 | professional | Navegação de período quebra em duas linhas, com "Próximo mês" sozinho na segunda. Tabela rola dentro do quadro (625 para 341), rolagem aceita. | LUX-268 |
+| 768 | professional | Nenhuma. | LUX-268 |
 | 320, 375, 768 | receptionist | Nenhuma (tela "Você não tem acesso ao módulo financeiro"). | LUX-268 |
 
 ### `/analytics`
@@ -299,12 +298,14 @@ Uma rota com cinco seções; cada seção foi medida pelo parâmetro `section`. 
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Clínica: o `main` rola de lado (327 para 320); quem alarga é o conteúdo da seção (coluna de 311px), não a navegação. Equipe: o `main` rola de lado (326 para 320), puxado pelo cartão de usuário com e-mail longo, e a busca e os cartões passam da borda; interruptores 36x20 (`lux-toggle`, LUX-265). Permissões: a tabela da matriz alarga o `main` para 703px, a página rola de lado e o texto fica cortado; caixas 16x16 (`checkbox`, LUX-265). Assinatura (owner): nenhuma além dos botões de seção. Segurança: nenhuma além dos botões de seção. Em todas, botões de seção com 36px de altura; na Clínica, caixas dos dias de funcionamento 16x16 (`checkbox`, LUX-265) sem rótulo acessível. | LUX-268 |
-| 375 | owner, admin | Permissões: matriz alarga o `main` para 703px. Navegação das seções rola dentro de si (543 para 343). Botões de seção com 36px; caixas 16x16 e interruptores 36x20 (LUX-265). | LUX-268 |
-| 768 | owner, admin | Botões de seção com 36px; caixas 16x16 e interruptores 36x20 (LUX-265). A matriz cabe. | LUX-268 |
-| 320, 375, 768 | professional, receptionist | Veem só Clínica e Segurança. Botões de seção "Clínica" (89x36) e "Segurança" (115x36); caixas dos dias 16x16 (`checkbox`, LUX-265) sem rótulo. | LUX-268 |
+| 320 | owner, admin | Clínica: o `main` rola de lado (327 para 320); quem alarga é o conteúdo da seção (coluna de 311px), não a navegação. Equipe: o `main` rola de lado (326 para 320), puxado pelo cartão de usuário com e-mail longo, e a busca e os cartões passam da borda. Permissões: a tabela da matriz alarga o `main` para 703px, a página rola de lado e o texto fica cortado. Assinatura (owner): nenhuma além dos botões de seção. Segurança: nenhuma além dos botões de seção. Em todas, botões de seção com 36px de altura, e a navegação das seções rola dentro de si (543 para 311 no owner, 427 para 311 no admin). | LUX-268 |
+| 375 | owner, admin | Permissões: matriz alarga o `main` para 703px. Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). Botões de seção com 36px. | LUX-268 |
+| 768 | owner, admin | Botões de seção com 36px. A matriz cabe. | LUX-268 |
+| 320, 375, 768 | professional, receptionist | Veem só Clínica e Segurança. Botões de seção "Clínica" (89x36) e "Segurança" (115x36). | LUX-268 |
 
-A 390px a matriz de permissões também alarga o `main` (703 para 390).
+A 390px a matriz de permissões também alarga o `main` (703 para 390), e a navegação das seções rola dentro de si (543 para 358 no owner, 427 para 358 no admin).
+
+Caixas de seleção e interruptores das seções têm área de toque de 44x44 em todas as larguras (ver o resumo da base responsiva).
 
 ### `/billing`
 
@@ -376,4 +377,4 @@ Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não
 |---|---|---|
 | Abas do prontuário (`/patients/[id]/records`) | 320, 375, 390 | Esconde "Antes e depois" sem indicar que há mais abas. LUX-267. |
 | Abas de salas e equipamentos (`/rooms`) | 320 | Passa de 9 a 37px da largura, conforme o papel. LUX-268. |
-| Navegação das seções de `/settings` | 320, 375, 390 | Rola dentro de si (543 para 311 a 320 e 543 para 343 a 375, no owner). Não alarga o `main`. LUX-268. |
+| Navegação das seções de `/settings` | 320, 375, 390 | Rola dentro de si (543 para 311 a 320, 543 para 343 a 375 e 543 para 358 a 390, no owner; 427 no admin). Não alarga o `main`. LUX-268. |

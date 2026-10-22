@@ -35,4 +35,18 @@ describe("campos no toque", () => {
     expect(field).toHaveClass("pointer-coarse:text-base", "text-sm");
     expect(field).not.toHaveClass("text-base");
   });
+
+  it("SelectTrigger tem altura mínima de 44px no toque e mantém h-10 com mouse", () => {
+    render(
+      <Select>
+        <SelectTrigger aria-label="Campo">
+          <SelectValue />
+        </SelectTrigger>
+      </Select>,
+    );
+
+    const trigger = screen.getByLabelText("Campo");
+    expect(trigger).toHaveClass("pointer-coarse:min-h-11", "h-10");
+    expect(trigger).not.toHaveClass("min-h-11");
+  });
 });
