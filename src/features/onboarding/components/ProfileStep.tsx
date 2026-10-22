@@ -47,41 +47,47 @@ export function ProfileStep() {
       </div>
 
       <StepField label="Nome completo" htmlFor="name" error={errors.name?.message}>
-        <Input id="name" placeholder="Ex: Maria Silva" {...register("name")} />
+        {(fieldProps) => (
+          <Input {...fieldProps} placeholder="Ex: Maria Silva" {...register("name")} />
+        )}
       </StepField>
 
       <StepField label="CPF" htmlFor="cpf" error={errors.cpf?.message}>
-        <Controller
-          control={control}
-          name="cpf"
-          render={({ field }) => (
-            <Input
-              {...field}
-              id="cpf"
-              inputMode="numeric"
-              placeholder="000.000.000-00"
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(maskCpf(event.target.value))}
-            />
-          )}
-        />
+        {(fieldProps) => (
+          <Controller
+            control={control}
+            name="cpf"
+            render={({ field }) => (
+              <Input
+                {...field}
+                {...fieldProps}
+                inputMode="numeric"
+                placeholder="000.000.000-00"
+                value={field.value ?? ""}
+                onChange={(event) => field.onChange(maskCpf(event.target.value))}
+              />
+            )}
+          />
+        )}
       </StepField>
 
       <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
-        <Controller
-          control={control}
-          name="phone"
-          render={({ field }) => (
-            <Input
-              {...field}
-              id="phone"
-              inputMode="tel"
-              placeholder="(00) 00000-0000"
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(maskPhone(event.target.value))}
-            />
-          )}
-        />
+        {(fieldProps) => (
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <Input
+                {...field}
+                {...fieldProps}
+                inputMode="tel"
+                placeholder="(00) 00000-0000"
+                value={field.value ?? ""}
+                onChange={(event) => field.onChange(maskPhone(event.target.value))}
+              />
+            )}
+          />
+        )}
       </StepField>
 
       {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}

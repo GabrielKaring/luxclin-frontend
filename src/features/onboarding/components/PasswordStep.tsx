@@ -46,17 +46,20 @@ export function PasswordStep() {
         </p>
       </div>
 
-      <StepField label="Senha" htmlFor="password" error={errors.password?.message}>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          aria-describedby="password-hint"
-          {...register("password")}
-        />
-        <p id="password-hint" className="text-body-sm text-neutral-600">
-          {PASSWORD_HINT}
-        </p>
+      <StepField
+        label="Senha"
+        htmlFor="password"
+        hint={PASSWORD_HINT}
+        error={errors.password?.message}
+      >
+        {(fieldProps) => (
+          <Input
+            {...fieldProps}
+            type="password"
+            autoComplete="new-password"
+            {...register("password")}
+          />
+        )}
       </StepField>
 
       <StepField
@@ -64,12 +67,14 @@ export function PasswordStep() {
         htmlFor="password_confirmation"
         error={errors.password_confirmation?.message}
       >
-        <Input
-          id="password_confirmation"
-          type="password"
-          autoComplete="new-password"
-          {...register("password_confirmation")}
-        />
+        {(fieldProps) => (
+          <Input
+            {...fieldProps}
+            type="password"
+            autoComplete="new-password"
+            {...register("password_confirmation")}
+          />
+        )}
       </StepField>
 
       {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}

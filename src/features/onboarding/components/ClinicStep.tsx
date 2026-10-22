@@ -84,55 +84,72 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
       </div>
 
       <StepField label="Razão social" htmlFor="legal_name" error={errors.legal_name?.message}>
-        <Input id="legal_name" placeholder="Ex: Clínica Bem Estar LTDA" {...register("legal_name")} />
-      </StepField>
-
-      <StepField label="CNPJ" htmlFor="document" error={errors.document?.message}>
-        {cnpj ? (
-          <Input id="document" className="lux-num bg-neutral-50" value={formatCnpj(cnpj)} readOnly />
-        ) : (
+        {(fieldProps) => (
           <Input
-            id="document"
-            className="lux-num"
-            placeholder="00.000.000/0000-00"
-            {...register("document")}
+            {...fieldProps}
+            placeholder="Ex: Clínica Bem Estar LTDA"
+            {...register("legal_name")}
           />
         )}
       </StepField>
 
-      <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
-        <Controller
-          control={control}
-          name="phone"
-          render={({ field }) => (
+      <StepField label="CNPJ" htmlFor="document" error={errors.document?.message}>
+        {(fieldProps) =>
+          cnpj ? (
             <Input
-              {...field}
-              id="phone"
-              inputMode="tel"
-              value={field.value ?? ""}
-              placeholder="(00) 00000-0000"
-              onChange={(event) => field.onChange(maskPhone(event.target.value))}
+              {...fieldProps}
+              className="lux-num bg-neutral-50"
+              value={formatCnpj(cnpj)}
+              readOnly
             />
-          )}
-        />
+          ) : (
+            <Input
+              {...fieldProps}
+              className="lux-num"
+              placeholder="00.000.000/0000-00"
+              {...register("document")}
+            />
+          )
+        }
+      </StepField>
+
+      <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
+        {(fieldProps) => (
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <Input
+                {...field}
+                {...fieldProps}
+                inputMode="tel"
+                value={field.value ?? ""}
+                placeholder="(00) 00000-0000"
+                onChange={(event) => field.onChange(maskPhone(event.target.value))}
+              />
+            )}
+          />
+        )}
       </StepField>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StepField label="CEP" htmlFor="zip_code" error={errors.zip_code?.message}>
-          <Controller
-            control={control}
-            name="zip_code"
-            render={({ field }) => (
-              <Input
-                {...field}
-                id="zip_code"
-                inputMode="numeric"
-                value={field.value ?? ""}
-                placeholder="00000-000"
-                onChange={(event) => field.onChange(maskZipCode(event.target.value))}
-              />
-            )}
-          />
+          {(fieldProps) => (
+            <Controller
+              control={control}
+              name="zip_code"
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  {...fieldProps}
+                  inputMode="numeric"
+                  value={field.value ?? ""}
+                  placeholder="00000-000"
+                  onChange={(event) => field.onChange(maskZipCode(event.target.value))}
+                />
+              )}
+            />
+          )}
         </StepField>
 
         <StepField
@@ -141,13 +158,15 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
           error={errors.street?.message}
           className="sm:col-span-2"
         >
-          <Input id="street" placeholder="Ex: Rua das Flores" {...register("street")} />
+          {(fieldProps) => (
+            <Input {...fieldProps} placeholder="Ex: Rua das Flores" {...register("street")} />
+          )}
         </StepField>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StepField label="Número" htmlFor="number" error={errors.number?.message}>
-          <Input id="number" placeholder="Ex: 120" {...register("number")} />
+          {(fieldProps) => <Input {...fieldProps} placeholder="Ex: 120" {...register("number")} />}
         </StepField>
 
         <StepField
@@ -156,12 +175,16 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
           error={errors.complement?.message}
           className="sm:col-span-2"
         >
-          <Input id="complement" placeholder="Opcional" {...register("complement")} />
+          {(fieldProps) => (
+            <Input {...fieldProps} placeholder="Opcional" {...register("complement")} />
+          )}
         </StepField>
       </div>
 
       <StepField label="Bairro" htmlFor="district" error={errors.district?.message}>
-        <Input id="district" placeholder="Ex: Centro" {...register("district")} />
+        {(fieldProps) => (
+          <Input {...fieldProps} placeholder="Ex: Centro" {...register("district")} />
+        )}
       </StepField>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -171,28 +194,30 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
           error={errors.city?.message}
           className="sm:col-span-2"
         >
-          <Input id="city" placeholder="Ex: Curitiba" {...register("city")} />
+          {(fieldProps) => <Input {...fieldProps} placeholder="Ex: Curitiba" {...register("city")} />}
         </StepField>
 
         <StepField label="Estado" htmlFor="state" error={errors.state?.message}>
-          <Controller
-            control={control}
-            name="state"
-            render={({ field }) => (
-              <Select value={field.value ?? ""} onValueChange={field.onChange}>
-                <SelectTrigger id="state">
-                  <SelectValue placeholder="UF" />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATES.map((state) => (
-                    <SelectItem key={state} value={state}>
-                      {state}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
+          {(fieldProps) => (
+            <Controller
+              control={control}
+              name="state"
+              render={({ field }) => (
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <SelectTrigger {...fieldProps}>
+                    <SelectValue placeholder="UF" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATES.map((state) => (
+                      <SelectItem key={state} value={state}>
+                        {state}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          )}
         </StepField>
       </div>
 

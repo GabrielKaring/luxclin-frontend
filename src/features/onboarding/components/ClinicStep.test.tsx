@@ -101,6 +101,42 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
     expect(sent).toEqual([]);
   });
 
+  it("enviado vazio marca cada campo obrigatório como inválido e descrito pelo próprio erro anunciado, sem tocar no opcional", async () => {
+    serveSaveClinic(200, saved);
+    const user = userEvent.setup();
+    renderWithProviders(<ClinicStep cnpj={null} />);
+
+    const requiredErrors: Array<[string, string]> = [
+      ["Razão social", "Razão social deve ter no mínimo 2 caracteres"],
+      ["CNPJ", "CNPJ é obrigatório"],
+      ["Telefone", "Telefone é obrigatório"],
+      ["CEP", "CEP é obrigatório"],
+      ["Logradouro", "Logradouro é obrigatório"],
+      ["Número", "Número é obrigatório"],
+      ["Bairro", "Bairro é obrigatório"],
+      ["Cidade", "Cidade é obrigatória"],
+      ["Estado", "Selecione o estado"],
+    ];
+
+    const complement = screen.getByLabelText("Complemento");
+    expect(screen.getByLabelText("Cidade")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByLabelText("Cidade")).not.toHaveAttribute("aria-describedby");
+
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((alert) => alert.textContent)).toEqual(
+      requiredErrors.map(([, message]) => message),
+    );
+    for (const [label, message] of requiredErrors) {
+      const field = screen.getByLabelText(label);
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(message);
+    }
+    expect(complement).toHaveAttribute("aria-invalid", "false");
+    expect(complement).not.toHaveAttribute("aria-describedby");
+  });
+
   it("aceita CNPJ alfanumérico com máscara e o envia junto dos dados e do endereço da clínica", async () => {
     const sent = serveSaveClinic(200, saved);
     const user = userEvent.setup();
