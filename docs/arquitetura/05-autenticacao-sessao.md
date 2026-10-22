@@ -107,7 +107,13 @@ prontuário, a página server escolhe a tela com `can()` ou `canAny()` (o painel
 `dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
 decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
 `useCan` ou ao `useCanAny`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
-`appointments.edit`, `appointments.check-in`), como nas rotas. A lista e a ficha de pacientes abrem
+`appointments.edit`, `appointments.check-in`), como nas rotas. O item Agenda do menu aparece com
+`appointments.view-all` ou `appointments.view-own`. Quem tem só a segunda abre a agenda no modo
+"minha agenda": a API devolve só os agendamentos dela, o dia mostra uma coluna só, com o nome que
+vem do `/me`, e a tela não pede a lista de profissionais nem mostra o filtro de profissional e o
+"Novo agendamento", mesmo que um papel personalizado tenha `professionals.view` ou
+`appointments.create`. Um link `?appointment=` fora do período carregado busca o agendamento pelo
+id; no 404, a tela avisa que ele pode não existir ou ser de outra profissional. A lista e a ficha de pacientes abrem
 com `canAny()` sobre `patients.view` e `medical-records.view`; quem tem só a segunda, sem
 `medical-records.full-access`, recebe da API a lista recortada aos pacientes que já atendeu, e a
 tela diz isso no subtítulo e no estado vazio. Na ficha, editar pede `patients.edit`, inativar pede

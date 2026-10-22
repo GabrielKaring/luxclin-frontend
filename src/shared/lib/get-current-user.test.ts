@@ -39,6 +39,12 @@ describe("getCurrentUserResult", () => {
 
     expect((await currentUser()).setupTourCompletedAt).toBe(expected);
   });
+
+  it("expõe o id do /me como id do usuário corrente", async () => {
+    backendMe({ id: "9f1c2a4e-0000-4000-8000-000000000001", name: "Ana" });
+
+    expect((await currentUser()).id).toBe("9f1c2a4e-0000-4000-8000-000000000001");
+  });
 });
 
 describe("getCurrentUserResult — assinatura da clínica", () => {

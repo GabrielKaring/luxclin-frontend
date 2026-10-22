@@ -10,6 +10,7 @@ import type { ClinicAccess, ClinicBilling, ClinicPlan } from "@/shared/types/bil
 import { isOnboardingStep, type OnboardingStep } from "@/shared/types/onboarding";
 
 export interface CurrentUser {
+  id: string;
   name: string;
   email: string;
   roles: string[];
@@ -46,6 +47,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
 
     const { data } = (await res.json()) as {
       data?: {
+        id?: string;
         name?: string;
         email?: string;
         roles?: string[];
@@ -70,6 +72,7 @@ export const getCurrentUserResult = cache(async (): Promise<CurrentUserResult> =
     return {
       status: "ok",
       user: {
+        id: data?.id ?? "",
         name: data?.name ?? "",
         email: data?.email ?? "",
         roles: data?.roles ?? [],

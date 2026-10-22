@@ -44,6 +44,7 @@ const ESSENCIAL_PLAN: ClinicPlan = {
 
 function signedIn(billing: ClinicBilling | null, plan: ClinicPlan | null = ESSENCIAL_PLAN) {
   const user: CurrentUser = {
+    id: "u1",
     name: "Ana",
     email: "ana@clinica.com",
     roles: [],

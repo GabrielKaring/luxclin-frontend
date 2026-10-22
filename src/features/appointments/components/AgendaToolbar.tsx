@@ -31,6 +31,7 @@ interface AgendaToolbarProps {
   filters: AgendaFilters;
   onFiltersChange: (filters: AgendaFilters) => void;
   professionals: Option[];
+  showsProfessionalFilter: boolean;
   equipment: Option[];
 }
 
@@ -90,9 +91,9 @@ export function AgendaToolbar({
   filters,
   onFiltersChange,
   professionals,
+  showsProfessionalFilter,
   equipment,
 }: Readonly<AgendaToolbarProps>) {
-  const showsProfessionalFilter = useCan("professionals.view");
   const showsResourceFilters = useCan("resources.manage");
   const timeZone = useClinicTimezone();
   const nav = NAV_LABELS[range];
