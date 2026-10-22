@@ -278,16 +278,16 @@
 @media (pointer: coarse) {
   .driver-popover.lux-tour .driver-popover-close-btn {
     box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    padding: 0 0 16px 12px;
+    width: calc(var(--spacing) * 11);
+    height: calc(var(--spacing) * 11);
+    padding: 0 0 calc(var(--spacing) * 4) calc(var(--spacing) * 3);
   }
 
   .driver-popover.lux-tour .driver-popover-footer-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: calc(var(--spacing) * 11);
+    min-height: calc(var(--spacing) * 11);
   }
 }
