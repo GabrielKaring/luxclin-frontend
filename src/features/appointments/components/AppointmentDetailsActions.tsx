@@ -10,12 +10,16 @@ interface AppointmentDetailsActionsProps {
   showEdit: boolean;
   showConfirm: boolean;
   showReschedule: boolean;
+  showCancel: boolean;
+  showNoShow: boolean;
   confirming: boolean;
   checkingIn: boolean;
   onEdit: () => void;
   onConfirm: () => void;
   onReschedule: () => void;
   onCheckIn: () => void;
+  onNoShow: () => void;
+  onCancel: () => void;
   onClose: () => void;
 }
 
@@ -32,14 +36,25 @@ export function AppointmentDetailsActions({
   showEdit,
   showConfirm,
   showReschedule,
+  showCancel,
+  showNoShow,
   confirming,
   checkingIn,
   onEdit,
   onConfirm,
   onReschedule,
   onCheckIn,
+  onNoShow,
+  onCancel,
   onClose,
 }: Readonly<AppointmentDetailsActionsProps>) {
+  const confirmButton = (
+    <Button variant={showCheckIn ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
+      <CheckCircle2 className="size-4" />
+      Confirmar presença
+    </Button>
+  );
+
   return (
     <>
       {recordHref && (
@@ -65,12 +80,14 @@ export function AppointmentDetailsActions({
         </Button>
       )}
 
-      {showConfirm && (
-        <Button variant={showCheckIn ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
-          <CheckCircle2 className="size-4" />
-          Confirmar presença
-        </Button>
-      )}
+      {showConfirm && showCheckIn && confirmButton}
+
+      <AppointmentDestructiveActions
+        showCancel={showCancel}
+        showNoShow={showNoShow}
+        onNoShow={onNoShow}
+        onCancel={onCancel}
+      />
 
       {showCheckIn && (
         <Button onClick={onCheckIn} disabled={checkingIn}>
@@ -79,12 +96,14 @@ export function AppointmentDetailsActions({
         </Button>
       )}
 
-      {!showCheckIn && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
+      {showConfirm && !showCheckIn && confirmButton}
+
+      {!showCheckIn && !showConfirm && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
     </>
   );
 }
 
-export function AppointmentDestructiveActions({
+function AppointmentDestructiveActions({
   showCancel,
   showNoShow,
   onNoShow,

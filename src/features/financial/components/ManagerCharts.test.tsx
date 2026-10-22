@@ -2,6 +2,10 @@ import { screen, waitFor } from "@testing-library/react";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ManagerCharts } from "./ManagerCharts";
+import "@/shared/ui/charts/DailyRevenueChart";
+import "./ProcedureRevenueChart";
+import "./RevenueCompositionChart";
+import "./ProfessionalRevenueChart";
 
 const PLAN_UPGRADE_BODY = {
   error: true,
