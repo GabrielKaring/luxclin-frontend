@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input } from "@/shared/ui";
+import { Button, FormAlert, Input } from "@/shared/ui";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import {
@@ -77,7 +77,7 @@ export function PasswordStep() {
         )}
       </StepField>
 
-      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
+      {generalError && <FormAlert>{generalError}</FormAlert>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Checkbox,
+  FormAlert,
   Label,
   Select,
   SelectContent,
@@ -73,7 +74,7 @@ export function PreferencesStep() {
             name="timezone"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger {...fieldProps}>
+                <SelectTrigger {...fieldProps} ref={field.ref}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -97,7 +98,7 @@ export function PreferencesStep() {
               name="opening_time"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger {...fieldProps}>
+                  <SelectTrigger {...fieldProps} ref={field.ref}>
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent>
@@ -120,7 +121,7 @@ export function PreferencesStep() {
               name="closing_time"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger {...fieldProps}>
+                  <SelectTrigger {...fieldProps} ref={field.ref}>
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent>
@@ -157,7 +158,7 @@ export function PreferencesStep() {
         </div>
       </div>
 
-      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
+      {generalError && <FormAlert>{generalError}</FormAlert>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Concluir cadastro"}

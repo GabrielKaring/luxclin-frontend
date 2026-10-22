@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
+  FormAlert,
   Input,
   Select,
   SelectContent,
@@ -204,7 +205,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
               name="state"
               render={({ field }) => (
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
-                  <SelectTrigger {...fieldProps}>
+                  <SelectTrigger {...fieldProps} ref={field.ref}>
                     <SelectValue placeholder="UF" />
                   </SelectTrigger>
                   <SelectContent>
@@ -221,7 +222,7 @@ export function ClinicStep({ cnpj }: Readonly<{ cnpj: string | null }>) {
         </StepField>
       </div>
 
-      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
+      {generalError && <FormAlert>{generalError}</FormAlert>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}
