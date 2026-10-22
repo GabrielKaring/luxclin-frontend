@@ -2,9 +2,24 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError } from "@/shared/api";
-import type { PrivacyRequestList } from "@/shared/types/privacyRequest";
+import { api, errorBody, parseApiError, parseFieldErrors } from "@/shared/api";
+import type { ClinicPrivacyRequest, ClinicPrivacyRequestList } from "@/shared/types/privacyRequest";
 import { downloadJson } from "../lib/downloadJson";
+import type { RegisterPrivacyRequestSchema } from "../schemas";
+
+export const REGISTER_PRIVACY_REQUEST_FIELDS = ["type", "channel", "notes"] as const;
+
+const REGISTER_FAILED = "Não foi possível registrar a solicitação.";
+
+export class RegisterPrivacyRequestError extends Error {
+  constructor(
+    message: string,
+    readonly fields: Record<string, string>,
+  ) {
+    super(message);
+    this.name = "RegisterPrivacyRequestError";
+  }
+}
 
 async function extractError(response: Response, fallback: string): Promise<string> {
   const body = await response.json().catch(() => ({}));
@@ -15,7 +30,7 @@ async function extractError(response: Response, fallback: string): Promise<strin
 }
 
 export function usePrivacyRequests(clientId: string) {
-  return useQuery<PrivacyRequestList>({
+  return useQuery<ClinicPrivacyRequestList>({
     queryKey: ["privacy-requests", clientId],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/privacy/requests/clients/${clientId}`);
@@ -23,6 +38,60 @@ export function usePrivacyRequests(clientId: string) {
       return response.json();
     },
     enabled: Boolean(clientId),
+  });
+}
+
+async function registerPrivacyRequest(
+  clientId: string,
+  { type, channel, notes }: RegisterPrivacyRequestSchema,
+): Promise<ClinicPrivacyRequest> {
+  const response = await api(`/api/proxy/api/v1/privacy/requests/clients/${clientId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type, channel, notes: notes || null }),
+  });
+  if (!response.ok) {
+    const body = await errorBody(response);
+    if (body.code === "RESOURCE_CONFLICT") {
+      throw new RegisterPrivacyRequestError(body.message || REGISTER_FAILED, {});
+    }
+    if (response.status !== 422) {
+      throw new RegisterPrivacyRequestError(REGISTER_FAILED, {});
+    }
+    const fields = parseFieldErrors(body);
+    throw new RegisterPrivacyRequestError(
+      parseApiError(body, REGISTER_FAILED),
+      Object.fromEntries(
+        REGISTER_PRIVACY_REQUEST_FIELDS.filter((field) => fields[field]).map((field) => [
+          field,
+          fields[field],
+        ]),
+      ),
+    );
+  }
+
+  const payload = (await response.json()) as { data: ClinicPrivacyRequest };
+
+  return payload.data;
+}
+
+export function useRegisterPrivacyRequest(clientId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<ClinicPrivacyRequest, RegisterPrivacyRequestError, RegisterPrivacyRequestSchema>({
+    mutationFn: (input) =>
+      registerPrivacyRequest(clientId, input).catch((error: unknown) => {
+        throw error instanceof RegisterPrivacyRequestError
+          ? error
+          : new RegisterPrivacyRequestError(REGISTER_FAILED, {});
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["privacy-requests", clientId] });
+      toast.success("Solicitação registrada.");
+    },
+    onError: (err) => {
+      if (Object.keys(err.fields).length === 0) toast.error(err.message);
+    },
   });
 }
 
