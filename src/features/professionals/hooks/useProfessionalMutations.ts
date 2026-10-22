@@ -3,7 +3,10 @@
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
-import { api, parseApiError, parseFieldErrors } from "@/shared/api";
+import { api, errorBody, parseApiError, parseFieldErrors } from "@/shared/api";
+import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
+import { codeMatches } from "@/shared/lib/http-error";
+import { FORBIDDEN } from "@/shared/lib/http-status";
 import { AGENDA_KEY, AVAILABILITY_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { Professional } from "@/shared/types/professional";
 import type { ProfessionalSchema } from "../schemas";
@@ -14,6 +17,7 @@ const PROFESSIONAL_SERVER_FIELDS = [
   "job_title",
   "council_registration",
   "procedure_ids",
+  "role",
 ] as const;
 
 type ProfessionalServerField = (typeof PROFESSIONAL_SERVER_FIELDS)[number];
@@ -35,8 +39,20 @@ function serverField(key: string): ProfessionalServerField | null {
     : null;
 }
 
-async function saveError(response: Response, fallback: string): Promise<ProfessionalSaveError> {
-  const body = await response.json().catch(() => ({}));
+interface SaveErrorMessages {
+  fallback: string;
+  forbidden?: string;
+}
+
+async function saveError(
+  response: Response,
+  { fallback, forbidden }: SaveErrorMessages,
+): Promise<ProfessionalSaveError> {
+  const body = await errorBody(response);
+  if (forbidden && codeMatches(body.code, "FORBIDDEN", response.status, FORBIDDEN)) {
+    return new ProfessionalSaveError(forbidden, {}, true);
+  }
+
   const details = response.status === 422 ? parseFieldErrors(body) : {};
   const fields: Partial<Record<ProfessionalServerField, string>> = {};
   const unplaced: string[] = [];
@@ -89,20 +105,26 @@ async function readProfessional(response: Response): Promise<Professional> {
 
 export function useCreateProfessional() {
   const queryClient = useQueryClient();
+  const adjustPermissions = useAdjustPermissionsAction();
 
   return useMutation({
     mutationFn: async (data: ProfessionalSchema) => {
       const response = await api("/api/proxy/api/v1/professionals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...profilePayload(data), email: data.email }),
+        body: JSON.stringify({ ...profilePayload(data), email: data.email, role: data.role }),
       });
-      if (!response.ok) throw await saveError(response, "Erro ao cadastrar profissional.");
+      if (!response.ok) {
+        throw await saveError(response, {
+          fallback: "Erro ao cadastrar profissional.",
+          forbidden: "Você não tem permissão para cadastrar com este papel.",
+        });
+      }
       return readProfessional(response);
     },
     onSuccess: (professional) => {
       invalidateTeamAndProcedures(queryClient);
-      toast.success(`Convite enviado para ${professional.email}`);
+      toast.success(`Convite enviado para ${professional.email}`, { action: adjustPermissions });
     },
     onError: notifySaveError,
   });
@@ -160,7 +182,7 @@ export function useUpdateProfessional() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(profilePayload(data)),
       });
-      if (!response.ok) throw await saveError(response, "Erro ao salvar profissional.");
+      if (!response.ok) throw await saveError(response, { fallback: "Erro ao salvar profissional." });
       return readProfessional(response);
     },
     onSuccess: () => {

@@ -24,6 +24,7 @@ function staff(id: string, name: string, role: string): User {
     roles: [role],
     permissions: [],
     is_active: true,
+    is_professional: false,
     pending_activation: false,
     email_verified_at: null,
     created_at: "2026-10-01T10:00:00Z",

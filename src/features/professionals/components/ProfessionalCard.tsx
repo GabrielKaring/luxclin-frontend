@@ -7,6 +7,7 @@ import { useCan } from "@/shared/providers/permissions-provider";
 import { cn } from "@/shared/lib/utils";
 import { avatarColor, Button, Card, LuxAvatar, LuxBadge, LuxSkeleton } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
+import { roleLabel } from "@/shared/types/user";
 import type { CardMetrics } from "../lib/metrics";
 import { professionalStatus, roleLine } from "../lib/status";
 import { type ProfessionalActions, ProfessionalActionsMenu } from "./ProfessionalActionsMenu";
@@ -48,6 +49,11 @@ export function ProfessionalCard({
               {status.label}
             </LuxBadge>
           </div>
+          {professional.role && (
+            <p className="text-caption mt-0.5 text-neutral-600">
+              Papel: {roleLabel(professional.role)}
+            </p>
+          )}
           {role && <p className="text-body-sm mt-0.5 text-neutral-600">{role}</p>}
           {professional.specialties.length > 0 && (
             <ul aria-label="Especialidades" className="mt-2 flex flex-wrap gap-1.5">

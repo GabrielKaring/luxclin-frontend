@@ -4,12 +4,12 @@ import { toast } from "sonner";
 import { parseFieldErrors } from "@/shared/api";
 import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { usePermissionMatrix } from "@/shared/hooks/usePermissionMatrix";
 import { record } from "@/shared/lib/billing/normalize";
 import { isUserRetryable } from "@/shared/lib/http-error";
 import type { PermissionMatrix, PermissionMatrixRole } from "@/shared/types/permission";
 import { roleLabel } from "@/shared/types/user";
 import { LuxLinesSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
-import { usePermissionMatrix } from "../hooks/usePermissionMatrix";
 import { useRoleDrafts } from "../hooks/useRoleDrafts";
 import {
   RolePermissionsUpdateError,

@@ -16,6 +16,7 @@ import {
   useUpdateProfessional,
 } from "../hooks/useProfessionalMutations";
 import { ProcedureMultiSelect } from "./ProcedureMultiSelect";
+import { ProfessionalRoleField } from "./ProfessionalRoleField";
 
 const FORM_ID = "professional-form";
 
@@ -47,8 +48,10 @@ export function ProfessionalFormDrawer({
       job_title: professional?.job_title ?? "",
       council_registration: professional?.council_registration ?? "",
       procedure_ids: professional?.procedure_ids ?? [],
+      role: "professional",
     },
   });
+  const missingJobTitle = isEditing && !professional.job_title?.trim();
 
   async function onSubmit(data: ProfessionalSchema) {
     try {
@@ -123,6 +126,8 @@ export function ProfessionalFormDrawer({
           <FieldError message={errors.email?.message} />
         </div>
 
+        {!isEditing && <ProfessionalRoleField control={form.control} error={errors.role?.message} />}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="professional-job-title">Função *</Label>
@@ -139,9 +144,15 @@ export function ProfessionalFormDrawer({
                   suggestions={jobTitleSuggestions}
                   placeholder="Ex: Esteticista"
                   aria-invalid={!!errors.job_title}
+                  aria-describedby={missingJobTitle ? "professional-job-title-hint" : undefined}
                 />
               )}
             />
+            {missingJobTitle && !errors.job_title && (
+              <p id="professional-job-title-hint" className="text-caption text-neutral-600">
+                Informe a função para salvar o perfil.
+              </p>
+            )}
             <FieldError message={errors.job_title?.message} />
           </div>
 

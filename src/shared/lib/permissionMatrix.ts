@@ -34,3 +34,22 @@ export function toPermissionMatrix(payload: PermissionMatrixPayload): Permission
     roles: payload.roles,
   };
 }
+
+export interface GrantedModule {
+  key: string;
+  label: string;
+  permissions: PermissionMatrixEntry[];
+}
+
+export function grantedModules(matrix: PermissionMatrix, role: string): GrantedModule[] {
+  const granted = new Set(matrix.roles.find((entry) => entry.name === role)?.permissions ?? []);
+
+  return matrix.modules
+    .filter((module) => module.available)
+    .map((module) => ({
+      key: module.key,
+      label: module.label,
+      permissions: module.permissions.filter((permission) => granted.has(permission.key)),
+    }))
+    .filter((module) => module.permissions.length > 0);
+}

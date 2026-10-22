@@ -17,6 +17,9 @@ const profileFields = {
     .trim()
     .max(40, "Registro profissional deve ter no máximo 40 caracteres"),
   procedure_ids: z.array(z.string()),
+  role: z.enum(["admin", "professional", "receptionist"], {
+    errorMap: () => ({ message: "Selecione um papel válido" }),
+  }),
 };
 
 export const createProfessionalSchema = z.object({
