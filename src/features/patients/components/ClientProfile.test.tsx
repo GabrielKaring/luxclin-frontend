@@ -59,10 +59,12 @@ async function openDeleteDialog(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ClientProfile, exclusão do paciente", () => {
-  it("oferece Excluir paciente ao paciente inativo, com área de toque de 44px, para quem tem patients.delete", async () => {
+  it("oferece Excluir paciente ao paciente inativo para quem tem patients.delete, com 44px só no toque", async () => {
     renderProfile(["patients.delete"]);
 
-    expect(await screen.findByRole("button", { name: "Excluir paciente" })).toHaveClass("h-11");
+    const button = await screen.findByRole("button", { name: "Excluir paciente" });
+    expect(button).toHaveClass("pointer-coarse:min-h-11", "h-9");
+    expect(button).not.toHaveClass("h-11");
     expect(screen.queryByText("Inative o paciente para poder excluí-lo.")).not.toBeInTheDocument();
   });
 
