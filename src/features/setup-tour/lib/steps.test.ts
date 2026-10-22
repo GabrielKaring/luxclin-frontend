@@ -33,7 +33,24 @@ describe("tourSteps", () => {
       usesCommission: false,
     });
 
-    expect(steps.map((step) => step.target)).toEqual(["/settings", "/patients", "/dashboard", "help"]);
+    expect(steps.map((step) => step.target)).toEqual(["/settings", "/patients", "/appointments", "/dashboard", "help"]);
+  });
+
+  it.each([
+    {
+      permissions: ["appointments.view-all", "appointments.view-own"],
+      description:
+        "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes.",
+    },
+    {
+      permissions: ["appointments.view-own"],
+      description:
+        "Veja os seus atendimentos no dia, na semana e no mês. A agenda mostra só os agendamentos marcados com você.",
+    },
+  ])("no passo Agenda só fala de agendar a quem vê a agenda da clínica $permissions", ({ permissions, description }) => {
+    const agenda = tourSteps(permissions).find((step) => step.target === "/appointments");
+
+    expect(agenda?.description).toBe(description);
   });
 
   it("fala da seção Clínica em Configurações só para quem pode ver a clínica", () => {

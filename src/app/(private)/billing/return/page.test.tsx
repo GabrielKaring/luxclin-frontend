@@ -18,6 +18,7 @@ const WAITING = "Confirmando seu pagamento…";
 
 function signedIn(billing: ClinicBilling | null) {
   const user: CurrentUser = {
+    id: "u1",
     name: "Ana",
     email: "ana@clinica.com",
     roles: [],

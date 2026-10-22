@@ -34,6 +34,7 @@ export default async function AppointmentsPage({ searchParams }: Readonly<Appoin
       initialDate={isCalendarDate(params.date) ? params.date : undefined}
       initialAppointmentId={params.appointment}
       initialProfessionalId={isUuid(params.professional) ? params.professional : undefined}
+      viewer={{ id: result.user.id, name: result.user.name }}
     />
   );
 }

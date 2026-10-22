@@ -87,7 +87,9 @@ function describe(href: TourHref, permissions: readonly string[] | undefined, fe
     case "/patients":
       return "Cadastre e consulte os pacientes atendidos pela clínica. Vem antes da Agenda porque o agendamento escolhe um paciente já cadastrado.";
     case "/appointments":
-      return "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes.";
+      return can(permissions, "appointments.view-all")
+        ? "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes."
+        : "Veja os seus atendimentos no dia, na semana e no mês. A agenda mostra só os agendamentos marcados com você.";
     case "/dashboard":
       return "Acompanhe o resumo do dia e os principais números.";
     case "/financial":

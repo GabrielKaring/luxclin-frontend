@@ -19,6 +19,7 @@ jest.mock("next/navigation", () => ({
 
 function ownerWithTrialExpired(): CurrentUser {
   return {
+    id: "u1",
     name: "Mauro",
     email: "mauro@clinica.com",
     roles: ["owner"],
