@@ -19,7 +19,8 @@ describe("PortalLayout no toque", () => {
     const logo = screen.getByRole("link", { name: /portal do cliente/i });
     expect(logo).toHaveAttribute("href", "/portal");
     expect(logo).toHaveClass("pointer-coarse:min-h-11", "pointer-coarse:min-w-11", "shrink-0");
-    expect(logo).not.toHaveClass("min-h-11", "min-w-11");
+    expect(logo).not.toHaveClass("min-h-11");
+    expect(logo).not.toHaveClass("min-w-11");
 
     const nav = screen.getByRole("navigation", { name: "Navegação do portal" });
     const items = within(nav).getAllByRole("link");
@@ -36,6 +37,7 @@ describe("PortalLayout no toque", () => {
     const name = screen.getByRole("link", { name: "Maria Aparecida dos Santos Oliveira" });
     expect(name).toHaveAttribute("href", "/portal/profile");
     expect(name).toHaveClass("truncate", "pointer-coarse:min-w-11", "pointer-coarse:leading-11");
-    expect(name).not.toHaveClass("min-w-11", "leading-11");
+    expect(name).not.toHaveClass("min-w-11");
+    expect(name).not.toHaveClass("leading-11");
   });
 });

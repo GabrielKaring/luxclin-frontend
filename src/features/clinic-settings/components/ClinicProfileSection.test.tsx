@@ -8,7 +8,7 @@ describe("ClinicProfileSection", () => {
     mockFetch([]);
     renderWithProviders(<ClinicProfileSection />, { permissions: ["settings.manage-clinic"] });
 
-    const header = screen.getByText("Dados da clínica").parentElement?.parentElement;
+    const header = screen.getByText("Dados da clínica").closest(".flex-row");
     expect(header).toHaveClass("flex-wrap", "lg:flex-nowrap");
   });
 });

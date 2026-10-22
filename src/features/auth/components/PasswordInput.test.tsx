@@ -17,7 +17,9 @@ describe("PasswordInput no toque", () => {
       "right-1.5",
       "p-2",
     );
-    expect(toggle).not.toHaveClass("pointer-coarse:relative", "size-11", "min-h-11");
+    for (const forbidden of ["pointer-coarse:relative", "size-11", "min-h-11"]) {
+      expect(toggle).not.toHaveClass(forbidden);
+    }
     expect(toggle.querySelector("svg")).toHaveClass("size-4");
   });
 });
