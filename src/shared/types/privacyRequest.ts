@@ -2,6 +2,10 @@ export type PrivacyRequestType = "export" | "deletion";
 
 export type PrivacyRequestStatus = "pending" | "completed";
 
+export type PrivacyRequestOrigin = "subject" | "clinic";
+
+export type PrivacyRequestChannel = "in_person" | "phone" | "email" | "whatsapp" | "other";
+
 export interface PrivacyRequest {
   id: string;
   client_id: string;
@@ -16,4 +20,16 @@ export interface PrivacyRequest {
 
 export interface PrivacyRequestList {
   data: PrivacyRequest[];
+}
+
+export interface ClinicPrivacyRequest extends PrivacyRequest {
+  origin: PrivacyRequestOrigin;
+  registered_by: string | null;
+  registered_by_name: string | null;
+  channel: PrivacyRequestChannel | null;
+  notes: string | null;
+}
+
+export interface ClinicPrivacyRequestList {
+  data: ClinicPrivacyRequest[];
 }
