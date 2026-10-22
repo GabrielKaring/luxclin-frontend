@@ -135,7 +135,9 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
                       }`}
                   </span>
                   {request.notes && (
-                    <p className="text-body-sm text-neutral-700">{request.notes}</p>
+                    <p className="whitespace-pre-line break-words text-body-sm text-neutral-700">
+                      {request.notes}
+                    </p>
                   )}
                 </div>
 

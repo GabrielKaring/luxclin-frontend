@@ -76,6 +76,19 @@ describe("RoomsView, acesso", () => {
     expect(callsTo(calls, "maintenance")).toBe(1);
   });
 
+  it("403 de clínica bloqueada na lista de manutenções mostra o bloqueio, não a falta de permissão", async () => {
+    serve({
+      maintenance: {
+        status: 403,
+        body: { error: true, code: "CLINIC_ACCESS_BLOCKED", message: "Bloqueada", status: "blocked" },
+      },
+    });
+    renderView("maintenance", [MANAGE]);
+
+    expect(await screen.findByText("O acesso da clínica está bloqueado")).toBeInTheDocument();
+    expect(screen.queryByText("Sem permissão de acesso")).not.toBeInTheDocument();
+  });
+
   it.each([
     { name: "Salas", tab: null, empty: "Nenhuma sala cadastrada", labels: ["Nova sala", "Agendar manutenção"] },
     { name: "Equipamentos", tab: "equipment", empty: "Nenhum equipamento cadastrado", labels: ["Novo equipamento", "Agendar manutenção"] },

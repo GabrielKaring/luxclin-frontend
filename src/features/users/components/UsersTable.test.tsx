@@ -82,7 +82,7 @@ describe("UsersTable no card do celular", () => {
     const cards = screen.getByRole("list", { name: "Usuários da clínica" });
     const ownCard = within(cards).getByText("Gabriel").closest("li") as HTMLElement;
     expect(within(ownCard).getByRole("switch", { name: "Usuário ativo: Gabriel" })).toBeDisabled();
-    expect(ownCard).toHaveTextContent("Você não pode desativar a si mesmo.");
+    expect(ownCard).toHaveTextContent("Você não pode editar nem desativar a si mesmo.");
 
     await user.click(within(card).getByRole("button", { name: "Editar Bia" }));
     expect(await screen.findByRole("dialog", { name: "Editar usuário" })).toBeInTheDocument();
@@ -97,6 +97,7 @@ describe("UsersTable na tabela", () => {
     const row = await rowOf("Carla");
     const toggle = await within(row).findByRole("switch", { name: "Usuário ativo: Carla" });
     await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle).toHaveAccessibleDescription("Sem perfil profissional: a chave abre a edição para informar a função.");
     await user.click(toggle);
 
     const dialog = await screen.findByRole("dialog", { name: "Editar usuário" });
@@ -114,5 +115,18 @@ describe("UsersTable na tabela", () => {
     await waitFor(() => expect(edit).toHaveAccessibleDescription("Só o proprietário pode alterar outro proprietário."));
     expect(edit).toBeDisabled();
     expect(within(row).getByRole("switch", { name: "Usuário ativo: Dona" })).toBeDisabled();
+  });
+
+  it("na própria linha, Editar e a chave de ativo ficam travados com o motivo como descrição dos dois", async () => {
+    renderUsers(["users.manage"]);
+
+    const row = await rowOf("Gabriel");
+    const edit = within(row).getByRole("button", { name: "Editar Gabriel" });
+    const toggle = within(row).getByRole("switch", { name: "Usuário ativo: Gabriel" });
+
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Você não pode editar nem desativar a si mesmo."));
+    expect(toggle).toHaveAccessibleDescription("Você não pode editar nem desativar a si mesmo.");
+    expect(edit).toBeDisabled();
+    expect(toggle).toBeDisabled();
   });
 });

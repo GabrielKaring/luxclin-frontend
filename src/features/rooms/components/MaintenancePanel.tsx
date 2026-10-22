@@ -6,8 +6,8 @@ import { isAccessDenied } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
+  AccessDeniedNotice,
   Button,
-  LuxAccessDenied,
   LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
@@ -74,7 +74,7 @@ export function MaintenancePanel({ onCreate }: Readonly<{ onCreate?: () => void 
               <LuxTr>
                 <LuxTd colSpan={COLUMNS.length} className="p-0">
                   {isAccessDenied(error) ? (
-                    <LuxAccessDenied />
+                    <AccessDeniedNotice error={error} />
                   ) : (
                     <LuxLoadFailed
                       title="Não foi possível carregar as manutenções"

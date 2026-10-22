@@ -5,7 +5,7 @@ import { Pencil } from "lucide-react";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { Button, LuxBadge, LuxTd, LuxToggle, LuxTr } from "@/shared/ui";
 import { isOwner, isStaffRole, roleLabel, type User } from "@/shared/types/user";
-import { activeToggleOpensEdit, ownerEditBlocked } from "../lib/roles";
+import { activeToggleOpensEdit } from "../lib/roles";
 
 const ROLE_OUTSIDE_STAFF_REASON = "Papel fora da equipe: não pode ser alterado por aqui.";
 
@@ -37,7 +37,7 @@ export function UserRow(props: Readonly<UserRowProps>) {
             <EditUserButton
               user={user}
               disabled={item.editDisabled}
-              describedBy={item.editBlocked ? item.reasonId : undefined}
+              describedBy={item.blockReason ? item.reasonId : undefined}
               onEdit={onEdit}
             />
           </div>
@@ -63,7 +63,7 @@ export function UserCard(props: Readonly<UserRowProps>) {
           <EditUserButton
             user={user}
             disabled={item.editDisabled}
-            describedBy={item.editBlocked ? item.reasonId : undefined}
+            describedBy={item.blockReason ? item.reasonId : undefined}
             onEdit={onEdit}
           />
         )}
@@ -76,8 +76,8 @@ export function UserCard(props: Readonly<UserRowProps>) {
 interface UserItemState {
   canManage: boolean;
   blockReason: string | undefined;
+  opensEdit: boolean;
   reasonId: string;
-  editBlocked: boolean;
   editDisabled: boolean;
 }
 
@@ -90,17 +90,15 @@ function useUserItem({
 }: Readonly<UserRowProps>): UserItemState {
   const canManage = useCan("users.manage");
   const reasonId = useId();
-  const roleOutsideStaff = !isStaffRole(user.roles?.[0]);
-  const editBlocked = ownerEditBlocked(user, actorLoaded, actorIsOwner);
   const blockReason =
     canManage && actorLoaded ? toggleBlockReason(user, currentUserId, actorIsOwner) : undefined;
 
   return {
     canManage,
     blockReason,
+    opensEdit: canManage && actorLoaded && !blockReason && activeToggleOpensEdit(user),
     reasonId,
-    editBlocked,
-    editDisabled: busy || roleOutsideStaff || editBlocked,
+    editDisabled: busy || !actorLoaded || blockReason !== undefined,
   };
 }
 
@@ -111,16 +109,16 @@ function UserActiveToggle({
   onToggleActive,
   canManage,
   blockReason,
+  opensEdit,
   reasonId,
 }: Readonly<UserRowProps & UserItemState>) {
-  const opensEdit = canManage && !blockReason && activeToggleOpensEdit(user);
-
   return (
     <div className="flex items-center gap-2">
       <LuxToggle
         checked={user.is_active}
         disabled={!canManage || busy || !actorLoaded || blockReason !== undefined}
         label={`Usuário ativo: ${user.name}`}
+        describedBy={blockReason || opensEdit ? reasonId : undefined}
         onCheckedChange={onToggleActive}
       />
       {blockReason && (
@@ -129,7 +127,7 @@ function UserActiveToggle({
         </span>
       )}
       {opensEdit && (
-        <span className="text-caption">
+        <span id={reasonId} className="text-caption">
           Sem perfil profissional: a chave abre a edição para informar a função.
         </span>
       )}
@@ -163,7 +161,7 @@ function toggleBlockReason(
   currentUserId: string,
   actorIsOwner: boolean,
 ): string | undefined {
-  if (user.id === currentUserId) return "Você não pode desativar a si mesmo.";
+  if (user.id === currentUserId) return "Você não pode editar nem desativar a si mesmo.";
   if (!isStaffRole(user.roles?.[0])) return ROLE_OUTSIDE_STAFF_REASON;
   if (!actorIsOwner && isOwner(user.roles)) {
     return "Só o proprietário pode alterar outro proprietário.";

@@ -6,7 +6,7 @@ import { AccessRestrictionNotice } from "./index";
 
 interface AccessDeniedNoticeProps {
   error: unknown;
-  message: string;
+  message?: string;
 }
 
 export function AccessDeniedNotice({ error, message }: Readonly<AccessDeniedNoticeProps>) {

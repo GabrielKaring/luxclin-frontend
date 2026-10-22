@@ -123,7 +123,11 @@ export function ProceduresPage() {
               title="Nenhum procedimento cadastrado"
               message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
               action={
-                canCreate ? <Button onClick={() => setDrawer({})}>Novo procedimento</Button> : undefined
+                canCreate ? (
+                  <Button disabled={!hydrated} onClick={() => setDrawer({})}>
+                    Novo procedimento
+                  </Button>
+                ) : undefined
               }
             />
           ))}
