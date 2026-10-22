@@ -30,7 +30,7 @@ import {
   tabCounts,
   type TeamTab,
 } from "../lib/filters";
-import { jobTitleSuggestions } from "../lib/job-titles";
+import { jobTitleSuggestions } from "@/shared/lib/job-titles";
 import { canChangeActive } from "../lib/status";
 import { AbsencesDrawer } from "./AbsencesDrawer";
 import type { ProfessionalActions } from "./ProfessionalActionsMenu";

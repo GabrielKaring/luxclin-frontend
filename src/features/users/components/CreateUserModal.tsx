@@ -2,12 +2,12 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
-import { Button, ControlledSelect, Input, Label, LuxDrawer } from "@/shared/ui";
-import { ASSIGNABLE_ROLES } from "@/shared/types/user";
+import { useMe } from "@/shared/hooks/useMe";
+import { isOwner } from "@/shared/types/user";
+import { Button, Input, Label, LuxDrawer } from "@/shared/ui";
 import { createUserSchema, type CreateUserSchema } from "../schemas";
-import { useCreateUser } from "../hooks/useUsers";
-import { toRoleOptions } from "../lib/roles";
+import { showInviteFieldErrors, useCreateUser } from "../hooks/useUsers";
+import { InviteRoleFields } from "./InviteRoleFields";
 
 const FORM_ID = "user-create-form";
 
@@ -17,18 +17,26 @@ interface Props {
 
 export function CreateUserModal({ onClose }: Readonly<Props>) {
   const createMutation = useCreateUser();
+  const { data: me } = useMe();
   const form = useForm<CreateUserSchema>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: { name: "", email: "", role: "professional" },
+    defaultValues: {
+      name: "",
+      email: "",
+      role: "professional",
+      is_professional: false,
+      job_title: "",
+      council_registration: "",
+      procedure_ids: [],
+    },
   });
 
   async function onSubmit(data: CreateUserSchema) {
     try {
       await createMutation.mutateAsync(data);
-      toast.success("Convite enviado com sucesso.");
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao criar usuário.");
+      showInviteFieldErrors(err, form.setError);
     }
   }
 
@@ -81,12 +89,10 @@ export function CreateUserModal({ onClose }: Readonly<Props>) {
           )}
         </div>
 
-        <ControlledSelect
+        <InviteRoleFields
           control={form.control}
-          name="role"
-          label="Papel"
-          placeholder="Selecione o papel"
-          options={toRoleOptions(ASSIGNABLE_ROLES)}
+          actorIsOwner={isOwner(me?.data.roles)}
+          roleError={form.formState.errors.role?.message}
         />
       </form>
     </LuxDrawer>

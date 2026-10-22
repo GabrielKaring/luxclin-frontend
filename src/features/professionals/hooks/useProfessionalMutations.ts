@@ -3,10 +3,16 @@
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
-import { api, errorBody, parseApiError, parseFieldErrors } from "@/shared/api";
+import {
+  api,
+  fieldSaveError,
+  notifyFieldSaveError,
+  parseApiError,
+  showFieldSaveErrors,
+  type FieldSaveErrorMessages,
+} from "@/shared/api";
 import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
-import { codeMatches } from "@/shared/lib/http-error";
-import { FORBIDDEN } from "@/shared/lib/http-status";
+import { professionalProfilePayload } from "@/shared/lib/professional-profile";
 import { AGENDA_KEY, AVAILABILITY_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { Professional } from "@/shared/types/professional";
 import type { ProfessionalSchema } from "../schemas";
@@ -20,77 +26,19 @@ const PROFESSIONAL_SERVER_FIELDS = [
   "role",
 ] as const;
 
-type ProfessionalServerField = (typeof PROFESSIONAL_SERVER_FIELDS)[number];
-
-class ProfessionalSaveError extends Error {
-  constructor(
-    message: string,
-    readonly fields: Partial<Record<ProfessionalServerField, string>>,
-    readonly notify: boolean,
-  ) {
-    super(message);
-  }
-}
-
-function serverField(key: string): ProfessionalServerField | null {
-  const field = key.split(".")[0];
-  return (PROFESSIONAL_SERVER_FIELDS as readonly string[]).includes(field)
-    ? (field as ProfessionalServerField)
-    : null;
-}
-
-interface SaveErrorMessages {
-  fallback: string;
-  forbidden?: string;
-}
-
-async function saveError(
-  response: Response,
-  { fallback, forbidden }: SaveErrorMessages,
-): Promise<ProfessionalSaveError> {
-  const body = await errorBody(response);
-  if (forbidden && codeMatches(body.code, "FORBIDDEN", response.status, FORBIDDEN)) {
-    return new ProfessionalSaveError(forbidden, {}, true);
-  }
-
-  const details = response.status === 422 ? parseFieldErrors(body) : {};
-  const fields: Partial<Record<ProfessionalServerField, string>> = {};
-  const unplaced: string[] = [];
-
-  for (const [key, message] of Object.entries(details)) {
-    const field = serverField(key);
-    if (field) fields[field] ??= message;
-    else unplaced.push(message);
-  }
-
-  const placed = Object.keys(fields).length > 0;
-  const message = unplaced[0] ?? parseApiError(body, fallback);
-
-  return new ProfessionalSaveError(message, fields, !placed || unplaced.length > 0);
+function saveError(response: Response, messages: FieldSaveErrorMessages) {
+  return fieldSaveError(response, PROFESSIONAL_SERVER_FIELDS, messages);
 }
 
 export function showProfessionalFieldErrors(
   error: unknown,
   setError: UseFormSetError<ProfessionalSchema>,
 ) {
-  if (!(error instanceof ProfessionalSaveError)) return;
-  for (const field of PROFESSIONAL_SERVER_FIELDS) {
-    const message = error.fields[field];
-    if (message) setError(field, { message });
-  }
-}
-
-function notifySaveError(err: Error) {
-  if (!(err instanceof ProfessionalSaveError) || err.notify) toast.error(err.message);
+  showFieldSaveErrors(error, PROFESSIONAL_SERVER_FIELDS, setError);
 }
 
 function profilePayload(data: ProfessionalSchema) {
-  return {
-    name: data.name,
-    job_title: data.job_title,
-    council_registration: data.council_registration || null,
-    procedure_ids: data.procedure_ids,
-  };
+  return { name: data.name, ...professionalProfilePayload(data) };
 }
 
 function invalidateTeamAndProcedures(queryClient: QueryClient) {
@@ -126,7 +74,7 @@ export function useCreateProfessional() {
       invalidateTeamAndProcedures(queryClient);
       toast.success(`Convite enviado para ${professional.email}`, { action: adjustPermissions });
     },
-    onError: notifySaveError,
+    onError: notifyFieldSaveError,
   });
 }
 
@@ -189,6 +137,6 @@ export function useUpdateProfessional() {
       invalidateTeamAndProcedures(queryClient);
       toast.success("Profissional atualizado com sucesso.");
     },
-    onError: notifySaveError,
+    onError: notifyFieldSaveError,
   });
 }

@@ -71,4 +71,5 @@ export function RoleField({
   );
 }
 
+export { ReceptionistNotice } from "./ReceptionistNotice";
 export { RoleSummary } from "./RoleSummary";

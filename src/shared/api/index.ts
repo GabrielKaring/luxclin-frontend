@@ -5,3 +5,10 @@
 export { api, refreshSession } from "./client";
 export { errorBody, parseApiError, type ApiErrorBody } from "./parseApiError";
 export { parseFieldErrors } from "./parseFieldErrors";
+export {
+  FieldSaveError,
+  fieldSaveError,
+  notifyFieldSaveError,
+  showFieldSaveErrors,
+  type FieldSaveErrorMessages,
+} from "./fieldSaveError";

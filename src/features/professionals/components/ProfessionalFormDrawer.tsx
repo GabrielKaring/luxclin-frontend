@@ -1,21 +1,19 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input, Label, LuxDrawer, LuxSuggestInput } from "@/shared/ui";
+import { Button, Input, Label, LuxDrawer, ProfileFields } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
 import {
   createProfessionalSchema,
   editProfessionalSchema,
   type ProfessionalSchema,
 } from "../schemas";
-import { useActiveProcedures } from "@/shared/hooks/useActiveProcedures";
 import {
   showProfessionalFieldErrors,
   useCreateProfessional,
   useUpdateProfessional,
 } from "../hooks/useProfessionalMutations";
-import { ProcedureMultiSelect } from "./ProcedureMultiSelect";
 import { ProfessionalRoleField } from "./ProfessionalRoleField";
 
 const FORM_ID = "professional-form";
@@ -38,7 +36,6 @@ export function ProfessionalFormDrawer({
   const isEditing = !!professional;
   const createProfessional = useCreateProfessional();
   const updateProfessional = useUpdateProfessional();
-  const procedures = useActiveProcedures();
 
   const form = useForm<ProfessionalSchema>({
     resolver: zodResolver(isEditing ? editProfessionalSchema : createProfessionalSchema),
@@ -128,56 +125,11 @@ export function ProfessionalFormDrawer({
 
         {!isEditing && <ProfessionalRoleField control={form.control} error={errors.role?.message} />}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label htmlFor="professional-job-title">Função *</Label>
-            <Controller
-              control={form.control}
-              name="job_title"
-              render={({ field }) => (
-                <LuxSuggestInput
-                  id="professional-job-title"
-                  name={field.name}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                  suggestions={jobTitleSuggestions}
-                  placeholder="Ex: Esteticista"
-                  aria-invalid={!!errors.job_title}
-                  aria-describedby={missingJobTitle ? "professional-job-title-hint" : undefined}
-                />
-              )}
-            />
-            {missingJobTitle && !errors.job_title && (
-              <p id="professional-job-title-hint" className="text-caption text-neutral-600">
-                Informe a função para salvar o perfil.
-              </p>
-            )}
-            <FieldError message={errors.job_title?.message} />
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="professional-registration">Registro profissional</Label>
-            <Input
-              id="professional-registration"
-              placeholder="CRM / CRBM / CREFITO"
-              aria-invalid={!!errors.council_registration}
-              {...form.register("council_registration")}
-            />
-            <FieldError message={errors.council_registration?.message} />
-          </div>
-        </div>
-
-        <ProcedureMultiSelect
-          options={procedures.data}
-          loadFailed={procedures.isError}
-          isRetrying={procedures.isFetching}
-          onRetry={() => procedures.refetch()}
-          selected={form.watch("procedure_ids")}
-          onChange={(ids) =>
-            form.setValue("procedure_ids", ids, { shouldDirty: true, shouldValidate: true })
-          }
-          error={errors.procedure_ids?.message}
+        <ProfileFields
+          control={form.control}
+          idPrefix="professional"
+          jobTitleSuggestions={jobTitleSuggestions}
+          jobTitleHint={missingJobTitle ? "Informe a função para salvar o perfil." : undefined}
         />
       </form>
     </LuxDrawer>
