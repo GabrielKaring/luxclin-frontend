@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { professionalProfileFields } from "@/shared/lib/professional-profile";
 
 const profileFields = {
   name: z
@@ -7,16 +8,10 @@ const profileFields = {
     .min(1, "Nome é obrigatório")
     .min(2, "Nome deve ter pelo menos 2 caracteres")
     .max(255, "Nome deve ter no máximo 255 caracteres"),
-  job_title: z
-    .string()
-    .trim()
-    .min(1, "Função é obrigatória")
-    .max(80, "Função deve ter no máximo 80 caracteres"),
-  council_registration: z
-    .string()
-    .trim()
-    .max(40, "Registro profissional deve ter no máximo 40 caracteres"),
-  procedure_ids: z.array(z.string()),
+  ...professionalProfileFields,
+  role: z.enum(["admin", "professional", "receptionist"], {
+    errorMap: () => ({ message: "Selecione um papel válido" }),
+  }),
 };
 
 export const createProfessionalSchema = z.object({

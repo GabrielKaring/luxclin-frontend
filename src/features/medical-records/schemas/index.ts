@@ -87,11 +87,21 @@ export const PRIVACY_REQUEST_CHANNEL_LABELS: Record<PrivacyRequestChannel, strin
   other: "Outro",
 };
 
+const PRIVACY_REQUEST_TYPES = Object.keys(PRIVACY_REQUEST_TYPE_LABELS) as [
+  PrivacyRequestType,
+  ...PrivacyRequestType[],
+];
+
+const PRIVACY_REQUEST_CHANNELS = Object.keys(PRIVACY_REQUEST_CHANNEL_LABELS) as [
+  PrivacyRequestChannel,
+  ...PrivacyRequestChannel[],
+];
+
 export const registerPrivacyRequestSchema = z.object({
-  type: z.enum(["export", "deletion"], {
+  type: z.enum(PRIVACY_REQUEST_TYPES, {
     errorMap: () => ({ message: "Escolha o tipo de solicitação." }),
   }),
-  channel: z.enum(["in_person", "phone", "email", "whatsapp", "other"], {
+  channel: z.enum(PRIVACY_REQUEST_CHANNELS, {
     errorMap: () => ({ message: "Escolha o canal pelo qual o paciente fez o pedido." }),
   }),
   notes: z.string().trim().max(500, "A observação deve ter no máximo 500 caracteres."),

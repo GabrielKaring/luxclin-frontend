@@ -25,7 +25,7 @@ import { useRoomOccupancy } from "../hooks/useRoomOccupancy";
 import { byRoomId } from "../lib/occupancy";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 
-export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
+export function RoomsPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawerRoom, setDrawerRoom] = useState<Room | null>(null);
@@ -90,7 +90,7 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
             icon={<DoorOpen className="size-6" />}
             title="Nenhuma sala cadastrada"
             message="As salas dizem onde cada atendimento acontece, e são elas que a agenda usa para saber o que está livre."
-            action={<Button onClick={onCreate}>Nova sala</Button>}
+            action={onCreate && <Button onClick={onCreate}>Nova sala</Button>}
           />
         ))}
 

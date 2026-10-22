@@ -3,15 +3,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { type PermissionMatrixPayload, toPermissionMatrix } from "@/shared/lib/permissionMatrix";
 import { PERMISSION_MATRIX_KEY } from "@/shared/lib/queryKeys";
 import type { PermissionMatrix } from "@/shared/types/permission";
-import { type PermissionMatrixPayload, toPermissionMatrix } from "../lib/permissionMatrix";
 
 interface PermissionMatrixResponse {
   data: PermissionMatrixPayload;
 }
 
-export function usePermissionMatrix() {
+export function usePermissionMatrix({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery<PermissionMatrix>({
     queryKey: [PERMISSION_MATRIX_KEY],
     queryFn: async () => {
@@ -23,5 +23,6 @@ export function usePermissionMatrix() {
       return toPermissionMatrix(data);
     },
     retry: (count, error) => isAutoRetryable(error) && count < 1,
+    enabled,
   });
 }

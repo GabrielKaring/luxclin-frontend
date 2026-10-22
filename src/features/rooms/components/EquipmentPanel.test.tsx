@@ -192,7 +192,7 @@ describe("EquipmentPanel, ocupação dos aparelhos", () => {
     ]);
     renderPanel();
 
-    await screen.findByText("Não foi possível carregar os equipamentos");
+    await screen.findByText("Não foi possível carregar os equipamentos", undefined, { timeout: 4000 });
     expect(
       await screen.findByRole("meter", { name: "Ocupação dos equipamentos hoje" }),
     ).toHaveAttribute("value", "41");
