@@ -16,6 +16,7 @@ export interface Professional {
   id: string;
   name: string;
   email: string;
+  role: string | null;
   is_owner: boolean;
   is_active: boolean;
   pending_activation: boolean;

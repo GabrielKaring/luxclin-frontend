@@ -4,13 +4,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, parseApiError } from "@/shared/api";
+import { api, errorBody, parseApiError } from "@/shared/api";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
 import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
+
+const EXPIRED_LINK_MESSAGE =
+  "Este link venceu ou já foi usado. Peça a quem te convidou para reenviar o convite.";
 
 export function SetPasswordForm() {
   const router = useRouter();
@@ -47,8 +50,12 @@ export function SetPasswordForm() {
     }
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      toast.error(parseApiError(error, "Link inválido ou expirado."));
+      const error = await errorBody(response);
+      toast.error(
+        response.status === UNPROCESSABLE_ENTITY && error.details?.token
+          ? EXPIRED_LINK_MESSAGE
+          : parseApiError(error, "Link inválido ou expirado."),
+      );
       return;
     }
 
@@ -60,9 +67,7 @@ export function SetPasswordForm() {
     return (
       <Card className="w-full max-w-sm">
         <CardContent className="pt-6">
-          <p className="text-body-sm text-danger-fg text-center">
-            Link inválido. Solicite um novo convite.
-          </p>
+          <p className="text-body-sm text-danger-fg text-center">{EXPIRED_LINK_MESSAGE}</p>
         </CardContent>
       </Card>
     );

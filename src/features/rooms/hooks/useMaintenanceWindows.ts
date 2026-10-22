@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import { calendarDate } from "@/shared/lib/datetime";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type {
@@ -22,10 +23,11 @@ export function useMaintenanceWindows(page = 1) {
     queryKey: [MAINTENANCE_KEY, page],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/maintenance-windows?page=${page}`);
-      if (!response.ok) throw new Error("Erro ao carregar as manutenções.");
+      if (!response.ok) throw await httpLoadError(response, "Erro ao carregar as manutenções.");
       return response.json();
     },
     placeholderData: (previous) => previous,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
 

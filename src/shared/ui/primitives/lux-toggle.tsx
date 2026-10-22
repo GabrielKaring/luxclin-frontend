@@ -6,6 +6,7 @@ interface LuxToggleProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: string;
+  describedBy?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -14,6 +15,7 @@ export function LuxToggle({
   checked,
   onCheckedChange,
   label,
+  describedBy,
   disabled,
   className,
 }: Readonly<LuxToggleProps>) {
@@ -23,6 +25,7 @@ export function LuxToggle({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(

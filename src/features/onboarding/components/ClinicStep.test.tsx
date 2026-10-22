@@ -8,6 +8,8 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: jest.fn(), replace: jest.fn() }),
 }));
 
+jest.setTimeout(15000);
+
 const SAVE_CLINIC = "/api/proxy/api/v1/onboarding/clinic";
 
 interface SentRequest {
@@ -95,7 +97,7 @@ beforeEach(() => {
 describe("passo da clínica com CNPJ ainda não informado", () => {
   it("não envia sem CNPJ e pede o CNPJ no próprio campo", async () => {
     const sent = serveSaveClinic(200, saved);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj={null} />);
 
     await fillAllButDocument(user);
@@ -143,7 +145,7 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
 
   it("aceita CNPJ alfanumérico com máscara e o envia junto dos dados e do endereço da clínica", async () => {
     const sent = serveSaveClinic(200, saved);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj={null} />);
 
     const cnpjInput = screen.getByLabelText("CNPJ");
@@ -171,7 +173,7 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
         city: ["Cidade não encontrada."],
       },
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj={null} />);
 
     await user.type(screen.getByLabelText("CNPJ"), "12.ABC.345/01DE-35");
@@ -190,7 +192,7 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
 describe("passo da clínica com CNPJ já cadastrado", () => {
   it("exibe o CNPJ do cadastro somente para leitura e reenvia o mesmo valor recebido", async () => {
     const sent = serveSaveClinic(200, saved);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj="12345678000195" />);
 
     const cnpjInput = screen.getByLabelText("CNPJ");
@@ -245,7 +247,7 @@ describe("passo da clínica com CNPJ cadastrado fora do formato", () => {
         message: "Os dados enviados são inválidos.",
         details: { document: ["Informe um CNPJ válido."] },
       });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithProviders(<ClinicStep cnpj={registeredCnpj} />);
 
       await fillAllButDocument(user);

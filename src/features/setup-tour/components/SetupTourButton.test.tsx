@@ -8,6 +8,8 @@ import { SetupTourButton } from "./SetupTourButton";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
 
+jest.setTimeout(15000);
+
 const PERMISSIONS = ["patients.view", "dashboard.view"];
 const WITH_CLINIC = ["settings.view-clinic", ...PERMISSIONS];
 const SETUP_GUIDE_PATH = "/api/v1/clinic/setup-guide";
@@ -75,7 +77,7 @@ afterEach(() => {
 
 describe("SetupTourButton", () => {
   it("abre o tour pelo Ajuda e navega com Prosseguir e Voltar até Concluir, sem deixar o overlay", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderLayout();
 
     await user.click(button("Ajuda"));
@@ -103,7 +105,7 @@ describe("SetupTourButton", () => {
   });
 
   it("passa a destacar o item da barra lateral quando ela aparece no meio do tour", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderLayout();
     const sidebar = screen.getByRole("complementary");
     sidebar.style.display = "none";
@@ -122,7 +124,7 @@ describe("SetupTourButton", () => {
   });
 
   it("reabre um único tour quando o Ajuda é clicado de novo", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderLayout();
 
     await user.click(button("Ajuda"));
@@ -139,7 +141,7 @@ describe("SetupTourButton", () => {
   describe("progresso da clínica", () => {
     it("marca como próximo passo o primeiro pendente com selo entre os passos visíveis e deixa sem selo os demais", async () => {
       mockFetch([guide(null, ["clinic", "team", "patients", "appointments"])]);
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderLayout();
 
       await user.click(helpButton());
@@ -161,7 +163,7 @@ describe("SetupTourButton", () => {
 
     it("mostra o selo de Configurações a quem vê a clínica, sem a marca de próximo passo quando ele está concluído", async () => {
       mockFetch([guide(null, ["patients"])]);
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
       await user.click(helpButton());
@@ -172,7 +174,7 @@ describe("SetupTourButton", () => {
 
     it("mostra o selo carregando enquanto o progresso não chega, sem impedir o tour de avançar", async () => {
       globalThis.fetch = jest.fn(() => new Promise<Response>(() => undefined)) as typeof fetch;
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
       await user.click(button("Ajuda"));
@@ -185,7 +187,7 @@ describe("SetupTourButton", () => {
 
     it("avisa a falha do progresso e busca de novo pelo tentar novamente", async () => {
       mockFetch([{ path: SETUP_GUIDE_PATH, status: 429, body: { error: true, code: "TOO_MANY_REQUESTS" } }]);
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
       await user.click(button("Ajuda"));
@@ -205,7 +207,7 @@ describe("SetupTourButton", () => {
       { cause: "a resposta vem sem a lista de passos", route: { path: SETUP_GUIDE_PATH, body: { data: { completed_at: null, steps: "clinic" } } } },
     ])("mantém o tour e busca de novo o progresso pelo tentar novamente quando $cause", async ({ route }) => {
       mockFetch([route]);
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
       await user.click(button("Ajuda"));

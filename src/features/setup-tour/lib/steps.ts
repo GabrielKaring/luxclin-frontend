@@ -40,12 +40,46 @@ const SETUP_KEYS: Partial<Record<TourHref, SetupStepKey>> = {
   "/appointments": "appointments",
 };
 
+function describeTeam(permissions: readonly string[] | undefined): string | false {
+  if (can(permissions, "users.manage")) {
+    return "Em Equipe você convida as pessoas da clínica e escolhe o papel de cada uma.";
+  }
+
+  return can(permissions, "users.view") && "Em Equipe você vê as pessoas da clínica e o papel de cada uma.";
+}
+
+function describeSettings(permissions: readonly string[] | undefined): string {
+  return [
+    can(permissions, "settings.view-clinic") ? SETTINGS_WITH_CLINIC : SETTINGS_GENERIC,
+    describeTeam(permissions),
+    can(permissions, "settings.manage-team") && "Em Permissões você define o que cada papel pode fazer.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function describeProfessionals(permissions: readonly string[] | undefined): string {
+  const registers = can(permissions, "professionals.manage");
+
+  return [
+    registers ? "Cadastre a equipe que atende na clínica." : "Veja a equipe que atende na clínica.",
+    registers &&
+      can(permissions, "users.manage") &&
+      "Ao cadastrar, você escolhe o papel de cada pessoa.",
+    can(permissions, "settings.manage-team") &&
+      "O que cada papel pode fazer se ajusta em Configurações > Permissões.",
+    "Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function describe(href: TourHref, permissions: readonly string[] | undefined, features: NavFeatures): string {
   switch (href) {
     case "/settings":
-      return can(permissions, "settings.view-clinic") ? SETTINGS_WITH_CLINIC : SETTINGS_GENERIC;
+      return describeSettings(permissions);
     case "/professionals":
-      return "Cadastre a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.";
+      return describeProfessionals(permissions);
     case "/rooms":
       return "Cadastre as salas e os equipamentos. Vêm antes de Procedimentos porque o procedimento usa os equipamentos e pode exigir uma sala.";
     case "/procedures":
