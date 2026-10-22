@@ -55,7 +55,7 @@ export function LuxConfirmDialog({
             {cancelLabel}
           </Button>
           <Button
-            className={destructive ? "bg-danger-fg hover:bg-danger-fg/90" : undefined}
+            variant={destructive ? "destructive" : undefined}
             disabled={pending || confirmDisabled}
             onClick={onConfirm}
           >

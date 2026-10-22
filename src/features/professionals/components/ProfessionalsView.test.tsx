@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { mockFetch } from "../../../../tests/support/fetch";
+import { professional } from "../../../../tests/support/factories";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ProfessionalsView } from "./ProfessionalsView";
 
@@ -29,5 +30,20 @@ describe("ProfessionalsView com a equipe recusada", () => {
 
     expect(await screen.findByText(shown)).toBeInTheDocument();
     expect(screen.queryByText(hidden)).not.toBeInTheDocument();
+  });
+});
+
+describe("ProfessionalsView com a equipe carregada", () => {
+  it("mostra a lupa da busca em neutral-500", async () => {
+    mockFetch([{ path: "/api/proxy/api/v1/professionals", body: { data: [professional()] } }]);
+
+    const { container } = renderWithProviders(
+      <ClinicBillingProvider billing={{ canManage: false, contactName: "Marta Ribeiro" }}>
+        <ProfessionalsView usesCommission={false} currentUserEmail="recepcao@clinica.com" />
+      </ClinicBillingProvider>,
+    );
+
+    await screen.findByRole("searchbox", { name: "Buscar profissional" });
+    expect(container.querySelector("svg.lucide-search")).toHaveClass("text-neutral-500");
   });
 });

@@ -19,6 +19,7 @@
   --color-neutral-100: #EFEDE9;
   --color-neutral-200: #DDD9D3;
   --color-neutral-400: #9E9A94;
+  --color-neutral-500: #807B75;
   --color-neutral-600: #5E5A55;
   --color-neutral-800: #302D2A;
   --color-neutral-900: #1A1816;
@@ -46,6 +47,7 @@
   --color-warning-bg:     #FDF4E7;
   --color-warning-fg:     #7A4A00;
   --color-warning-border: #D4900A;
+  --color-danger:         #A12C2C;
   --color-danger-bg:      #FDF2F4;
   --color-danger-fg:      #7B1F35;
   --color-danger-border:  #D4687E;
@@ -78,7 +80,7 @@
   --color-muted-foreground:      var(--color-neutral-600);
   --color-accent:                var(--color-neutral-100);
   --color-accent-foreground:     var(--color-neutral-800);
-  --color-destructive:           var(--color-danger-border);
+  --color-destructive:           var(--color-danger);
   --color-destructive-foreground:#ffffff;
   --color-border:                var(--color-neutral-200);
   --color-input:                 var(--color-neutral-200);

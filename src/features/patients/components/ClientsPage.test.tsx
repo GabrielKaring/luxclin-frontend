@@ -82,4 +82,13 @@ describe("ClientsPage", () => {
     expect(within(card).getByText("11999990000")).toBeInTheDocument();
     expect(within(card).getByText("ana@exemplo.com")).toBeInTheDocument();
   });
+
+  it("mostra a lupa da busca em neutral-500", async () => {
+    mockFetch([{ path: "/api/v1/clients?", body: emptyPage }]);
+
+    const { container } = renderWithProviders(<ClientsPage />);
+
+    await screen.findByText("Nenhum paciente atendido ainda");
+    expect(container.querySelector("svg.lucide-search")).toHaveClass("text-neutral-500");
+  });
 });

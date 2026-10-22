@@ -15,3 +15,17 @@ describe("Button no toque", () => {
     expect(button).not.toHaveClass("min-w-11");
   });
 });
+
+describe("Button destrutivo", () => {
+  it("pinta com o token destrutivo e, desabilitado, esmaece só até 80% de opacidade", () => {
+    render(
+      <Button variant="destructive" disabled>
+        Excluir
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "Excluir" });
+    expect(button).toHaveClass("bg-destructive", "text-destructive-foreground", "disabled:opacity-80");
+    expect(button).not.toHaveClass("disabled:opacity-50");
+  });
+});

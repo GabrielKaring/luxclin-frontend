@@ -706,6 +706,16 @@ describe("SubscriptionView", () => {
   });
 
   describe("cancelamento", () => {
+    it("confirma o cancelamento com o botão destrutivo", async () => {
+      serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+
+      expect(within(dialog).getByRole("button", { name: "Cancelar assinatura" })).toHaveClass("bg-destructive");
+    });
+
     it("lembra até quando a clínica mantém o acesso e não envia sem o motivo", async () => {
       const calls = serveBilling(subscription());
       const user = userEvent.setup();
