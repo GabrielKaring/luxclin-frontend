@@ -33,7 +33,7 @@ import { EquipmentOccupancySummary } from "./EquipmentOccupancySummary";
 
 const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Sessões", "Ocupação hoje", "Ativo", "Ações"];
 
-export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
+export function EquipmentPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawerEquipment, setDrawerEquipment] = useState<Equipment | null>(null);
@@ -134,7 +134,7 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate: () => void }>)
                       icon={<Wrench className="size-6" />}
                       title="Nenhum equipamento cadastrado"
                       message="Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar."
-                      action={<Button onClick={onCreate}>Novo equipamento</Button>}
+                      action={onCreate && <Button onClick={onCreate}>Novo equipamento</Button>}
                     />
                   )}
                 </LuxTd>

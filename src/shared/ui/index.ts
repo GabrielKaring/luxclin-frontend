@@ -108,6 +108,7 @@ export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
 export { FormAlert } from "./components/FormAlert";
 export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
+export { AccessDeniedNotice } from "./components/AccessRestrictionNotice/AccessDeniedNotice";
 export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";
 
 export { ThemeToggle } from "./components/ThemeToggle";
