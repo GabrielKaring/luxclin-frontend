@@ -37,7 +37,12 @@ export function LuxPatientIdentityCard({
               icon={<Phone className="size-4" />}
               value={client.phone ?? "Telefone não informado"}
             />
-            {client.email && <Meta icon={<Mail className="size-4" />} value={client.email} />}
+            {client.email && (
+              <Meta
+                icon={<Mail className="size-4 shrink-0" />}
+                value={<span className="break-all">{client.email}</span>}
+              />
+            )}
             <Meta
               icon={<CalendarDays className="size-4" />}
               value={<PatientSince summary={summary} />}

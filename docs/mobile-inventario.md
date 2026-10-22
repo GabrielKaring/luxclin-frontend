@@ -11,7 +11,7 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **Rolagem horizontal:** além do `document.documentElement.scrollWidth`, foi medida a rolagem do `main` do painel. O shell do painel corta o que passa da largura (`overflow-hidden`) e o `main` rola sozinho, então uma tela pode passar na conta do documento e ainda rolar de lado dentro do `main`. As duas aparecem aqui.
 - **Dados:** banco local com pouco conteúdo (dois pacientes, um procedimento, uma sala, um equipamento, um agendamento). Lista longa, agenda cheia e prontuário com atendimentos não foram exercitados. O cliente não tem agendamento nem histórico.
 - **Rotas com token:** `reset-password`, `set-password`, `confirm-email-change`, `register/patient/confirm`, `onboarding` e `billing/return` foram medidas no estado que o app mostra sem token válido.
-- **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) era da LUX-265 mesmo dentro de tela de outro card; todas foram resolvidas na base responsiva (LUX-265) e saíram das tabelas. Os alvos de toque de "Mostrar senha", dos botões de seção de `/settings`, dos botões do tour e do topo e da navegação do portal também foram resolvidos nela e saíram das tabelas. Linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
+- **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) era da LUX-265 mesmo dentro de tela de outro card; todas foram resolvidas na base responsiva (LUX-265) e saíram das tabelas. Os alvos de toque de "Mostrar senha", dos botões de seção de `/settings`, dos botões do tour e do topo e da navegação do portal também foram resolvidos nela e saíram das tabelas, assim como a rolagem lateral do `main` em `/settings` e no prontuário. Linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
 - **Card `LUX-265`:** é a base responsiva, o card que trouxe este inventário. O que está atribuído a ela é shell ou peça compartilhada e foi resolvido nela, antes dos cards de tela.
 
 ## Resumo por card
@@ -26,6 +26,7 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **Botões de seção de `/settings` (`SettingsNav`), resolvido:** com toque, os botões passam a ter 44px de altura (eram 36). Medido no owner a 320, 375 e 768px, no admin a 375px e no profissional a 320px. Com mouse, a 1280px, continuam com 208x36.
 - **Botões do balão do tour, resolvido:** com toque, o X passa a ter 44x44 (era 32x28), com o ícone no mesmo lugar do balão, e os botões do rodapé passam a ter 44px de altura: "Prosseguir" com 92x44 (era 92x31) e "Voltar", a partir do segundo passo, com 63x44. Medido no owner a 320, 375 e 768px e no admin a 768px. Com mouse, a 1280px, continuam com 32x28, 92x31 e 63x31. O balão encostado na borda a 320px continua com a LUX-266.
 - **Topo e navegação do portal, resolvido:** com toque, o logo do topo passa a ter 44x44 abaixo de 640px (era 20x20) e 161x44 a 768px (era 161x24), com o ícone no mesmo lugar; o nome do cliente passa a ter 107x44 (era 107x20); e os links da navegação a 768px passam a ter 44px de altura (eram 36). O topo continua com 57px de altura. Medido no cliente a 320, 375 e 768px. Com mouse, a 1280px, nada muda.
+- **Rolagem lateral do `main` no painel, resolvido:** a 320, 375 e 390px, nenhuma tela do painel rola de lado, nem o `main` nem o documento. Em `/settings`, a coluna do conteúdo da seção passa a encolher até a largura útil (288 a 320px), em vez de crescer até o conteúdo (311 na Clínica e 310 na Equipe). No cartão "Dados da clínica", "Salvar alterações" desce para baixo do título quando não cabe ao lado dele. Na Equipe, o e-mail longo (`recepcao.inventario@luxclin.app.br`) termina em reticências no cartão do usuário, com o endereço inteiro no `title`. Na Permissões, a matriz rola dentro do próprio quadro (685 para 286 a 320, 341 a 375 e 356 a 390), e o `main` deixa de rolar (era 703); ver "Rolagens horizontais aceitas". No prontuário, "Adicionar alerta" desce para baixo do título do cartão de alertas quando não cabe ao lado dele, e o e-mail do paciente quebra dentro do cartão do paciente, o mesmo de `/patients/[id]`. Medido nos quatro papéis de equipe a 320, 375, 390 e 768px: `main` e documento sem rolagem lateral e nenhum conteúdo para fora do seu quadro. Com mouse, a 1280px, nada muda: título e botão continuam na mesma linha nos dois cartões, e o e-mail do paciente cabe numa linha. A 1024px, o cartão "Dados da clínica" também continua com o título e o botão na mesma linha.
 
 Como a área de toque do interruptor, da caixa e de "Mostrar senha" fica fora da caixa do elemento, a medida do tamanho do elemento continua dando 36x20, 16x16 e 32x32. A prova é o toque: um ponto a 21,5px do centro, acima, abaixo, à esquerda, à direita e nas diagonais, acerta o controle em todas as rotas acima. Nos dias de funcionamento, para o profissional e a recepcionista, o ponto à direita cai no rótulo do dia, que fica ao lado da caixa e está ligado a ela pelo `htmlFor`. Com mouse, a 1280px, nada muda.
 
@@ -40,7 +41,6 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 ### LUX-267: agenda, pacientes e prontuário
 
-- `/patients/[id]/records` a 320px (owner, admin): o `main` rola de lado (362 para 320). O estado vazio do histórico e o cartão de alertas ficam com 346px numa coluna de 288, e o e-mail do paciente vaza o cartão.
 - `/patients/[id]/records` a 320, 375 e 390px: as abas do prontuário rolam de lado e "Antes e depois" fica escondida, sem indicação de que há mais abas.
 - `/patients/[id]` e `/patients/[id]/records`: links "Voltar para pacientes" (152x20) e "Voltar para o paciente" (156x20).
 - `/patients`: o nome do paciente na lista é um link de 20px de altura (33x20 e 109x20 com os nomes do banco local).
@@ -48,9 +48,7 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 ### LUX-268: gestão e configurações
 
-- `/settings?section=permissions` a 320, 375 e 390px: a matriz de permissões alarga o `main` para 703px. A página inteira rola de lado e o texto da seção fica cortado. A 768px cabe.
-- `/settings` (seção Clínica e Equipe) a 320px, owner e admin: o `main` rola de lado (327 para 320 na Clínica, 326 na Equipe). Quem alarga é o conteúdo da seção, a coluna ao lado da navegação: a coluna fica com 311px (Clínica) e 310px (Equipe) numa largura útil de 288. Escondendo a navegação, a rolagem continua igual; escondendo o conteúdo da seção, some. Na Equipe, o que mais pesa é o cartão de usuário com o e-mail longo (`recepcao.inventario@luxclin.app.br`, 220px); na Clínica, o cartão "Dados da clínica" (311px). Na Permissões a mesma coluna fica com 687px, puxada pela tabela da matriz (685px). Profissional e recepcionista, que veem só Clínica e Segurança, não têm essa rolagem.
-- Navegação das seções de `/settings`: rola dentro de si a 320, 375 e 390px (543 para 311, 343 e 358 no owner; 427 para 311, 343 e 358 no admin), sem alargar o `main`.
+- Navegação das seções de `/settings`: rola dentro de si a 320, 375 e 390px (543 para 288, 343 e 358 no owner; 427 para 288, 343 e 358 no admin), sem alargar o `main`.
 - `/financial`: a navegação de período quebra em duas linhas. A 320px, "Mês anterior" e "Mês" ficam numa linha e "Ano" e "Próximo mês" na outra (owner, admin e profissional). A 375 e a 390px, "Próximo mês" cai sozinho na segunda linha (owner e profissional a 375, owner a 390).
 - `/rooms` e `/rooms?tab=equipment` a 320px: as abas "Salas", "Equipamentos" e "Manutenções" rolam de lado.
 
@@ -226,7 +224,7 @@ Medida com o paciente "teste" do banco local.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | O `main` rola de lado (362 para 320): estado vazio do histórico e cartão de alertas com 346px numa coluna de 288; e-mail do paciente vaza o cartão. Abas rolam de lado (655 para 288) e escondem "Antes e depois". "Voltar para o paciente" 156x20. | LUX-267 |
+| 320 | owner, admin | Abas rolam de lado (655 para 288) e escondem "Antes e depois". "Voltar para o paciente" 156x20. | LUX-267 |
 | 375 | owner, admin | Abas rolam de lado (655 para 343). "Voltar para o paciente" 156x20. | LUX-267 |
 | 768 | owner, admin | "Voltar para o paciente" 156x20. | LUX-267 |
 | 320, 375 | professional | "Voltar para o paciente" 156x20. | LUX-267 |
@@ -300,12 +298,12 @@ Uma rota com cinco seções; cada seção foi medida pelo parâmetro `section`. 
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Clínica: o `main` rola de lado (327 para 320); quem alarga é o conteúdo da seção (coluna de 311px), não a navegação. Equipe: o `main` rola de lado (326 para 320), puxado pelo cartão de usuário com e-mail longo, e a busca e os cartões passam da borda. Permissões: a tabela da matriz alarga o `main` para 703px, a página rola de lado e o texto fica cortado. Assinatura (owner): nenhuma. Segurança: nenhuma. Em todas, a navegação das seções rola dentro de si (543 para 311 no owner, 427 para 311 no admin). | LUX-268 |
-| 375 | owner, admin | Permissões: matriz alarga o `main` para 703px. Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). | LUX-268 |
+| 320 | owner, admin | Navegação das seções rola dentro de si (543 para 288 no owner, 427 para 288 no admin). Matriz de permissões rola dentro do próprio quadro, rolagem aceita. | LUX-268 |
+| 375 | owner, admin | Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). Matriz de permissões rola dentro do próprio quadro, rolagem aceita. | LUX-268 |
 | 768 | owner, admin | Nenhuma. A matriz cabe. | LUX-268 |
 | 320, 375, 768 | professional, receptionist | Nenhuma. Veem só Clínica e Segurança. | LUX-268 |
 
-A 390px a matriz de permissões também alarga o `main` (703 para 390), e a navegação das seções rola dentro de si (543 para 358 no owner, 427 para 358 no admin).
+A 390px a matriz de permissões rola dentro do próprio quadro, e a navegação das seções rola dentro de si (543 para 358 no owner, 427 para 358 no admin).
 
 Caixas de seleção e interruptores das seções têm área de toque de 44x44 em todas as larguras, e os botões de seção têm 44px de altura com toque (ver o resumo da base responsiva).
 
@@ -367,6 +365,7 @@ O topo e a navegação do portal não têm quebra nas seis rotas: com toque, o l
 |---|---|---|
 | `/financial`, tabela do extrato de comissões | 320, 375, 768 | Tabela de cinco colunas (data, procedimento, profissional, valor cobrado, comissão) que não se lê empilhada; rola dentro do próprio quadro, e o resto da página fica parado. |
 | `/rooms?tab=equipment`, tabela de equipamentos | 768 | Tabela de seis colunas (nome, modelo, número de série, sala, sessões, ocupação); rola dentro do próprio quadro. |
+| `/settings?section=permissions`, matriz de permissões | 320, 375, 390 | Matriz de permissão por papel (685px), com uma caixa de seleção por papel em cada linha: empilhada, perde a comparação entre os papéis que é o motivo da tela. Rola dentro do próprio quadro (685 para 286 a 320, 341 a 375 e 356 a 390), o resto da página fica parado, e o cabeçalho dos papéis e a coluna das permissões, com o nome quebrando em linhas, continuam legíveis. A 768 cabe; a 1024, com a navegação ao lado, rola dentro do quadro (685 para 494), como já rolava antes. |
 
 Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não entram como aceitas: ficam com o card da tela.
 
@@ -374,4 +373,4 @@ Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não
 |---|---|---|
 | Abas do prontuário (`/patients/[id]/records`) | 320, 375, 390 | Esconde "Antes e depois" sem indicar que há mais abas. LUX-267. |
 | Abas de salas e equipamentos (`/rooms`) | 320 | Passa de 9 a 37px da largura, conforme o papel. LUX-268. |
-| Navegação das seções de `/settings` | 320, 375, 390 | Rola dentro de si (543 para 311 a 320, 543 para 343 a 375 e 543 para 358 a 390, no owner; 427 no admin). Não alarga o `main`. LUX-268. |
+| Navegação das seções de `/settings` | 320, 375, 390 | Rola dentro de si (543 para 288 a 320, 543 para 343 a 375 e 543 para 358 a 390, no owner; 427 no admin). Não alarga o `main`. LUX-268. |

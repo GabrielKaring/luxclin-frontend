@@ -49,7 +49,9 @@ export function UserCard(props: Readonly<UserRowProps>) {
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{user.name}</p>
-          <p className="truncate text-neutral-600">{user.email}</p>
+          <p title={user.email} className="truncate text-neutral-600">
+            {user.email}
+          </p>
           <p className="text-caption">{roleLabel(user.roles?.[0])}</p>
         </div>
         {canManage && (
