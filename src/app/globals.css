@@ -274,3 +274,20 @@
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
+
+@media (pointer: coarse) {
+  .driver-popover.lux-tour .driver-popover-close-btn {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding: 0 0 16px 12px;
+  }
+
+  .driver-popover.lux-tour .driver-popover-footer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

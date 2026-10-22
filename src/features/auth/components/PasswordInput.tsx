@@ -26,7 +26,7 @@ export function PasswordInput({ className, ...props }: Readonly<PasswordInputPro
         aria-controls={props.id}
         disabled={!hydrated}
         onClick={() => setVisible((current) => !current)}
-        className="absolute right-1.5 top-1/2 flex -translate-y-1/2 rounded-sm p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+        className="absolute right-1.5 top-1/2 flex -translate-y-1/2 rounded-sm p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2"
       >
         {visible ? (
           <EyeOff aria-hidden className="size-4" />

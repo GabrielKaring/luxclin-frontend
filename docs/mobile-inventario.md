@@ -11,7 +11,7 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **Rolagem horizontal:** além do `document.documentElement.scrollWidth`, foi medida a rolagem do `main` do painel. O shell do painel corta o que passa da largura (`overflow-hidden`) e o `main` rola sozinho, então uma tela pode passar na conta do documento e ainda rolar de lado dentro do `main`. As duas aparecem aqui.
 - **Dados:** banco local com pouco conteúdo (dois pacientes, um procedimento, uma sala, um equipamento, um agendamento). Lista longa, agenda cheia e prontuário com atendimentos não foram exercitados. O cliente não tem agendamento nem histórico.
 - **Rotas com token:** `reset-password`, `set-password`, `confirm-email-change`, `register/patient/confirm`, `onboarding` e `billing/return` foram medidas no estado que o app mostra sem token válido.
-- **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) era da LUX-265 mesmo dentro de tela de outro card; todas foram resolvidas na base responsiva (LUX-265) e saíram das tabelas. Linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
+- **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) era da LUX-265 mesmo dentro de tela de outro card; todas foram resolvidas na base responsiva (LUX-265) e saíram das tabelas. Os alvos de toque de "Mostrar senha", dos botões de seção de `/settings`, dos botões do tour e do topo e da navegação do portal também foram resolvidos nela e saíram das tabelas. Linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
 - **Card `LUX-265`:** é a base responsiva, o card que trouxe este inventário. O que está atribuído a ela é shell ou peça compartilhada e foi resolvido nela, antes dos cards de tela.
 
 ## Resumo por card
@@ -22,17 +22,21 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **`SelectTrigger` (`select.tsx`), resolvido:** com toque, o gatilho passa a ter 44px de altura (era 40). Medido nos filtros de `/appointments` e nos seletores "Mês", "Ano" e "Filtrar por profissional" de `/financial`, a 320, 375 e 768px. Com mouse, a 1280px, continua com 40px.
 - **Interruptor (`lux-toggle.tsx`), resolvido:** o desenho continua 36x20, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nele. Medido em `/procedures`, `/rooms`, `/rooms?tab=equipment` e na Equipe das configurações, a 320, 375 e 768px.
 - **Caixa de seleção (`checkbox.tsx`), resolvido:** o desenho continua 16x16, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nela. Medido na matriz de permissões, nos dias de funcionamento e no aceite dos termos de `/register`, a 320, 375 e 768px.
+- **Botão "Mostrar senha" (`PasswordInput`), resolvido:** o desenho continua 32x32, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nele, dentro do espaço que o campo já reserva à direita. Medido em `/login` a 320, 375 e 768px pelo mesmo toque a 21,5px do centro. Com mouse, a 1280px, nada muda.
+- **Botões de seção de `/settings` (`SettingsNav`), resolvido:** com toque, os botões passam a ter 44px de altura (eram 36). Medido no owner a 320, 375 e 768px, no admin a 375px e no profissional a 320px. Com mouse, a 1280px, continuam com 208x36.
+- **Botões do balão do tour, resolvido:** com toque, o X passa a ter 44x44 (era 32x28), com o ícone no mesmo lugar do balão, e os botões do rodapé passam a ter 44px de altura: "Prosseguir" com 92x44 (era 92x31) e "Voltar", a partir do segundo passo, com 63x44. Medido no owner a 320, 375 e 768px e no admin a 768px. Com mouse, a 1280px, continuam com 32x28, 92x31 e 63x31. O balão encostado na borda a 320px continua com a LUX-266.
+- **Topo e navegação do portal, resolvido:** com toque, o logo do topo passa a ter 44x44 abaixo de 640px (era 20x20) e 161x44 a 768px (era 161x24), com o ícone no mesmo lugar; o nome do cliente passa a ter 107x44 (era 107x20); e os links da navegação a 768px passam a ter 44px de altura (eram 36). O topo continua com 57px de altura. Medido no cliente a 320, 375 e 768px. Com mouse, a 1280px, nada muda.
 
-Como a área de toque do interruptor e da caixa fica fora da caixa do elemento, a medida do tamanho do elemento continua dando 36x20 e 16x16. A prova é o toque: um ponto a 21,5px do centro, acima, abaixo, à esquerda, à direita e nas diagonais, acerta o controle em todas as rotas acima. Nos dias de funcionamento, para o profissional e a recepcionista, o ponto à direita cai no rótulo do dia, que fica ao lado da caixa e está ligado a ela pelo `htmlFor`. Com mouse, a 1280px, nada muda.
+Como a área de toque do interruptor, da caixa e de "Mostrar senha" fica fora da caixa do elemento, a medida do tamanho do elemento continua dando 36x20, 16x16 e 32x32. A prova é o toque: um ponto a 21,5px do centro, acima, abaixo, à esquerda, à direita e nas diagonais, acerta o controle em todas as rotas acima. Nos dias de funcionamento, para o profissional e a recepcionista, o ponto à direita cai no rótulo do dia, que fica ao lado da caixa e está ligado a ela pelo `htmlFor`. Com mouse, a 1280px, nada muda.
 
 Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item do menu lateral, botão "Sair", X do menu lateral e X do diálogo medem 44x44 com toque.
 
 ### LUX-266: entrada e primeiro acesso
 
-- `/login`: botão "Mostrar senha" com 32x32; links "Esqueci a senha" (99x20) e "Sou paciente" (167x16) abaixo de 44 de altura.
+- `/login`: links "Esqueci a senha" (99x20) e "Sou paciente" (167x16) abaixo de 44 de altura.
 - Todas as telas com o `AuthLayout` (`/login`, `/register`, `/register/patient`, `/forgot-password`, `/reset-password`, `/register/patient/confirm`): links do rodapé "Termos", "Privacidade" e "Ajuda" com 16px de altura.
 - `/forgot-password`, `/reset-password` e `/register/patient/confirm`: link "Voltar para o login" com 112x16.
-- Tour de configuração (abre sozinho no painel, nos quatro papéis de equipe): a 320px o balão encosta na borda direita; em todas as larguras, o X tem 32x28 e "Prosseguir" 92x31. Ver a seção própria abaixo.
+- Tour de configuração (abre sozinho no painel, nos quatro papéis de equipe): a 320px o balão encosta na borda direita. Ver a seção própria abaixo.
 
 ### LUX-267: agenda, pacientes e prontuário
 
@@ -47,15 +51,12 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 - `/settings?section=permissions` a 320, 375 e 390px: a matriz de permissões alarga o `main` para 703px. A página inteira rola de lado e o texto da seção fica cortado. A 768px cabe.
 - `/settings` (seção Clínica e Equipe) a 320px, owner e admin: o `main` rola de lado (327 para 320 na Clínica, 326 na Equipe). Quem alarga é o conteúdo da seção, a coluna ao lado da navegação: a coluna fica com 311px (Clínica) e 310px (Equipe) numa largura útil de 288. Escondendo a navegação, a rolagem continua igual; escondendo o conteúdo da seção, some. Na Equipe, o que mais pesa é o cartão de usuário com o e-mail longo (`recepcao.inventario@luxclin.app.br`, 220px); na Clínica, o cartão "Dados da clínica" (311px). Na Permissões a mesma coluna fica com 687px, puxada pela tabela da matriz (685px). Profissional e recepcionista, que veem só Clínica e Segurança, não têm essa rolagem.
 - Navegação das seções de `/settings`: rola dentro de si a 320, 375 e 390px (543 para 311, 343 e 358 no owner; 427 para 311, 343 e 358 no admin), sem alargar o `main`.
-- `/settings`, todas as seções: os botões de seção ("Clínica", "Equipe", "Permissões", "Assinatura", "Segurança") têm 36px de altura.
 - `/financial`: a navegação de período quebra em duas linhas. A 320px, "Mês anterior" e "Mês" ficam numa linha e "Ano" e "Próximo mês" na outra (owner, admin e profissional). A 375 e a 390px, "Próximo mês" cai sozinho na segunda linha (owner e profissional a 375, owner a 390).
 - `/rooms` e `/rooms?tab=equipment` a 320px: as abas "Salas", "Equipamentos" e "Manutenções" rolam de lado.
 
 ### LUX-269: portal do cliente
 
-- Topo do portal abaixo de 640px: o logo vira só o ícone, um link de 20x20. A 768px o link "Portal do cliente" tem 161x24.
-- Topo do portal, todas as larguras: o nome do cliente é um link de 107x20 para o perfil.
-- Navegação do portal a 768px: a barra deixa de ficar no rodapé e vira uma linha de links com 36px de altura ("Início", "Consultas", "Histórico", "Privacidade"). Abaixo de 640px, a barra do rodapé tem alvos de 44px ou mais.
+- Nenhuma quebra pendente. O topo e a navegação do portal foram resolvidos na base responsiva (ver o resumo dela).
 
 ### Para o Gabriel decidir
 
@@ -67,9 +68,10 @@ Abre sozinho no painel para os quatro papéis de equipe e volta a cada carga de 
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional, receptionist | Balão de 310px encostado na borda direita (10 a 320), sem margem desse lado. Botão de fechar com 32x28 e "Prosseguir" com 92x31. | LUX-266 |
-| 375 | owner, admin, professional, receptionist | Botão de fechar com 32x28 e "Prosseguir" com 92x31. | LUX-266 |
-| 768 | owner, admin, professional, receptionist | Botão de fechar com 32x28 e "Prosseguir" com 92x31. | LUX-266 |
+| 320 | owner, admin, professional, receptionist | Balão de 310px encostado na borda direita (10 a 320), sem margem desse lado. | LUX-266 |
+| 375, 768 | owner, admin, professional, receptionist | Nenhuma. | LUX-266 |
+
+Com toque, o X tem 44x44 e os botões do rodapé têm 44px de altura em todas as larguras (ver o resumo da base responsiva).
 
 ## Rotas públicas
 
@@ -85,7 +87,7 @@ Com sessão, a recepcionista vai para `/dashboard` e o cliente para `/portal` em
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | "Mostrar senha" 32x32; "Esqueci a senha" 99x20; "Sou paciente" 167x16; rodapé "Termos" 42x16, "Privacidade" 68x16, "Ajuda" 33x16. Link "Cadastre sua clínica" em frase (125x16). | LUX-266 |
+| 320 | visitante | "Esqueci a senha" 99x20; "Sou paciente" 167x16; rodapé "Termos" 42x16, "Privacidade" 68x16, "Ajuda" 33x16. Link "Cadastre sua clínica" em frase (125x16). | LUX-266 |
 | 375 | visitante | As mesmas da 320. | LUX-266 |
 | 768 | visitante | As mesmas da 320. | LUX-266 |
 
@@ -298,14 +300,14 @@ Uma rota com cinco seções; cada seção foi medida pelo parâmetro `section`. 
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Clínica: o `main` rola de lado (327 para 320); quem alarga é o conteúdo da seção (coluna de 311px), não a navegação. Equipe: o `main` rola de lado (326 para 320), puxado pelo cartão de usuário com e-mail longo, e a busca e os cartões passam da borda. Permissões: a tabela da matriz alarga o `main` para 703px, a página rola de lado e o texto fica cortado. Assinatura (owner): nenhuma além dos botões de seção. Segurança: nenhuma além dos botões de seção. Em todas, botões de seção com 36px de altura, e a navegação das seções rola dentro de si (543 para 311 no owner, 427 para 311 no admin). | LUX-268 |
-| 375 | owner, admin | Permissões: matriz alarga o `main` para 703px. Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). Botões de seção com 36px. | LUX-268 |
-| 768 | owner, admin | Botões de seção com 36px. A matriz cabe. | LUX-268 |
-| 320, 375, 768 | professional, receptionist | Veem só Clínica e Segurança. Botões de seção "Clínica" (89x36) e "Segurança" (115x36). | LUX-268 |
+| 320 | owner, admin | Clínica: o `main` rola de lado (327 para 320); quem alarga é o conteúdo da seção (coluna de 311px), não a navegação. Equipe: o `main` rola de lado (326 para 320), puxado pelo cartão de usuário com e-mail longo, e a busca e os cartões passam da borda. Permissões: a tabela da matriz alarga o `main` para 703px, a página rola de lado e o texto fica cortado. Assinatura (owner): nenhuma. Segurança: nenhuma. Em todas, a navegação das seções rola dentro de si (543 para 311 no owner, 427 para 311 no admin). | LUX-268 |
+| 375 | owner, admin | Permissões: matriz alarga o `main` para 703px. Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). | LUX-268 |
+| 768 | owner, admin | Nenhuma. A matriz cabe. | LUX-268 |
+| 320, 375, 768 | professional, receptionist | Nenhuma. Veem só Clínica e Segurança. | LUX-268 |
 
 A 390px a matriz de permissões também alarga o `main` (703 para 390), e a navegação das seções rola dentro de si (543 para 358 no owner, 427 para 358 no admin).
 
-Caixas de seleção e interruptores das seções têm área de toque de 44x44 em todas as larguras (ver o resumo da base responsiva).
+Caixas de seleção e interruptores das seções têm área de toque de 44x44 em todas as larguras, e os botões de seção têm 44px de altura com toque (ver o resumo da base responsiva).
 
 ### `/billing`
 
@@ -341,12 +343,7 @@ Medido com o cliente da clínica de desenvolvimento, sem agendamento nem histór
 
 Abaixo de 640px a navegação do portal fica numa barra fixa no rodapé, com alvos de 44px ou mais. Rolada a página até o fim, o último conteúdo fica acima da barra (472 para o topo da barra em 513, a 320x568; 571 para 612, a 375x667). Em nenhuma rota do portal a página ou o `main` rola de lado.
 
-Quebras comuns às seis rotas, do topo e da navegação do portal:
-
-| Largura | Quebras | Card |
-|---|---|---|
-| 320, 375 | Logo do topo é um link de 20x20 (só o ícone). Nome do cliente no topo é um link de 107x20. | LUX-269 |
-| 768 | Link "Portal do cliente" com 161x24. Nome do cliente com 107x20. Links da navegação ("Início", "Consultas", "Histórico", "Privacidade") com 36px de altura. | LUX-269 |
+O topo e a navegação do portal não têm quebra nas seis rotas: com toque, o logo, o nome do cliente e os links da navegação a 768px têm 44px de altura ou mais (ver o resumo da base responsiva).
 
 | Rota | Larguras | Papéis | Quebras próprias | Card |
 |---|---|---|---|---|
