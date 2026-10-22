@@ -21,7 +21,7 @@ export function LuxPatientIdentityCard({
     <Card className="p-6">
       <div className="flex flex-wrap items-start gap-5">
         <LuxAvatar name={client.full_name} size="xl" color={avatarColor(client.full_name)} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 sm:basis-64">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-h1">{client.full_name}</h1>
             {client.is_vip && <LuxBadge variant="primary">VIP</LuxBadge>}
@@ -50,7 +50,7 @@ export function LuxPatientIdentityCard({
           </div>
         </div>
         {actions && (
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+          <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
             {actions}
           </div>
         )}

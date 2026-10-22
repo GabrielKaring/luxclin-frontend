@@ -119,7 +119,7 @@ export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
               </Button>
             )}
             {canRemove && client.is_active && (
-              <p className="w-full text-caption">Inative o paciente para poder excluí-lo.</p>
+              <p className="w-0 min-w-full text-caption">Inative o paciente para poder excluí-lo.</p>
             )}
           </>
         }

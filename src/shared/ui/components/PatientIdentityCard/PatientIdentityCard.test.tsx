@@ -26,9 +26,39 @@ const CLIENT: Client = {
 describe("LuxPatientIdentityCard", () => {
   it("quebra o e-mail longo do paciente em qualquer ponto para caber no cartão", () => {
     renderWithProviders(
-      <LuxPatientIdentityCard client={CLIENT} summary={{ isLoading: true, isError: false }} />,
+      <LuxPatientIdentityCard
+        client={CLIENT}
+        summary={{ isLoading: true, isError: false }}
+      />,
     );
 
     expect(screen.getByText(LONG_EMAIL)).toHaveClass("break-all");
+  });
+
+  it("reserva à coluna do nome uma base de largura a partir do sm, sem impedir que ela encolha", () => {
+    renderWithProviders(
+      <LuxPatientIdentityCard
+        client={CLIENT}
+        summary={{ isLoading: true, isError: false }}
+      />,
+    );
+
+    const nameColumn = screen.getByRole("heading", { name: "Maria Aparecida" })
+      .parentElement?.parentElement;
+    expect(nameColumn).toHaveClass("min-w-0", "flex-1", "sm:basis-64");
+  });
+
+  it("limita a caixa de ações à largura do cartão", () => {
+    renderWithProviders(
+      <LuxPatientIdentityCard
+        client={CLIENT}
+        summary={{ isLoading: true, isError: false }}
+        actions={<button type="button">Editar</button>}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Editar" }).parentElement,
+    ).toHaveClass("max-w-full");
   });
 });

@@ -68,10 +68,12 @@ describe("ClientProfile, exclusão do paciente", () => {
     expect(screen.queryByText("Inative o paciente para poder excluí-lo.")).not.toBeInTheDocument();
   });
 
-  it("com o paciente ativo, não oferece excluir e orienta a inativar antes", async () => {
+  it("com o paciente ativo, não oferece excluir e orienta a inativar antes, numa linha própria que não alarga as ações", async () => {
     renderProfile(["patients.delete"], { client: { ...ANA, is_active: true } });
 
-    expect(await screen.findByText("Inative o paciente para poder excluí-lo.")).toBeInTheDocument();
+    const note = await screen.findByText("Inative o paciente para poder excluí-lo.");
+    expect(note).toHaveClass("w-0", "min-w-full");
+    expect(note).not.toHaveClass("w-full");
     expect(screen.queryByRole("button", { name: "Excluir paciente" })).not.toBeInTheDocument();
   });
 
