@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 export const professionalProfileFields = {
@@ -23,4 +24,9 @@ export function professionalProfilePayload(data: ProfessionalProfileValues) {
     council_registration: data.council_registration.trim() || null,
     procedure_ids: data.procedure_ids,
   };
+}
+
+export function invalidateTeamAndProcedures(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["professionals"] });
+  queryClient.invalidateQueries({ queryKey: ["procedures"] });
 }

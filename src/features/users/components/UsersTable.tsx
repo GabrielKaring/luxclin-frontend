@@ -23,6 +23,7 @@ import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { isOwner, toStaffRole, type User } from "@/shared/types/user";
 import { useUpdateUser, useUsers } from "../hooks/useUsers";
+import { activeToggleOpensEdit } from "../lib/roles";
 import { useMe } from "@/shared/hooks/useMe";
 import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
@@ -43,6 +44,7 @@ export function UsersTable() {
     useSearchFilter();
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [editActive, setEditActive] = useState(true);
   const [togglingIds, setTogglingIds] = useState<string[]>([]);
 
   const { data, isLoading, isError, isFetching, refetch } = useUsers(debouncedSearch, page);
@@ -50,6 +52,10 @@ export function UsersTable() {
 
   async function toggleActive(user: User) {
     const activating = !user.is_active;
+    if (activeToggleOpensEdit(user)) {
+      openEdit(user, activating);
+      return;
+    }
     setTogglingIds((ids) => [...ids, user.id]);
 
     try {
@@ -74,8 +80,9 @@ export function UsersTable() {
     setModalMode("create");
   }
 
-  function openEdit(user: User) {
+  function openEdit(user: User, isActive = user.is_active) {
     setSelectedUser(user);
+    setEditActive(isActive);
     setModalMode("edit");
   }
 
@@ -202,7 +209,7 @@ export function UsersTable() {
 
       {modalMode === "create" && <CreateUserModal onClose={closeModal} />}
       {modalMode === "edit" && selectedUser && (
-        <EditUserModal user={selectedUser} onClose={closeModal} />
+        <EditUserModal user={selectedUser} isActive={editActive} onClose={closeModal} />
       )}
     </div>
   );

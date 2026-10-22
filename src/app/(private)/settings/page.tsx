@@ -50,6 +50,8 @@ function teamSection(managesUsers: boolean, managesTeam: boolean) {
         {managesTeam && (
           <Link
             href="/settings?section=permissions"
+            replace
+            scroll={false}
             className="text-body-sm font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
           >
             Ver o que cada papel pode fazer

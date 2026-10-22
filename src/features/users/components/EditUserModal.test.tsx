@@ -152,15 +152,6 @@ describe("EditUserModal no papel", () => {
     expect(screen.getByLabelText("Registro profissional")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Procedimentos que realiza" })).toBeInTheDocument();
   });
-
-  it("quem não é owner vê o papel de um Proprietário só para leitura", async () => {
-    const { client } = renderEdit(staff("u2", "owner"), { actorRole: "admin" });
-    await waitForMe(client);
-
-    expect(screen.queryByRole("combobox", { name: "Papel" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Papel")).toBeDisabled();
-    expect(screen.getByLabelText("Papel")).toHaveValue("Proprietário");
-  });
 });
 
 describe("EditUserModal nos campos de perfil", () => {
@@ -260,6 +251,29 @@ describe("EditUserModal na resposta do servidor", () => {
       within(screen.getByRole("group", { name: "Procedimentos que realiza" })).getByText("O procedimento selecionado é inválido."),
     ).toBeInTheDocument();
     expect(toastCount()).toBe(0);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("422 misto põe a função no campo, a primeira mensagem dos procedimentos no grupo e o resto num toast", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderEdit(staff("u2", "professional"), {
+      put: validationError({
+        job_title: ["A função é obrigatória."],
+        "procedure_ids.0": ["O primeiro procedimento é inválido."],
+        "procedure_ids.1": ["O segundo procedimento é inválido."],
+        email: ["Este e-mail já está em uso."],
+      }),
+    });
+
+    await type(user, "Função *", "Esteticista");
+    await save(user);
+
+    expect(await within(fieldOf("Função *")).findByText("A função é obrigatória.")).toBeInTheDocument();
+    const procedures = screen.getByRole("group", { name: "Procedimentos que realiza" });
+    expect(within(procedures).getByText("O primeiro procedimento é inválido.")).toBeInTheDocument();
+    expect(within(procedures).queryByText("O segundo procedimento é inválido.")).not.toBeInTheDocument();
+    await waitFor(() => expect(toastCount()).toBe(1));
+    expect(screen.getByText("Este e-mail já está em uso.")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 

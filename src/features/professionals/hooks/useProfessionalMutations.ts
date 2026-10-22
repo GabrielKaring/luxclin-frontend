@@ -1,18 +1,21 @@
 "use client";
 
-import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import {
   api,
   fieldSaveError,
-  notifyFieldSaveError,
   parseApiError,
   showFieldSaveErrors,
   type FieldSaveErrorMessages,
 } from "@/shared/api";
+import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
 import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
-import { professionalProfilePayload } from "@/shared/lib/professional-profile";
+import {
+  invalidateTeamAndProcedures,
+  professionalProfilePayload,
+} from "@/shared/lib/professional-profile";
 import { AGENDA_KEY, AVAILABILITY_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import type { Professional } from "@/shared/types/professional";
 import type { ProfessionalSchema } from "../schemas";
@@ -39,11 +42,6 @@ export function showProfessionalFieldErrors(
 
 function profilePayload(data: ProfessionalSchema) {
   return { name: data.name, ...professionalProfilePayload(data) };
-}
-
-function invalidateTeamAndProcedures(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: ["professionals"] });
-  queryClient.invalidateQueries({ queryKey: ["procedures"] });
 }
 
 async function readProfessional(response: Response): Promise<Professional> {

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { User } from "@/shared/types/user";
 import { mockFetch } from "../../../../tests/support/fetch";
@@ -34,15 +34,25 @@ function staff(id: string, name: string, role: string): User {
 const ME = staff("u1", "Gabriel", "owner");
 const COLLEAGUE = staff("u2", "Bia", "receptionist");
 
-function renderUsers(permissions: string[]) {
+function renderUsers(permissions: string[], { me = ME, others = [COLLEAGUE] }: { me?: User; others?: User[] } = {}) {
+  const users = [me, ...others];
   mockFetch([
-    { path: "/api/proxy/api/v1/me", body: { data: ME } },
+    { path: "/api/proxy/api/v1/me", body: { data: me } },
     {
       path: "/api/proxy/api/v1/users",
-      body: { data: [ME, COLLEAGUE], meta: { current_page: 1, last_page: 1, per_page: 15, total: 2 } },
+      body: { data: users, meta: { current_page: 1, last_page: 1, per_page: 15, total: users.length } },
     },
   ]);
   renderWithProviders(<UsersTable />, { permissions });
+}
+
+async function rowOf(name: string) {
+  const table = await screen.findByRole("table", { name: "Usuários da clínica" });
+  return (await within(table).findByText(name)).closest("tr") as HTMLElement;
+}
+
+function putCalls(): unknown[] {
+  return (globalThis.fetch as jest.Mock).mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "PUT");
 }
 
 async function colleagueCard() {
@@ -76,5 +86,33 @@ describe("UsersTable no card do celular", () => {
 
     await user.click(within(card).getByRole("button", { name: "Editar Bia" }));
     expect(await screen.findByRole("dialog", { name: "Editar usuário" })).toBeInTheDocument();
+  });
+});
+
+describe("UsersTable na tabela", () => {
+  it("a chave de ativo de Profissional sem perfil abre a edição com o ativo já no estado pretendido e não salva sozinha", async () => {
+    const user = userEvent.setup();
+    renderUsers(["users.manage"], { others: [staff("u3", "Carla", "professional")] });
+
+    const row = await rowOf("Carla");
+    const toggle = await within(row).findByRole("switch", { name: "Usuário ativo: Carla" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await user.click(toggle);
+
+    const dialog = await screen.findByRole("dialog", { name: "Editar usuário" });
+    expect(within(dialog).getByRole("checkbox", { name: "Usuário ativo" })).not.toBeChecked();
+    expect(within(dialog).getByLabelText("Função *")).toBeInTheDocument();
+    expect(putCalls()).toEqual([]);
+  });
+
+  it("quem não é owner não edita nem desativa um Proprietário e vê o motivo", async () => {
+    renderUsers(["users.manage"], { me: staff("u1", "Gabriel", "admin"), others: [staff("u4", "Dona", "owner")] });
+
+    const row = await rowOf("Dona");
+    const edit = within(row).getByRole("button", { name: "Editar Dona" });
+
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Só o proprietário pode alterar outro proprietário."));
+    expect(edit).toBeDisabled();
+    expect(within(row).getByRole("switch", { name: "Usuário ativo: Dona" })).toBeDisabled();
   });
 });

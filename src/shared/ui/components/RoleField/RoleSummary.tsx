@@ -32,6 +32,10 @@ function GrantedPermissions({ matrix, role }: Readonly<{ matrix: PermissionMatri
   );
 }
 
+function roleIsAdjustable(matrix: PermissionMatrix | undefined, role: string): boolean {
+  return matrix?.roles.find((entry) => entry.name === role)?.editable !== false;
+}
+
 export function RoleSummary({ role }: Readonly<{ role: string }>) {
   const headingId = useId();
   const managesTeam = useCan("settings.manage-team");
@@ -63,9 +67,11 @@ export function RoleSummary({ role }: Readonly<{ role: string }>) {
 
       {matrix && <GrantedPermissions matrix={matrix} role={role} />}
 
-      <p className="text-caption text-neutral-600">
-        As permissões são do papel: ajustá-las vale para todos com este papel.
-      </p>
+      {roleIsAdjustable(matrix, role) && (
+        <p className="text-caption text-neutral-600">
+          As permissões são do papel: ajustá-las vale para todos com este papel.
+        </p>
+      )}
     </section>
   );
 }

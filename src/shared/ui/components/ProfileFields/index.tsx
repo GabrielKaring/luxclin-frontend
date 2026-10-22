@@ -17,8 +17,22 @@ export interface ProfileFieldsProps<T extends ProfileFormValues> {
   jobTitleHint?: string;
 }
 
-function FieldError({ message }: Readonly<{ message?: string }>) {
-  return message ? <p className="text-body-sm text-danger-fg">{message}</p> : null;
+function FieldError({ id, message }: Readonly<{ id?: string; message?: string }>) {
+  return message ? (
+    <p id={id} className="text-body-sm text-danger-fg">
+      {message}
+    </p>
+  ) : null;
+}
+
+function jobTitleDescription(
+  hintId: string,
+  errorId: string,
+  hasHint: boolean,
+  hasError: boolean,
+): string | undefined {
+  if (hasError) return errorId;
+  return hasHint ? hintId : undefined;
 }
 
 export function ProfileFields<T extends ProfileFormValues>({
@@ -31,6 +45,7 @@ export function ProfileFields<T extends ProfileFormValues>({
   const jobTitleId = `${idPrefix}-job-title`;
   const registrationId = `${idPrefix}-registration`;
   const hintId = `${jobTitleId}-hint`;
+  const errorId = `${jobTitleId}-error`;
 
   return (
     <>
@@ -50,14 +65,19 @@ export function ProfileFields<T extends ProfileFormValues>({
                 suggestions={jobTitleSuggestions}
                 placeholder="Ex: Esteticista"
                 aria-invalid={!!fieldState.error}
-                aria-describedby={jobTitleHint ? hintId : undefined}
+                aria-describedby={jobTitleDescription(
+                  hintId,
+                  errorId,
+                  !!jobTitleHint,
+                  !!fieldState.error,
+                )}
               />
               {jobTitleHint && !fieldState.error && (
                 <p id={hintId} className="text-caption text-neutral-600">
                   {jobTitleHint}
                 </p>
               )}
-              <FieldError message={fieldState.error?.message} />
+              <FieldError id={errorId} message={fieldState.error?.message} />
             </div>
           )}
         />

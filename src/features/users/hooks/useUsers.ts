@@ -2,9 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, fieldSaveError, notifyFieldSaveError, showFieldSaveErrors } from "@/shared/api";
+import { api, fieldSaveError, showFieldSaveErrors } from "@/shared/api";
+import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
 import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
-import { professionalProfilePayload } from "@/shared/lib/professional-profile";
+import {
+  invalidateTeamAndProcedures,
+  professionalProfilePayload,
+} from "@/shared/lib/professional-profile";
 import type { User } from "@/shared/types/user";
 import { createsProfile } from "../lib/roles";
 import type { CreateUserSchema, RoleProfileValues, UpdateUserSchema } from "../schemas";
@@ -92,8 +96,7 @@ export function useCreateUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["professionals"] });
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateTeamAndProcedures(queryClient);
       toast.success("Convite enviado com sucesso.", { action: adjustPermissions });
     },
     onError: notifyFieldSaveError,
@@ -119,8 +122,7 @@ export function useUpdateUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["professionals"] });
-      queryClient.invalidateQueries({ queryKey: ["procedures"] });
+      invalidateTeamAndProcedures(queryClient);
     },
   });
 }

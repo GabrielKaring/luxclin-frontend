@@ -55,6 +55,7 @@ const MATRIX: FakeRoute = {
         { name: "professional", editable: true, permissions: ["appointments.view-own"] },
         { name: "receptionist", editable: true, permissions: [] },
         { name: "admin", editable: true, permissions: [] },
+        { name: "owner", editable: false, permissions: ["appointments.view-own"] },
       ],
     },
   },
@@ -131,6 +132,8 @@ async function fillContact(user: ReturnType<typeof userEvent.setup>) {
   await type(user, "E-mail", "bia@clinica.com");
 }
 
+const ADJUSTABLE_FOOTER = "As permissões são do papel: ajustá-las vale para todos com este papel.";
+
 const PROFILE_KEYS = ["job_title", "council_registration", "procedure_ids"];
 
 beforeAll(() => {
@@ -149,7 +152,8 @@ beforeEach(() => {
 });
 
 describe("CreateUserModal no papel", () => {
-  it("owner logado pode convidar Proprietário e vê o resumo do papel", async () => {
+  it("owner logado pode convidar Proprietário, cujo resumo não diz que as permissões são ajustáveis", async () => {
+    const user = userEvent.setup();
     renderInvite({ actorRole: "owner" });
 
     const role = screen.getByRole("combobox", { name: "Papel" });
@@ -157,6 +161,13 @@ describe("CreateUserModal no papel", () => {
     expect(await within(role).findByRole("option", { name: "Proprietário" })).toBeInTheDocument();
     expect(role).toHaveValue("professional");
     expect(await screen.findByRole("heading", { name: "O que Profissional pode fazer nesta clínica" })).toBeInTheDocument();
+    expect(await screen.findByText(ADJUSTABLE_FOOTER)).toBeInTheDocument();
+
+    await user.selectOptions(role, "owner");
+
+    expect(screen.getByRole("heading", { name: "O que Proprietário pode fazer nesta clínica" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Agenda" })).toHaveTextContent("Ver a própria agenda");
+    expect(screen.queryByText(ADJUSTABLE_FOOTER)).not.toBeInTheDocument();
   });
 
   it("quem não é owner não vê Proprietário entre os papéis", async () => {
@@ -169,14 +180,14 @@ describe("CreateUserModal no papel", () => {
     ).toEqual(["Administrador", "Profissional", "Recepcionista"]);
   });
 
-  it("Recepcionista mostra o aviso sobre prontuário e comissão com o atalho para Permissões", async () => {
+  it("Recepcionista sem permissões na matriz mostra o resumo vazio e, no convite, sem o aviso de prontuário e comissão", async () => {
     const user = userEvent.setup();
     renderInvite();
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "receptionist");
 
-    expect(screen.getByText(/A recepcionista que atende só abre o prontuário/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Permissões" })).toHaveAttribute("href", "/settings?section=permissions");
+    expect(await screen.findByText("Este papel não tem permissões nesta clínica.")).toBeInTheDocument();
+    expect(screen.queryByText(/A recepcionista que atende/)).not.toBeInTheDocument();
   });
 });
 
@@ -328,7 +339,9 @@ describe("CreateUserModal na resposta do servidor", () => {
   it("sucesso fecha, invalida usuários, profissionais e procedimentos e o toast leva a Permissões", async () => {
     const user = userEvent.setup();
     const { client, onClose } = renderInvite({ post: CREATED });
-    for (const key of [["users"], ["professionals"], ["procedures", "catalog"]]) client.setQueryData(key, { data: [] });
+    client.setQueryData(["users"], { data: [] });
+    client.setQueryData(["professionals"], []);
+    client.setQueryData(["procedures", "catalog"], { data: [] });
 
     await fillContact(user);
     await type(user, "Função *", "Esteticista");

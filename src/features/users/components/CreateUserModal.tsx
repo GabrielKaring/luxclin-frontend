@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMe } from "@/shared/hooks/useMe";
 import { ASSIGNABLE_ROLES, STAFF_ROLES, isOwner } from "@/shared/types/user";
@@ -89,12 +89,12 @@ export function CreateUserModal({ onClose }: Readonly<Props>) {
           )}
         </div>
 
-        <RoleProfileFields
-          control={form.control}
-          idPrefix="user"
-          roles={isOwner(me?.data.roles) ? STAFF_ROLES : ASSIGNABLE_ROLES}
-          roleError={form.formState.errors.role?.message}
-        />
+        <FormProvider {...form}>
+          <RoleProfileFields
+            idPrefix="user"
+            roles={isOwner(me?.data.roles) ? STAFF_ROLES : ASSIGNABLE_ROLES}
+          />
+        </FormProvider>
       </form>
     </LuxDrawer>
   );

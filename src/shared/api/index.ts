@@ -8,7 +8,6 @@ export { parseFieldErrors } from "./parseFieldErrors";
 export {
   FieldSaveError,
   fieldSaveError,
-  notifyFieldSaveError,
   showFieldSaveErrors,
   type FieldSaveErrorMessages,
 } from "./fieldSaveError";

@@ -291,7 +291,7 @@ describe("ProfessionalFormDrawer no cadastro", () => {
 });
 
 describe("ProfessionalFormDrawer na edição", () => {
-  it("perfil sem função deixa o campo vazio, pede a função e não salva sem ela", async () => {
+  it("perfil sem função deixa o campo vazio, pede a função ligada ao campo e não salva sem ela", async () => {
     mockFetch([PROCEDURES, MATRIX_ROUTE]);
     const user = userEvent.setup();
     renderDrawer({ editing: professional({ role: "owner", job_title: null }) });
@@ -303,6 +303,7 @@ describe("ProfessionalFormDrawer na edição", () => {
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(await screen.findByText("Função é obrigatória")).toBeInTheDocument();
+    expect(screen.getByLabelText("Função *")).toHaveAccessibleDescription("Função é obrigatória");
     expect((globalThis.fetch as jest.Mock).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
   });
 

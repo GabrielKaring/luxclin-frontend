@@ -1,9 +1,9 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { notifyFieldSaveError } from "@/shared/api";
+import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
 import { Button, Checkbox, Input, Label, LuxDrawer } from "@/shared/ui";
 import {
   ASSIGNABLE_ROLES,
@@ -21,23 +21,21 @@ const FORM_ID = "user-edit-form";
 
 interface Props {
   user: User;
+  isActive?: boolean;
   onClose: () => void;
 }
 
-export function EditUserModal({ user, onClose }: Readonly<Props>) {
+export function EditUserModal({ user, isActive = user.is_active, onClose }: Readonly<Props>) {
   const updateMutation = useUpdateUser();
   const { data: me } = useMe();
-  const actorIsOwner = isOwner(me?.data.roles);
-  const targetIsOwner = isOwner(user.roles);
-  const roleIsReadOnly = targetIsOwner && !actorIsOwner;
-  const roleOptions = actorIsOwner ? STAFF_ROLES : ASSIGNABLE_ROLES;
+  const roleOptions = isOwner(me?.data.roles) ? STAFF_ROLES : ASSIGNABLE_ROLES;
 
   const form = useForm<UpdateUserSchema>({
     resolver: zodResolver(updateUserSchema(user.is_professional)),
     defaultValues: {
       name: user.name,
       role: toStaffRole(user.roles[0]),
-      is_active: user.is_active,
+      is_active: isActive,
       is_professional: false,
       job_title: "",
       council_registration: "",
@@ -108,14 +106,9 @@ export function EditUserModal({ user, onClose }: Readonly<Props>) {
           />
         </div>
 
-        <RoleProfileFields
-          control={form.control}
-          idPrefix="edit"
-          roles={roleOptions}
-          roleError={form.formState.errors.role?.message}
-          roleReadOnly={roleIsReadOnly}
-          hasProfile={user.is_professional}
-        />
+        <FormProvider {...form}>
+          <RoleProfileFields idPrefix="edit" roles={roleOptions} hasProfile={user.is_professional} />
+        </FormProvider>
 
         <div className="flex items-center gap-3">
           <Controller

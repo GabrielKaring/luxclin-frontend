@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 import { codeMatches } from "@/shared/lib/http-error";
 import { FORBIDDEN } from "@/shared/lib/http-status";
 import { errorBody, parseApiError } from "./parseApiError";
@@ -60,8 +59,4 @@ export function showFieldSaveErrors<F extends string>(
     const message = (error as FieldSaveError<F>).fields[field];
     if (message) setError(field, { message });
   }
-}
-
-export function notifyFieldSaveError(err: Error) {
-  if (!(err instanceof FieldSaveError) || err.notify) toast.error(err.message);
 }

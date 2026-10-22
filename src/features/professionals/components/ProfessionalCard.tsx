@@ -29,7 +29,7 @@ export function ProfessionalCard({
   const viewsAgenda = useCan("appointments.view-all");
   const timeZone = useClinicTimezone();
   const status = professionalStatus(professional, timeZone);
-  const role = roleLine(professional);
+  const jobLine = roleLine(professional);
   const query = `?professional=${encodeURIComponent(professional.id)}`;
 
   const figures = [
@@ -54,7 +54,7 @@ export function ProfessionalCard({
               Papel: {roleLabel(professional.role)}
             </p>
           )}
-          {role && <p className="text-body-sm mt-0.5 text-neutral-600">{role}</p>}
+          {jobLine && <p className="text-body-sm mt-0.5 text-neutral-600">{jobLine}</p>}
           {professional.specialties.length > 0 && (
             <ul aria-label="Especialidades" className="mt-2 flex flex-wrap gap-1.5">
               {professional.specialties.map((specialty) => (

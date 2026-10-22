@@ -71,6 +71,8 @@ export function PermissionMatrixSection() {
           {seesTeam ? (
             <Link
               href="/settings?section=team"
+              replace
+              scroll={false}
               className="font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
             >
               Equipe

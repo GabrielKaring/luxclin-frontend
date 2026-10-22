@@ -100,7 +100,7 @@ export { ControlledSelect } from "./components/ControlledSelect";
 export { PaginatedPicker, PaginatedSelect } from "./components/PaginatedSelect";
 export type { PaginatedSelectSource, SelectOption } from "./components/PaginatedSelect";
 export { NativeSelect } from "./components/NativeSelect";
-export { ReceptionistNotice, RoleField, RoleSummary } from "./components/RoleField";
+export { RoleField, RoleSummary } from "./components/RoleField";
 export type { RoleFieldProps } from "./components/RoleField";
 export { ProfileFields } from "./components/ProfileFields";
 export type { ProfileFieldsProps } from "./components/ProfileFields";

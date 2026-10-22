@@ -48,6 +48,11 @@ describe("tourSteps", () => {
     {
       permissions: ["users.view"],
       description:
+        "Ajustes disponíveis para o seu perfil, como as preferências e a segurança da sua conta. Em Equipe você vê as pessoas da clínica e o papel de cada uma.",
+    },
+    {
+      permissions: ["users.view", "users.manage"],
+      description:
         "Ajustes disponíveis para o seu perfil, como as preferências e a segurança da sua conta. Em Equipe você convida as pessoas da clínica e escolhe o papel de cada uma.",
     },
     {
@@ -61,11 +66,26 @@ describe("tourSteps", () => {
     expect(settings.description).toBe(description);
   });
 
-  it("explica no passo Profissionais que o papel é escolhido no cadastro e ajustado em Configurações > Permissões", () => {
-    const professionals = tourSteps(["professionals.view"]).find((step) => step.target === "/professionals");
+  it.each([
+    {
+      permissions: ["professionals.view"],
+      description:
+        "Veja a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+    },
+    {
+      permissions: ["professionals.view", "professionals.manage"],
+      description:
+        "Cadastre a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+    },
+    {
+      permissions: ["professionals.view", "professionals.manage", "users.manage", "settings.manage-team"],
+      description:
+        "Cadastre a equipe que atende na clínica. Ao cadastrar, você escolhe o papel de cada pessoa. O que cada papel pode fazer se ajusta em Configurações > Permissões. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+    },
+  ])("no passo Profissionais só fala de cadastrar, escolher o papel e ajustar Permissões a quem pode $permissions", ({ permissions, description }) => {
+    const professionals = tourSteps(permissions).find((step) => step.target === "/professionals");
 
-    expect(professionals?.description).toMatch(/escolha o papel de cada pessoa/);
-    expect(professionals?.description).toMatch(/o que cada papel pode fazer se ajusta em Configurações > Permissões/);
+    expect(professionals?.description).toBe(description);
   });
 
   it("explica no passo Pacientes que ele vem antes da Agenda porque o agendamento escolhe um paciente cadastrado", () => {

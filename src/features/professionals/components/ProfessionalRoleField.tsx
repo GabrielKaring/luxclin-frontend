@@ -3,8 +3,9 @@
 import { type Control, Controller } from "react-hook-form";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { ASSIGNABLE_ROLES } from "@/shared/types/user";
-import { ReceptionistNotice, RoleField } from "@/shared/ui";
+import { RoleField } from "@/shared/ui";
 import type { ProfessionalSchema } from "../schemas";
+import { ReceptionistNotice } from "./ReceptionistNotice";
 
 interface ProfessionalRoleFieldProps {
   control: Control<ProfessionalSchema>;
