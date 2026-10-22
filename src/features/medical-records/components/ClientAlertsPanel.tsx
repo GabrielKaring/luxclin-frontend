@@ -86,7 +86,7 @@ export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>
 
   return (
     <Card className="p-5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 xl:flex-nowrap">
         <h3 className="text-h3">Alertas e contraindicações</h3>
         {canAdd && !adding && data && (
           <Button variant="ghost" size="sm" disabled={!hydrated} onClick={startAdding}>

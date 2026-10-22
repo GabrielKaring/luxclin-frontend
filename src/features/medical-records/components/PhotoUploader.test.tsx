@@ -94,6 +94,18 @@ describe("PhotoUploader", () => {
     },
   );
 
+  it("mostra a pré-visualização da foto escolhida direto da URL local do arquivo, sem passar pelo otimizador", async () => {
+    stubImageDecoding("bitmap");
+    const { pick } = renderUploader();
+
+    await pick(bigFile("IMG_0020.jpg", 500_000));
+    await screen.findByRole("button", { name: "Remover foto 1" });
+
+    const preview = within(previewOf(1)).getByRole("img", { name: "pré-visualização" });
+    const localUrls = jest.mocked(URL.createObjectURL).mock.results.map((result) => result.value);
+    expect(localUrls).toContain(preview.getAttribute("src"));
+  });
+
   it("descarta só a foto que o navegador não lê, dizendo qual, e mantém as outras prontas para enviar", async () => {
     stubImageDecoding("bitmap", undefined, { unreadableNames: ["IMG_0012.jpg"] });
     const { pick } = renderUploader();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
@@ -136,11 +137,16 @@ export function PhotoUploader({
             const photoError = photoErrors.get(files[index]);
             return (
               <div key={src} className="relative">
-                <img
-                  src={src}
-                  alt="pré-visualização"
-                  className={cn("h-16 w-full rounded-md object-cover", photoError && "border-2 border-danger-border")}
-                />
+                <div className="relative h-16 w-full">
+                  <Image
+                    src={src}
+                    alt="pré-visualização"
+                    fill
+                    sizes="80px"
+                    loading="eager"
+                    className={cn("rounded-md object-cover", photoError && "border-2 border-danger-border")}
+                  />
+                </div>
                 {photoError && <p className="text-caption text-danger-fg">{photoError}</p>}
                 <button
                   type="button"

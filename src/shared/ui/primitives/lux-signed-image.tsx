@@ -22,7 +22,6 @@ export function LuxSignedImage({
 }: Readonly<LuxSignedImageProps>) {
   if (!onClick) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         ref={imageRef}
         src={src}
@@ -45,7 +44,6 @@ export function LuxSignedImage({
         className
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imageRef}
         src={src}

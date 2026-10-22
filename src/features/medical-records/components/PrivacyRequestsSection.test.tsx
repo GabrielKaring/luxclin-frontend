@@ -156,14 +156,16 @@ describe("PrivacyRequestsSection", () => {
     {
       caso: "sem canal",
       input: {},
+      campo: "Canal do pedido",
       erro: "Escolha o canal pelo qual o paciente fez o pedido.",
     },
     {
       caso: "com observação de 501 caracteres",
       input: { channel: "email", notes: "a".repeat(501) },
+      campo: "Observação (opcional)",
       erro: "A observação deve ter no máximo 500 caracteres.",
     },
-  ])("não envia o registro $caso e mostra o erro no diálogo", async ({ input, erro }) => {
+  ])("não envia o registro $caso e anuncia o erro como descrição do campo inválido", async ({ input, campo, erro }) => {
     serve([]);
     const user = userEvent.setup();
     renderWithProviders(<PrivacyRequestsSection patientId="c1" />);
@@ -171,7 +173,9 @@ describe("PrivacyRequestsSection", () => {
     const dialog = await openDialog(user);
     await fillAndSubmit(user, dialog, input);
 
-    expect(await within(dialog).findByText(erro)).toBeInTheDocument();
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(erro);
+    expect(within(dialog).getByLabelText(campo)).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByLabelText(campo)).toHaveAccessibleDescription(erro);
     expect(postBodies()).toEqual([]);
   });
 
@@ -251,10 +255,16 @@ describe("PrivacyRequestsSection", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("no 422 mostra a mensagem do servidor no campo recusado, sem toast", async () => {
+  it("no 422 descreve cada campo recusado pela mensagem do servidor e deixa o aceito sem descrição, sem toast", async () => {
     serve([], {
       status: 422,
-      body: { code: "VALIDATION_ERROR", details: { notes: ["A observação contém caracteres inválidos."] } },
+      body: {
+        code: "VALIDATION_ERROR",
+        details: {
+          type: ["Tipo de solicitação indisponível."],
+          notes: ["A observação contém caracteres inválidos."],
+        },
+      },
     });
     const user = userEvent.setup();
     renderWithProviders(<PrivacyRequestsSection patientId="c1" />);
@@ -262,11 +272,21 @@ describe("PrivacyRequestsSection", () => {
     const dialog = await openDialog(user);
     await fillAndSubmit(user, dialog, { channel: "phone", notes: "texto" });
 
-    expect(
-      await within(dialog).findByText("A observação contém caracteres inválidos."),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByLabelText("Observação (opcional)")).toHaveAttribute("aria-invalid", "true");
-    expect(within(dialog).getByLabelText("Canal do pedido")).not.toHaveAttribute("aria-invalid");
+    const alerts = await within(dialog).findAllByRole("alert");
+    const type = within(dialog).getByLabelText("Tipo de solicitação");
+    const notes = within(dialog).getByLabelText("Observação (opcional)");
+    const channel = within(dialog).getByLabelText("Canal do pedido");
+
+    expect(alerts.map((alert) => alert.textContent)).toEqual([
+      "Tipo de solicitação indisponível.",
+      "A observação contém caracteres inválidos.",
+    ]);
+    expect(type).toHaveAttribute("aria-invalid", "true");
+    expect(type).toHaveAccessibleDescription("Tipo de solicitação indisponível.");
+    expect(notes).toHaveAttribute("aria-invalid", "true");
+    expect(notes).toHaveAccessibleDescription("A observação contém caracteres inválidos.");
+    expect(channel).not.toHaveAttribute("aria-invalid");
+    expect(channel).not.toHaveAttribute("aria-describedby");
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

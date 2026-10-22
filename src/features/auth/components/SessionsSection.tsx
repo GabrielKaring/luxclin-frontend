@@ -84,7 +84,7 @@ export function SessionsSection() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-4">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-4 lg:flex-nowrap">
         <div>
           <CardTitle>Sessões ativas</CardTitle>
           <CardDescription>Acessos abertos com a sua conta</CardDescription>

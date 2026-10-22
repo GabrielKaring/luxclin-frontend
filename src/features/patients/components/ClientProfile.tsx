@@ -113,18 +113,13 @@ export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
               </Button>
             )}
             {canRemove && !client.is_active && (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="h-11"
-                onClick={() => setDeleteOpen(true)}
-              >
+              <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
                 <Trash2 className="size-4" />
                 Excluir paciente
               </Button>
             )}
             {canRemove && client.is_active && (
-              <p className="w-full text-caption">Inative o paciente para poder excluí-lo.</p>
+              <p className="w-0 min-w-full text-caption">Inative o paciente para poder excluí-lo.</p>
             )}
           </>
         }
