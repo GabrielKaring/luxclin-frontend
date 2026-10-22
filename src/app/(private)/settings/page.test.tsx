@@ -11,18 +11,19 @@ jest.mock("../../../shared/lib/require-session", () => ({
 }));
 
 const router = { replace: jest.fn(), refresh: jest.fn(), push: jest.fn() };
+let mockQuery = "section=subscription";
 jest.mock("next/navigation", () => ({
   ...jest.requireActual("next/navigation"),
   useRouter: () => router,
-  useSearchParams: () => new URLSearchParams("section=subscription"),
+  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
 
-function signedIn(billing: ClinicBilling) {
+function signedIn(billing: ClinicBilling, permissions: string[] = []) {
   const user: CurrentUser = {
     name: "Ana",
     email: "ana@clinica.com",
     roles: [],
-    permissions: [],
+    permissions,
     usesCommission: false,
     onboardingCompleted: true,
     onboardingStep: "completed",
@@ -65,7 +66,10 @@ function detail(term: string) {
   return screen.getByText(term, { selector: "dt" }).nextElementSibling?.textContent;
 }
 
-beforeEach(() => requireSession.mockReset());
+beforeEach(() => {
+  requireSession.mockReset();
+  mockQuery = "section=subscription";
+});
 
 describe("Configurações, seção Assinatura", () => {
   it("mostra a quem gerencia o plano, o ciclo e a situação do /me, com o caminho para a assinatura, sem consultar a cobrança", async () => {
@@ -88,5 +92,29 @@ describe("Configurações, seção Assinatura", () => {
     expect(await screen.findByText("Sessões ativas")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Assinatura" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Gerenciar assinatura" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Configurações, seção Equipe", () => {
+  it("leva quem gerencia a equipe da seção Equipe à seção Permissões", async () => {
+    mockQuery = "section=team";
+    signedIn({ canManage: false, contactName: "Ana" }, ["users.view", "settings.manage-team"]);
+
+    await renderPage();
+
+    expect(await screen.findByRole("link", { name: "Ver o que cada papel pode fazer" })).toHaveAttribute(
+      "href",
+      "/settings?section=permissions",
+    );
+  });
+
+  it("não mostra o caminho para Permissões a quem só vê a equipe", async () => {
+    mockQuery = "section=team";
+    signedIn({ canManage: false, contactName: "Ana" }, ["users.view"]);
+
+    await renderPage();
+
+    expect(await screen.findByRole("button", { name: "Equipe" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "Ver o que cada papel pode fazer" })).not.toBeInTheDocument();
   });
 });

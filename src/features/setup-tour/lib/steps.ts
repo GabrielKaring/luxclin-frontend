@@ -40,12 +40,23 @@ const SETUP_KEYS: Partial<Record<TourHref, SetupStepKey>> = {
   "/appointments": "appointments",
 };
 
+function describeSettings(permissions: readonly string[] | undefined): string {
+  return [
+    can(permissions, "settings.view-clinic") ? SETTINGS_WITH_CLINIC : SETTINGS_GENERIC,
+    can(permissions, "users.view") &&
+      "Em Equipe você convida as pessoas da clínica e escolhe o papel de cada uma.",
+    can(permissions, "settings.manage-team") && "Em Permissões você define o que cada papel pode fazer.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function describe(href: TourHref, permissions: readonly string[] | undefined, features: NavFeatures): string {
   switch (href) {
     case "/settings":
-      return can(permissions, "settings.view-clinic") ? SETTINGS_WITH_CLINIC : SETTINGS_GENERIC;
+      return describeSettings(permissions);
     case "/professionals":
-      return "Cadastre a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.";
+      return "Cadastre a equipe que atende na clínica e escolha o papel de cada pessoa; o que cada papel pode fazer se ajusta em Configurações > Permissões. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.";
     case "/rooms":
       return "Cadastre as salas e os equipamentos. Vêm antes de Procedimentos porque o procedimento usa os equipamentos e pode exigir uma sala.";
     case "/procedures":

@@ -44,6 +44,30 @@ describe("tourSteps", () => {
     expect(withoutClinic.description).not.toMatch(/Clínica/);
   });
 
+  it.each([
+    {
+      permissions: ["users.view"],
+      description:
+        "Ajustes disponíveis para o seu perfil, como as preferências e a segurança da sua conta. Em Equipe você convida as pessoas da clínica e escolhe o papel de cada uma.",
+    },
+    {
+      permissions: ["settings.view-clinic", "settings.manage-team"],
+      description:
+        "Comece pela seção Clínica: confira os dados da clínica e salve. É de lá que a agenda tira o fuso e os horários de funcionamento. Em Permissões você define o que cada papel pode fazer.",
+    },
+  ])("soma ao passo Configurações a frase de Equipe ou de Permissões conforme a permissão $permissions", ({ permissions, description }) => {
+    const [settings] = tourSteps(permissions);
+
+    expect(settings.description).toBe(description);
+  });
+
+  it("explica no passo Profissionais que o papel é escolhido no cadastro e ajustado em Configurações > Permissões", () => {
+    const professionals = tourSteps(["professionals.view"]).find((step) => step.target === "/professionals");
+
+    expect(professionals?.description).toMatch(/escolha o papel de cada pessoa/);
+    expect(professionals?.description).toMatch(/o que cada papel pode fazer se ajusta em Configurações > Permissões/);
+  });
+
   it("explica no passo Pacientes que ele vem antes da Agenda porque o agendamento escolhe um paciente cadastrado", () => {
     const patients = tourSteps(["patients.view"]).find((step) => step.target === "/patients");
 

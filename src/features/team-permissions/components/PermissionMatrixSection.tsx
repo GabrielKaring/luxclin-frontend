@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { toast } from "sonner";
 import { parseFieldErrors } from "@/shared/api";
 import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
@@ -7,6 +8,7 @@ import { useHydrated } from "@/shared/hooks/useHydrated";
 import { usePermissionMatrix } from "@/shared/hooks/usePermissionMatrix";
 import { record } from "@/shared/lib/billing/normalize";
 import { isUserRetryable } from "@/shared/lib/http-error";
+import { useCan } from "@/shared/providers/permissions-provider";
 import type { PermissionMatrix, PermissionMatrixRole } from "@/shared/types/permission";
 import { roleLabel } from "@/shared/types/user";
 import { LuxLinesSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
@@ -30,6 +32,7 @@ export function PermissionMatrixSection() {
   const update = useUpdateRolePermissions();
   const drafts = useRoleDrafts();
   const showError = useActionErrorToast();
+  const seesTeam = useCan("users.view");
 
   async function save(role: PermissionMatrixRole) {
     if (!matrix) return;
@@ -62,6 +65,20 @@ export function PermissionMatrixSection() {
           Marque o que cada papel pode fazer na clínica e salve o papel alterado. A mudança vale
           no próximo acesso de quem tem o papel; se você alterar o seu próprio papel, vê a
           mudança na hora.
+        </p>
+        <p className="text-body-sm text-neutral-600">
+          O papel de cada pessoa é escolhido ao convidá-la em{" "}
+          {seesTeam ? (
+            <Link
+              href="/settings?section=team"
+              className="font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
+            >
+              Equipe
+            </Link>
+          ) : (
+            "Equipe"
+          )}{" "}
+          ou ao cadastrá-la em Profissionais.
         </p>
       </div>
 
