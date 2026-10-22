@@ -9,7 +9,7 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **Papéis medidos:** `owner`, `admin`, `professional` e `receptionist` no painel, `client` no portal, e visitante sem sessão nas telas públicas. Os quatro papéis de equipe são da mesma clínica de desenvolvimento; o cliente tem acesso ao portal dessa clínica.
 - **Alvo de toque:** elemento clicável visível menor que 44x44 com toque emulado: botão, link, item de menu, aba, interruptor, caixa de seleção e gatilho de seleção. Link dentro de uma frase é listado à parte, porque a regra de 44px não se aplica a link de texto corrido. Campo de texto e seleção nativa não entram nessa conta.
 - **Rolagem horizontal:** além do `document.documentElement.scrollWidth`, foi medida a rolagem do `main` do painel. O shell do painel corta o que passa da largura (`overflow-hidden`) e o `main` rola sozinho, então uma tela pode passar na conta do documento e ainda rolar de lado dentro do `main`. As duas aparecem aqui.
-- **Dados:** banco local com pouco conteúdo (dois pacientes, um procedimento, uma sala, um equipamento, um agendamento). Lista longa, agenda cheia e prontuário com atendimentos não foram exercitados. O cliente não tem agendamento nem histórico.
+- **Dados:** banco local com pouco conteúdo (dois pacientes, um procedimento, uma sala, um equipamento, um agendamento). Lista longa, agenda cheia e prontuário com atendimentos não foram exercitados. O cliente não tem agendamento nem histórico. O banco não tem paciente inativo, pedido LGPD, usuário inativo nem usuário sem perfil profissional aguardando ativação: esses estados foram medidos com a resposta da API ajustada no navegador, sem criar dado, e cada tabela diz qual estado é real e qual foi ajustado.
 - **Rotas com token:** `reset-password`, `set-password`, `confirm-email-change`, `register/patient/confirm`, `onboarding` e `billing/return` foram medidas no estado que o app mostra sem token válido.
 - **Coluna Card:** é o card que corrige as quebras da linha. Quebra de peça compartilhada (barra do topo do painel, `SelectTrigger`, interruptor, caixa de seleção) era da LUX-265 mesmo dentro de tela de outro card; todas foram resolvidas na base responsiva (LUX-265) e saíram das tabelas. Os alvos de toque de "Mostrar senha", dos botões de seção de `/settings`, dos botões do tour e do topo e da navegação do portal também foram resolvidos nela e saíram das tabelas, assim como a rolagem lateral do `main` em `/settings` e no prontuário. Linha sem quebra leva o card dono da tela. Rolagem aceita dentro de tabela não é quebra.
 - **Card `LUX-265`:** é a base responsiva, o card que trouxe este inventário. O que está atribuído a ela é shell ou peça compartilhada e foi resolvido nela, antes dos cards de tela.
@@ -45,12 +45,18 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 - `/patients/[id]` e `/patients/[id]/records`: links "Voltar para pacientes" (152x20) e "Voltar para o paciente" (156x20).
 - `/patients`: o nome do paciente na lista é um link de 20px de altura (33x20 e 109x20 com os nomes do banco local).
 - `/patients` a 320px: o placeholder da busca fica cortado ("Buscar por nome, CPF ou telefo").
+- `/patients/[id]` de 640 a 768px e a 1024px (owner e admin, paciente ativo): a nota "Inative o paciente para poder excluí-lo." alarga a caixa de ações do cartão do paciente para 759px e o `main` rola de lado (800 para 768 a 768px; 812 para 784 a 1024px, com mouse).
+- Aba LGPD do prontuário de 360 a 480px: o botão "Registrar solicitação do paciente" fica ao lado do texto e espreme o título e a descrição do cartão numa coluna de 4 a 124px (19px a 375), com a descrição passando por baixo do botão.
+- Aba LGPD a 320 e 375px, com pedidos na lista: o texto do pedido fica numa coluna de 56 a 126px ao lado de "Executar exportação" ou "Executar anonimização"; a 375, o selo "Pendente" do pedido de exclusão fica embaixo do botão.
+- Diálogo "Registrar solicitação do paciente" a 320 e 340px: "Cancelar" e "Registrar solicitação" ficam na mesma linha sem quebrar, o diálogo rola de lado (311 para 286 a 320) e "Registrar solicitação" fica cortado na borda direita até rolar.
 
 ### LUX-268: gestão e configurações
 
 - Navegação das seções de `/settings`: rola dentro de si a 320, 375 e 390px (543 para 288, 343 e 358 no owner; 427 para 288, 343 e 358 no admin), sem alargar o `main`.
 - `/financial`: a navegação de período quebra em duas linhas. A 320px, "Mês anterior" e "Mês" ficam numa linha e "Ano" e "Próximo mês" na outra (owner, admin e profissional). A 375 e a 390px, "Próximo mês" cai sozinho na segunda linha (owner e profissional a 375, owner a 390).
 - `/rooms` e `/rooms?tab=equipment` a 320px: as abas "Salas", "Equipamentos" e "Manutenções" rolam de lado.
+- Equipe de `/settings`: o link "Ver o que cada papel pode fazer", sozinho na linha, tem 200x16.
+- Equipe de `/settings` a 768px com toque e a 1280px com mouse: com o botão de reenviar convite, a coluna "Ações" passa de 80 para 124px a 768 com toque e para 120px a 1280 com mouse, e o texto "Sem perfil profissional..." e o selo "Aguardando ativação" alargam a coluna "Ativo". A tabela passa da largura do quadro (757 para 734 a 768 com os dados do banco; 828 para 734 a 768 e 824 para 750 a 1280 com a resposta ajustada), e os botões de editar, reenviar convite e excluir ficam além da borda direita do quadro até rolar a tabela.
 
 ### LUX-269: portal do cliente
 
@@ -212,13 +218,16 @@ Sem sessão, toda rota do painel redireciona para `/login`; com a sessão do cli
 
 ### `/patients/[id]`
 
-Medida com o paciente "teste" do banco local.
+Medida com o paciente "teste" do banco local, que está ativo: owner e admin veem a nota "Inative o paciente para poder excluí-lo." abaixo de "Inativar". O paciente inativo, com "Excluir paciente" no lugar de "Inativar" e sem a nota, foi medido com a resposta da API ajustada no navegador. Profissional e recepcionista não veem nem a nota nem o botão.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
 | 320 | owner, admin, professional, receptionist | "Voltar para pacientes" 152x20. | LUX-267 |
 | 375 | owner, admin, professional, receptionist | A mesma da 320. | LUX-267 |
-| 768 | owner, admin, professional, receptionist | A mesma da 320. | LUX-267 |
+| 768 | owner, admin | "Voltar para pacientes" 152x20. Paciente ativo: a nota "Inative o paciente para poder excluí-lo." alarga a caixa de ações do cartão para 759px, e o `main` rola de lado (800 para 768). | LUX-267 |
+| 768 | professional, receptionist | A mesma da 320. | LUX-267 |
+
+A nota fica numa linha a 320 e a 375px (238 e 293px de largura). A largura da caixa de ações vem de 640px para cima, quando ela deixa de ocupar a linha inteira do cartão: o `main` rola de lado a 640, 700 e 768px com toque e a 1024px com mouse (812 para 784); a 639, 900, 1100 e 1280px cabe. Com o paciente inativo, nada rola de lado. A quebra fica com a LUX-267, e não com a LUX-265, porque quem a causa é o conteúdo da tela: no prontuário, o mesmo cartão do paciente, com "Exportar PDF" nas ações, cabe em todas as larguras medidas (320, 375, 639, 640, 700, 768, 900, 1024, 1100 e 1280px). "Excluir paciente" tem 154x44 com toque e 154x36 com mouse, a 1280px.
 
 ### `/patients/[id]/records`
 
@@ -230,6 +239,18 @@ Medida com o paciente "teste" do banco local.
 | 320, 375 | professional | "Voltar para o paciente" 156x20. | LUX-267 |
 | 768 | professional | "Voltar para o paciente" 156x20. A 390px as abas rolam de lado (467 para 358). | LUX-267 |
 | 320, 375, 768 | receptionist | Tela "Sem permissão de acesso". "Voltar para o paciente" 156x20. | LUX-267 |
+
+#### Aba LGPD
+
+Só owner e admin veem a aba; profissional e recepcionista não. O banco não tem pedido LGPD: a lista vazia é a do banco, e a lista com três pedidos (exportação pendente com observação, exclusão pendente e exportação concluída) foi medida com a resposta da API ajustada no navegador. O diálogo "Registrar solicitação do paciente" foi medido aberto e com o erro do canal, que o próprio formulário mostra sem enviar; o envio à API ficou bloqueado no navegador.
+
+| Largura | Papéis | Quebras | Card |
+|---|---|---|---|
+| 320 | owner, admin | Com pedidos: o texto de cada pedido pendente fica numa coluna de 71px (exportação) e 56px (exclusão) ao lado do botão de executar, e a observação ocupa nove linhas. Diálogo: "Cancelar" e "Registrar solicitação" na mesma linha (271px num espaço de 246), o diálogo rola de lado (311 para 286) e "Registrar solicitação" fica cortado na borda direita até rolar. | LUX-267 |
+| 375 | owner, admin | Cabeçalho do cartão: título e descrição espremidos numa coluna de 19px ao lado de "Registrar solicitação do paciente", com a descrição passando por baixo do botão. Com pedidos: texto do pedido em 126 e 111px, e o selo "Pendente" da exclusão fica embaixo de "Executar anonimização". | LUX-267 |
+| 768 | owner, admin | Nenhuma. | LUX-267 |
+
+O cabeçalho espremido vai de 360 a 480px (título com 4, 19, 34, 58 e 124px a 360, 375, 390, 414 e 480); a 320 e a 340 o botão desce para a linha de baixo, e a 560 o título tem 204px. O diálogo rola de lado também a 340px (311 para 306); a 360 cabe. Na altura, o diálogo cabe a 320x568 (474px, e 516 com o erro do canal), e "Registrar solicitação", o X, "Executar exportação" e "Executar anonimização" têm 44px de altura com toque. Com mouse, a 1280px, nada quebra.
 
 ### `/procedures`
 
@@ -298,14 +319,24 @@ Uma rota com cinco seções; cada seção foi medida pelo parâmetro `section`. 
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Navegação das seções rola dentro de si (543 para 288 no owner, 427 para 288 no admin). Matriz de permissões rola dentro do próprio quadro, rolagem aceita. | LUX-268 |
-| 375 | owner, admin | Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). Matriz de permissões rola dentro do próprio quadro, rolagem aceita. | LUX-268 |
-| 768 | owner, admin | Nenhuma. A matriz cabe. | LUX-268 |
+| 320 | owner, admin | Navegação das seções rola dentro de si (543 para 288 no owner, 427 para 288 no admin). Matriz de permissões rola dentro do próprio quadro, rolagem aceita. Equipe: "Ver o que cada papel pode fazer" 200x16. | LUX-268 |
+| 375 | owner, admin | Navegação das seções rola dentro de si (543 para 343 no owner, 427 para 343 no admin). Matriz de permissões rola dentro do próprio quadro, rolagem aceita. Equipe: "Ver o que cada papel pode fazer" 200x16. | LUX-268 |
+| 768 | owner, admin | Equipe: "Ver o que cada papel pode fazer" 200x16; a tabela de usuários passa da largura do quadro (757 para 734) e esconde os botões da coluna "Ações" além da borda direita. A matriz cabe. | LUX-268 |
 | 320, 375, 768 | professional, receptionist | Nenhuma. Veem só Clínica e Segurança. | LUX-268 |
 
 A 390px a matriz de permissões rola dentro do próprio quadro, e a navegação das seções rola dentro de si (543 para 358 no owner, 427 para 358 no admin).
 
 Caixas de seleção e interruptores das seções têm área de toque de 44x44 em todas as larguras, e os botões de seção têm 44px de altura com toque (ver o resumo da base responsiva).
+
+#### Equipe: reenviar convite, excluir usuário e os links para Permissões
+
+Abaixo de 768px a Equipe é uma lista de cartões; a 768px e acima, uma tabela. Do banco: quatro usuários "TEste" aguardando ativação, com "Reenviar convite" e o selo "Aguardando ativação", e Ana Lima, profissional sem perfil profissional, com o texto "Sem perfil profissional: a chave abre a edição para informar a função." ao lado do interruptor. Ninguém está inativo e ninguém junta o texto e o selo, então esses dois estados foram medidos com a resposta da API ajustada no navegador: Ana Lima também aguardando ativação (texto, selo e "Reenviar convite" juntos) e Recepção Inventário inativa (com "Excluir").
+
+- **Cartão, a 320 e 375px:** nenhuma quebra. "Reenviar convite", "Editar" e "Excluir" têm 44x44, o interruptor acerta o toque a 21,5px do centro (no último cartão da lista, 3 dos 8 pontos caem no selo de avisos do Next, que só existe em desenvolvimento), e nada passa da borda do cartão. Com o texto e o selo juntos, a 320px, o texto fica em quatro linhas numa coluna de 114px e o selo quebra em duas linhas (88x36), dentro do cartão; a 375px, três linhas em 169px e o selo também em duas. Com dois botões no cartão, o e-mail termina em reticências mais cedo ("contalux03@hotmail.com" com 160 para 150 a 320), com o endereço inteiro no `title`.
+- **Tabela, a 768px com toque e a 1280px com mouse:** com o botão de reenviar convite, a coluna "Ações" passa de 80 para 124px a 768 com toque e para 120px a 1280 com mouse, e o texto e o selo alargam a coluna "Ativo" (o texto fica em seis linhas de 88px; junto do selo, em sete linhas de 64px). A 768px, a tabela passa da largura do quadro: 757 para 734 com os dados do banco e 828 para 734 com a resposta ajustada, e os botões da coluna "Ações" ficam além da borda direita. A 1280px, com os dados do banco, passa 3px (753 para 750) sem esconder botão; com a resposta ajustada, 824 para 750, e "Reenviar convite", "Editar" e "Excluir" ficam além da borda. Sem o selo, sem o texto e sem o botão de reenviar (resposta ajustada), a tabela cabe a 768 e a 1280px. A 1440px cabe nos dois estados.
+- **Links entre Equipe e Permissões:** "Ver o que cada papel pode fazer", sozinho na linha abaixo da descrição da Equipe, tem 200x16 em todas as larguras e é quebra. "Equipe", na frase "O papel de cada pessoa é escolhido ao convidá-la em Equipe ou ao cadastrá-la em Profissionais.", tem 44x16 e é link em frase. O toque nos dois troca de seção (`section=permissions` e `section=team`) a 320, 375 e 768px, e o clique a 1280px.
+
+A 1024px com mouse, com a navegação das seções ao lado, a tabela da Equipe rola dentro do quadro mesmo sem a UI nova (673 para 494 no owner, 690 para 494 no admin), com o interruptor e "Editar" além da borda; com a UI nova, 753 e 824 para 494. Fica com a LUX-268, junto da quebra da tabela a 768 e a 1280px.
 
 ### `/billing`
 
