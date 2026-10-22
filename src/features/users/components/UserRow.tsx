@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Pencil } from "lucide-react";
+import { MailPlus, Pencil, Trash2 } from "lucide-react";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { Button, LuxBadge, LuxTd, LuxToggle, LuxTr } from "@/shared/ui";
 import { isOwner, isStaffRole, roleLabel, type User } from "@/shared/types/user";
@@ -17,10 +17,12 @@ export interface UserRowProps {
   busy: boolean;
   onEdit: () => void;
   onToggleActive: () => void;
+  onResendInvite: () => void;
+  onDelete: () => void;
 }
 
 export function UserRow(props: Readonly<UserRowProps>) {
-  const { user, onEdit } = props;
+  const { user } = props;
   const item = useUserItem(props);
 
   return (
@@ -33,14 +35,7 @@ export function UserRow(props: Readonly<UserRowProps>) {
       </LuxTd>
       {item.canManage && (
         <LuxTd className="text-right">
-          <div className="flex justify-end gap-1">
-            <EditUserButton
-              user={user}
-              disabled={item.editDisabled}
-              describedBy={item.blockReason ? item.reasonId : undefined}
-              onEdit={onEdit}
-            />
-          </div>
+          <UserActions {...props} {...item} />
         </LuxTd>
       )}
     </LuxTr>
@@ -48,7 +43,7 @@ export function UserRow(props: Readonly<UserRowProps>) {
 }
 
 export function UserCard(props: Readonly<UserRowProps>) {
-  const { user, onEdit } = props;
+  const { user } = props;
   const item = useUserItem(props);
 
   return (
@@ -59,14 +54,7 @@ export function UserCard(props: Readonly<UserRowProps>) {
           <p className="truncate text-neutral-600">{user.email}</p>
           <p className="text-caption">{roleLabel(user.roles?.[0])}</p>
         </div>
-        {item.canManage && (
-          <EditUserButton
-            user={user}
-            disabled={item.editDisabled}
-            describedBy={item.blockReason ? item.reasonId : undefined}
-            onEdit={onEdit}
-          />
-        )}
+        {item.canManage && <UserActions {...props} {...item} />}
       </div>
       <UserActiveToggle {...props} {...item} />
     </li>
@@ -79,6 +67,8 @@ interface UserItemState {
   opensEdit: boolean;
   reasonId: string;
   editDisabled: boolean;
+  canResendInvite: boolean;
+  canDelete: boolean;
 }
 
 function useUserItem({
@@ -92,14 +82,65 @@ function useUserItem({
   const reasonId = useId();
   const blockReason =
     canManage && actorLoaded ? toggleBlockReason(user, currentUserId, actorIsOwner) : undefined;
+  const actsOnUser = canManage && actorLoaded && !blockReason;
 
   return {
     canManage,
     blockReason,
-    opensEdit: canManage && actorLoaded && !blockReason && activeToggleOpensEdit(user),
+    opensEdit: actsOnUser && activeToggleOpensEdit(user),
     reasonId,
     editDisabled: busy || !actorLoaded || blockReason !== undefined,
+    canResendInvite: actsOnUser && user.pending_activation && user.is_active,
+    canDelete: actsOnUser && !user.is_active && !isOwner(user.roles),
   };
+}
+
+function UserActions({
+  user,
+  busy,
+  onEdit,
+  onResendInvite,
+  onDelete,
+  editDisabled,
+  blockReason,
+  reasonId,
+  canResendInvite,
+  canDelete,
+}: Readonly<UserRowProps & UserItemState>) {
+  return (
+    <div className="flex shrink-0 justify-end gap-1">
+      {canResendInvite && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11"
+          aria-label={`Reenviar convite para ${user.name}`}
+          disabled={busy}
+          onClick={onResendInvite}
+        >
+          <MailPlus className="size-4" />
+        </Button>
+      )}
+      <EditUserButton
+        user={user}
+        disabled={editDisabled}
+        describedBy={blockReason ? reasonId : undefined}
+        onEdit={onEdit}
+      />
+      {canDelete && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 text-danger-fg hover:text-danger-fg"
+          aria-label={`Excluir ${user.name}`}
+          disabled={busy}
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function UserActiveToggle({

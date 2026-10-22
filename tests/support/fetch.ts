@@ -2,7 +2,8 @@ export interface FakeRoute {
   method?: string;
   path: string;
   status?: number;
-  body?: unknown;
+  body?: unknown | (() => unknown);
+  headers?: Record<string, string>;
 }
 
 export interface FetchCall {
@@ -38,7 +39,8 @@ export function mockFetch(routes: FakeRoute[]) {
     calls.push({ method, url });
     const route = routes.find((r) => (r.method ?? "GET") === method && url.includes(r.path));
     if (!route) return fakeResponse(404, { code: "NOT_FOUND", message: `sem dublê: ${method} ${url}` });
-    return fakeResponse(route.status ?? 200, route.body ?? {});
+    const body = typeof route.body === "function" ? route.body() : route.body;
+    return fakeResponse(route.status ?? 200, body ?? {}, route.headers);
   }) as typeof fetch;
   return calls;
 }
