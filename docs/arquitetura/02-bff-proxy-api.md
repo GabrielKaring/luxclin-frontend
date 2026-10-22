@@ -156,7 +156,7 @@ não controla. Por isso `trustedClientIp` lê o último, tira a porta (`203.0.11
 ### O que o Next faz quando o header não vem
 
 O servidor do Next preenche o header antes de a aplicação vê-lo, com o equivalente a isto
-(`node_modules/next/dist/server/base-server.js`, Next 15.3.1):
+(`node_modules/next/dist/server/base-server.js`, Next 15.5.28):
 
 ```js
 req.headers['x-forwarded-for'] ??= originalRequest?.socket?.remoteAddress;
