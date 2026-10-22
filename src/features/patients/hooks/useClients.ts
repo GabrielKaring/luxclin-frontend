@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api, parseApiError } from "@/shared/api";
+import { api, errorBody, parseApiError } from "@/shared/api";
 import { onlyDigits } from "@/shared/lib/cpf";
+import { CONFLICT } from "@/shared/lib/http-status";
 import { CLIENT_KEY } from "@/shared/lib/queryKeys";
-import type { PaginatedClients } from "@/shared/types/client";
+import type { Client, PaginatedClients } from "@/shared/types/client";
 import type { ClientSchema } from "../schemas";
 
 function toPayload(data: ClientSchema) {
@@ -115,5 +117,38 @@ export function useDeactivateClient() {
       toast.success("Paciente inativado com sucesso.");
     },
     onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+const DELETE_CLIENT_FALLBACK = "Não foi possível excluir o paciente.";
+
+async function deleteClientError(response: Response): Promise<Error> {
+  if (response.status === CONFLICT) {
+    return new Error(parseApiError(await errorBody(response), DELETE_CLIENT_FALLBACK));
+  }
+
+  return new Error(DELETE_CLIENT_FALLBACK);
+}
+
+export function useDeleteClient() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return useMutation<void, Error, Client>({
+    mutationFn: async (client) => {
+      const response = await api(`/api/proxy/api/v1/clients/${client.id}/account`, {
+        method: "DELETE",
+      }).catch(() => {
+        throw new Error(DELETE_CLIENT_FALLBACK);
+      });
+      if (!response.ok) throw await deleteClientError(response);
+    },
+    onSuccess: (_data, client) => {
+      toast.success(`${client.full_name} foi excluído(a).`);
+      router.push("/patients");
+      queryClient.removeQueries({ queryKey: [CLIENT_KEY, client.id] });
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+    },
+    onError: (err) => toast.error(err.message),
   });
 }
