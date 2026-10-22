@@ -81,14 +81,17 @@ export function SetPasswordForm() {
               id="password"
               type="password"
               autoComplete="new-password"
-              aria-describedby="password-hint"
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? "password-hint password-error" : "password-hint"}
               {...register("password")}
             />
             <p id="password-hint" className="text-body-sm text-neutral-600">
               {PASSWORD_HINT}
             </p>
             {errors.password && (
-              <p className="text-body-sm text-danger-fg">{errors.password.message}</p>
+              <p id="password-error" role="alert" className="text-body-sm text-danger-fg">
+                {errors.password.message}
+              </p>
             )}
           </div>
 
@@ -98,10 +101,14 @@ export function SetPasswordForm() {
               id="confirmPassword"
               type="password"
               autoComplete="new-password"
+              aria-invalid={!!errors.confirmPassword}
+              aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined}
               {...register("confirmPassword")}
             />
             {errors.confirmPassword && (
-              <p className="text-body-sm text-danger-fg">{errors.confirmPassword.message}</p>
+              <p id="confirm-password-error" role="alert" className="text-body-sm text-danger-fg">
+                {errors.confirmPassword.message}
+              </p>
             )}
           </div>
 
