@@ -61,9 +61,12 @@ async function fillForm(
   user: ReturnType<typeof setupUser>,
   { clinicName = "Clínica Aurora", ownerName = "Ana Souza", email = "ana@clinica.com.br" } = {},
 ) {
-  await user.type(screen.getByLabelText("Nome da clínica"), clinicName);
-  await user.type(screen.getByLabelText("Seu nome"), ownerName);
-  await user.type(screen.getByLabelText("E-mail profissional"), email);
+  await user.click(screen.getByLabelText("Nome da clínica"));
+  await user.paste(clinicName);
+  await user.click(screen.getByLabelText("Seu nome"));
+  await user.paste(ownerName);
+  await user.click(screen.getByLabelText("E-mail profissional"));
+  await user.paste(email);
   await user.click(screen.getByRole("checkbox", { name: /Li e aceito/ }));
 }
 
