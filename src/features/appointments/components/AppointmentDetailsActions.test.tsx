@@ -80,47 +80,6 @@ describe("rodapé em grade da gaveta do agendamento com todas as ações", () =>
   });
 });
 
-describe("rodapé da gaveta sem a grade", () => {
-  it("separa as ações à esquerda num grupo antes das ações, em linha que quebra, sem a largura mínima da grade", () => {
-    render(
-      <LuxDrawer
-        open
-        onOpenChange={jest.fn()}
-        title="Paciente"
-        footerLeading={<button type="button">Excluir</button>}
-        footer={<button type="button">Salvar</button>}
-      >
-        <p>detalhes</p>
-      </LuxDrawer>,
-    );
-
-    const leadingGroup = footerOf("Excluir");
-    const actionsGroup = footerOf("Salvar");
-    const footer = actionsGroup.parentElement as HTMLElement;
-    expect(Array.from(footer.children)).toEqual([leadingGroup, actionsGroup]);
-    expect(footer).toHaveClass("sm:flex-row", "sm:flex-wrap");
-    expect(footer).not.toHaveClass("sm:grid");
-    expect(screen.getByRole("dialog")).not.toHaveClass("sm:min-w-[440px]");
-  });
-
-  it("monta só o grupo das ações, sem grupo vazio antes dele", () => {
-    render(
-      <LuxDrawer
-        open
-        onOpenChange={jest.fn()}
-        title="Agendamento"
-        subtitle="Consulta de avaliação"
-        footer={<button type="button">Fechar</button>}
-      >
-        <p>detalhes</p>
-      </LuxDrawer>,
-    );
-
-    const actionsGroup = footerOf("Fechar");
-    expect(Array.from((actionsGroup.parentElement as HTMLElement).children)).toEqual([actionsGroup]);
-  });
-});
-
 describe("rodapé da gaveta do agendamento sem check-in", () => {
   function renderActionsWithoutCheckIn(showConfirm: boolean) {
     render(

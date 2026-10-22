@@ -10,17 +10,14 @@ import {
 } from "../../primitives/sheet";
 import { cn } from "@/shared/lib/utils";
 
-type LuxDrawerFooterProps =
-  | { footerGrid?: false; footerLeading?: React.ReactNode }
-  | { footerGrid: true; footerLeading?: never };
-
-type LuxDrawerProps = LuxDrawerFooterProps & {
+type LuxDrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  footerGrid?: boolean;
   className?: string;
 };
 
@@ -31,7 +28,6 @@ export function LuxDrawer({
   subtitle,
   children,
   footer,
-  footerLeading,
   footerGrid,
   className,
 }: Readonly<LuxDrawerProps>) {
@@ -72,9 +68,8 @@ export function LuxDrawer({
           </SheetFooter>
         )}
 
-        {!footerGrid && (footer || footerLeading) && (
-          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            {footerLeading && <div className="flex flex-wrap items-center gap-2">{footerLeading}</div>}
+        {!footerGrid && footer && (
+          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-auto flex-wrap items-center justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
               {footer}
             </div>
