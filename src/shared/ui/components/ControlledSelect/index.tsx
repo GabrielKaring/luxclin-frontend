@@ -59,7 +59,9 @@ export function ControlledSelect<T extends FieldValues>({
         render={({ field }) => (
           <Select
             value={emptyLabel && !field.value ? EMPTY_VALUE : (field.value ?? "")}
-            onValueChange={(next) => field.onChange(next === EMPTY_VALUE ? "" : next)}
+            onValueChange={(next) => {
+              if (next) field.onChange(next === EMPTY_VALUE ? "" : next);
+            }}
             disabled={disabled}
           >
             <SelectTrigger id={fieldId}>

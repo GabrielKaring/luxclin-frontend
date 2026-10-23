@@ -13,7 +13,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/shared/ui";
 import { useConfirmEmailChange } from "../hooks/useConfirmEmailChange";
 import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
@@ -128,10 +127,10 @@ export function ConfirmEmailChangeView() {
     return (
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <LinkIcon className="size-5 text-danger-fg" />
+          <h1 className="text-display flex items-center gap-2">
+            <LinkIcon className="size-5 shrink-0 text-danger-fg" />
             {deadLink?.title ?? "Link inválido"}
-          </CardTitle>
+          </h1>
         </CardHeader>
         <CardContent className="space-y-4">
           <p role={deadLink ? "alert" : undefined} className="text-body-sm text-neutral-800">
@@ -148,7 +147,7 @@ export function ConfirmEmailChangeView() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Confirmar troca de e-mail</CardTitle>
+        <h1 className="text-display">Confirmar troca de e-mail</h1>
         <CardDescription>
           Ao confirmar, este endereço passa a ser o seu e-mail de acesso à Luxclin. Todas as
           sessões abertas são encerradas e você entra de novo com o endereço novo.

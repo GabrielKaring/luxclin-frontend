@@ -11,12 +11,11 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Label,
+  ControlledSelect,
   LuxConflictBanner,
   LuxLinesSkeleton,
   LuxLoadFailed,
   LuxRetryButton,
-  NativeSelect,
 } from "@/shared/ui";
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
@@ -38,6 +37,8 @@ import { BusinessHourRow } from "./BusinessHourRow";
 
 const RENDERED_FIELD = /^(timezone|business_hours(\.\d+\.(opening_time|closing_time))?)$/;
 
+const TIMEZONE_OPTIONS = CLINIC_TIMEZONES.map(({ value, label }) => ({ value, label }));
+
 export function BusinessHoursSection() {
   const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const updateMutation = useUpdateClinicSettings();
@@ -48,7 +49,7 @@ export function BusinessHoursSection() {
     resolver: zodResolver(clinicSettingsSchema),
     defaultValues: { business_hours: toFormDays(undefined) },
   });
-  const { register, handleSubmit, reset, setError, formState } = form;
+  const { control, handleSubmit, reset, setError, formState } = form;
   const { isDirty } = formState;
 
   const [flagged, setFlagged] = useState<FlaggedForReviewDay[]>([]);
@@ -96,7 +97,7 @@ export function BusinessHoursSection() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Dias e horários de atendimento</CardTitle>
+        <CardTitle>Dias e horários de atendimento</CardTitle>
         <CardDescription>
           Define, dia a dia, quando a clínica atende e o fuso usado na agenda.
         </CardDescription>
@@ -115,21 +116,14 @@ export function BusinessHoursSection() {
           <FormProvider {...form}>
             <fieldset disabled={!canManage} className="min-w-0">
               <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-6">
-                <div className="space-y-1">
-                  <Label htmlFor="timezone">Fuso horário</Label>
-                  <NativeSelect id="timezone" {...register("timezone")}>
-                    {CLINIC_TIMEZONES.map((tz) => (
-                      <option key={tz.value} value={tz.value}>
-                        {tz.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                  {formState.errors.timezone && (
-                    <p className="text-body-sm text-danger-fg">
-                      {formState.errors.timezone.message}
-                    </p>
-                  )}
-                </div>
+                <ControlledSelect
+                  control={control}
+                  name="timezone"
+                  label="Fuso horário"
+                  options={TIMEZONE_OPTIONS}
+                  disabled={!canManage}
+                  error={formState.errors.timezone?.message}
+                />
 
                 <div className="space-y-3">
                   {gridMessage && <p className="text-body-sm text-danger-fg">{gridMessage}</p>}
@@ -147,7 +141,12 @@ export function BusinessHoursSection() {
                   </div>
 
                   {WEEKDAYS.map(({ value, label }, index) => (
-                    <BusinessHourRow key={value} index={index} label={label} />
+                    <BusinessHourRow
+                      key={value}
+                      index={index}
+                      label={label}
+                      disabled={!canManage}
+                    />
                   ))}
                 </div>
                 {flagged.length > 0 && !updateMutation.isPending && (
@@ -160,8 +159,12 @@ export function BusinessHoursSection() {
 
                 {canManage && (
                   <div className="flex justify-end pt-2">
-                    <Button type="submit" disabled={!hydrated || updateMutation.isPending}>
-                      {updateMutation.isPending ? "Salvando…" : "Salvar"}
+                    <Button
+                      type="submit"
+                      className="w-full sm:w-auto"
+                      disabled={!hydrated || updateMutation.isPending}
+                    >
+                      {updateMutation.isPending ? "Salvando…" : "Salvar horários"}
                     </Button>
                   </div>
                 )}

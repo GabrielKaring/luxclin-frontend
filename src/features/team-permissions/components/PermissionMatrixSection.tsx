@@ -60,7 +60,7 @@ export function PermissionMatrixSection() {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-h3">Permissões da equipe</h2>
+        <h2 className="text-h2">Permissões da equipe</h2>
         <p className="text-body-sm text-neutral-600">
           Marque o que cada papel pode fazer na clínica e salve o papel alterado. A mudança vale
           no próximo acesso de quem tem o papel; se você alterar o seu próprio papel, vê a

@@ -9,7 +9,7 @@ import { useHydrated } from "@/shared/hooks/useHydrated";
 import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
-import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
+import { Button, Input, Label, Card, CardContent, CardHeader } from "@/shared/ui";
 import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
 
 const EXPIRED_LINK_MESSAGE =
@@ -76,7 +76,7 @@ export function SetPasswordForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Definir senha</CardTitle>
+        <h1 className="text-display">Definir senha</h1>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} method="post" className="space-y-4">

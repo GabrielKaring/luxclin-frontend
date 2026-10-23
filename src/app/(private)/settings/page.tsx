@@ -41,7 +41,7 @@ function teamSection(managesUsers: boolean, managesTeam: boolean) {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-h3">Gestão de usuários</h2>
+        <h2 className="text-h2">Gestão de usuários</h2>
         <p className="text-body-sm text-neutral-600">
           {managesUsers
             ? "Convide, edite e desative colaboradores da clínica."

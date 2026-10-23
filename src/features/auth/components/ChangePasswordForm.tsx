@@ -10,7 +10,7 @@ import { AlertTriangle } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { cn } from "@/shared/lib/utils";
-import { Button, CARD_FRAME, Input, Label } from "@/shared/ui";
+import { Button, CARD_FRAME, CardTitle, Input, Label } from "@/shared/ui";
 import { changePasswordSchema, type ChangePasswordSchema } from "../schemas";
 import { ChangePasswordError, useChangePassword } from "../hooks/useChangePassword";
 import { signOutAction } from "../actions";
@@ -81,16 +81,16 @@ export function ChangePasswordForm() {
   const busy = changePassword.isPending || completed;
 
   return (
-    <section className={cn(CARD_FRAME, "p-4")}>
-      <h2 className="text-h3">Trocar minha senha</h2>
-      <p className="text-body-sm mt-1 text-neutral-600">
+    <section className={cn(CARD_FRAME, "p-6")}>
+      <CardTitle>Trocar minha senha</CardTitle>
+      <p className="text-body-sm mt-1.5 text-neutral-600">
         Ao salvar, você sai de todos os dispositivos e entra de novo com a senha nova.
       </p>
 
       <form
         onSubmit={handleSubmit(onSubmit, () => setGeneralError(null))}
         method="post"
-        className="mt-4 space-y-4"
+        className="mt-6 space-y-4"
         noValidate
       >
         <div className="space-y-2">
@@ -160,9 +160,11 @@ export function ChangePasswordForm() {
           </p>
         )}
 
-        <Button type="submit" className="w-full sm:w-auto" disabled={!hydrated || busy}>
-          {submitLabel(signOutFailed, busy)}
-        </Button>
+        <div className="flex justify-end pt-2">
+          <Button type="submit" className="w-full sm:w-auto" disabled={!hydrated || busy}>
+            {submitLabel(signOutFailed, busy)}
+          </Button>
+        </div>
       </form>
     </section>
   );

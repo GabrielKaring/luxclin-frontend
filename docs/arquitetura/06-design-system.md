@@ -167,14 +167,14 @@ Primitivas base, em `src/shared/ui/primitives/`:
 | Import | Descrição |
 |---|---|
 | `Button` | Botão de ação; a variante `default` sai em `bg-action` (ink). Raio `rounded-control` (10px) em todas as variantes e tamanhos; um `rounded-*` no `className` substitui. Ao pressionar, encolhe para 98% em `--dur-instant` (sem escala com `prefers-reduced-motion`); 44px de alvo em `pointer: coarse` |
-| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container sem borda (`CARD_FRAME`). `hero` troca para `rounded-panel` com `shadow-raised`; `clickable` sobe para `shadow-raised` no hover e com foco dentro, com `cursor-pointer`. O tipo não aceita `hero` e `clickable` juntos: o herói não é clicável, e o link para o detalhe vai num botão ou link dentro dele |
+| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container sem borda (`CARD_FRAME`). `hero` troca para `rounded-panel` com `shadow-raised`; `clickable` sobe para `shadow-raised` no hover e com foco dentro, com `cursor-pointer`. O tipo não aceita `hero` e `clickable` juntos: o herói não é clicável, e o link para o detalhe vai num botão ou link dentro dele. O `CardTitle` é um `h2` em `text-h2`, o mesmo título das seções das Configurações que não são card |
 | `Input`, `Textarea`, `Label` | Campos e rótulo de formulário |
 | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, `SelectValue`, `SelectLabel` | Dropdown do Radix |
 | `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Painel lateral |
 | `Avatar`, `AvatarImage`, `AvatarFallback` | Avatar do Radix |
 | `Separator` | Divisor horizontal/vertical |
-| `ControlledSelect` | O `Select` do Radix ligado ao React Hook Form por `control` e `name`; `emptyLabel` para a opção vazia e `fallbackLabel` para valor fora do catálogo (registro inativo que não pode sumir do campo ao editar) |
-| `NativeSelect` | `<select>` nativo com a mesma moldura do `SelectTrigger`, para quando o rótulo visível do `ControlledSelect` não cabe (grade de horários) ou a lista é longa demais para um listbox |
+| `ControlledSelect` | O `Select` do Radix ligado ao React Hook Form por `control` e `name`; `emptyLabel` para a opção vazia e `fallbackLabel` para valor fora do catálogo (registro inativo que não pode sumir do campo ao editar). Ignora o valor vazio que o `select` oculto do Radix devolve dentro de um `form` quando o valor chega antes das opções (um `reset` na montagem), para não apagar o campo |
+| `NativeSelect` | `<select>` nativo com a mesma moldura do `SelectTrigger`, para quando a lista é longa demais para um listbox. As Configurações não usam: fuso, horários de funcionamento e papel (`RoleField`) saem no `Select` do Radix; na grade de horários, sem rótulo visível por campo, o `SelectTrigger` leva o `aria-label` |
 
 Primitivas Lux\*, que carregam a identidade do produto:
 
