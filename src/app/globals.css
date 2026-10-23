@@ -190,12 +190,6 @@
 
 @utility lux-pulse {
   animation: lux-pulse calc(var(--dur-celebrate) * 2) var(--ease-lux) infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    & {
-      animation: none;
-    }
-  }
 }
 
 @keyframes lux-shimmer {
@@ -213,9 +207,15 @@
   );
   background-size: 200% 100%;
   animation: lux-shimmer calc(var(--dur-celebrate) * 2.5) ease-in-out infinite;
+}
 
+@layer utilities {
   @media (prefers-reduced-motion: reduce) {
-    & {
+    .lux-pulse {
+      animation: none;
+    }
+
+    .lux-shimmer {
       animation: none;
       background-image: none;
     }

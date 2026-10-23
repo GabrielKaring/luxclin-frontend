@@ -38,6 +38,15 @@ function declaration(selector: string, property: string): string {
   return match[1].trim();
 }
 
+function reducedMotionDeclarations(selector: string): string {
+  const blocks = css.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g);
+  const escaped = selector.replaceAll(".", "\\.");
+  return [...blocks]
+    .flatMap(([, rules]) => [...rules.matchAll(new RegExp(`(?:^|\\s)${escaped}\\s*\\{([^}]*)\\}`, "g"))])
+    .map(([, body]) => body)
+    .join("\n");
+}
+
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -231,7 +240,7 @@ describe("pulso do status em atendimento", () => {
     if (!utility) throw new Error("utilitário lux-pulse ausente");
 
     expect(utility[1]).toMatch(/^\s*animation:\s*lux-pulse\b/m);
-    expect(utility[1]).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*animation:\s*none;/);
+    expect(reducedMotionDeclarations(".lux-pulse")).toMatch(/(?:^|[;\s])animation:\s*none;/);
   });
 });
 
@@ -254,8 +263,7 @@ describe("shimmer do skeleton", () => {
 
     expect(utility[1]).toMatch(/^\s*animation:\s*lux-shimmer\b/m);
     expect(utility[1]).toMatch(/linear-gradient\([^;]*var\(--color-blush\)/);
-    expect(utility[1]).toMatch(
-      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*animation:\s*none;[^}]*background-image:\s*none;/,
-    );
+    expect(reducedMotionDeclarations(".lux-shimmer")).toMatch(/(?:^|[;\s])animation:\s*none;/);
+    expect(reducedMotionDeclarations(".lux-shimmer")).toMatch(/(?:^|[;\s])background-image:\s*none;/);
   });
 });
