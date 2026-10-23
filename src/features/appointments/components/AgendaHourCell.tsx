@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { ColumnLayout, PlacedAppointment } from "../lib/timeline";
+import type { NowPosition } from "../lib/now";
 
 export const HOUR_HEIGHT_PX = 64;
 
@@ -15,12 +16,46 @@ export function hourRows(count: number): string {
   return `auto repeat(${count}, ${HOUR_HEIGHT_PX}px)`;
 }
 
+function AgendaNowLine({ offset }: Readonly<{ offset: number }>) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 z-2 h-0.5 -translate-y-1/2 bg-brand"
+      style={{ top: toPx(offset) }}
+    />
+  );
+}
+
+interface AgendaHourLabelProps {
+  time: string;
+  now?: NowPosition & { label: string };
+}
+
+export function AgendaHourLabel({ time, now }: Readonly<AgendaHourLabelProps>) {
+  return (
+    <div className="relative border-b border-neutral-100 px-2 py-2 text-right text-caption">
+      {time}
+      {now && (
+        <span
+          aria-hidden
+          className="lux-num pointer-events-none absolute right-1 z-2 -translate-y-1/2 rounded-pill bg-brand px-1.5 text-body-sm font-semibold text-white"
+          style={{ top: toPx(now.offset) }}
+        >
+          {now.label}
+        </span>
+      )}
+    </div>
+  );
+}
+
 interface AgendaHourCellProps {
   row: number;
   layout?: ColumnLayout;
   createLabel: string;
   onCreate?: () => void;
   renderBlock: (placed: PlacedAppointment) => React.ReactNode;
+  today?: boolean;
+  nowOffset?: number;
 }
 
 export function AgendaHourCell({
@@ -29,8 +64,11 @@ export function AgendaHourCell({
   createLabel,
   onCreate,
   renderBlock,
+  today = false,
+  nowOffset,
 }: Readonly<AgendaHourCellProps>) {
-  const cellClass = "relative border-b border-l border-neutral-100";
+  const cellClass = cn("relative border-b border-l border-neutral-100", today && "bg-blush");
+  const nowLine = nowOffset !== undefined && <AgendaNowLine offset={nowOffset} />;
   const starting = layout?.byRow.get(row) ?? [];
   const shared = layout?.sharedRows.has(row) ?? false;
   const blocked = layout?.blockedRows.has(row) ?? false;
@@ -38,7 +76,7 @@ export function AgendaHourCell({
   const usable = reservesStrip ? `(100% - ${CREATE_STRIP_PX}px)` : "100%";
 
   if (!shared && !blocked) {
-    if (!onCreate) return <div className={cellClass} />;
+    if (!onCreate) return <div className={cellClass}>{nowLine}</div>;
 
     return (
       <button
@@ -46,7 +84,9 @@ export function AgendaHourCell({
         aria-label={createLabel}
         onClick={onCreate}
         className={cn(cellClass, "text-left hover:bg-neutral-50")}
-      />
+      >
+        {nowLine}
+      </button>
     );
   }
 
@@ -77,6 +117,7 @@ export function AgendaHourCell({
           <Plus className="size-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:text-neutral-500 [@media(hover:none)]:opacity-100" />
         </button>
       )}
+      {nowLine}
     </div>
   );
 }

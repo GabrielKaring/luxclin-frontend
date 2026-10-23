@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { appointment } from "../../../../tests/support/factories";
 import { mockFetch } from "../../../../tests/support/fetch";
@@ -7,6 +7,7 @@ import { AgendaGrid } from "./AgendaGrid";
 import { AgendaWeekGrid } from "./AgendaWeekGrid";
 
 const DAY = "2026-10-08";
+const OTHER_DAY = "2026-10-01";
 const PROFESSIONAL = { id: "p1", name: "Dra. Bia" };
 const twoHoursAtNine = appointment({
   scheduled_at: "2026-10-08T12:00:00Z",
@@ -27,6 +28,7 @@ describe("AgendaGrid, coluna única da profissional", () => {
     renderWithProviders(
       <AgendaGrid
         date={DAY}
+        today={OTHER_DAY}
         appointments={[twoHoursAtNine]}
         professionals={[PROFESSIONAL]}
         onSelectSlot={onSelectSlot}
@@ -54,6 +56,7 @@ describe("AgendaGrid, coluna única da profissional", () => {
     renderWithProviders(
       <AgendaGrid
         date={DAY}
+        today={OTHER_DAY}
         appointments={[{ ...twoHoursAtNine, status: "cancelled" }]}
         professionals={[PROFESSIONAL]}
         onSelectSlot={onSelectSlot}
@@ -74,6 +77,7 @@ describe("AgendaGrid, coluna única da profissional", () => {
     renderWithProviders(
       <AgendaGrid
         date={DAY}
+        today={OTHER_DAY}
         appointments={[{ ...twoHoursAtNine, status: "cancelled" }]}
         professionals={[PROFESSIONAL]}
         onSelectSlot={jest.fn()}
@@ -92,6 +96,7 @@ describe("AgendaGrid, coluna única da profissional", () => {
     renderWithProviders(
       <AgendaGrid
         date={DAY}
+        today={OTHER_DAY}
         appointments={[
           appointment({ id: "curto", scheduled_at: "2026-10-08T12:00:00Z", duration_minutes: 30, patient_name: "Ana Lima", procedure_name: "Limpeza de pele" }),
           appointment({ id: "longo", scheduled_at: "2026-10-08T16:00:00Z", duration_minutes: 60, patient_name: "Carla Dias", procedure_name: "Peeling" }),
@@ -112,6 +117,7 @@ describe("AgendaGrid, coluna única da profissional", () => {
     renderWithProviders(
       <AgendaGrid
         date={DAY}
+        today={OTHER_DAY}
         appointments={[{ ...twoHoursAtNine, status }]}
         professionals={[PROFESSIONAL]}
         onSelectAppointment={jest.fn()}
@@ -140,5 +146,91 @@ describe("AgendaWeekGrid", () => {
     expect(screen.getByRole("button", { name: `Criar agendamento em ${DAY} às 10:00` })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: `Criar agendamento em ${DAY} às 11:00` })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Criar agendamento em 2026-10-09 às 10:00" })).toBeInTheDocument();
+  });
+});
+
+describe("hoje e a linha de agora, no fuso da clínica", () => {
+  const AT_NINE_THIRTY_IN_SAO_PAULO = new Date("2026-10-08T12:30:00Z");
+
+  function nowLines(container: HTMLElement) {
+    return [...container.querySelectorAll('[aria-hidden="true"][style]')].filter((el) => el.textContent === "");
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("no dia de hoje marca a coluna como hoje e mostra a linha com a hora da clínica, que anda sem recarregar e não tira o clique do bloco", async () => {
+    jest.useFakeTimers({ now: AT_NINE_THIRTY_IN_SAO_PAULO, advanceTimers: true });
+    const onSelectAppointment = jest.fn();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    const { container } = renderWithProviders(
+      <AgendaGrid
+        date={DAY}
+        today={DAY}
+        appointments={[twoHoursAtNine]}
+        professionals={[PROFESSIONAL]}
+        onSelectAppointment={onSelectAppointment}
+      />,
+    );
+
+    expect(screen.getByText("Hoje")).toHaveAttribute("aria-current", "date");
+    expect(screen.getByText("09:30")).toBeInTheDocument();
+    expect(nowLines(container)).toHaveLength(1);
+
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(screen.getByText("09:31")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "09:00 Pendente Ana Lima" }));
+    expect(onSelectAppointment).toHaveBeenCalledWith(twoHoursAtNine);
+  });
+
+  it("na semana que contém hoje, só o dia de hoje fica marcado e a linha aparece", () => {
+    jest.useFakeTimers({ now: AT_NINE_THIRTY_IN_SAO_PAULO });
+
+    const { container } = renderWithProviders(
+      <AgendaWeekGrid days={[DAY, "2026-10-09"]} today={DAY} appointments={[]} onSelectAppointment={jest.fn()} />,
+    );
+
+    const current = container.querySelectorAll('[aria-current="date"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent("8");
+    expect(screen.getByText("09:30")).toBeInTheDocument();
+    expect(nowLines(container)).toHaveLength(1);
+  });
+
+  it("na semana aberta, a marca de hoje passa para o dia seguinte na virada da meia-noite da clínica", () => {
+    jest.useFakeTimers({ now: new Date("2026-10-09T02:59:50Z") });
+
+    const { container } = renderWithProviders(
+      <AgendaWeekGrid days={[DAY, "2026-10-09"]} today={DAY} appointments={[]} onSelectAppointment={jest.fn()} />,
+    );
+    expect(container.querySelector('[aria-current="date"]')).toHaveTextContent("8");
+
+    act(() => jest.advanceTimersByTime(30_000));
+
+    const current = container.querySelectorAll('[aria-current="date"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent("9");
+  });
+
+  it.each([
+    [
+      "no dia",
+      () => <AgendaGrid date={DAY} today="2026-10-07" appointments={[]} professionals={[PROFESSIONAL]} onSelectAppointment={jest.fn()} />,
+    ],
+    [
+      "na semana",
+      () => <AgendaWeekGrid days={["2026-10-12", "2026-10-13"]} today="2026-10-07" appointments={[]} onSelectAppointment={jest.fn()} />,
+    ],
+  ])("%s que não contém hoje não há marca de hoje nem linha de agora", (_where, grid) => {
+    jest.useFakeTimers({ now: new Date("2026-10-07T12:30:00Z") });
+
+    const { container } = renderWithProviders(grid());
+
+    expect(container.querySelector('[aria-current="date"]')).toBeNull();
+    expect(screen.queryByText("09:30")).not.toBeInTheDocument();
+    expect(nowLines(container)).toHaveLength(0);
   });
 });

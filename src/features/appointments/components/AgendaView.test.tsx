@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeResponse, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
@@ -146,7 +146,7 @@ describe("AgendaView, filtro de sala", () => {
 
     await screen.findAllByText(/Bruno Reis/);
     const loaded = agendaCalls(server.calls);
-    await user.click(screen.getByRole("button", { name: "Filtrar por sala" }));
+    await user.click(screen.getByRole("button", { name: /^Filtrar por sala/ }));
     expect(await screen.findByRole("button", { name: "Sala 03" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Todas as salas" })).toBeInTheDocument();
     expect(server.roomParams()[0]).toEqual({ page: "1", per_page: "10" });
@@ -165,7 +165,7 @@ describe("AgendaView, filtro de sala", () => {
     renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, { permissions: ["resources.manage"] });
 
     await screen.findAllByText(/Bruno Reis/);
-    const trigger = screen.getByRole("button", { name: "Filtrar por sala" });
+    const trigger = screen.getByRole("button", { name: /^Filtrar por sala/ });
     await user.click(trigger);
     await user.click(await screen.findByRole("button", { name: "Página 2" }));
     await user.click(await screen.findByRole("button", { name: "Sala 16" }));
@@ -187,7 +187,7 @@ describe("AgendaView, filtro de sala", () => {
     renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, { permissions: ["resources.manage"] });
 
     await screen.findAllByText(/Bruno Reis/);
-    const trigger = screen.getByRole("button", { name: "Filtrar por sala" });
+    const trigger = screen.getByRole("button", { name: /^Filtrar por sala/ });
     await user.click(trigger);
     expect(screen.getByRole("searchbox", { name: "Buscar sala" })).toHaveFocus();
     const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
@@ -207,7 +207,7 @@ describe("AgendaView, filtro de sala", () => {
     renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, { permissions: ["appointments.create"] });
 
     await screen.findAllByText(/Bruno Reis/);
-    expect(screen.queryByRole("button", { name: "Filtrar por sala" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filtrar por sala/ })).not.toBeInTheDocument();
     expect(server.roomParams()).toHaveLength(0);
   });
 });
@@ -251,7 +251,7 @@ describe("AgendaView, minha agenda", () => {
     expect(columnHeaders()).toEqual([VIEWER.name]);
     expect(screen.getAllByText(/Ana Lima/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Caio Paciente/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Filtrar por profissional" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /^Filtrar por profissional/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Novo agendamento/ })).not.toBeInTheDocument();
     expect(agendaRequests(calls).length).toBeGreaterThan(0);
     expect(agendaRequests(calls).some((call) => call.url.includes("professional_id"))).toBe(false);
@@ -282,7 +282,7 @@ describe("AgendaView, minha agenda", () => {
     await showDay();
 
     await waitFor(() => expect(columnHeaders()).toEqual([OTHER.name]));
-    expect(screen.getByRole("combobox", { name: "Filtrar por profissional" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /^Filtrar por profissional/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Novo agendamento/ })).toBeInTheDocument();
     expect(agendaRequests(calls).every((call) => call.url.includes(`professional_id=${OTHER.id}`))).toBe(true);
   });
@@ -338,5 +338,90 @@ describe("AgendaView, link de agendamento fora do período carregado", () => {
     expect(toast[method]).toHaveBeenCalledWith(...args);
     expect(toast[method === "warning" ? "error" : "warning"]).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("AgendaView, chips de filtro com contador", () => {
+  const LASER = { id: "eq-laser", name: "Laser" };
+  const inRoom1 = (id: string, extra: object) => ({ ...pendingAppointment, id, room_id: roomId(1), client: { name: `Paciente ${id}` }, ...extra });
+  const week = [
+    inRoom1("a", { equipment_ids: [LASER.id], status: "cancelled" }),
+    inRoom1("b", { equipment_ids: [LASER.id] }),
+    inRoom1("c", {}),
+    { ...pendingAppointment, id: "d", room_id: roomId(2), equipment_ids: [LASER.id], client: { name: "Paciente d" } },
+  ];
+
+  function chipRoutes({ url }: RecordedCall) {
+    if (url.pathname === "/api/proxy/api/v1/appointments") {
+      const shown = url.searchParams.get("date") === "2026-10-05" && url.searchParams.get("to") === "2026-10-11";
+      return fakeResponse(200, { data: shown ? week : [] });
+    }
+    if (url.pathname === "/api/proxy/api/v1/equipment/lookup") return fakeResponse(200, { data: [LASER] });
+    if (url.pathname === "/api/proxy/api/v1/professionals") return fakeResponse(200, { data: [{ id: "p1", name: "Dra. Bia" }] });
+    return undefined;
+  }
+
+  async function chooseEquipment(user: ReturnType<typeof userEvent.setup>, option: string) {
+    act(() => screen.getByRole("combobox", { name: /^Filtrar por equipamento/ }).focus());
+    await user.keyboard("{Enter}");
+    const target = await screen.findByRole("option", { name: option });
+    act(() => target.focus());
+    await user.keyboard("{Enter}");
+  }
+
+  function expectChipsAndGrid(total: number) {
+    const counted = `, ${total} agendamentos no período$`;
+    expect(screen.getByText(new RegExp(`Semana de 05 a 11 de outubro · ${total} agendamentos`))).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: new RegExp(`^Filtrar por profissional${counted}`) })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: new RegExp(`^Filtrar por sala${counted}`) })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: new RegExp(`^Filtrar por equipamento${counted}`) })).toBeInTheDocument();
+  }
+
+  it("os três chips anunciam o número da grade com todos os filtros aplicados, cancelados incluídos, e Todos os equipamentos desfaz o aparelho", async () => {
+    serveRooms(numberedRooms(3), chipRoutes);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, {
+      permissions: ["resources.manage", "professionals.view"],
+    });
+
+    await screen.findAllByText(/Paciente d/);
+    expectChipsAndGrid(4);
+
+    await user.click(screen.getByRole("button", { name: /^Filtrar por sala/ }));
+    await user.click(await screen.findByRole("button", { name: "Sala 01" }));
+    expectChipsAndGrid(3);
+    expect(screen.getByRole("button", { name: /^Filtrar por sala/ })).toHaveTextContent("Sala 01 · 3");
+
+    await chooseEquipment(user, "Laser");
+    expectChipsAndGrid(2);
+    expect(screen.getByRole("combobox", { name: /^Filtrar por equipamento/ })).toHaveTextContent(/^Laser · 2$/);
+    expect(screen.queryByText(/Paciente c/)).not.toBeInTheDocument();
+
+    await chooseEquipment(user, "Todos os equipamentos");
+    expectChipsAndGrid(3);
+  });
+
+  it("o número do chip fica escondido do leitor de tela, que o ouve só no nome, e escolher o aparelho não dispara erro no console", async () => {
+    serveRooms(numberedRooms(3), chipRoutes);
+    const consoleError = jest.spyOn(console, "error");
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, {
+      permissions: ["resources.manage", "professionals.view"],
+    });
+    await screen.findAllByText(/Paciente d/);
+
+    await user.click(screen.getByRole("button", { name: /^Filtrar por sala/ }));
+    await user.click(await screen.findByRole("button", { name: "Sala 01" }));
+    await chooseEquipment(user, "Laser");
+
+    expect(consoleError).not.toHaveBeenCalled();
+    for (const chip of [
+      screen.getByRole("button", { name: /^Filtrar por sala/ }),
+      screen.getByRole("combobox", { name: /^Filtrar por equipamento/ }),
+      screen.getByRole("combobox", { name: /^Filtrar por profissional/ }),
+    ]) {
+      expect(within(chip).getByText("· 2")).toHaveAttribute("aria-hidden", "true");
+    }
+    consoleError.mockRestore();
   });
 });

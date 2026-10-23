@@ -6,7 +6,9 @@ import { CARD_FRAME, LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } fr
 import type { Appointment } from "@/shared/types/appointment";
 import { needsReview } from "@/shared/lib/appointments/eligibility";
 import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
-import { AgendaHourCell, hourRows } from "./AgendaHourCell";
+import { nowPosition } from "../lib/now";
+import { useAgendaNow } from "../hooks/useAgendaNow";
+import { AgendaHourCell, AgendaHourLabel, hourRows } from "./AgendaHourCell";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
 import { dayOfMonth, formatTime, weekdayLabel } from "@/shared/lib/datetime";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
@@ -44,6 +46,9 @@ export function AgendaWeekGrid({
       ),
     [days, appointments, settings?.business_hours, timeZone],
   );
+  const now = useAgendaNow(timeZone, days.includes(today));
+  const currentDay = now?.day ?? today;
+  const nowAt = now && days.includes(now.day) ? nowPosition(now, timeline.hours) : null;
 
   function renderBlock({ appointment: a, height }: PlacedAppointment) {
     return (
@@ -76,17 +81,17 @@ export function AgendaWeekGrid({
           {days.map((day) => (
             <div
               key={day}
-              aria-current={day === today ? "date" : undefined}
+              aria-current={day === currentDay ? "date" : undefined}
               className={cn(
                 "border-b border-l border-neutral-200 px-3 py-2 text-center",
-                day === today ? "bg-primary-50" : "bg-neutral-50",
+                day === currentDay ? "bg-blush" : "bg-neutral-50",
               )}
             >
               <div className="text-caption">{weekdayLabel(day)}</div>
               <div
                 className={cn(
                   "text-h2",
-                  day === today ? "text-primary-800" : "text-neutral-800",
+                  day === currentDay ? "text-primary-800" : "text-neutral-800",
                 )}
               >
                 {dayOfMonth(day)}
@@ -96,10 +101,11 @@ export function AgendaWeekGrid({
 
           {timeline.hours.map((hour, row) => {
             const time = `${String(hour).padStart(2, "0")}:00`;
+            const nowHere = now && nowAt?.row === row ? { ...nowAt, label: now.label } : undefined;
 
             return (
               <div key={hour} className="contents">
-                <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">{time}</div>
+                <AgendaHourLabel time={time} now={nowHere} />
                 {days.map((day) => (
                   <AgendaHourCell
                     key={day + hour}
@@ -108,6 +114,8 @@ export function AgendaWeekGrid({
                     createLabel={`Criar agendamento em ${day} às ${time}`}
                     onCreate={onSelectSlot && (() => onSelectSlot({ date: day, time }))}
                     renderBlock={renderBlock}
+                    today={day === currentDay}
+                    nowOffset={nowHere && day === now?.day ? nowHere.offset : undefined}
                   />
                 ))}
               </div>

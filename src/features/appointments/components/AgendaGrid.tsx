@@ -11,7 +11,9 @@ import {
 import type { Appointment } from "@/shared/types/appointment";
 import { needsReview } from "@/shared/lib/appointments/eligibility";
 import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
-import { AgendaHourCell, hourRows } from "./AgendaHourCell";
+import { nowPosition } from "../lib/now";
+import { useAgendaNow } from "../hooks/useAgendaNow";
+import { AgendaHourCell, AgendaHourLabel, hourRows } from "./AgendaHourCell";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
 import { formatTime } from "@/shared/lib/datetime";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
@@ -24,6 +26,7 @@ interface Professional {
 
 interface AgendaGridProps {
   date: string;
+  today: string;
   appointments: Appointment[];
   professionals: Professional[];
   onSelectSlot?: (prefill: { date: string; time: string; professionalId: string }) => void;
@@ -34,6 +37,7 @@ interface AgendaGridProps {
 
 export function AgendaGrid({
   date,
+  today,
   appointments,
   professionals,
   onSelectSlot,
@@ -58,6 +62,9 @@ export function AgendaGrid({
       ),
     [professionals, date, appointments, settings?.business_hours, timeZone],
   );
+  const now = useAgendaNow(timeZone, date === today);
+  const isToday = date === (now?.day ?? today);
+  const nowAt = now?.day === date ? nowPosition(now, timeline.hours) : null;
 
   function renderBlock({ appointment: a, height }: PlacedAppointment) {
     return (
@@ -90,19 +97,37 @@ export function AgendaGrid({
             gridTemplateRows: hourRows(timeline.hours.length),
           }}
         >
-          <div className="sticky left-0 z-10 border-b border-neutral-200 bg-neutral-50" />
+          <div
+            className={cn(
+              "sticky left-0 z-10 flex items-center justify-end border-b border-neutral-200 px-2",
+              isToday ? "bg-blush" : "bg-neutral-50",
+            )}
+          >
+            {isToday && (
+              <span aria-current="date" className="text-caption font-semibold text-primary-800">
+                Hoje
+              </span>
+            )}
+          </div>
           {professionals.map((p) => (
-            <div key={p.id} className="border-b border-l border-neutral-200 bg-neutral-50 px-3 py-2 text-center text-sm font-semibold text-neutral-800">
+            <div
+              key={p.id}
+              className={cn(
+                "border-b border-l border-neutral-200 px-3 py-2 text-center text-sm font-semibold text-neutral-800",
+                isToday ? "bg-blush" : "bg-neutral-50",
+              )}
+            >
               {p.name}
             </div>
           ))}
 
           {timeline.hours.map((hour, row) => {
             const time = `${String(hour).padStart(2, "0")}:00`;
+            const nowHere = now && nowAt?.row === row ? { ...nowAt, label: now.label } : undefined;
 
             return (
               <div key={hour} className="contents">
-                <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">{time}</div>
+                <AgendaHourLabel time={time} now={nowHere} />
                 {professionals.map((p) => (
                   <AgendaHourCell
                     key={p.id + hour}
@@ -111,6 +136,8 @@ export function AgendaGrid({
                     createLabel="Criar agendamento neste horário"
                     onCreate={onSelectSlot && (() => onSelectSlot({ date, time, professionalId: p.id }))}
                     renderBlock={renderBlock}
+                    today={isToday}
+                    nowOffset={nowHere?.offset}
                   />
                 ))}
               </div>

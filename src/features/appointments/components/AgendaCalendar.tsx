@@ -65,6 +65,7 @@ export function AgendaCalendar({
   return (
     <AgendaGrid
       date={date}
+      today={today}
       appointments={appointments}
       professionals={professionals}
       onSelectSlot={onSelectSlot}
