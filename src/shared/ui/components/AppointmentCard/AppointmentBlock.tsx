@@ -1,7 +1,7 @@
 import { cn } from "@/shared/lib/utils";
-import { isDimmedStatus, statusBorderColors } from ".";
+import { APPOINTMENT_FRAME } from ".";
 import { LuxReviewMarker } from "../ReviewMarker";
-import type { AppointmentStatus } from "../StatusBadge";
+import { LuxStatusIcon, appointmentStatusTone, type AppointmentStatus } from "../StatusBadge";
 
 interface LuxAppointmentBlockProps {
   time: string;
@@ -22,29 +22,23 @@ export function LuxAppointmentBlock({
   onClick,
   action,
 }: Readonly<LuxAppointmentBlockProps>) {
-  const dimmed = isDimmedStatus(status);
-  const dim = dimmed ? "opacity-60" : undefined;
+  const tone = appointmentStatusTone(status);
 
   return (
-    <div
-      className={cn(
-        "relative rounded border border-l-3 bg-white",
-        "transition-colors hover:bg-neutral-50",
-        dimmed ? "border-neutral-100" : "border-neutral-200",
-        statusBorderColors[status],
-      )}
-    >
+    <div className={cn("relative hover:shadow-card", APPOINTMENT_FRAME, tone.surface, tone.frame)}>
       <button
         type="button"
         onClick={onClick}
         className={cn("w-full p-1.5 text-left", action && "pr-7")}
       >
         <div className="flex items-center gap-1">
-          <span className={cn("lux-num text-xs font-semibold", dim)}>{time}</span>
+          <LuxStatusIcon status={status} />
+          <span className="lux-num text-xs font-semibold">{time}</span>
+          <span className="sr-only">{tone.label}</span>
           {inReview && <LuxReviewMarker compact />}
         </div>
-        <div className={cn("truncate text-xs text-neutral-800", dim)}>{patient}</div>
-        {service && <div className={cn("truncate text-caption", dim)}>{service}</div>}
+        <div className={cn("truncate text-body-sm font-semibold", tone.name)}>{patient}</div>
+        {service && <div className="truncate text-xs">{service}</div>}
       </button>
       {action && <div className="absolute right-1 top-1">{action}</div>}
     </div>

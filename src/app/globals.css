@@ -74,6 +74,7 @@
   --color-status-completed-fg:   var(--color-neutral-600);
   --color-status-cancelled-bg:   var(--color-surface);
   --color-status-cancelled-fg:   var(--color-neutral-600);
+  --color-status-cancelled-hatch: var(--color-neutral-100);
   --color-status-no-show-bg:     var(--color-warning-bg);
   --color-status-no-show-fg:     var(--color-warning-fg);
 
@@ -172,6 +173,27 @@
 /* ===== Utilitário tabular nums ===== */
 @utility lux-num {
   font-variant-numeric: tabular-nums;
+}
+
+@utility lux-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-status-cancelled-hatch) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+@keyframes lux-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent) }
+  to   { box-shadow: 0 0 0 5px transparent }
+}
+
+@utility lux-pulse {
+  animation: lux-pulse calc(var(--dur-celebrate) * 2) var(--ease-lux) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 /* ===== Escala tipográfica padronizada (ver docs/arquitetura/06-design-system.md) ===== */

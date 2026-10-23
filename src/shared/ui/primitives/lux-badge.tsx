@@ -23,20 +23,22 @@ export type LuxBadgeVariant = keyof typeof variants;
 interface LuxBadgeProps {
   variant?: LuxBadgeVariant;
   dot?: boolean;
+  icon?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
 
-export function LuxBadge({ variant = "neutral", dot, children, className }: Readonly<LuxBadgeProps>) {
+export function LuxBadge({ variant = "neutral", dot, icon, children, className }: Readonly<LuxBadgeProps>) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-xs font-medium",
         variants[variant],
         className,
       )}
     >
       {dot && <span className={cn("size-1.5 rounded-full", dotColors[variant])} />}
+      {icon}
       {children}
     </span>
   );

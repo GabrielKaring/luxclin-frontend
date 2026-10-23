@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
-import { CARD_FRAME, statusSwatchColors } from "@/shared/ui";
+import { CARD_FRAME, LuxStatusIcon, appointmentStatusTone } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { calendarDate, dayOfMonth, formatTime, weekdayLabel } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
@@ -84,23 +84,31 @@ export function AgendaMonthGrid({
                 {dayOfMonth(day)}
               </button>
 
-              {items.slice(0, VISIBLE_PER_DAY).map((appointment) => (
-                <button
-                  key={appointment.id}
-                  type="button"
-                  onClick={() => onSelectAppointment(appointment)}
-                  className="flex w-full items-center gap-1.5 rounded-sm px-1 py-0.5 text-left text-caption hover:bg-neutral-100"
-                >
-                  <span
-                    aria-hidden
-                    className={cn("size-2 shrink-0 rounded-xs", statusSwatchColors[appointment.status])}
-                  />
-                  <span className="lux-num shrink-0">
-                    {formatTime(appointment.scheduled_at, timeZone)}
-                  </span>
-                  <span className="truncate">{appointment.patient_name ?? "Paciente"}</span>
-                </button>
-              ))}
+              {items.slice(0, VISIBLE_PER_DAY).map((appointment) => {
+                const tone = appointmentStatusTone(appointment.status);
+
+                return (
+                  <button
+                    key={appointment.id}
+                    type="button"
+                    onClick={() => onSelectAppointment(appointment)}
+                    className={cn(
+                      "flex w-full items-center gap-1 rounded-sm px-1 py-0.5 text-left text-xs",
+                      "transition-shadow duration-(--dur-fast) hover:shadow-card",
+                      tone.surface,
+                    )}
+                  >
+                    <LuxStatusIcon status={appointment.status} />
+                    <span className="lux-num shrink-0">
+                      {formatTime(appointment.scheduled_at, timeZone)}
+                    </span>
+                    <span className="sr-only">{tone.label}</span>
+                    <span className={cn("truncate", tone.name)}>
+                      {appointment.patient_name ?? "Paciente"}
+                    </span>
+                  </button>
+                );
+              })}
 
               {hidden > 0 && (
                 <button

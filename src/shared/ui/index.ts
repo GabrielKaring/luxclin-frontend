@@ -91,9 +91,14 @@ export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
 
-export { LuxStatusBadge, statusLabel } from "./components/StatusBadge";
-export type { AppointmentStatus } from "./components/StatusBadge";
-export { LuxAppointmentCard, statusSwatchColors } from "./components/AppointmentCard";
+export {
+  LuxStatusBadge,
+  LuxStatusIcon,
+  appointmentStatusTone,
+  statusLabel,
+} from "./components/StatusBadge";
+export type { AppointmentStatus, AppointmentStatusTone } from "./components/StatusBadge";
+export { LuxAppointmentCard } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
 export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";

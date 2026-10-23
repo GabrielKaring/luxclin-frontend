@@ -28,7 +28,21 @@ principal em ink e o rosé reservado ao destaque. As escalas de marca (`primary`
 **Cor por estado.** Cada status de atendimento tem um par `bg-status-<estado>-bg` e
 `text-status-<estado>-fg` (`scheduled`, `confirmed`, `in-progress`, `completed`, `cancelled`,
 `no-show`), todos com contraste AA. A cor nunca é o único sinal: o estado também tem ícone ou
-forma própria.
+forma própria. O mapeamento de status para rótulo, ícone e classes mora num lugar só,
+`appointmentStatusTone(status)` (`shared/ui/components/StatusBadge/statusTones.ts`), e é dele
+que leem o badge, o bloco e o card da agenda, a legenda e a visão de mês:
+
+| Status | Sinal além da cor |
+|---|---|
+| Pendente | relógio (`Clock`) |
+| Confirmado | check (`Check`) |
+| Em atendimento | ponto `bg-brand` pulsando (`lux-pulse`, parado com `prefers-reduced-motion`) e borda brand de 2px no bloco e no card |
+| Concluído | check duplo (`CheckCheck`) |
+| Cancelado | `Ban`, hachura (`lux-hatch`, listra `--color-status-cancelled-hatch`) e nome riscado |
+| Falta | alerta (`TriangleAlert`) |
+
+Bloco e card ficam tingidos pelo par do estado, com `rounded-control` (10px); a faixa de 3px à
+esquerda, no tom do texto, é só reforço.
 
 **Raio, sombra e a regra do card.** Raios por função: `rounded-control` (10px: botão, input,
 select), `rounded-card` (16px), `rounded-panel` (24px: herói e comparador) e `rounded-pill`
@@ -147,12 +161,13 @@ Primitivas Lux\*, que carregam a identidade do produto:
 
 | Import | Descrição |
 |---|---|
-| `LuxBadge` | Badge semântico: `primary`, `success`, `warning`, `danger`, `info`, `neutral`; aceita `dot` |
-| `LuxStatusBadge` | Mapeia `AppointmentStatus` (`confirmed`, `pending`, `cancelled`, `done`, `inprogress`) para `LuxBadge` |
+| `LuxBadge` | Pílula (`rounded-pill`) semântica: `primary`, `success`, `warning`, `danger`, `info`, `neutral`; aceita `dot` e `icon` |
+| `LuxStatusBadge` | Pílula do status de agendamento, com o ícone e o rótulo de `appointmentStatusTone` |
+| `LuxStatusIcon` | Só o ícone do status (o ponto pulsando no em atendimento), decorativo; quem usa põe o rótulo ao lado ou em `sr-only` |
 | `LuxStatCard` | Card de KPI sem borda: `label`, `value` em `text-stat`, `delta` opcional (com seta) e `sub`; `hero` e `clickable` como no `Card` |
 | `LuxIconTile` | Quadrado de 40px, raio 12, com o ícone em `size-icon-lg`; `tone` `blush` (padrão) ou `accent`. Decorativo (`aria-hidden`): em vazio, cabeçalho de seção e item de atividade |
 | `LuxPageHeader` | Cabeçalho de página: `title`, `subtitle` e slot `actions` à direita |
-| `LuxAppointmentCard` | Linha de agendamento com borda esquerda por status |
+| `LuxAppointmentCard` | Linha de agendamento tingida pelo status, com o `LuxStatusBadge` |
 | `LuxConflictBanner` | Aviso de conflito de recurso, com `onResolve` e `onDismiss` |
 | `LuxEmptyState` | Estado vazio centralizado: ícone, título, mensagem e ação |
 | `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)` |

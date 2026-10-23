@@ -66,6 +66,14 @@ describe("contraste dos tokens de cor", () => {
       bg: `status-${status}-bg`,
       min: 4.5,
     })),
+    ...["scheduled", "confirmed", "in-progress", "completed", "cancelled", "no-show"].map((status) => ({
+      caso: `texto do estado ${status} sobre surface, na pílula do card tingido`,
+      fg: `status-${status}-fg`,
+      bg: "surface",
+      min: 4.5,
+    })),
+    { caso: "ponto brand sobre o fundo do estado em atendimento", fg: "brand", bg: "status-in-progress-bg", min: 3 },
+    { caso: "texto do cancelado sobre a listra da hachura", fg: "status-cancelled-fg", bg: "status-cancelled-hatch", min: 4.5 },
   ])("$caso atinge o mínimo AA", ({ fg, bg, min }) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
   });
@@ -140,5 +148,15 @@ describe("traço dos ícones lucide", () => {
     expect(icon.matches(rule[1].trim())).toBe(true);
     expect(rule[2]).toMatch(/stroke-width:\s*var\(--icon-stroke\)/);
     expect(css).toMatch(/--icon-stroke:\s*1\.75;/);
+  });
+});
+
+describe("pulso do status em atendimento", () => {
+  it("anima o ponto e para a animação com prefers-reduced-motion", () => {
+    const utility = /@utility lux-pulse\s*\{([\s\S]*?)\n\}/.exec(css);
+    if (!utility) throw new Error("utilitário lux-pulse ausente");
+
+    expect(utility[1]).toMatch(/^\s*animation:\s*lux-pulse\b/m);
+    expect(utility[1]).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*animation:\s*none;/);
   });
 });
