@@ -62,6 +62,7 @@ export interface MonthComparison {
 
 export interface ClinicMonth extends DashboardMonth {
   comparison: MonthComparison | null;
+  conflicts_blocked: number | null;
 }
 
 export interface UpcomingAppointment {

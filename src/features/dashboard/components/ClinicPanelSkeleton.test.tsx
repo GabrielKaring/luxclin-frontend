@@ -11,4 +11,14 @@ describe("ClinicPanelSkeleton", () => {
     expect(isInaccessible(screen.getByText("Carregando indicadores"))).toBe(false);
     expect(isInaccessible(screen.getByText("Outros indicadores"))).toBe(true);
   });
+
+  it.each([
+    [["appointments.view-all"], 1],
+    [["financial.view-reports", "appointments.view-all"], 4],
+  ])("com as permissões %j reserva %i cards em Outros indicadores, incluindo o de conflitos evitados", (permissions, cards) => {
+    renderWithProviders(<ClinicPanelSkeleton usesCommission />, { permissions });
+
+    const moreGrid = screen.getByText("Outros indicadores").nextElementSibling;
+    expect(moreGrid?.children).toHaveLength(cards);
+  });
 });

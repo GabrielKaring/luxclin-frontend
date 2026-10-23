@@ -1,7 +1,7 @@
 "use client";
 
 import { percentDelta } from "../lib/indicators";
-import { operationalKpis } from "../lib/kpis";
+import { conflictsKpi, operationalKpis } from "../lib/kpis";
 import { type FinancialKpi, useFinancialKpis } from "../hooks/useFinancialKpis";
 import type { ClinicDashboard } from "@/shared/types/dashboard";
 import { LuxRetryButton, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
@@ -60,11 +60,27 @@ function FinancialTop(props: Readonly<ClinicKpisProps>) {
   );
 }
 
+function ConflictsKpi({ data }: Readonly<{ data: ClinicDashboard }>) {
+  const conflicts = conflictsKpi(data.month);
+
+  return conflicts && <Kpi kpi={conflicts} />;
+}
+
+function OperationalMore({ data }: Readonly<{ data: ClinicDashboard }>) {
+  if (!conflictsKpi(data.month)) return null;
+
+  return (
+    <ClinicKpiMore>
+      <ConflictsKpi data={data} />
+    </ClinicKpiMore>
+  );
+}
+
 function FinancialMore(props: Readonly<ClinicKpisProps>) {
   const financial = useClinicFinancialKpis(props);
   const { procedures } = operationalKpis(props.data);
 
-  if (financial.status === "denied") return null;
+  if (financial.status === "denied") return <OperationalMore data={props.data} />;
 
   if (financial.status === "pending") {
     return (
@@ -72,6 +88,7 @@ function FinancialMore(props: Readonly<ClinicKpisProps>) {
         <Kpi kpi={procedures} />
         <LuxStatCardSkeleton />
         {props.usesCommission && <LuxStatCardSkeleton />}
+        <ConflictsKpi data={props.data} />
       </ClinicKpiMore>
     );
   }
@@ -81,6 +98,7 @@ function FinancialMore(props: Readonly<ClinicKpisProps>) {
       <Kpi kpi={procedures} />
       <Kpi kpi={financial.monthly} />
       {financial.commissions && <Kpi kpi={financial.commissions} />}
+      <ConflictsKpi data={props.data} />
     </ClinicKpiMore>
   );
 }
@@ -94,5 +112,5 @@ export function ClinicKpis({ showsFinancial, ...props }: Readonly<ClinicKpiSecti
 }
 
 export function ClinicMoreKpis({ showsFinancial, ...props }: Readonly<ClinicKpiSectionProps>) {
-  return showsFinancial ? <FinancialMore {...props} /> : null;
+  return showsFinancial ? <FinancialMore {...props} /> : <OperationalMore data={props.data} />;
 }

@@ -1,7 +1,7 @@
 import type { Delta } from "@/shared/lib/delta";
 import { formatPeriod } from "@/shared/lib/period";
 import { formatDate } from "@/shared/lib/utils";
-import type { ClinicDashboard } from "@/shared/types/dashboard";
+import type { ClinicDashboard, ClinicMonth } from "@/shared/types/dashboard";
 import {
   occupancySub,
   occupancyValue,
@@ -26,6 +26,9 @@ export interface OperationalKpis {
   pending: KpiContent;
   procedures: KpiContent;
 }
+
+const CONFLICTS_SUB = "horários já ocupados que a agenda recusou";
+const NO_CONFLICTS_SUB = "A agenda avisa quando profissional, sala ou aparelho já estão ocupados";
 
 function withDelta(delta: Delta | undefined): Pick<KpiContent, "delta" | "deltaDir"> {
   return { delta: delta?.label, deltaDir: delta?.dir };
@@ -60,5 +63,17 @@ export function operationalKpis({ today, month }: ClinicDashboard): OperationalK
       sub: proceduresDelta ? `${period} · vs. mesmo período do mês anterior` : period,
       ...withDelta(proceduresDelta),
     },
+  };
+}
+
+export function conflictsKpi({ period, conflicts_blocked }: ClinicMonth): KpiContent | null {
+  if (conflicts_blocked === null) return null;
+
+  const meaning = conflicts_blocked === 0 ? NO_CONFLICTS_SUB : CONFLICTS_SUB;
+
+  return {
+    label: "Conflitos evitados",
+    value: conflicts_blocked,
+    sub: `${formatPeriod(period)} · ${meaning}`,
   };
 }

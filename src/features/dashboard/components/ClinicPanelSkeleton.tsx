@@ -8,6 +8,7 @@ import { AGENDA_AND_CHART_GRID, ClinicKpiTop, KPI_MORE_GRID } from "./ClinicKpiL
 
 const SUPPORT_CARDS = [0, 1, 2];
 const MORE_FINANCIAL_CARDS = 2;
+const MORE_CONFLICTS_CARDS = 1;
 const ROWS = [0, 1, 2];
 
 interface ClinicPanelSkeletonProps {
@@ -40,7 +41,8 @@ function ChartSkeleton() {
 export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkeletonProps>) {
   const showsFinancial = useCan("financial.view-reports");
   const showsAgenda = useCan("appointments.view-all");
-  const moreCards = showsFinancial ? MORE_FINANCIAL_CARDS + (usesCommission ? 1 : 0) : 0;
+  const financialCards = showsFinancial ? MORE_FINANCIAL_CARDS + (usesCommission ? 1 : 0) : 0;
+  const moreCards = MORE_CONFLICTS_CARDS + financialCards;
 
   return (
     <output className="block">
@@ -57,16 +59,14 @@ export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkel
             {showsFinancial && <ChartSkeleton />}
           </div>
         )}
-        {moreCards > 0 && (
-          <div className="space-y-3">
-            <p className="text-h2">Outros indicadores</p>
-            <div className={KPI_MORE_GRID}>
-              {Array.from({ length: moreCards }, (_, card) => (
-                <LuxStatCardSkeleton key={card} />
-              ))}
-            </div>
+        <div className="space-y-3">
+          <p className="text-h2">Outros indicadores</p>
+          <div className={KPI_MORE_GRID}>
+            {Array.from({ length: moreCards }, (_, card) => (
+              <LuxStatCardSkeleton key={card} />
+            ))}
           </div>
-        )}
+        </div>
       </div>
     </output>
   );
