@@ -231,7 +231,7 @@ describe("pulso do status em atendimento", () => {
     if (!utility) throw new Error("utilitário lux-pulse ausente");
 
     expect(utility[1]).toMatch(/^\s*animation:\s*lux-pulse\b/m);
-    expect(utility[1]).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*animation:\s*none;/);
+    expect(utility[1]).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*animation:\s*none;/);
   });
 });
 

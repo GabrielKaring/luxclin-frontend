@@ -192,7 +192,9 @@
   animation: lux-pulse calc(var(--dur-celebrate) * 2) var(--ease-lux) infinite;
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    & {
+      animation: none;
+    }
   }
 }
 
@@ -213,8 +215,10 @@
   animation: lux-shimmer calc(var(--dur-celebrate) * 2.5) ease-in-out infinite;
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    background-image: none;
+    & {
+      animation: none;
+      background-image: none;
+    }
   }
 }
 

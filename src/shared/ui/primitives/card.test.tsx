@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { Card } from "./card";
+import { Card, CardTitle } from "./card";
 
 describe("Card", () => {
   it("separa do fundo pela sombra e pelo raio de card, sem borda", () => {
@@ -27,5 +27,13 @@ describe("Card nas variantes", () => {
     const card = screen.getByTestId("card");
     expect(card).toHaveClass("cursor-pointer", "shadow-card", "hover:shadow-raised");
     expect(card).not.toHaveClass("shadow-raised");
+  });
+});
+
+describe("CardTitle", () => {
+  it("renderiza o texto filho como heading de nível 2 na escala text-h2", () => {
+    render(<CardTitle>Agenda do dia</CardTitle>);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Agenda do dia" })).toHaveClass("text-h2");
   });
 });
