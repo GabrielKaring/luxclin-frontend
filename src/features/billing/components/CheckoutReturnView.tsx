@@ -13,7 +13,7 @@ export function CheckoutReturnView() {
     <div aria-live="polite" className="space-y-4">
       {phase === "polling" && (
         <LuxEmptyState
-          icon={<Loader2 className="size-6 animate-spin" />}
+          icon={<Loader2 className="size-6 motion-safe:animate-spin" />}
           title="Confirmando seu pagamento…"
           message="Isso pode levar alguns segundos. Não feche esta página."
         />

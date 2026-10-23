@@ -50,7 +50,7 @@ export function OnboardingEntry({ token }: Readonly<{ token: string }>) {
 
   return (
     <div className="flex flex-col items-center gap-3 py-12 text-center">
-      <Loader2 className="size-6 animate-spin text-primary-600" />
+      <Loader2 className="size-6 motion-safe:animate-spin text-primary-600" />
       <p className="text-sm text-neutral-600">Validando seu convite...</p>
     </div>
   );
