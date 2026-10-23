@@ -14,7 +14,7 @@ export const PLAN_LABELS: Record<PlanCode, string> = {
 
 export const MODULE_LABELS: Record<PlanModule, string> = {
   financial: "Financeiro e comissões",
-  client_portal: "Portal do Cliente",
+  client_portal: "Portal do Paciente",
   predictive_analytics: "Recomendações",
 };
 

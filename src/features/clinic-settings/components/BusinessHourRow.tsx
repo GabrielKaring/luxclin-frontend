@@ -1,20 +1,71 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
-import { Button, Checkbox, Label, NativeSelect } from "@/shared/ui";
+import {
+  Button,
+  Checkbox,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import { copyTargets } from "../lib/businessHours";
 import { HOURS_GRID_CLASS, MOBILE_COLUMN_LABEL_CLASS } from "../lib/styles";
 import { TIME_OPTIONS } from "@/shared/lib/clinic-schedule";
 import type { ClinicSettingsSchema } from "../schemas";
 
+type TimeFieldName =
+  | `business_hours.${number}.opening_time`
+  | `business_hours.${number}.closing_time`;
+
+interface TimeSelectProps {
+  name: TimeFieldName;
+  label: string;
+  disabled: boolean;
+}
+
+function TimeSelect({ name, label, disabled }: Readonly<TimeSelectProps>) {
+  const { control } = useFormContext<ClinicSettingsSchema>();
+
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <Select
+          value={field.value ?? ""}
+          onValueChange={(next) => {
+            if (next) field.onChange(next);
+          }}
+          disabled={disabled}
+        >
+          <SelectTrigger ref={field.ref} onBlur={field.onBlur} aria-label={label}>
+            <SelectValue placeholder="Selecione" />
+          </SelectTrigger>
+          <SelectContent>
+            {TIME_OPTIONS.map((time) => (
+              <SelectItem key={time} value={time}>
+                {time}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
+  );
+}
+
 interface BusinessHourRowProps {
   index: number;
   label: string;
+  disabled: boolean;
 }
 
-export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>) {
-  const { control, register, watch, setValue, getValues, formState } =
+export function BusinessHourRow({ index, label, disabled }: Readonly<BusinessHourRowProps>) {
+  const { control, watch, setValue, getValues, formState } =
     useFormContext<ClinicSettingsSchema>();
 
   const isOpen = watch(`business_hours.${index}.is_open`);
@@ -65,17 +116,11 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
         <span aria-hidden="true" className={MOBILE_COLUMN_LABEL_CLASS}>
           Abertura
         </span>
-        <NativeSelect
-          aria-label={`Abertura de ${label}`}
-          disabled={!isOpen}
-          {...register(`business_hours.${index}.opening_time`)}
-        >
-          {TIME_OPTIONS.map((time) => (
-            <option key={time} value={time}>
-              {time}
-            </option>
-          ))}
-        </NativeSelect>
+        <TimeSelect
+          name={`business_hours.${index}.opening_time`}
+          label={`Abertura de ${label}`}
+          disabled={disabled || !isOpen}
+        />
         {errors?.opening_time && (
           <p className="text-body-sm text-danger-fg">{errors.opening_time.message}</p>
         )}
@@ -85,17 +130,11 @@ export function BusinessHourRow({ index, label }: Readonly<BusinessHourRowProps>
         <span aria-hidden="true" className={MOBILE_COLUMN_LABEL_CLASS}>
           Fechamento
         </span>
-        <NativeSelect
-          aria-label={`Fechamento de ${label}`}
-          disabled={!isOpen}
-          {...register(`business_hours.${index}.closing_time`)}
-        >
-          {TIME_OPTIONS.map((time) => (
-            <option key={time} value={time}>
-              {time}
-            </option>
-          ))}
-        </NativeSelect>
+        <TimeSelect
+          name={`business_hours.${index}.closing_time`}
+          label={`Fechamento de ${label}`}
+          disabled={disabled || !isOpen}
+        />
         {errors?.closing_time && (
           <p className="text-body-sm text-danger-fg">{errors.closing_time.message}</p>
         )}

@@ -1,20 +1,23 @@
 "use client";
 
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { TanstackProvider } from "./tanstack-provider";
 import { ThemeProvider } from "./theme-provider";
 import { Toaster } from "sonner";
 
+const TOAST_ICONS = {
+  success: <CircleCheck className="size-icon-sm text-success-fg" />,
+  error: <CircleX className="size-icon-sm text-danger" />,
+  warning: <TriangleAlert className="size-icon-sm text-warning-fg" />,
+  info: <Info className="size-icon-sm text-info-fg" />,
+};
+
 export function Providers({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
+    <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
       <TanstackProvider>
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster className="lux-toaster" position="top-right" icons={TOAST_ICONS} />
       </TanstackProvider>
     </ThemeProvider>
   );

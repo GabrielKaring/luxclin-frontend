@@ -23,7 +23,7 @@ export function NextProcedureBlock({ ageBand }: Readonly<{ ageBand: string }>) {
           Próximos procedimentos
         </h3>
         <p className="text-body-sm text-neutral-600">
-          O que as pacientes de {ageBand} anos costumam fazer depois de um procedimento.
+          O que os pacientes de {ageBand} anos costumam fazer depois de um procedimento.
         </p>
       </div>
 

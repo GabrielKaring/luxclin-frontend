@@ -33,9 +33,9 @@ function searchStatus(
   if (!term) return "";
   if (isSearching) return "Buscando pacientes…";
   if (isError) return "Não foi possível buscar pacientes. Tente novamente.";
-  if (count === 0) return "Nenhuma paciente encontrada.";
-  if (count === 1) return "1 paciente encontrada.";
-  return count === undefined ? "" : `${count} pacientes encontradas.`;
+  if (count === 0) return "Nenhum paciente encontrado.";
+  if (count === 1) return "1 paciente encontrado.";
+  return count === undefined ? "" : `${count} pacientes encontrados.`;
 }
 
 export function LuxClientSearch({
@@ -48,7 +48,7 @@ export function LuxClientSearch({
   onSelect,
   selectedId,
   label = "Buscar paciente",
-  placeholder = "Digite o nome da paciente",
+  placeholder = "Digite o nome do paciente",
 }: Readonly<LuxClientSearchProps>) {
   const fieldId = useId();
   const statusId = `${fieldId}-status`;
@@ -61,7 +61,7 @@ export function LuxClientSearch({
       <div className="relative">
         <Search
           aria-hidden
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500"
         />
         <Input
           id={fieldId}
@@ -84,7 +84,7 @@ export function LuxClientSearch({
 
       {options.length > 0 && (
         <ul
-          aria-label="Pacientes encontradas"
+          aria-label="Pacientes encontrados"
           className="max-h-64 overflow-y-auto rounded-md border border-neutral-200 bg-card py-1"
         >
           {options.map((client) => {

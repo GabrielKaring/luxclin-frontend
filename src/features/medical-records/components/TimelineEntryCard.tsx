@@ -50,7 +50,7 @@ export function TimelineEntryCard({
       className={cn(
         CARD_FRAME,
         "p-4",
-        selected && "border-primary-600 bg-primary-50/40"
+        selected && "bg-blush ring-1 ring-brand"
       )}
     >
       <header className="flex items-start justify-between gap-3">
@@ -114,7 +114,7 @@ export function TimelineEntryCard({
                 type="button"
                 aria-expanded={detailsExpanded}
                 onClick={() => setDetailsExpanded((expanded) => !expanded)}
-                className="text-caption font-medium text-primary-600 hover:underline"
+                className="text-caption font-medium text-action hover:underline"
               >
                 {detailsExpanded ? "ver menos" : "ver detalhes"}
               </button>

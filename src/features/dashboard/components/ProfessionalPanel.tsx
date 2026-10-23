@@ -31,7 +31,7 @@ function DayIndicators({ data }: Readonly<{ data: ProfessionalDashboard }>) {
       <LuxStatCard label="Atendimentos hoje" value={today.total} sub={formatDate(today.date)} />
       <LuxStatCard label="Pendentes" value={today.by_status.scheduled} />
       <LuxStatCard label="Confirmados" value={today.by_status.confirmed} />
-      <LuxStatCard label="Em andamento" value={today.by_status.in_progress} />
+      <LuxStatCard label="Em atendimento" value={today.by_status.in_progress} />
       <LuxStatCard label="Concluídos" value={today.by_status.completed} />
       <LuxStatCard label="Cancelados" value={today.by_status.cancelled} />
       <LuxStatCard label="Faltas" value={today.by_status.no_show} />

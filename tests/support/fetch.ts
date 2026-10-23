@@ -44,3 +44,10 @@ export function mockFetch(routes: FakeRoute[]) {
   }) as typeof fetch;
   return calls;
 }
+
+export function holdRequests(method: string) {
+  const answered = globalThis.fetch;
+  globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+    (init?.method ?? "GET").toUpperCase() === method ? new Promise<Response>(() => {}) : answered(input, init),
+  ) as typeof fetch;
+}

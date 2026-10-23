@@ -11,6 +11,7 @@ import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { DailyRevenue } from "@/shared/types/financial";
 import { LuxEmptyState } from "../primitives/lux-empty-state";
 import { LuxLoadFailed, LuxRetryButton } from "../primitives/lux-load-failed";
+import { LuxBlockSkeleton } from "../primitives/lux-skeleton";
 import {
   LuxChartContainer,
   LuxChartTooltip,
@@ -124,7 +125,7 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
 
   if (isPending || !data) {
     return (
-      <div className={cn("w-full animate-pulse rounded-md bg-neutral-100", CHART_FRAME)} />
+      <LuxBlockSkeleton label="Carregando o faturamento por dia" className={cn("w-full", CHART_FRAME)} />
     );
   }
 

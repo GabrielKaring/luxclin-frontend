@@ -2,7 +2,13 @@
 
 import { ROLE_LABELS, type StaffRole } from "@/shared/types/user";
 import { Label } from "../../primitives/label";
-import { NativeSelect } from "../NativeSelect";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../primitives/select";
 import { RoleSummary } from "./RoleSummary";
 
 export interface RoleFieldProps {
@@ -38,22 +44,30 @@ export function RoleField({
     <div className="flex min-w-0 flex-col gap-3">
       <div className="space-y-1">
         <Label htmlFor={id}>{label}</Label>
-        <NativeSelect
-          id={id}
+        <Select
           name={name}
           value={value}
           disabled={disabled}
-          aria-invalid={!!error}
-          aria-describedby={describedBy}
-          onBlur={onBlur}
-          onChange={(event) => onChange(event.target.value as StaffRole)}
+          onValueChange={(next) => {
+            if (next) onChange(next as StaffRole);
+          }}
         >
-          {roles.map((role) => (
-            <option key={role} value={role}>
-              {ROLE_LABELS[role]}
-            </option>
-          ))}
-        </NativeSelect>
+          <SelectTrigger
+            id={id}
+            aria-invalid={!!error}
+            aria-describedby={describedBy}
+            onBlur={onBlur}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {roles.map((role) => (
+              <SelectItem key={role} value={role}>
+                {ROLE_LABELS[role]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {hint && (
           <p id={hintId} className="text-caption text-neutral-600">
             {hint}

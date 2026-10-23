@@ -1,22 +1,16 @@
 import { ArrowUp, ArrowDown } from "lucide-react";
+import { statFit } from "@/shared/lib/stat-fit";
 import { cn } from "@/shared/lib/utils";
-import { CARD_FRAME } from "./card";
+import { CARD_CLICKABLE, CARD_FRAME, CARD_HERO, type CardVariant } from "./card";
 
 export const STAT_CARD_FRAME = cn(
   CARD_FRAME,
-  "relative flex flex-col content-start gap-y-2 overflow-hidden py-4 px-5",
+  "@container flex min-w-0 flex-col content-start gap-y-2 py-4 px-5",
 );
 
-export function StatCardRule() {
-  return (
-    <span
-      aria-hidden
-      className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-primary-600 to-primary-200"
-    />
-  );
-}
+export const STAT_CARD_HERO = cn(CARD_HERO, "gap-y-3 p-6");
 
-interface LuxStatCardProps {
+interface LuxStatCardContent {
   label: string;
   value: React.ReactNode;
   delta?: string;
@@ -26,6 +20,8 @@ interface LuxStatCardProps {
   action?: React.ReactNode;
 }
 
+type LuxStatCardProps = LuxStatCardContent & CardVariant;
+
 export function LuxStatCard({
   label,
   value,
@@ -34,18 +30,26 @@ export function LuxStatCard({
   lowerIsBetter = false,
   sub,
   action,
+  hero = false,
+  clickable = false,
 }: Readonly<LuxStatCardProps>) {
   const rising = deltaDir === "up";
   const positive = rising !== lowerIsBetter;
   const isPlainValue = typeof value === "string" || typeof value === "number";
   return (
-    <div className={STAT_CARD_FRAME}>
-      <StatCardRule />
+    <div
+      className={cn(STAT_CARD_FRAME, hero && STAT_CARD_HERO, clickable && CARD_CLICKABLE)}
+    >
       <div className="text-h3 line-clamp-2 min-h-8">{label}</div>
       {isPlainValue ? (
-        <div className="lux-num text-stat">{value}</div>
+        <div
+          className="lux-num text-stat wrap-anywhere"
+          style={{ "--stat-fit": statFit(String(value)) } as React.CSSProperties}
+        >
+          {value}
+        </div>
       ) : (
-        <div className="flex min-h-9 items-center">{value}</div>
+        <div className={cn("flex min-h-9 items-center", hero && "text-stat")}>{value}</div>
       )}
       {delta != null && (
         <div className="flex items-center">

@@ -44,7 +44,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Administrador",
   professional: "Profissional",
   receptionist: "Recepcionista",
-  client: "Cliente",
+  client: "Paciente",
 };
 
 export function roleLabel(role?: string): string {

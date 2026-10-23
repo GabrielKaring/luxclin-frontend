@@ -17,7 +17,7 @@ export function ClientNextProcedureBlock({ clientId }: Readonly<{ clientId: stri
           Próximos procedimentos
         </h3>
         <p className="text-body-sm text-neutral-600">
-          O que as pacientes com o perfil dela costumam fazer depois do último procedimento.
+          O que os pacientes com o perfil dele costumam fazer depois do último procedimento.
         </p>
       </div>
 

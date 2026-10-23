@@ -24,8 +24,8 @@ import {
 import { ConfirmDeleteMyDataDialog } from "./ConfirmDeleteMyDataDialog";
 
 const TYPE_LABELS: Record<PrivacyRequestType, string> = {
-  export: "Exportação dos meus dados",
-  deletion: "Exclusão dos meus dados",
+  export: "Exportação dos seus dados",
+  deletion: "Exclusão dos seus dados",
 };
 
 const STATUS_META: Record<
@@ -61,7 +61,7 @@ export function MyPrivacyView() {
   return (
     <div>
       <LuxPageHeader
-        title="Privacidade / Meus dados"
+        title="Privacidade / Seus dados"
         subtitle="Exerça seus direitos de titular sobre os dados que a clínica mantém sobre você."
       />
 
@@ -93,7 +93,7 @@ export function MyPrivacyView() {
 
         <section className={CARD_FRAME}>
           <header className="border-b border-neutral-200 px-5 py-4">
-            <h2 className="text-h3">Minhas solicitações</h2>
+            <h2 className="text-h3">Suas solicitações</h2>
           </header>
 
           {isLoading && (

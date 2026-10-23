@@ -1,5 +1,5 @@
 import { cn } from "@/shared/lib/utils";
-import { STAT_CARD_FRAME, StatCardRule } from "./lux-stat-card";
+import { STAT_CARD_FRAME, STAT_CARD_HERO } from "./lux-stat-card";
 import { CARD_FRAME } from "./card";
 
 interface LuxSkeletonProps {
@@ -15,13 +15,37 @@ interface LuxLoadingProps {
 const ROWS = 4;
 
 export function LuxSkeleton({ className }: Readonly<LuxSkeletonProps>) {
-  return <div aria-hidden className={cn("animate-pulse rounded-md bg-neutral-200", className)} />;
+  return <div aria-hidden className={cn("lux-shimmer rounded-md", className)} />;
 }
 
-export function LuxStatCardSkeleton({ className }: Readonly<LuxSkeletonProps>) {
+export function LuxBlockSkeleton({ label, className }: Readonly<Omit<LuxLoadingProps, "rows">>) {
   return (
-    <div aria-hidden className={cn(STAT_CARD_FRAME, className)}>
-      <StatCardRule />
+    <output className="block">
+      <span className="sr-only">{label}</span>
+      <LuxSkeleton className={className} />
+    </output>
+  );
+}
+
+export function LuxCardSkeleton({ label, rows = 1, className }: Readonly<LuxLoadingProps>) {
+  return (
+    <output className="block space-y-3">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, card) => (
+        <div key={card} aria-hidden className={cn(CARD_FRAME, "overflow-hidden", className)}>
+          <LuxSkeleton className="size-full rounded-none" />
+        </div>
+      ))}
+    </output>
+  );
+}
+
+export function LuxStatCardSkeleton({
+  hero = false,
+  className,
+}: Readonly<LuxSkeletonProps & { hero?: boolean }>) {
+  return (
+    <div aria-hidden className={cn(STAT_CARD_FRAME, hero && STAT_CARD_HERO, className)}>
       <LuxSkeleton className="h-3 w-24 self-center" />
       <LuxSkeleton className="h-7 w-20" />
       <span />

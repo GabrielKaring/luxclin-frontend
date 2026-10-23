@@ -34,7 +34,7 @@ export function LuxSegmentedControl<TValue extends string>({
             data-state={selected ? "active" : "inactive"}
             onClick={() => onValueChange(option.value)}
             className={cn(
-              "whitespace-nowrap text-body-sm font-medium text-neutral-600 transition-colors hover:text-neutral-800",
+              "whitespace-nowrap text-body-sm font-medium text-neutral-600 transition-[color,background-color,box-shadow] duration-(--dur-fast) hover:text-neutral-800",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               PILL_ITEM,
             )}

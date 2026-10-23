@@ -129,10 +129,16 @@ async function waitForMe(client: ReturnType<typeof renderEdit>["client"]) {
   await waitFor(() => expect(client.getQueryState(["me"])?.status).toBe("success"));
 }
 
+async function chooseRole(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole("combobox", { name: "Papel" }));
+  await user.click(await screen.findByRole("option", { name }));
+}
+
 beforeAll(() => {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -145,7 +151,7 @@ describe("EditUserModal no papel", () => {
     const user = userEvent.setup();
     renderEdit(staff("u2", "receptionist"));
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "professional");
+    await chooseRole(user, "Profissional");
 
     expect(await screen.findByRole("heading", { name: "O que Profissional pode fazer nesta clínica" })).toBeInTheDocument();
     expect(screen.getByLabelText("Função *")).toBeInTheDocument();

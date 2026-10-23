@@ -2,9 +2,9 @@
 
 import { CalendarOff } from "lucide-react";
 import {
-  CARD_FRAME,
   Input,
   Label,
+  LuxCardSkeleton,
   LuxEmptyState,
   LuxLoadFailed,
   LuxRetryButton,
@@ -36,7 +36,7 @@ function SlotGrid({
   const timeZone = useClinicTimezone();
 
   if (isLoading) {
-    return <div className={cn(CARD_FRAME, "h-24 animate-pulse")} />;
+    return <LuxCardSkeleton label="Carregando os horários" className="h-24" />;
   }
 
   if (isError) {

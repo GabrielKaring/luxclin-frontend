@@ -33,6 +33,14 @@ beforeEach(() => {
 });
 
 describe("SetPasswordForm", () => {
+  it("o título Definir senha é o único h1 da tela", () => {
+    renderWithProviders(<SetPasswordForm />);
+
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Definir senha",
+    ]);
+  });
+
   it("antes do envio a senha é descrita só pela dica e a confirmação não tem descrição", () => {
     renderWithProviders(<SetPasswordForm />);
 

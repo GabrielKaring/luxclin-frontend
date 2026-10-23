@@ -16,6 +16,8 @@ import { formatDate } from "@/shared/lib/utils";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { PatientNotFoundError } from "../lib/errors";
+import { latestPhotoSession } from "../lib/latestPhotoSession";
+import { LatestPhotosHighlight } from "./LatestPhotosHighlight";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
 import { PhotoSession } from "./PhotoSession";
 import { SessionPhotosDrawer } from "./SessionPhotosDrawer";
@@ -46,6 +48,7 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
     (entry) => (entry.photos ?? []).length > 0 || (canAddPhotos && entry.can_add_photos === true),
   );
   const uploading = entries.find((entry) => entry.id === uploadingId);
+  const latest = latestPhotoSession(entries);
 
   if (entries.length === 0 && error instanceof PatientNotFoundError) {
     return (
@@ -83,6 +86,8 @@ export function PatientPhotosTab({ patientId }: Readonly<{ patientId: string }>)
 
   return (
     <div className="flex flex-col gap-5">
+      {latest && <LatestPhotosHighlight entry={latest} timeZone={timeZone} />}
+
       {sessions.length === 0 ? (
         <p className="text-body-sm text-neutral-600">
           Nenhuma foto nos atendimentos carregados até aqui.

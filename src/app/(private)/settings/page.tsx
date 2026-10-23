@@ -41,7 +41,7 @@ function teamSection(managesUsers: boolean, managesTeam: boolean) {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-h3">Gestão de usuários</h2>
+        <h2 className="text-h2">Gestão de usuários</h2>
         <p className="text-body-sm text-neutral-600">
           {managesUsers
             ? "Convide, edite e desative colaboradores da clínica."
@@ -52,7 +52,7 @@ function teamSection(managesUsers: boolean, managesTeam: boolean) {
             href="/settings?section=permissions"
             replace
             scroll={false}
-            className="text-body-sm font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
+            className="text-body-sm font-semibold text-action underline-offset-4 hover:underline"
           >
             Ver o que cada papel pode fazer
           </Link>

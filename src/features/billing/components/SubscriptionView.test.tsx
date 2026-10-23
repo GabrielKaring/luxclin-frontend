@@ -443,7 +443,7 @@ describe("SubscriptionView", () => {
       expect(router.refresh).toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledTimes(1);
       expect(toast.success).toHaveBeenCalledWith(
-        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Cliente deixam de valer nessa data: exporte os dados antes.",
+        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Paciente deixam de valer nessa data: exporte os dados antes.",
       );
     });
 
@@ -706,6 +706,16 @@ describe("SubscriptionView", () => {
   });
 
   describe("cancelamento", () => {
+    it("confirma o cancelamento com o botão destrutivo", async () => {
+      serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+
+      expect(within(dialog).getByRole("button", { name: "Cancelar assinatura" })).toHaveClass("bg-destructive");
+    });
+
     it("lembra até quando a clínica mantém o acesso e não envia sem o motivo", async () => {
       const calls = serveBilling(subscription());
       const user = userEvent.setup();

@@ -14,7 +14,7 @@ export function NextProcedurePrompt() {
     <LuxEmptyState
       icon={<MousePointerClick className="size-6" />}
       title="Escolha um procedimento"
-      message="Veja o que as pacientes desta faixa costumam fazer depois dele."
+      message="Veja o que os pacientes desta faixa costumam fazer depois dele."
     />
   );
 }

@@ -7,6 +7,16 @@ import { MyPrivacyView } from "./MyPrivacyView";
 
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
+const COMPLETED_REQUEST = {
+  client_id: "c1",
+  status: "completed",
+  executed_by: "u1",
+  executed_by_name: "Recepção",
+  executed_at: "2026-10-02T12:00:00Z",
+  created_at: "2026-10-01T12:00:00Z",
+  updated_at: "2026-10-02T12:00:00Z",
+};
+
 describe("MyPrivacyView", () => {
   it("mostra em toast a mensagem do servidor quando já existe pedido pendente do mesmo tipo", async () => {
     mockFetch([
@@ -29,5 +39,32 @@ describe("MyPrivacyView", () => {
       expect(toast.error).toHaveBeenCalledWith("A clínica já registrou uma exportação pendente para você."),
     );
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("fala com o paciente em segunda pessoa no título, na lista, nos tipos e na confirmação de exclusão", async () => {
+    mockFetch([
+      {
+        path: "/api/proxy/api/v1/privacy/requests",
+        body: {
+          data: [
+            { ...COMPLETED_REQUEST, id: "r1", type: "export" },
+            { ...COMPLETED_REQUEST, id: "r2", type: "deletion" },
+          ],
+        },
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithProviders(<MyPrivacyView />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Privacidade / Seus dados" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Suas solicitações" })).toBeInTheDocument();
+    expect(await screen.findByText("Exportação dos seus dados")).toBeInTheDocument();
+    expect(screen.getByText("Exclusão dos seus dados")).toBeInTheDocument();
+
+    const button = screen.getByRole("button", { name: "Solicitar exclusão" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+
+    expect(await screen.findByRole("dialog", { name: "Solicitar exclusão dos seus dados" })).toBeInTheDocument();
   });
 });

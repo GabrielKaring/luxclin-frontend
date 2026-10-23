@@ -58,4 +58,17 @@ describe("ClientAppointmentsTab", () => {
     expect(peelingRow).toHaveTextContent("—");
     expect(screen.queryByText(/R\$\s0,00/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    { status: "no_show", label: "Falta" },
+    { status: "pending", label: "Pendente" },
+  ])("mostra o atendimento com status $status como $label", async ({ status, label }) => {
+    serveAppointments([{ ...pricedBotox, status }]);
+
+    renderWithProviders(<ClientAppointmentsTab clientId="c1" />, {
+      permissions: ["appointments.view-own", "patients.view"],
+    });
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+  });
 });

@@ -1,28 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { History } from "lucide-react";
+import { Settings, UsersRound } from "lucide-react";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { calendarDate, relativeTimeLabel } from "@/shared/lib/datetime";
 import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import { cn, formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
-import type { AppointmentActivityEntry } from "@/shared/types/dashboard";
+import type { ActivityActor, AppointmentActivityEntry } from "@/shared/types/dashboard";
 import {
+  avatarColor,
   CARD_FRAME,
+  LuxAvatar,
   LuxEmptyState,
+  LuxIconTile,
   LuxLoadFailed,
   LuxRetryButton,
   LuxSkeleton,
 } from "@/shared/ui";
 import { useDashboardActivity } from "../hooks/useDashboardActivity";
 import { useTickingNow } from "../hooks/useTickingNow";
-import { activitySentence, REMOVED_PROCEDURE } from "../lib/activity";
+import { activitySentence, actorMark, REMOVED_PROCEDURE } from "../lib/activity";
 
 const ACTIVITY_LIMIT = 10;
 const ROWS = [0, 1, 2, 3];
 const TICK_IN_MS = 60_000;
-const ENTRY_LAYOUT = "flex items-start justify-between gap-3 rounded-md px-2 py-2.5";
+const ENTRY_LAYOUT = "flex items-start gap-3 rounded-md px-2 py-2.5";
+const MARK_SIZE = "size-9";
 
 interface ClinicActivityProps {
   timeZone?: string;
@@ -75,8 +79,9 @@ function ActivityList({
   if (entries.length === 0) {
     return (
       <LuxEmptyState
-        icon={<History className="size-6" />}
-        title="Nenhuma movimentação na agenda nos últimos 7 dias."
+        variant="all-clear"
+        title="Agenda sem movimentação nos últimos 7 dias"
+        message="Agendamentos, confirmações e remarcações aparecem aqui assim que acontecerem."
       />
     );
   }
@@ -96,7 +101,8 @@ function ActivityList({
                   : undefined
               }
             >
-              <span className="min-w-0">
+              <ActorMark actor={entry.actor} />
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm">
                   {activitySentence(entry)} · {appointmentDate}
                 </span>
@@ -115,6 +121,22 @@ function ActivityList({
         );
       })}
     </ul>
+  );
+}
+
+function ActorMark({ actor }: Readonly<{ actor: ActivityActor }>) {
+  const mark = actorMark(actor);
+
+  if (mark.kind === "system") {
+    return <LuxIconTile icon={<Settings />} tone="accent" className={MARK_SIZE} />;
+  }
+
+  if (mark.kind === "team") return <LuxIconTile icon={<UsersRound />} className={MARK_SIZE} />;
+
+  return (
+    <span aria-hidden className="shrink-0">
+      <LuxAvatar name={mark.name} color={avatarColor(mark.name)} />
+    </span>
   );
 }
 

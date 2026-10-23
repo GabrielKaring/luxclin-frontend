@@ -16,8 +16,10 @@ describe("PortalLayout no toque", () => {
   it("logo e itens da navegação têm alvo mínimo de 44px no toque sem mudar o desktop", () => {
     renderPortal();
 
-    const logo = screen.getByRole("link", { name: /portal do cliente/i });
+    const logo = screen.getByRole("link", { name: "Seu portal" });
     expect(logo).toHaveAttribute("href", "/portal");
+    expect(logo).toHaveAttribute("aria-label", "Seu portal");
+    expect(within(logo).getByText("Seu portal")).toHaveClass("hidden", "sm:inline");
     expect(logo).toHaveClass("pointer-coarse:min-h-11", "pointer-coarse:min-w-11", "shrink-0");
     expect(logo).not.toHaveClass("min-h-11");
     expect(logo).not.toHaveClass("min-w-11");
@@ -31,7 +33,7 @@ describe("PortalLayout no toque", () => {
     }
   });
 
-  it("nome do cliente continua truncado e ganha alvo de 44px no toque", () => {
+  it("nome do paciente continua truncado e ganha alvo de 44px no toque", () => {
     renderPortal();
 
     const name = screen.getByRole("link", { name: "Maria Aparecida dos Santos Oliveira" });

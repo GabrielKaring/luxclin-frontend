@@ -20,6 +20,7 @@ import { useConfirmPresence } from "../hooks/useConfirmPresence";
 import { todayDate } from "@/shared/lib/datetime";
 import { describeInReview, describePeriod } from "../lib/labels";
 import { agendaPeriod, type AgendaRange } from "../lib/period";
+import { filterAgenda } from "../lib/filters";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
@@ -72,11 +73,8 @@ export function AgendaView({
     period.last,
     { enabled: !confirmingProfessional },
   );
-  const appointments = useMemo(
-    () =>
-      (data ?? []).filter(
-        (a) => (!roomId || a.room_id === roomId) && (!equipmentId || a.equipment_ids.includes(equipmentId)),
-      ),
+  const { appointments, count } = useMemo(
+    () => filterAgenda(data, { roomId, equipmentId }),
     [data, roomId, equipmentId],
   );
   const { data: inReview } = useAppointmentsInReview(professionalId, {
@@ -159,6 +157,7 @@ export function AgendaView({
             professionals={professionals}
             showsProfessionalFilter={canFilterProfessionals}
             equipment={equipment}
+            count={count}
           />
 
           {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}

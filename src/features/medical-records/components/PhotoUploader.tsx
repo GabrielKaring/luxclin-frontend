@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import { Upload, X } from "lucide-react";
+import { Upload } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/shared/lib/utils";
-import { Button, LuxFileDropzone, LuxSignedImage } from "@/shared/ui";
+import { Button, LuxFileDropzone } from "@/shared/ui";
 import type { PhotoType, RecordPhoto } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
 import { PhotoUploadError } from "../lib/errors";
-import { PHOTO_TYPE_LABELS, photoAltTexts } from "../lib/photoLabels";
+import { PHOTO_TYPE_LABELS } from "../lib/photoLabels";
 import { preparePhotos, type RejectedPhoto } from "../lib/preparePhotos";
+import { PreviewPhotoGrid, SavedPhotoGrid } from "./PhotoThumbnailGrid";
 
 interface PhotoUploaderProps {
   appointmentId: string;
@@ -45,7 +44,6 @@ export function PhotoUploader({
   const [rejected, setRejected] = useState<RejectedPhoto[]>([]);
   const [photoErrors, setPhotoErrors] = useState<ReadonlyMap<File, string>>(new Map());
   const upload = useUploadPhotos();
-  const savedPhotoAltTexts = photoAltTexts(savedPhotos);
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
@@ -102,18 +100,7 @@ export function PhotoUploader({
     <div className="flex flex-col gap-2">
       <span className="text-body-sm font-medium text-neutral-800">Fotos — {PHOTO_TYPE_LABELS[type]}</span>
 
-      {savedPhotos.length > 0 && (
-        <div className="grid grid-cols-4 gap-2">
-          {savedPhotos.map((photo) => (
-            <LuxSignedImage
-              key={photo.id}
-              src={photo.thumbnail_url}
-              alt={savedPhotoAltTexts[photo.id]}
-              className="h-16 w-full rounded-md"
-            />
-          ))}
-        </div>
-      )}
+      {savedPhotos.length > 0 && <SavedPhotoGrid photos={savedPhotos} />}
 
       {savedPhotos.length === 0 && showEmptyNotice && (
         <p className="text-caption">
@@ -132,40 +119,17 @@ export function PhotoUploader({
       )}
 
       {previews.length > 0 && (
-        <div className="grid grid-cols-4 gap-2">
-          {previews.map((src, index) => {
-            const photoError = photoErrors.get(files[index]);
-            return (
-              <div key={src} className="relative">
-                <div className="relative h-16 w-full">
-                  <Image
-                    src={src}
-                    alt="pré-visualização"
-                    fill
-                    sizes="80px"
-                    loading="eager"
-                    className={cn("rounded-md object-cover", photoError && "border-2 border-danger-border")}
-                  />
-                </div>
-                {photoError && <p className="text-caption text-danger-fg">{photoError}</p>}
-                <button
-                  type="button"
-                  aria-label={`Remover foto ${index + 1}`}
-                  onClick={() =>
-                    setFiles((current) => {
-                      const next = current.filter((_, i) => i !== index);
-                      if (next.length === 0) setError(null);
-                      return next;
-                    })
-                  }
-                  className="absolute -right-1.5 -top-1.5 rounded-full bg-neutral-800 p-0.5 text-white"
-                >
-                  <X className="size-3" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <PreviewPhotoGrid
+          previews={previews}
+          errorOf={(index) => photoErrors.get(files[index])}
+          onRemove={(index) =>
+            setFiles((current) => {
+              const next = current.filter((_, i) => i !== index);
+              if (next.length === 0) setError(null);
+              return next;
+            })
+          }
+        />
       )}
 
       {preparing && (

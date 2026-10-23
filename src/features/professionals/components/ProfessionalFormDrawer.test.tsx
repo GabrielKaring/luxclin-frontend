@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Toaster } from "sonner";
@@ -114,10 +114,16 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
   }
 }
 
+async function chooseRole(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole("combobox", { name: "Papel" }));
+  await user.click(await screen.findByRole("option", { name }));
+}
+
 beforeAll(() => {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
 });
 
 beforeEach(() => {
@@ -127,18 +133,20 @@ beforeEach(() => {
 describe("ProfessionalFormDrawer no cadastro", () => {
   it("oferece Administrador, Profissional e Recepcionista com Profissional pré-selecionado", async () => {
     mockFetch([PROCEDURES, MATRIX_ROUTE]);
+    const user = userEvent.setup();
     renderDrawer();
 
     const role = screen.getByRole("combobox", { name: "Papel" });
 
     expect(role).toBeEnabled();
-    expect(role).toHaveValue("professional");
-    expect(within(role).getAllByRole("option").map((option) => option.textContent)).toEqual([
+    expect(role).toHaveTextContent("Profissional");
+    expect(await screen.findByRole("heading", { name: "O que Profissional pode fazer nesta clínica" })).toBeInTheDocument();
+    await user.click(role);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
       "Administrador",
       "Profissional",
       "Recepcionista",
     ]);
-    expect(await screen.findByRole("heading", { name: "O que Profissional pode fazer nesta clínica" })).toBeInTheDocument();
   });
 
   it("sem poder gerenciar usuários trava o papel em Profissional e explica o motivo", () => {
@@ -148,7 +156,7 @@ describe("ProfessionalFormDrawer no cadastro", () => {
     const role = screen.getByRole("combobox", { name: "Papel" });
 
     expect(role).toBeDisabled();
-    expect(role).toHaveValue("professional");
+    expect(role).toHaveTextContent("Profissional");
     expect(role).toHaveAccessibleDescription("Para escolher outro papel, é preciso poder gerenciar usuários.");
   });
 
@@ -166,7 +174,7 @@ describe("ProfessionalFormDrawer no cadastro", () => {
       screen.getByText("As permissões são do papel: ajustá-las vale para todos com este papel."),
     ).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "receptionist");
+    await chooseRole(user, "Recepcionista");
 
     expect(screen.getByRole("heading", { name: "O que Recepcionista pode fazer nesta clínica" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Agenda" })).toHaveTextContent("Criar agendamentos");
@@ -200,7 +208,7 @@ describe("ProfessionalFormDrawer no cadastro", () => {
     renderDrawer();
 
     await fillRequired(user);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "receptionist");
+    await chooseRole(user, "Recepcionista");
     await user.click(screen.getByRole("button", { name: "Cadastrar" }));
 
     await user.click(await screen.findByRole("button", { name: "Ajustar permissões" }));
@@ -214,7 +222,7 @@ describe("ProfessionalFormDrawer no cadastro", () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "receptionist");
+    await chooseRole(user, "Recepcionista");
 
     expect(screen.getByText(/A recepcionista que atende só abre o prontuário e vê a própria comissão/)).toHaveTextContent(
       "A recepcionista que atende só abre o prontuário e vê a própria comissão se isso estiver liberado para o papel em Permissões.",
@@ -227,7 +235,7 @@ describe("ProfessionalFormDrawer no cadastro", () => {
     const user = userEvent.setup();
     renderDrawer({ permissions: ["users.manage"] });
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "receptionist");
+    await chooseRole(user, "Recepcionista");
 
     expect(screen.queryByRole("heading", { name: /pode fazer nesta clínica/ })).not.toBeInTheDocument();
     expect(screen.queryByText("As permissões são do papel: ajustá-las vale para todos com este papel.")).not.toBeInTheDocument();
@@ -252,14 +260,14 @@ describe("ProfessionalFormDrawer no cadastro", () => {
     const { onClose } = renderDrawer();
 
     await fillRequired(user);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "admin");
+    await chooseRole(user, "Administrador");
     await user.click(screen.getByRole("button", { name: "Cadastrar" }));
 
     expect(await screen.findByText("Você não tem permissão para cadastrar com este papel.")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Nome completo *")).toHaveValue("Bia Souza");
     expect(screen.getByLabelText("E-mail *")).toHaveValue("bia@clinica.com");
-    expect(screen.getByRole("combobox", { name: "Papel" })).toHaveValue("admin");
+    expect(screen.getByRole("combobox", { name: "Papel" })).toHaveTextContent("Administrador");
   });
 
   it("422 em details.role aparece no campo Papel", async () => {

@@ -196,10 +196,17 @@ function normalizeMonthComparison(comparison: unknown): MonthComparison | null {
   };
 }
 
+function optionalTally(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
 function normalizeClinicMonth(month: unknown): ClinicMonth {
+  const data = record(month, "os indicadores do mês");
+
   return {
     ...normalizeMonth(month),
-    comparison: normalizeMonthComparison(record(month, "os indicadores do mês").comparison),
+    comparison: normalizeMonthComparison(data.comparison),
+    conflicts_blocked: optionalTally(data.conflicts_blocked),
   };
 }
 

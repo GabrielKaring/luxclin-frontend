@@ -132,6 +132,11 @@ async function fillContact(user: ReturnType<typeof userEvent.setup>) {
   await type(user, "E-mail", "bia@clinica.com");
 }
 
+async function chooseRole(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole("combobox", { name: "Papel" }));
+  await user.click(await screen.findByRole("option", { name }));
+}
+
 const ADJUSTABLE_FOOTER = "As permissões são do papel: ajustá-las vale para todos com este papel.";
 
 const PROFILE_KEYS = ["job_title", "council_registration", "procedure_ids"];
@@ -140,6 +145,7 @@ beforeAll(() => {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -156,14 +162,11 @@ describe("CreateUserModal no papel", () => {
     const user = userEvent.setup();
     renderInvite({ actorRole: "owner" });
 
-    const role = screen.getByRole("combobox", { name: "Papel" });
-
-    expect(await within(role).findByRole("option", { name: "Proprietário" })).toBeInTheDocument();
-    expect(role).toHaveValue("professional");
+    expect(screen.getByRole("combobox", { name: "Papel" })).toHaveTextContent("Profissional");
     expect(await screen.findByRole("heading", { name: "O que Profissional pode fazer nesta clínica" })).toBeInTheDocument();
     expect(await screen.findByText(ADJUSTABLE_FOOTER)).toBeInTheDocument();
 
-    await user.selectOptions(role, "owner");
+    await chooseRole(user, "Proprietário");
 
     expect(screen.getByRole("heading", { name: "O que Proprietário pode fazer nesta clínica" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Agenda" })).toHaveTextContent("Ver a própria agenda");
@@ -171,20 +174,24 @@ describe("CreateUserModal no papel", () => {
   });
 
   it("quem não é owner não vê Proprietário entre os papéis", async () => {
+    const user = userEvent.setup();
     const { client } = renderInvite({ actorRole: "admin" });
 
     await waitFor(() => expect(client.getQueryState(["me"])?.status).toBe("success"));
+    await user.click(screen.getByRole("combobox", { name: "Papel" }));
 
-    expect(
-      within(screen.getByRole("combobox", { name: "Papel" })).getAllByRole("option").map((option) => option.textContent),
-    ).toEqual(["Administrador", "Profissional", "Recepcionista"]);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "Administrador",
+      "Profissional",
+      "Recepcionista",
+    ]);
   });
 
   it("Recepcionista sem permissões na matriz mostra o resumo vazio e, no convite, sem o aviso de prontuário e comissão", async () => {
     const user = userEvent.setup();
     renderInvite();
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "receptionist");
+    await chooseRole(user, "Recepcionista");
 
     expect(await screen.findByText("Este papel não tem permissões nesta clínica.")).toBeInTheDocument();
     expect(screen.queryByText(/A recepcionista que atende/)).not.toBeInTheDocument();
@@ -233,7 +240,7 @@ describe("CreateUserModal nos campos de perfil", () => {
     await fillContact(user);
     await type(user, "Função *", "Esteticista");
     await user.click(await screen.findByRole("checkbox", { name: "Peeling" }));
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), "admin");
+    await chooseRole(user, "Administrador");
 
     expect(screen.queryByLabelText("Função *")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Registro profissional")).not.toBeInTheDocument();
@@ -251,7 +258,7 @@ describe("CreateUserModal nos campos de perfil", () => {
     renderInvite({ actorRole: "owner", post: CREATED });
 
     await fillContact(user);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), await screen.findByRole("option", { name: "Proprietário" }));
+    await chooseRole(user, "Proprietário");
 
     expect(screen.getByRole("checkbox", { name: "Também atende" })).not.toBeChecked();
     expect(screen.queryByLabelText("Função *")).not.toBeInTheDocument();
@@ -269,7 +276,7 @@ describe("CreateUserModal nos campos de perfil", () => {
     renderInvite({ actorRole: "owner", post: CREATED });
 
     await fillContact(user);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Papel" }), await screen.findByRole("option", { name: "Proprietário" }));
+    await chooseRole(user, "Proprietário");
     await user.click(screen.getByRole("checkbox", { name: "Também atende" }));
     await type(user, "Função *", "Biomédica");
     await user.click(await screen.findByRole("checkbox", { name: "Limpeza de pele" }));

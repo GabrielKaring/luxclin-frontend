@@ -13,7 +13,7 @@ export default async function SessionUnavailablePage({
   const destination = safeNext(next ?? null);
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-neutral-50 px-4">
+    <div className="min-h-dvh flex items-center justify-center bg-canvas px-4">
       <div className="w-full max-w-md">
         <LuxLoadFailed
           title="Não foi possível retomar seu acesso agora"

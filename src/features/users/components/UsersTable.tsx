@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SearchX, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -140,20 +140,21 @@ export function UsersTable() {
                 <LuxTd colSpan={columns.length} className="p-0">
                   {debouncedSearch ? (
                     <LuxEmptyState
-                      icon={<SearchX className="size-6" />}
+                      variant="no-results"
                       title="Nenhum usuário encontrado"
                       message={`Nenhum usuário corresponde a “${debouncedSearch}”.`}
-                      action={
-                        <Button variant="outline" onClick={clearSearch}>
-                          Limpar busca
-                        </Button>
-                      }
+                      onClearSearch={clearSearch}
                     />
                   ) : (
                     <LuxEmptyState
-                      icon={<Users className="size-6" />}
-                      title="Nenhum usuário cadastrado"
-                      message="Convide a equipe para que cada pessoa entre com o próprio acesso e o registro do que faz."
+                      variant="first-use"
+                      icon={<Users />}
+                      title={
+                        canManage
+                          ? "Convide a equipe e cada pessoa entra com o próprio acesso"
+                          : "A clínica ainda não tem usuários cadastrados"
+                      }
+                      message="O que cada um faz no sistema fica registrado no nome de quem fez."
                       action={
                         canManage ? (
                           <Button onClick={openCreate}>Convidar usuário</Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DoorOpen, SearchX } from "lucide-react";
+import { DoorOpen } from "lucide-react";
 import {
   Button,
   Input,
@@ -76,20 +76,21 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
         data?.data.length === 0 &&
         (debouncedSearch ? (
           <LuxEmptyState
-            icon={<SearchX className="size-6" />}
+            variant="no-results"
             title="Nenhuma sala encontrada"
             message={`Nenhuma sala corresponde a “${debouncedSearch}”.`}
-            action={
-              <Button variant="outline" onClick={clearSearch}>
-                Limpar busca
-              </Button>
-            }
+            onClearSearch={clearSearch}
           />
         ) : (
           <LuxEmptyState
-            icon={<DoorOpen className="size-6" />}
-            title="Nenhuma sala cadastrada"
-            message="As salas dizem onde cada atendimento acontece, e são elas que a agenda usa para saber o que está livre."
+            variant="first-use"
+            icon={<DoorOpen />}
+            title={
+              onCreate
+                ? "Cadastre uma sala e a agenda passa a saber o que está livre"
+                : "A clínica ainda não tem salas cadastradas"
+            }
+            message="As salas dizem onde cada atendimento acontece."
             action={onCreate && <Button onClick={onCreate}>Nova sala</Button>}
           />
         ))}

@@ -16,7 +16,7 @@ export const REGISTER_FAILURE_MESSAGE =
 export type RegisterFormFailure = "throttled" | "general";
 
 const TERMS_LINK =
-  "font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline";
+  "font-semibold text-action underline-offset-4 hover:underline";
 
 interface RegisterClinicFormProps {
   form: UseFormReturn<RegisterClinicSchema>;

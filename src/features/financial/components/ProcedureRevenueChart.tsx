@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { formatPeriod } from "@/shared/lib/period";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { ProcedureRevenue } from "@/shared/types/financial";
-import { CARD_FRAME, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import { CARD_FRAME, LuxBlockSkeleton, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import {
   CHART_COLORS,
   CHART_FRAME,
@@ -128,7 +128,9 @@ function Body({ data, isPending, isError, error, period, filtered, onRetry }: Re
   }
 
   if (isPending || !data) {
-    return <div className={cn("w-full animate-pulse rounded-md bg-neutral-100", CHART_FRAME)} />;
+    return (
+      <LuxBlockSkeleton label="Carregando o faturamento por procedimento" className={cn("w-full", CHART_FRAME)} />
+    );
   }
 
   if (data.length === 0) {

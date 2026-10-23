@@ -3,10 +3,15 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 const twMerge = extendTailwindMerge({
   extend: {
+    theme: {
+      radius: ["control", "card", "panel", "pill"],
+      shadow: ["card", "raised", "print"],
+    },
     classGroups: {
       "font-size": [
         {
           text: [
+            "hero",
             "display",
             "h1",
             "h2",
@@ -22,6 +27,7 @@ const twMerge = extendTailwindMerge({
         },
       ],
       tracking: [{ tracking: ["brand"] }],
+      size: [{ size: ["icon-sm", "icon-lg"] }],
     },
   },
 });
@@ -64,4 +70,10 @@ export const formatBRL = (n: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
 
 export const initials = (name: string) =>
-  name.split(" ").filter(Boolean).slice(0, 2).map(s => s[0]?.toUpperCase()).join("");
+  name
+    .normalize("NFC")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0].toLocaleUpperCase("pt-BR"))
+    .join("");

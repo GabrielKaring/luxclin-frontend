@@ -62,7 +62,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
 
   return (
     <div>
-      <LuxPageHeader title="Meu perfil" subtitle="Como a clínica entra em contato com você." />
+      <LuxPageHeader title="Seu perfil" subtitle="Como a clínica entra em contato com você." />
 
       <dl className={cn(CARD_FRAME, "mb-6 space-y-3 p-4")}>
         <div>

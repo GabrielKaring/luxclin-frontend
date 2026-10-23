@@ -18,7 +18,7 @@ export function PortalNav() {
     <nav
       aria-label="Navegação do portal"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-white",
+        "fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-surface",
         "pb-[env(safe-area-inset-bottom)]",
         "sm:static sm:mb-6 sm:gap-1 sm:rounded-md sm:border sm:border-neutral-200 sm:p-1 sm:pb-1"
       )}

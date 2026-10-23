@@ -24,7 +24,7 @@ describe("mensagem de sucesso da troca de plano sem pagamento", () => {
     {
       caso: "sem data na resposta cai na próxima cobrança",
       data: { scheduled_change: { plan: "essencial", interval: "monthly", effective_at: null }, lost_modules: ["financial", "client_portal"] },
-      message: "Troca de plano agendada para a próxima cobrança. Financeiro e comissões e Portal do Cliente deixam de valer com a troca: exporte os dados antes.",
+      message: "Troca de plano agendada para a próxima cobrança. Financeiro e comissões e Portal do Paciente deixam de valer com a troca: exporte os dados antes.",
     },
     {
       caso: "troca agendada nula diz que a troca foi desfeita",
