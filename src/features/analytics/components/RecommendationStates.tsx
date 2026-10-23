@@ -42,7 +42,7 @@ export function RecommendationPrompt({ message }: Readonly<{ message: string }>)
   return (
     <LuxEmptyState
       icon={<MousePointerClick className="size-6" />}
-      title="Escolha uma paciente ou uma faixa etária"
+      title="Escolha um paciente ou uma faixa etária"
       message={message}
     />
   );
@@ -53,7 +53,7 @@ export function NoRecommendationData() {
     <LuxEmptyState
       icon={<Sparkles className="size-6" />}
       title="Ainda não há dados suficientes para este recorte"
-      message="Escolha outra paciente ou outra faixa etária."
+      message="Escolha outro paciente ou outra faixa etária."
     />
   );
 }

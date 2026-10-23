@@ -96,13 +96,13 @@ async function settledBlock(text: string | RegExp) {
 }
 
 describe("bloco de próximos procedimentos no modo cliente", () => {
-  it("não aparece nem consulta a rota enquanto a paciente não é confirmada, e some quando ela não existe", async () => {
+  it("não aparece nem consulta a rota enquanto o paciente não é confirmado, e some quando ele não existe", async () => {
     const calls = renderPanel(
       [nextProcedure(), { path: `/api/v1/clients/${CLIENT_ID}`, status: 404, body: { code: "NOT_FOUND" } }],
       { id: CLIENT_ID, name: null },
     );
 
-    expect(await screen.findByText("Paciente não encontrada")).toBeInTheDocument();
+    expect(await screen.findByText("Paciente não encontrado")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Próximos procedimentos" })).not.toBeInTheDocument();
     expect(nextProcedureCalls(calls)).toBe(0);
   });
@@ -167,7 +167,7 @@ describe("bloco de próximos procedimentos no modo cliente", () => {
   });
 
   it.each([
-    ["404 NOT_FOUND vira o estado vazio da paciente", apiError(404, "NOT_FOUND"), "Ainda não há dados de próximos procedimentos"],
+    ["404 NOT_FOUND vira o estado vazio do paciente", apiError(404, "NOT_FOUND"), "Ainda não há dados de próximos procedimentos"],
     ["403 FORBIDDEN vira acesso negado", apiError(403, "FORBIDDEN"), "Sem permissão de acesso"],
   ])("%s, sem botão de tentar de novo e com a propensão preservada", async (_case, route, expected) => {
     renderPanel([route]);

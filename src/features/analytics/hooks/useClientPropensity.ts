@@ -19,7 +19,7 @@ export function useClientPropensity(clientId: string | null) {
 
       const response = await api(`/api/proxy/api/v1/analytics/procedure-propensity/clients/${id}`);
       if (!response.ok) {
-        throw await analyticsLoadError(response, "Erro ao carregar as recomendações da paciente.");
+        throw await analyticsLoadError(response, "Erro ao carregar as recomendações do paciente.");
       }
 
       const body = (await response.json()) as { data?: ApiClientRecommendation | null } | null;

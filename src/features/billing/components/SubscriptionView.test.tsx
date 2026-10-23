@@ -443,7 +443,7 @@ describe("SubscriptionView", () => {
       expect(router.refresh).toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledTimes(1);
       expect(toast.success).toHaveBeenCalledWith(
-        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Cliente deixam de valer nessa data: exporte os dados antes.",
+        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Paciente deixam de valer nessa data: exporte os dados antes.",
       );
     });
 

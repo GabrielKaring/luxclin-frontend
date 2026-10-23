@@ -28,7 +28,7 @@ export function ConfirmDeleteMyDataDialog({ onConfirm, onClose, isPending }: Rea
     <LuxConfirmDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Solicitar exclusão dos meus dados"
+      title="Solicitar exclusão dos seus dados"
       description={
         <>
           Esta solicitação é <strong>irreversível</strong>. Ao ser executada, seus dados pessoais

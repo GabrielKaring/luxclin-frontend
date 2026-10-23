@@ -113,7 +113,7 @@ export function MyAppointmentsView() {
   return (
     <div>
       <LuxPageHeader
-        title="Meus agendamentos"
+        title="Seus agendamentos"
         subtitle="Acompanhe o que está marcado e o que já passou."
       />
 

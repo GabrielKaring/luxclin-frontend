@@ -46,7 +46,7 @@ export function ClientRecommendationPanel({
       {selected ? (
         <SelectedClientRecommendation key={selected.id} client={selected} />
       ) : (
-        <RecommendationPrompt message="Busque a paciente pelo nome para ver as recomendações." />
+        <RecommendationPrompt message="Busque o paciente pelo nome para ver as recomendações." />
       )}
     </div>
   );
@@ -60,8 +60,8 @@ function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedCli
     return (
       <LuxEmptyState
         icon={<UserX className="size-6" />}
-        title="Paciente não encontrada"
-        message="Ela pode não existir nesta clínica. Busque a paciente pelo nome."
+        title="Paciente não encontrado"
+        message="Ele pode não existir nesta clínica. Busque o paciente pelo nome."
       />
     );
   }
@@ -69,7 +69,7 @@ function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedCli
   if (confirmation.isError) {
     return (
       <LuxLoadFailed
-        title="Não foi possível carregar a paciente"
+        title="Não foi possível carregar o paciente"
         action={
           <LuxRetryButton isFetching={confirmation.isFetching} onRetry={confirmation.refetch} />
         }
@@ -77,7 +77,7 @@ function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedCli
     );
   }
 
-  if (!name) return <RecommendationSkeleton label="Carregando a paciente" />;
+  if (!name) return <RecommendationSkeleton label="Carregando o paciente" />;
 
   return (
     <div className="space-y-5">

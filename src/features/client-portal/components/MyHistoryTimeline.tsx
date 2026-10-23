@@ -106,7 +106,7 @@ export function MyHistoryTimeline() {
   return (
     <div>
       <LuxPageHeader
-        title="Meu histórico"
+        title="Seu histórico"
         subtitle="Os procedimentos que você já realizou na clínica."
       />
       {content()}
