@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Search, SearchX, UserPlus, Users } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import {
   Button,
   Input,
-  LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
   LuxPagination,
@@ -23,6 +22,7 @@ import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { useClients } from "../hooks/useClients";
 import { ClientCardList } from "./ClientCardList";
+import { ClientsEmptyState } from "./ClientsEmptyState";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ClientRow } from "./ClientRow";
 
@@ -50,7 +50,8 @@ export function ClientsPage() {
   const hasFullAccess = useCan("medical-records.full-access");
   const attendedOnly = !listsWholeClinic && !hasFullAccess;
 
-  const activeValue = FILTERS.find((f) => f.key === filter)!.value;
+  const activeFilter = FILTERS.find((f) => f.key === filter)!;
+  const activeValue = activeFilter.value;
   const { data, isLoading, isError, isFetching, refetch } = useClients(
     debouncedSearch,
     activeValue,
@@ -130,9 +131,13 @@ export function ClientsPage() {
                     <LuxTd colSpan={COLUMN_COUNT} className="p-0">
                       <ClientsEmptyState
                         search={debouncedSearch}
+                        filterLabel={activeValue === null ? undefined : activeFilter.label}
                         attendedOnly={attendedOnly}
                         canCreate={canCreate}
-                        onClearSearch={clearSearch}
+                        onClearSearch={() => {
+                          clearSearch();
+                          setFilter("all");
+                        }}
                         onCreate={() => setDrawerOpen(true)}
                       />
                     </LuxTd>
@@ -160,60 +165,5 @@ export function ClientsPage() {
 
       {canCreate && <ClientFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />}
     </div>
-  );
-}
-
-function ClientsEmptyState({
-  search,
-  attendedOnly,
-  canCreate,
-  onClearSearch,
-  onCreate,
-}: Readonly<{
-  search: string;
-  attendedOnly: boolean;
-  canCreate: boolean;
-  onClearSearch: () => void;
-  onCreate: () => void;
-}>) {
-  if (search) {
-    return (
-      <LuxEmptyState
-        icon={<SearchX className="size-6" />}
-        title="Nenhum paciente encontrado"
-        message={`Nenhum paciente corresponde a “${search}”.`}
-        action={
-          <Button variant="outline" onClick={onClearSearch}>
-            Limpar busca
-          </Button>
-        }
-      />
-    );
-  }
-
-  if (attendedOnly) {
-    return (
-      <LuxEmptyState
-        icon={<Users className="size-6" />}
-        title="Nenhum paciente atendido ainda"
-        message="Aqui aparecem os pacientes que você já atendeu. Eles entram na lista quando um atendimento seu com eles começa."
-      />
-    );
-  }
-
-  return (
-    <LuxEmptyState
-      icon={<Users className="size-6" />}
-      title="Nenhum paciente encontrado"
-      message="O cadastro do paciente é o que liga agenda, prontuário e histórico de atendimento."
-      action={
-        canCreate && (
-          <Button onClick={onCreate}>
-            <UserPlus className="size-4" />
-            Cadastrar paciente
-          </Button>
-        )
-      }
-    />
   );
 }

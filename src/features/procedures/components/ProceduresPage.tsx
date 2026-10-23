@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardList, SearchX } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { isAccessDenied } from "@/shared/lib/http-error";
 import { useCan } from "@/shared/providers/permissions-provider";
@@ -108,20 +108,21 @@ export function ProceduresPage() {
           data?.data.length === 0 &&
           (debouncedSearch ? (
             <LuxEmptyState
-              icon={<SearchX className="size-6" />}
+              variant="no-results"
               title="Nenhum procedimento encontrado"
               message={`Nenhum procedimento corresponde a “${debouncedSearch}”.`}
-              action={
-                <Button variant="outline" onClick={clearSearch}>
-                  Limpar busca
-                </Button>
-              }
+              onClearSearch={clearSearch}
             />
           ) : (
             <LuxEmptyState
-              icon={<ClipboardList className="size-6" />}
-              title="Nenhum procedimento cadastrado"
-              message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
+              variant="first-use"
+              icon={<ClipboardList />}
+              title={
+                canCreate
+                  ? "Cadastre um procedimento e vincule quem o realiza para agendar"
+                  : "A clínica ainda não tem procedimentos cadastrados"
+              }
+              message="Cada procedimento leva para o atendimento o preço cobrado."
               action={
                 canCreate ? (
                   <Button disabled={!hydrated} onClick={() => setDrawer({})}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SearchX, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -120,20 +120,21 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate?: () => void }>
                 <LuxTd colSpan={COLUMNS.length} className="p-0">
                   {debouncedSearch ? (
                     <LuxEmptyState
-                      icon={<SearchX className="size-6" />}
+                      variant="no-results"
                       title="Nenhum equipamento encontrado"
                       message={`Nenhum equipamento corresponde a “${debouncedSearch}”.`}
-                      action={
-                        <Button variant="outline" onClick={clearSearch}>
-                          Limpar busca
-                        </Button>
-                      }
+                      onClearSearch={clearSearch}
                     />
                   ) : (
                     <LuxEmptyState
-                      icon={<Wrench className="size-6" />}
-                      title="Nenhum equipamento cadastrado"
-                      message="Cadastre os equipamentos para saber o que cada sala tem disponível na hora de agendar."
+                      variant="first-use"
+                      icon={<Wrench />}
+                      title={
+                        onCreate
+                          ? "Cadastre um equipamento e saiba o que cada sala tem na hora de agendar"
+                          : "A clínica ainda não tem equipamentos cadastrados"
+                      }
+                      message="Com o equipamento cadastrado, você acompanha a ocupação dele no dia."
                       action={onCreate && <Button onClick={onCreate}>Novo equipamento</Button>}
                     />
                   )}

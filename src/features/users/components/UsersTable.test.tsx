@@ -7,6 +7,9 @@ import { renderWithProviders } from "../../../../tests/support/render";
 import { UsersTable } from "./UsersTable";
 
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
+}));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -35,6 +38,9 @@ function staff(id: string, name: string, role: string): User {
     created_at: "2026-10-01T10:00:00Z",
   };
 }
+
+const IMPERATIVE_TITLE = /^(?!Nenhum|A clínica ainda não tem)/;
+const NEUTRAL_TITLE = /^A clínica ainda não tem usuários cadastrados$/;
 
 const ME = staff("u1", "Gabriel", "owner");
 const COLLEAGUE = staff("u2", "Bia", "receptionist");
@@ -367,3 +373,36 @@ function holdRequests(method: string): () => void {
   }) as typeof fetch;
   return release;
 }
+
+describe("UsersTable com a lista vazia", () => {
+  it("sem users.manage mostra o primeiro uso com título neutro e sem convidar", async () => {
+    renderUsers([], { listed: () => [] });
+
+    expect(await screen.findByRole("heading", { level: 3, name: NEUTRAL_TITLE })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Convidar usuário" })).not.toBeInTheDocument();
+  });
+
+  it("com users.manage o Convidar usuário do primeiro uso abre o convite", async () => {
+    renderUsers(["users.manage"], { listed: () => [] });
+    await screen.findByRole("heading", { level: 3, name: IMPERATIVE_TITLE });
+
+    const [, emptyStateButton] = screen.getAllByRole("button", { name: "Convidar usuário" });
+    await userEvent.click(emptyStateButton);
+
+    expect(await screen.findByRole("dialog", { name: "Convidar usuário" })).toBeInTheDocument();
+  });
+
+  it("busca sem resultado mostra o vazio compacto, e Limpar busca esvazia o campo e volta ao primeiro uso", async () => {
+    renderUsers(["users.manage"], { listed: () => [] });
+    await screen.findByRole("heading", { level: 3, name: IMPERATIVE_TITLE });
+
+    await userEvent.type(screen.getByPlaceholderText("Buscar por nome ou e-mail..."), "Bia");
+
+    expect(await screen.findByText("Nenhum usuário corresponde a “Bia”.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
+
+    expect(await screen.findByRole("heading", { level: 3, name: IMPERATIVE_TITLE })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Buscar por nome ou e-mail...")).toHaveValue("");
+  });
+});

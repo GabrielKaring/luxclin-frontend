@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TanstackProvider } from "@/shared/providers/tanstack-provider";
 import { type FakeRoute, type FetchCall, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
@@ -14,6 +15,7 @@ jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 
 const MANAGE = "resources.manage";
 const EMPTY = { data: [], meta: { current_page: 1, last_page: 1, per_page: 15, total: 0 } };
+const IMPERATIVE_TITLE = /^(?!Nenhum|A clínica ainda não tem)/;
 const FORBIDDEN = { status: 403, body: { code: "FORBIDDEN", message: "Proibido" } };
 
 const LISTS = {
@@ -90,16 +92,16 @@ describe("RoomsView, acesso", () => {
   });
 
   it.each([
-    { name: "Salas", tab: null, empty: "Nenhuma sala cadastrada", labels: ["Nova sala", "Agendar manutenção"] },
-    { name: "Equipamentos", tab: "equipment", empty: "Nenhum equipamento cadastrado", labels: ["Novo equipamento", "Agendar manutenção"] },
-    { name: "Manutenções", tab: "maintenance", empty: "Nenhuma manutenção agendada", labels: ["Agendar manutenção"] },
+    { name: "Salas", tab: null, neutral: /^A clínica ainda não tem salas cadastradas$/, imperative: IMPERATIVE_TITLE, labels: ["Nova sala", "Agendar manutenção"] },
+    { name: "Equipamentos", tab: "equipment", neutral: /^A clínica ainda não tem equipamentos cadastrados$/, imperative: IMPERATIVE_TITLE, labels: ["Novo equipamento", "Agendar manutenção"] },
+    { name: "Manutenções", tab: "maintenance", neutral: "Nenhuma manutenção agendada", imperative: "Nenhuma manutenção agendada", labels: ["Agendar manutenção"] },
   ])(
-    "na aba $name, os botões de criar aparecem no cabeçalho e no vazio só com a permissão de gerenciar recursos",
-    async ({ tab, empty, labels }) => {
+    "na aba $name, o vazio tem título neutro sem a permissão de gerenciar recursos, e com ela os botões de criar aparecem no cabeçalho e no vazio",
+    async ({ tab, neutral, imperative, labels }) => {
       serve();
       const { unmount } = renderView(tab, []);
 
-      expect(await screen.findByText(empty)).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { level: 3, name: neutral })).toBeInTheDocument();
       for (const label of labels) {
         expect(screen.queryByRole("button", { name: label })).not.toBeInTheDocument();
       }
@@ -107,11 +109,48 @@ describe("RoomsView, acesso", () => {
 
       renderView(tab, [MANAGE]);
 
-      expect(await screen.findByText(empty)).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { level: 3, name: imperative })).toBeInTheDocument();
       expect(screen.getAllByRole("button", { name: labels[0] })).toHaveLength(2);
       for (const label of labels.slice(1)) {
         expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
       }
+    },
+  );
+});
+
+describe("RoomsView, lista vazia", () => {
+  it.each([
+    { name: "Salas", tab: null, create: "Nova sala" },
+    { name: "Equipamentos", tab: "equipment", create: "Novo equipamento" },
+  ])("na aba $name, o botão do primeiro uso abre a mesma gaveta do cabeçalho", async ({ tab, create }) => {
+    serve();
+    renderView(tab, [MANAGE]);
+    await screen.findByRole("heading", { level: 3, name: IMPERATIVE_TITLE });
+
+    const [, emptyStateButton] = screen.getAllByRole("button", { name: create });
+    await userEvent.click(emptyStateButton);
+
+    expect(await screen.findByRole("dialog", { name: create })).toBeInTheDocument();
+  });
+
+  it.each([
+    { name: "Salas", tab: null, noMatch: "Nenhuma sala corresponde a “Laser”." },
+    { name: "Equipamentos", tab: "equipment", noMatch: "Nenhum equipamento corresponde a “Laser”." },
+  ])(
+    "na aba $name, busca sem resultado mostra o vazio compacto, e Limpar busca esvazia o campo e volta ao primeiro uso",
+    async ({ tab, noMatch }) => {
+      serve();
+      renderView(tab, [MANAGE]);
+      await screen.findByRole("heading", { level: 3, name: IMPERATIVE_TITLE });
+
+      await userEvent.type(screen.getByPlaceholderText("Buscar por nome..."), "Laser");
+
+      expect(await screen.findByText(noMatch)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
+
+      expect(await screen.findByRole("heading", { level: 3, name: IMPERATIVE_TITLE })).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Buscar por nome...")).toHaveValue("");
     },
   );
 });

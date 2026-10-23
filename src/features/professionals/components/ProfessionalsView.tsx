@@ -125,13 +125,14 @@ export function ProfessionalsView({
 
         {!team.isError && team.data?.length === 0 && (
           <LuxEmptyState
-            icon={<UserCog className="size-6" />}
-            title="Nenhum profissional cadastrado"
-            message={
+            variant="first-use"
+            icon={<UserCog />}
+            title={
               canManage
-                ? "Cadastre a equipe para distribuir os atendimentos na agenda e acompanhar a produção de cada profissional."
-                : "A clínica ainda não tem profissionais cadastrados."
+                ? "Cadastre a equipe e distribua os atendimentos na agenda"
+                : "A clínica ainda não tem profissionais cadastrados"
             }
+            message="Com cada profissional cadastrado, você acompanha a produção de cada um."
             action={canManage ? <NewProfessionalButton onClick={openCreate} /> : undefined}
           />
         )}
@@ -166,7 +167,11 @@ export function ProfessionalsView({
                 metrics={metrics.current}
                 usesCommission={usesCommission}
                 search={search}
-                onClearSearch={() => setSearch("")}
+                filterLabel={tab === "all" ? undefined : TEAM_TAB_LABELS[tab]}
+                onClearSearch={() => {
+                  setSearch("");
+                  setTab("all");
+                }}
                 actions={actions}
               />
             </TabsContent>
