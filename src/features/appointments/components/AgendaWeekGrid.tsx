@@ -5,16 +5,10 @@ import { cn } from "@/shared/lib/utils";
 import { CARD_FRAME, LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { needsReview } from "@/shared/lib/appointments/eligibility";
-import { agendaHours } from "../lib/hours";
+import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
+import { AgendaHourCell, hourRows } from "./AgendaHourCell";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
-import {
-  calendarDate,
-  dayOfMonth,
-  formatTime,
-  hourAt,
-  weekdayLabel,
-  weekdayOf,
-} from "@/shared/lib/datetime";
+import { dayOfMonth, formatTime, weekdayLabel } from "@/shared/lib/datetime";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
@@ -40,32 +34,32 @@ export function AgendaWeekGrid({
   const timeZone = useClinicTimezone();
   const { data: settings } = useClinicSettings();
 
-  const cells = useMemo(() => {
-    const grouped = new Map<string, Appointment[]>();
-
-    for (const appointment of appointments) {
-      const key = `${calendarDate(appointment.scheduled_at, timeZone)}|${hourAt(appointment.scheduled_at, timeZone)}`;
-      const current = grouped.get(key);
-
-      if (current) current.push(appointment);
-      else grouped.set(key, [appointment]);
-    }
-
-    return grouped;
-  }, [appointments, timeZone]);
-
-  const hours = useMemo(
+  const timeline = useMemo(
     () =>
-      agendaHours(
+      agendaTimeline(
+        days.map((day) => ({ key: day, day, appointments })),
         settings?.business_hours,
-        days.map(weekdayOf),
-        appointments.map((a) => hourAt(a.scheduled_at, timeZone)),
+        timeZone,
+        { blocking: "start" },
       ),
-    [settings?.business_hours, days, appointments, timeZone],
+    [days, appointments, settings?.business_hours, timeZone],
   );
 
-  function appointmentsAt(day: string, hour: number) {
-    return cells.get(`${day}|${hour}`) ?? [];
+  function renderBlock({ appointment: a, height }: PlacedAppointment) {
+    return (
+      <LuxAppointmentBlock
+        time={formatTime(a.scheduled_at, timeZone)}
+        patient={a.patient_name ?? "Paciente"}
+        service={[a.professional_name, a.room_name].filter(Boolean).join(" · ")}
+        status={a.status}
+        inReview={needsReview(a)}
+        density={blockDensity(height)}
+        onClick={() => onSelectAppointment(a)}
+        action={
+          <ConfirmPresenceButton appointment={a} onConfirm={onConfirmPresence} confirmingIds={confirmingIds} />
+        }
+      />
+    );
   }
 
   return (
@@ -73,7 +67,10 @@ export function AgendaWeekGrid({
       <div className={cn(CARD_FRAME, "hidden overflow-x-auto lg:block")}>
         <div
           className="grid min-w-180"
-          style={{ gridTemplateColumns: `72px repeat(${days.length}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `72px repeat(${days.length}, minmax(0, 1fr))`,
+            gridTemplateRows: hourRows(timeline.hours.length),
+          }}
         >
           <div className="sticky left-0 z-10 border-b border-neutral-200 bg-neutral-50" />
           {days.map((day) => (
@@ -97,54 +94,25 @@ export function AgendaWeekGrid({
             </div>
           ))}
 
-          {hours.map((hour) => (
-            <div key={hour} className="contents">
-              <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">
-                {String(hour).padStart(2, "0")}:00
+          {timeline.hours.map((hour, row) => {
+            const time = `${String(hour).padStart(2, "0")}:00`;
+
+            return (
+              <div key={hour} className="contents">
+                <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">{time}</div>
+                {days.map((day) => (
+                  <AgendaHourCell
+                    key={day + hour}
+                    row={row}
+                    layout={timeline.columns.get(day)}
+                    createLabel={`Criar agendamento em ${day} às ${time}`}
+                    onCreate={onSelectSlot && (() => onSelectSlot({ date: day, time }))}
+                    renderBlock={renderBlock}
+                  />
+                ))}
               </div>
-              {days.map((day) => {
-                const cell = appointmentsAt(day, hour);
-                const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
-
-                if (cell.length === 0) {
-                  if (!onSelectSlot) return <div key={day + hour} className={cellClass} />;
-
-                  return (
-                    <button
-                      key={day + hour}
-                      type="button"
-                      aria-label={`Criar agendamento em ${day} às ${String(hour).padStart(2, "0")}:00`}
-                      onClick={() => onSelectSlot({ date: day, time: `${String(hour).padStart(2, "0")}:00` })}
-                      className={cn(cellClass, "text-left hover:bg-neutral-50")}
-                    />
-                  );
-                }
-
-                return (
-                  <div key={day + hour} className={cn(cellClass, "space-y-1")}>
-                    {cell.map((a) => (
-                      <LuxAppointmentBlock
-                        key={a.id}
-                        time={formatTime(a.scheduled_at, timeZone)}
-                        patient={a.patient_name ?? "Paciente"}
-                        service={[a.professional_name, a.room_name].filter(Boolean).join(" · ")}
-                        status={a.status}
-                        inReview={needsReview(a)}
-                        onClick={() => onSelectAppointment(a)}
-                        action={
-                          <ConfirmPresenceButton
-                            appointment={a}
-                            onConfirm={onConfirmPresence}
-                            confirmingIds={confirmingIds}
-                          />
-                        }
-                      />
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

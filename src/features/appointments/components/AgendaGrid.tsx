@@ -10,9 +10,10 @@ import {
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { needsReview } from "@/shared/lib/appointments/eligibility";
-import { agendaHours } from "../lib/hours";
+import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
+import { AgendaHourCell, hourRows } from "./AgendaHourCell";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
-import { formatTime, hourAt, weekdayOf } from "@/shared/lib/datetime";
+import { formatTime } from "@/shared/lib/datetime";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
@@ -43,15 +44,37 @@ export function AgendaGrid({
   const timeZone = useClinicTimezone();
   const { data: settings } = useClinicSettings();
 
-  const hours = useMemo(
+  const timeline = useMemo(
     () =>
-      agendaHours(
+      agendaTimeline(
+        professionals.map((p) => ({
+          key: p.id,
+          day: date,
+          appointments: appointments.filter((a) => a.professional_id === p.id),
+        })),
         settings?.business_hours,
-        [weekdayOf(date)],
-        appointments.map((a) => hourAt(a.scheduled_at, timeZone)),
+        timeZone,
+        { blocking: "covered" },
       ),
-    [settings?.business_hours, date, appointments, timeZone],
+    [professionals, date, appointments, settings?.business_hours, timeZone],
   );
+
+  function renderBlock({ appointment: a, height }: PlacedAppointment) {
+    return (
+      <LuxAppointmentBlock
+        time={formatTime(a.scheduled_at, timeZone)}
+        patient={a.patient_name ?? "Paciente"}
+        service={a.procedure_name}
+        status={a.status}
+        inReview={needsReview(a)}
+        density={blockDensity(height)}
+        onClick={() => onSelectAppointment(a)}
+        action={
+          <ConfirmPresenceButton appointment={a} onConfirm={onConfirmPresence} confirmingIds={confirmingIds} />
+        }
+      />
+    );
+  }
 
   if (professionals.length === 0) {
     return <LuxEmptyState title="Sem profissionais" message="Cadastre profissionais para visualizar a agenda." />;
@@ -62,7 +85,10 @@ export function AgendaGrid({
       <div className={cn(CARD_FRAME, "hidden overflow-x-auto lg:block")}>
         <div
           className="grid min-w-180"
-          style={{ gridTemplateColumns: `72px repeat(${professionals.length}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `72px repeat(${professionals.length}, minmax(0, 1fr))`,
+            gridTemplateRows: hourRows(timeline.hours.length),
+          }}
         >
           <div className="sticky left-0 z-10 border-b border-neutral-200 bg-neutral-50" />
           {professionals.map((p) => (
@@ -71,58 +97,25 @@ export function AgendaGrid({
             </div>
           ))}
 
-          {hours.map((hour) => (
-            <div key={hour} className="contents">
-              <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">
-                {String(hour).padStart(2, "0")}:00
+          {timeline.hours.map((hour, row) => {
+            const time = `${String(hour).padStart(2, "0")}:00`;
+
+            return (
+              <div key={hour} className="contents">
+                <div className="border-b border-neutral-100 px-2 py-2 text-right text-caption">{time}</div>
+                {professionals.map((p) => (
+                  <AgendaHourCell
+                    key={p.id + hour}
+                    row={row}
+                    layout={timeline.columns.get(p.id)}
+                    createLabel="Criar agendamento neste horário"
+                    onCreate={onSelectSlot && (() => onSelectSlot({ date, time, professionalId: p.id }))}
+                    renderBlock={renderBlock}
+                  />
+                ))}
               </div>
-              {professionals.map((p) => {
-                const cell = appointments.filter(
-                  (a) => a.professional_id === p.id && hourAt(a.scheduled_at, timeZone) === hour,
-                );
-                const cellClass = "min-h-14 border-b border-l border-neutral-100 p-1";
-
-                if (cell.length === 0) {
-                  if (!onSelectSlot) return <div key={p.id + hour} className={cellClass} />;
-
-                  return (
-                    <button
-                      key={p.id + hour}
-                      type="button"
-                      aria-label="Criar agendamento neste horário"
-                      onClick={() =>
-                        onSelectSlot({ date, time: `${String(hour).padStart(2, "0")}:00`, professionalId: p.id })
-                      }
-                      className={cn(cellClass, "text-left hover:bg-neutral-50")}
-                    />
-                  );
-                }
-
-                return (
-                  <div key={p.id + hour} className={cn(cellClass, "space-y-1")}>
-                    {cell.map((a) => (
-                      <LuxAppointmentBlock
-                        key={a.id}
-                        time={formatTime(a.scheduled_at, timeZone)}
-                        patient={a.patient_name ?? "Paciente"}
-                        service={a.procedure_name}
-                        status={a.status}
-                        inReview={needsReview(a)}
-                        onClick={() => onSelectAppointment(a)}
-                        action={
-                          <ConfirmPresenceButton
-                            appointment={a}
-                            onConfirm={onConfirmPresence}
-                            confirmingIds={confirmingIds}
-                          />
-                        }
-                      />
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
       <div className="flex flex-col gap-2 lg:hidden">

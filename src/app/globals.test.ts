@@ -56,6 +56,8 @@ describe("contraste dos tokens de cor", () => {
     { caso: "texto do botão destrutivo sobre o destrutivo", fg: "destructive-foreground", bg: "destructive", min: 4.5 },
     { caso: "ícone neutral-500 sobre o fundo branco", fg: "neutral-500", bg: "background", min: 3 },
     { caso: "ícone neutral-500 sobre o círculo neutral-100 do vazio", fg: "neutral-500", bg: "neutral-100", min: 3 },
+    { caso: "+ neutral-500 da faixa de criar sobre surface", fg: "neutral-500", bg: "surface", min: 3 },
+    { caso: "+ neutral-500 da faixa de criar sobre o foco neutral-50", fg: "neutral-500", bg: "neutral-50", min: 3 },
     { caso: "texto da ação principal sobre a ação principal", fg: "action-foreground", bg: "action", min: 4.5 },
     { caso: "link de ação sobre o canvas", fg: "action", bg: "canvas", min: 4.5 },
     { caso: "ícone primary-800 sobre o tile blush", fg: "primary-800", bg: "blush", min: 3 },

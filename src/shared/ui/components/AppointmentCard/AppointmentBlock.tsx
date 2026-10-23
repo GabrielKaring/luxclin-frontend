@@ -9,6 +9,7 @@ interface LuxAppointmentBlockProps {
   service?: string;
   status?: AppointmentStatus;
   inReview?: boolean;
+  density?: "compact" | "short" | "full";
   onClick?: () => void;
   action?: React.ReactNode;
 }
@@ -19,26 +20,46 @@ export function LuxAppointmentBlock({
   service,
   status = "confirmed",
   inReview,
+  density = "full",
   onClick,
   action,
 }: Readonly<LuxAppointmentBlockProps>) {
   const tone = appointmentStatusTone(status);
+  const compact = density === "compact";
+  const full = density === "full";
+  const label = [time, tone.label, inReview && "Em revisão", service ? `${patient},` : patient, service]
+    .filter(Boolean)
+    .join(" ");
+  const nameClass = cn("min-w-0 truncate text-body-sm font-semibold", tone.name);
 
   return (
-    <div className={cn("relative hover:shadow-card", APPOINTMENT_FRAME, tone.surface, tone.frame)}>
+    <div
+      className={cn(
+        "relative h-full overflow-hidden hover:shadow-card",
+        APPOINTMENT_FRAME,
+        tone.surface,
+        tone.frame,
+      )}
+    >
       <button
         type="button"
         onClick={onClick}
-        className={cn("w-full p-1.5 text-left", action && "pr-7")}
+        aria-label={label}
+        title={full ? undefined : [time, patient, service].filter(Boolean).join(" · ")}
+        className={cn(
+          "flex h-full w-full flex-col rounded-control text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
+          compact ? "px-1.5 py-1" : "p-1.5",
+          action && "pr-7",
+        )}
       >
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1">
           <LuxStatusIcon status={status} />
-          <span className="lux-num text-xs font-semibold">{time}</span>
-          <span className="sr-only">{tone.label}</span>
+          <span className="lux-num shrink-0 text-xs font-semibold">{time}</span>
           {inReview && <LuxReviewMarker compact />}
+          {compact && <span className={nameClass}>{patient}</span>}
         </div>
-        <div className={cn("truncate text-body-sm font-semibold", tone.name)}>{patient}</div>
-        {service && <div className="truncate text-xs">{service}</div>}
+        {!compact && <div className={nameClass}>{patient}</div>}
+        {full && service && <div className="truncate text-xs">{service}</div>}
       </button>
       {action && <div className="absolute right-1 top-1">{action}</div>}
     </div>
