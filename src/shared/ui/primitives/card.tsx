@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 
-export const CARD_FRAME = "rounded-lg border border-neutral-200 bg-white";
+export const CARD_FRAME = "rounded-card bg-surface shadow-card";
 
 const Card = React.forwardRef<
   HTMLDivElement,

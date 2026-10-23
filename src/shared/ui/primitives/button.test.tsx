@@ -29,3 +29,16 @@ describe("Button destrutivo", () => {
     expect(button).not.toHaveClass("disabled:opacity-50");
   });
 });
+
+describe("Button nas variantes de ação", () => {
+  it.each([
+    { variant: "default" as const, esperado: ["bg-action", "text-action-foreground"], antigo: ["bg-primary", "text-primary-foreground"] },
+    { variant: "link" as const, esperado: ["text-action"], antigo: ["text-primary"] },
+  ])("pinta a variante $variant com o token action, não com o rosé primary", ({ variant, esperado, antigo }) => {
+    render(<Button variant={variant}>Salvar</Button>);
+
+    const button = screen.getByRole("button", { name: "Salvar" });
+    expect(button).toHaveClass(...esperado);
+    for (const classe of antigo) expect(button).not.toHaveClass(classe);
+  });
+});

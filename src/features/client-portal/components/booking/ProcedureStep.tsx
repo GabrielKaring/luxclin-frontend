@@ -57,7 +57,7 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
             onClick={() => onSelect(procedure)}
             className={cn(
               CARD_FRAME,
-              "flex w-full items-center gap-3 p-4 text-left transition-colors hover:border-primary-200 hover:bg-primary-50"
+              "flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-blush hover:ring-1 hover:ring-primary-200"
             )}
           >
             <span className="min-w-0 flex-1">

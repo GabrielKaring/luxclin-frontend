@@ -107,7 +107,7 @@ describe("rodapé da gaveta do agendamento sem check-in", () => {
     renderActionsWithoutCheckIn(true);
 
     expect(childNames(footerOf("Editar"))).toEqual(["Editar", "Cancelar agendamento", "Confirmar presença"]);
-    expect(screen.getByRole("button", { name: "Confirmar presença" })).toHaveClass("bg-primary");
+    expect(screen.getByRole("button", { name: "Confirmar presença" })).toHaveClass("bg-action");
   });
 
   it("põe Fechar por último quando não há Confirmar presença", () => {

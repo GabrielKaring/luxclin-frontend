@@ -7,7 +7,7 @@ interface OnboardingShellProps {
 
 export function OnboardingShell({ footer, children }: Readonly<OnboardingShellProps>) {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-neutral-50 px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-2">
           <h1 className="flex items-center gap-2">

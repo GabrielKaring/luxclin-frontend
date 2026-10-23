@@ -120,7 +120,7 @@ function ComparePane({ session }: Readonly<{ session: ComparisonSession }>) {
   return (
     <section
       aria-label={`${procedure} em ${formattedDate}`}
-      className="flex min-h-0 flex-col gap-3 rounded-lg border border-neutral-200 p-4"
+      className="flex min-h-0 flex-col gap-3 rounded-card bg-surface-sunken p-4"
     >
       <header className="flex flex-col gap-2">
         <div>

@@ -73,7 +73,7 @@ export function PermissionMatrixSection() {
               href="/settings?section=team"
               replace
               scroll={false}
-              className="font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
+              className="font-semibold text-action underline-offset-4 hover:underline"
             >
               Equipe
             </Link>

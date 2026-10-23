@@ -44,7 +44,7 @@ export function PlanCard({
       className={cn(
         CARD_FRAME,
         "flex flex-col gap-4 p-5",
-        plan.recommended && "border-primary-600 ring-1 ring-primary-600",
+        plan.recommended && "ring-1 ring-brand",
       )}
     >
       <header className="space-y-2">

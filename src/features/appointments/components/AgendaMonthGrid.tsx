@@ -106,7 +106,7 @@ export function AgendaMonthGrid({
                 <button
                   type="button"
                   onClick={() => onSelectDay(day)}
-                  className="px-1 text-body-sm text-primary-600 hover:underline"
+                  className="px-1 text-body-sm text-action hover:underline"
                 >
                   +{hidden} {hidden === 1 ? "agendamento" : "agendamentos"}
                 </button>
