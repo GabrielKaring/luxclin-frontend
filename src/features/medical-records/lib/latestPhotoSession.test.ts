@@ -69,6 +69,11 @@ describe("highlightPhotos", () => {
       photos: [photo("depois-1", "after")],
       expected: { before: undefined, after: "depois-1" },
     },
+    {
+      cenario: "nada para o depois quando só há foto de antes",
+      photos: [photo("antes-1", "before")],
+      expected: { before: "antes-1", after: undefined },
+    },
   ])("escolhe $cenario", ({ photos, expected }) => {
     const chosen = highlightPhotos(photos);
 

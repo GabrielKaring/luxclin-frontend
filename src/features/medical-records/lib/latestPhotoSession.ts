@@ -19,5 +19,5 @@ export function highlightPhotos(photos: readonly RecordPhoto[]): Record<PhotoTyp
   const ofType = (type: PhotoType) => photos.filter((photo) => photo.type === type).sort(byUploadOrder);
   const before = ofType("before");
   const after = ofType("after");
-  return { before: before[0], after: after[after.length - 1] };
+  return { before: before[0], after: after.at(-1) };
 }

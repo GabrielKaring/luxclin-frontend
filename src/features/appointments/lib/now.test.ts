@@ -26,4 +26,8 @@ describe("nowPosition", () => {
   ])("%s da janela não há linha", (_when, instant) => {
     expect(nowPosition(agendaNow(Date.parse(instant), SAO_PAULO), BUSINESS_HOURS)).toBeNull();
   });
+
+  it("sem hora na janela não há linha", () => {
+    expect(nowPosition(agendaNow(Date.parse("2026-10-22T12:45:00Z"), SAO_PAULO), [])).toBeNull();
+  });
 });

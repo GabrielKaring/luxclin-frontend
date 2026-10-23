@@ -185,9 +185,11 @@ export function agendaTimeline(
   const segments = columns.map((column) => daySegments(column.appointments, column.day, timeZone));
   const weekdays = [...new Set(columns.map((column) => weekdayOf(column.day)))];
   const hours = agendaHours(businessHours, weekdays, segments.flatMap(occupiedHours));
+  const firstHour = hours[0];
+  const lastHour = hours.at(-1) ?? firstHour;
   const window = {
-    start: hours[0] * MINUTES_PER_HOUR,
-    end: (hours[hours.length - 1] + 1) * MINUTES_PER_HOUR,
+    start: firstHour * MINUTES_PER_HOUR,
+    end: (lastHour + 1) * MINUTES_PER_HOUR,
   };
 
   return {

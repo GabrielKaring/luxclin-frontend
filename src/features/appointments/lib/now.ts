@@ -26,10 +26,11 @@ export function agendaNow(instant: number, timeZone?: string): AgendaNow {
 }
 
 export function nowPosition(now: AgendaNow, hours: readonly number[]): NowPosition | null {
-  if (hours.length === 0) return null;
+  const lastHour = hours.at(-1);
+  if (lastHour === undefined) return null;
 
   const start = hours[0] * MINUTES_PER_HOUR;
-  const end = (hours[hours.length - 1] + 1) * MINUTES_PER_HOUR;
+  const end = (lastHour + 1) * MINUTES_PER_HOUR;
 
   if (now.minute < start || now.minute >= end) return null;
 

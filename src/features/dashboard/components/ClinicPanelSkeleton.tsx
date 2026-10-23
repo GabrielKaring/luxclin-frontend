@@ -41,7 +41,8 @@ function ChartSkeleton() {
 export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkeletonProps>) {
   const showsFinancial = useCan("financial.view-reports");
   const showsAgenda = useCan("appointments.view-all");
-  const financialCards = showsFinancial ? MORE_FINANCIAL_CARDS + (usesCommission ? 1 : 0) : 0;
+  const commissionCards = usesCommission ? 1 : 0;
+  const financialCards = showsFinancial ? MORE_FINANCIAL_CARDS + commissionCards : 0;
   const moreCards = MORE_CONFLICTS_CARDS + financialCards;
 
   return (
