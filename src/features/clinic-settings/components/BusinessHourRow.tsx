@@ -42,7 +42,7 @@ function TimeSelect({ name, label, disabled }: Readonly<TimeSelectProps>) {
           }}
           disabled={disabled}
         >
-          <SelectTrigger ref={field.ref} aria-label={label}>
+          <SelectTrigger ref={field.ref} onBlur={field.onBlur} aria-label={label}>
             <SelectValue placeholder="Selecione" />
           </SelectTrigger>
           <SelectContent>

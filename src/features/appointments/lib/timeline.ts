@@ -8,7 +8,7 @@ const MINUTES_PER_HOUR = 60;
 const LAST_RENDERABLE_HOUR = 23;
 const SHORT_BLOCK_MINUTES = 45;
 
-export const MIN_BLOCK_MINUTES = 30;
+const MIN_BLOCK_MINUTES = 30;
 
 export interface DaySegment {
   appointment: Appointment;
@@ -64,7 +64,7 @@ function endInstant(appointment: Appointment, start: number): number {
   return appointment.duration_minutes > 0 ? start + appointment.duration_minutes * MINUTE_IN_MS : start;
 }
 
-export function daySegments(
+function daySegments(
   appointments: readonly Appointment[],
   day: string,
   timeZone?: string,
@@ -109,7 +109,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-export function placeSegments(
+function placeSegments(
   segments: readonly DaySegment[],
   window: AgendaWindow,
 ): PlacedAppointment[] {

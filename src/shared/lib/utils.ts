@@ -27,7 +27,7 @@ const twMerge = extendTailwindMerge({
         },
       ],
       tracking: [{ tracking: ["brand"] }],
-      size: [{ size: ["icon-sm", "icon-md", "icon-lg"] }],
+      size: [{ size: ["icon-sm", "icon-lg"] }],
     },
   },
 });

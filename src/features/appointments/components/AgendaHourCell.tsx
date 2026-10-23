@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib/utils";
 import type { ColumnLayout, PlacedAppointment } from "../lib/timeline";
 import type { NowPosition } from "../lib/now";
 
-export const HOUR_HEIGHT_PX = 64;
+const HOUR_HEIGHT_PX = 64;
 
 const MINUTES_PER_HOUR = 60;
 const CREATE_STRIP_PX = 16;

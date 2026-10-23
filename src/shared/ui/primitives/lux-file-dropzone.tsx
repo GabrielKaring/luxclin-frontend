@@ -37,7 +37,7 @@ export function LuxFileDropzone({
         "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-neutral-200 px-4 py-6 text-center",
         disabled
           ? "cursor-not-allowed opacity-50"
-          : "cursor-pointer hover:border-primary-400 focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-400/40",
+          : "cursor-pointer hover:border-primary-400 focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-ring",
         className,
       )}
     >

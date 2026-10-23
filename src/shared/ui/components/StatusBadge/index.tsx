@@ -4,10 +4,6 @@ import { appointmentStatusTone, type AppointmentStatus } from "./statusTones";
 
 export { appointmentStatusTone, type AppointmentStatus, type AppointmentStatusTone } from "./statusTones";
 
-export function statusLabel(status: AppointmentStatus): string {
-  return appointmentStatusTone(status).label;
-}
-
 interface LuxStatusIconProps {
   status: AppointmentStatus;
   className?: string;

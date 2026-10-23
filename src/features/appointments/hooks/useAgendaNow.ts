@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { agendaNow, type AgendaNow } from "../lib/now";
 
-export const NOW_TICK_MS = 30_000;
+const NOW_TICK_MS = 30_000;
 
 export function useNow(
   intervalMs: number = NOW_TICK_MS,

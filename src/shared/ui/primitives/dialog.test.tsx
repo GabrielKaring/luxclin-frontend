@@ -52,6 +52,20 @@ describe("DialogContent", () => {
     expect(content).toContainElement(screen.getByRole("button", { name: "Fechar" }));
   });
 
+  it("usa o raio de card e a sombra de impressão, sem borda", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const content = screen.getByRole("dialog");
+    expect(content).toHaveClass("rounded-card", "shadow-print");
+    expect(content).not.toHaveClass("border");
+  });
+
   it("deixa a altura máxima passada pelo className vencer a da base", () => {
     render(
       <Dialog open>
@@ -156,7 +170,7 @@ describe("animação do DialogContent", () => {
 });
 
 describe("DialogTitle", () => {
-  it("usa o tamanho h2 no lugar do h3", () => {
+  it("usa só a escala h2, sem peso próprio por cima dela", () => {
     render(
       <Dialog open>
         <DialogContent aria-describedby={undefined}>
@@ -168,5 +182,6 @@ describe("DialogTitle", () => {
     const title = screen.getByRole("heading", { name: "Título" });
     expect(title).toHaveClass("text-h2");
     expect(title).not.toHaveClass("text-h3");
+    expect(title).not.toHaveClass("font-semibold");
   });
 });

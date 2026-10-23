@@ -107,7 +107,7 @@
   --color-destructive-foreground:#ffffff;
   --color-border:                #E7E2DD;
   --color-input:                 var(--color-neutral-200);
-  --color-ring:                  var(--color-primary-400);
+  --color-ring:                  var(--color-ink);
 
   /* ===== Tipografia ===== */
   /* --font-sans é definido pelo next/font via className no <html> do RootLayout */
@@ -136,7 +136,6 @@
 
   /* ===== Ícones ===== */
   --size-icon-sm: 16px;
-  --size-icon-md: 20px;
   --size-icon-lg: 24px;
   --icon-stroke:  1.75;
 

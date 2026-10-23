@@ -23,7 +23,8 @@ principal em ink e o rosé reservado ao destaque. As escalas de marca (`primary`
 | Ação destrutiva | `bg-destructive` (`--color-danger`, `#A12C2C`) | `Button variant="destructive"` |
 | Avisos | `bg-{success,warning,danger,info}-bg`, `-fg`, `-border` | faixas e alertas |
 | Ícone discreto | `text-neutral-500` | só ícone e texto de 18px ou mais |
-| Borda | `border-border` | só input, tabela interna e divisória |
+| Borda | `border-input` no controle, `border-border` ou `neutral-200` no resto | input, textarea, select, botão `outline`, lista flutuante (conteúdo do select, menu, sugestões, lista do select paginado), tabela interna e divisória; card, gaveta e diálogo não têm borda |
+| Foco | `ring-ring` (`--color-ring`, ink) | anel de 2px na mesma cor em todo o app, inclusive a área de soltar arquivo (12,5:1 no canvas, 10,4:1 no `brand-soft`); sobre superfície escura (comparador, ampliada de foto) o anel passa a `ink-text` |
 
 **Cor por estado.** Cada status de atendimento tem um par `bg-status-<estado>-bg` e
 `text-status-<estado>-fg` (`scheduled`, `confirmed`, `in-progress`, `completed`, `cancelled`,
@@ -45,7 +46,8 @@ Bloco e card ficam tingidos pelo par do estado, com `rounded-control` (10px); a 
 esquerda, no tom do texto, é só reforço.
 
 **Raio, sombra e a regra do card.** Raios por função: `rounded-control` (10px: botão, input,
-select), `rounded-card` (16px), `rounded-panel` (24px: herói e comparador) e `rounded-pill`
+textarea, select), `rounded-card` (16px: card, diálogo e gaveta, nesta só nos cantos que ficam
+para dentro da tela), `rounded-panel` (24px: herói e comparador) e `rounded-pill`
 (badge, chip, filtro). Sombras tingidas de ink em três níveis: `shadow-card` (card padrão),
 `shadow-raised` (hover de card clicável, herói) e `shadow-print` (gaveta, diálogo, comparador).
 **Card com sombra não tem borda**; card dentro de card usa `bg-surface-sunken`, não uma segunda
@@ -69,8 +71,7 @@ sombra.
 
 **Ícones.** `lucide-react` com traço de 1.75 (`--icon-stroke`), aplicado no `globals.css` a todo
 `svg.lucide` que ficou no traço padrão; um `strokeWidth` explícito continua valendo. Tamanhos em
-token: `size-icon-sm` (16px, em linha), `size-icon-md` (20px, navegação) e `size-icon-lg` (24px,
-tile).
+token: `size-icon-sm` (16px, em linha) e `size-icon-lg` (24px, tile).
 
 **Movimento.** Duração sempre por token, nunca em milissegundo solto:
 

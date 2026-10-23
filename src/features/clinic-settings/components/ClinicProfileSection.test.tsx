@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ClinicSettings } from "@/shared/types/clinic";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { holdRequests, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ClinicProfileSection } from "./ClinicProfileSection";
 
@@ -43,5 +43,17 @@ describe("ClinicProfileSection", () => {
 
     await waitFor(() => expect(putBodies()).toHaveLength(1));
     expect(putBodies()[0]).toEqual(expect.objectContaining({ name: "Clínica Bela Vista", timezone: "America/Sao_Paulo" }));
+  });
+
+  it("enquanto o envio não responde, o botão mostra Salvando… e fica desabilitado", async () => {
+    mockFetch([{ path: SETTINGS_PATH, body: { data: LOADED } }]);
+    holdRequests("PUT");
+    const user = userEvent.setup();
+    renderWithProviders(<ClinicProfileSection />, { permissions: ["settings.manage-clinic"] });
+
+    await screen.findByLabelText("Nome fantasia *");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByRole("button", { name: "Salvando…" })).toBeDisabled();
   });
 });

@@ -29,10 +29,10 @@ SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 type SheetSide = "top" | "bottom" | "left" | "right";
 
 const sheetSideVariants: Record<SheetSide, string> = {
-  top: "inset-x-0 top-0 border-b",
-  bottom: "inset-x-0 bottom-0 border-t",
-  left: "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
-  right: "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
+  top: "inset-x-0 top-0 rounded-b-card",
+  bottom: "inset-x-0 bottom-0 rounded-t-card",
+  left: "inset-y-0 left-0 h-full w-3/4 rounded-r-card sm:max-w-sm",
+  right: "inset-y-0 right-0 h-full w-3/4 rounded-l-card sm:max-w-sm",
 };
 
 interface SheetContentProps extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content> {
@@ -50,7 +50,7 @@ const SheetContent = React.forwardRef<
       data-slot="sheet-content"
       data-side={side}
       className={cn(
-        "fixed z-50 gap-4 bg-background shadow-lg",
+        "fixed z-50 gap-4 overflow-hidden bg-background shadow-print",
         sheetSideVariants[side],
         className,
       )}

@@ -98,7 +98,6 @@ export {
   LuxStatusBadge,
   LuxStatusIcon,
   appointmentStatusTone,
-  statusLabel,
 } from "./components/StatusBadge";
 export type { AppointmentStatus, AppointmentStatusTone } from "./components/StatusBadge";
 export { LuxAppointmentCard } from "./components/AppointmentCard";

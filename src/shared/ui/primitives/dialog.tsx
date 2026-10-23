@@ -62,7 +62,7 @@ const DialogContent = React.forwardRef<
           data-motion={motion}
           className={cn(
             "pointer-events-auto relative grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-4 overflow-y-auto",
-            "rounded-xl border border-neutral-200 bg-card p-5 shadow-xl",
+            "rounded-card bg-card p-5 shadow-print",
             className,
           )}
           onOpenAutoFocus={rememberOpener}
@@ -91,7 +91,7 @@ const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-h2 font-semibold", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("text-h2", className)} {...props} />
 ));
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 

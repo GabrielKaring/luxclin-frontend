@@ -1,6 +1,6 @@
 import type { Appointment } from "@/shared/types/appointment";
 
-export interface FilteredAgenda {
+interface FilteredAgenda {
   appointments: Appointment[];
   count: number | undefined;
 }

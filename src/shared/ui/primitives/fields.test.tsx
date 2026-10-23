@@ -36,6 +36,14 @@ describe("campos no toque", () => {
     expect(field).not.toHaveClass("text-base");
   });
 
+  it.each(fields)("%s usa o raio de controle do design system", (_name, renderField) => {
+    render(renderField());
+
+    const field = screen.getByLabelText("Campo");
+    expect(field).toHaveClass("rounded-control");
+    expect(field).not.toHaveClass("rounded-md");
+  });
+
   it("SelectTrigger tem altura mínima de 44px no toque e mantém h-10 com mouse", () => {
     render(
       <Select>

@@ -119,7 +119,7 @@ export function CommissionModeSection() {
           )
         }
         confirmLabel={turningOn ? "Ativar comissão" : "Desativar comissão"}
-        pendingLabel="Salvando..."
+        pendingLabel="Salvando…"
         pending={update.isPending}
         onConfirm={handleConfirm}
       />

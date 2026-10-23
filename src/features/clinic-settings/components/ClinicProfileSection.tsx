@@ -172,7 +172,7 @@ export function ClinicProfileSection() {
                   className="w-full sm:w-auto"
                   disabled={!hydrated || update.isPending}
                 >
-                  {update.isPending ? "Salvando..." : "Salvar alterações"}
+                  {update.isPending ? "Salvando…" : "Salvar alterações"}
                 </Button>
               </div>
             )}

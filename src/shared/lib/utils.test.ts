@@ -35,7 +35,7 @@ describe("cn", () => {
     },
   );
 
-  it.each(["size-icon-sm", "size-icon-md", "size-icon-lg"])(
+  it.each(["size-icon-sm", "size-icon-lg"])(
     "trata %s como tamanho: substitui outro tamanho e é substituído pelo tamanho do chamador",
     (token) => {
       expect(cn("size-4", token)).toBe(token);

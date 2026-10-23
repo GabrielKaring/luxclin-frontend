@@ -50,4 +50,21 @@ describe("PaginatedPicker", () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it("o gatilho usa o raio de controle dos demais campos", () => {
+    render(
+      <PaginatedPicker
+        value=""
+        onChange={jest.fn()}
+        label="Sala"
+        placeholder="Selecione"
+        source={source}
+        messages={messages}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Sala" });
+    expect(trigger).toHaveClass("rounded-control");
+    expect(trigger).not.toHaveClass("rounded-md");
+  });
 });

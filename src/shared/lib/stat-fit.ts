@@ -21,7 +21,7 @@ function glyphEm(glyph: string): number {
   return GLYPH_EM[glyph] ?? OTHER_GLYPH_EM;
 }
 
-export function statWidthEm(text: string): number {
+function statWidthEm(text: string): number {
   return Array.from(text).reduce((width, glyph) => width + glyphEm(glyph), 0) * SAFETY;
 }
 
