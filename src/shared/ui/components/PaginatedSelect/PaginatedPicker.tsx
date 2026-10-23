@@ -146,7 +146,7 @@ export function PaginatedPicker({
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-left text-sm ring-offset-background",
+          "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-left text-sm ring-offset-background pointer-coarse:min-h-11 pointer-coarse:text-base",
           "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           !current && "text-muted-foreground",
         )}

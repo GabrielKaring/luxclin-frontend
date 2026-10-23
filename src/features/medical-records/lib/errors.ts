@@ -12,6 +12,16 @@ export class UnreadableImageError extends Error {
   }
 }
 
+export class PhotoUploadError extends Error {
+  readonly photoErrors: ReadonlyMap<number, string>;
+
+  constructor(message: string, photoErrors: ReadonlyMap<number, string>) {
+    super(message);
+    this.name = "PhotoUploadError";
+    this.photoErrors = photoErrors;
+  }
+}
+
 export class SessionNotFoundError extends Error {
   constructor() {
     super("Sessão não encontrada.");

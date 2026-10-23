@@ -1,9 +1,8 @@
-import { refreshSession } from "@/shared/api";
-import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { parseFieldErrors, refreshSession, type ApiErrorBody } from "@/shared/api";
+import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { retryAfterHeaderOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { PhotoType } from "@/shared/types/medicalRecord";
-import { compressImage } from "./compressImage";
-import { UnreadableImageError } from "./errors";
+import { PhotoUploadError } from "./errors";
 
 interface UploadArgs {
   appointmentId: string;
@@ -23,21 +22,12 @@ export async function uploadPhotos({
   const form = new FormData();
   form.append("type", type);
   for (const file of files) {
-    form.append("photos[]", await prepare(file));
+    form.append("photos[]", file);
   }
 
   const url = `/api/proxy/api/v1/appointments/${appointmentId}/records/${recordId}/photos`;
 
   await send(url, form, onProgress);
-}
-
-async function prepare(file: File): Promise<File> {
-  try {
-    return await compressImage(file);
-  } catch (error) {
-    if (error instanceof UnreadableImageError) throw error;
-    throw new Error("Não foi possível preparar a foto. Tente de novo.");
-  }
 }
 
 function send(url: string, form: FormData, onProgress?: (percent: number) => void, retry = true): Promise<void> {
@@ -71,7 +61,7 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
         return;
       }
 
-      reject(new Error(parseError(xhr.responseText)));
+      reject(failureFrom(xhr.status, xhr.responseText));
     };
 
     xhr.onerror = () => reject(new Error("Erro de rede ao enviar as fotos."));
@@ -80,10 +70,29 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
   });
 }
 
-function parseError(body: string): string {
+const UPLOAD_FALLBACK = "Erro ao enviar as fotos.";
+const PHOTO_FIELD = /^photos\.(\d+)$/;
+
+function failureFrom(status: number, responseText: string): Error {
+  const body = parseBody(responseText);
+  const message = typeof body?.message === "string" && body.message.trim() ? body.message : UPLOAD_FALLBACK;
+
+  if (status !== UNPROCESSABLE_ENTITY || body?.code !== "VALIDATION_ERROR") return new Error(message);
+
+  const photoErrors = new Map<number, string>();
+  for (const [field, fieldMessage] of Object.entries(parseFieldErrors(body))) {
+    const match = PHOTO_FIELD.exec(field);
+    if (match) photoErrors.set(Number(match[1]), fieldMessage);
+  }
+
+  return new PhotoUploadError(message, photoErrors);
+}
+
+function parseBody(responseText: string): ApiErrorBody | null {
   try {
-    return (JSON.parse(body).message as string) ?? "Erro ao enviar as fotos.";
+    const body: unknown = JSON.parse(responseText);
+    return body !== null && typeof body === "object" ? (body as ApiErrorBody) : null;
   } catch {
-    return "Erro ao enviar as fotos.";
+    return null;
   }
 }

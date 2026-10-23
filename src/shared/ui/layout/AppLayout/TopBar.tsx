@@ -1,7 +1,5 @@
 "use client";
 
-import { Bell } from "lucide-react";
-import { Button } from "@/shared/ui/primitives/button";
 import { Separator } from "@/shared/ui/primitives/separator";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
 
@@ -22,16 +20,6 @@ export function TopBar({ user, help, menu }: Readonly<TopBarProps>) {
       {menu}
       <div className="ml-auto flex items-center gap-1">
         {help}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 text-neutral-600"
-          aria-label="Notificações"
-        >
-          <Bell />
-        </Button>
-
         {user && (
           <>
             <Separator orientation="vertical" className="mx-1 h-5" />

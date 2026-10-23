@@ -14,6 +14,7 @@ const SUBSCRIPTION = "/api/proxy/api/v1/billing/subscription";
 
 function signedIn(billing: ClinicBilling | null) {
   const user: CurrentUser = {
+    id: "u1",
     name: "Ana",
     email: "ana@clinica.com",
     roles: [],

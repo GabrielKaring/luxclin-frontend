@@ -131,7 +131,7 @@ export function ClinicProfileSection() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-4">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-4 lg:flex-nowrap">
         <div>
           <CardTitle>Dados da clínica</CardTitle>
           <CardDescription>Estas informações aparecem em recibos e comunicações</CardDescription>

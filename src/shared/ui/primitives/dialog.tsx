@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef<
         data-slot="dialog-content"
         data-motion={motion}
         className={cn(
-          "pointer-events-auto relative grid w-[calc(100%-2rem)] max-w-lg gap-4",
+          "pointer-events-auto relative grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-4 overflow-y-auto",
           "rounded-xl border border-neutral-200 bg-card p-5 shadow-xl",
           className,
         )}
@@ -50,7 +50,7 @@ const DialogContent = React.forwardRef<
       >
         {children}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-sm text-neutral-600 opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+          className="absolute right-4 top-4 rounded-sm text-neutral-600 opacity-70 transition-opacity hover:opacity-100 focus:outline-none pointer-coarse:right-1 pointer-coarse:top-1 pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:items-center pointer-coarse:justify-center"
           aria-label="Fechar"
         >
           <X className="size-5" />

@@ -1,7 +1,9 @@
 "use client";
 
-import { LuxCheckboxGroup, LuxRetryButton, LuxSkeleton } from "@/shared/ui";
 import type { LookupOption } from "@/shared/api/lookups";
+import { LuxCheckboxGroup } from "../../primitives/lux-checkbox-group";
+import { LuxRetryButton } from "../../primitives/lux-load-failed";
+import { LuxSkeleton } from "../../primitives/lux-skeleton";
 
 interface ProcedureMultiSelectProps {
   options: readonly LookupOption[] | undefined;

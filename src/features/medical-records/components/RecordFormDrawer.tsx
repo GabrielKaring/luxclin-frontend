@@ -121,6 +121,7 @@ export function RecordFormDrawer({
       onOpenChange={onOpenChange}
       title="Prontuário da sessão"
       subtitle="Registre a evolução clínica do atendimento"
+      footerGrid
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>

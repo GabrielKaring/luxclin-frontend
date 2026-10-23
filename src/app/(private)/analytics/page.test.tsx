@@ -20,6 +20,7 @@ jest.mock("next/navigation", () => ({
 
 function signedIn(billing: ClinicBilling) {
   const user: CurrentUser = {
+    id: "u1",
     name: "Emiliano",
     email: "emiliano@clinica.com",
     roles: ["owner"],

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Download, FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useClientSummary } from "@/shared/hooks/useClientSummary";
+import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
@@ -45,6 +46,7 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
   const canManageLgpd = useCan("privacy.manage");
   const canCreateRecord = useCan("medical-records.create");
   const canUpdateRecord = useCan("medical-records.update");
+  const canViewPrices = useCanViewPrices();
 
   const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
 
@@ -128,7 +130,7 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
           <TabsTrigger value="notes">Anotações clínicas</TabsTrigger>
           <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
           <TabsTrigger value="documents">Documentos</TabsTrigger>
-          <TabsTrigger value="financial">Financeiro</TabsTrigger>
+          {canViewPrices && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
           {canManageLgpd && (
             <TabsTrigger value="lgpd">
               LGPD
@@ -158,9 +160,11 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
           <PatientDocumentsTab patientId={patientId} />
         </TabsContent>
 
-        <TabsContent value="financial" className="pt-5">
-          <PatientFinancialTab patientId={patientId} />
-        </TabsContent>
+        {canViewPrices && (
+          <TabsContent value="financial" className="pt-5">
+            <PatientFinancialTab patientId={patientId} />
+          </TabsContent>
+        )}
 
         {canManageLgpd && (
           <TabsContent value="lgpd" className="pt-5">

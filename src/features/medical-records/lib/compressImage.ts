@@ -1,6 +1,5 @@
 import { UnreadableImageError } from "./errors";
 
-const KEEP_AS_IS_BYTES = 1_000_000;
 const MAX_BYTES = 4_000_000;
 const MAX_DIMENSION = 2560;
 const INITIAL_QUALITY = 0.85;
@@ -14,15 +13,13 @@ interface DecodedImage {
   release: () => void;
 }
 
-export async function compressImage(file: File): Promise<File> {
-  if (typeof document === "undefined" || !file.type.startsWith("image/")) {
-    return file;
-  }
+export async function preparePhoto(file: File): Promise<File> {
+  const prepared = await reencodeAsJpeg(file);
+  if (!prepared) throw new Error(`O navegador não regravou a foto "${file.name}".`);
+  return prepared;
+}
 
-  if (file.size <= KEEP_AS_IS_BYTES) {
-    return file;
-  }
-
+async function reencodeAsJpeg(file: File): Promise<File | null> {
   const image = await decodeImage(file);
   const canvas = document.createElement("canvas");
 
@@ -35,8 +32,7 @@ export async function compressImage(file: File): Promise<File> {
     canvas.height = height;
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    // JPEG não tem canal alfa: sem isso, áreas transparentes de PNG viram fundo preto.
+    if (!ctx) return null;
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(image.source, 0, 0, width, height);
@@ -49,7 +45,7 @@ export async function compressImage(file: File): Promise<File> {
       blob = await toBlob(canvas, quality);
     }
 
-    if (!blob) return file;
+    if (!blob) return null;
 
     const name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
     return new File([blob], name, { type: "image/jpeg" });

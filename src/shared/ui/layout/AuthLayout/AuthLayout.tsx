@@ -23,7 +23,7 @@ export function AuthLayout({
   children,
 }: Readonly<AuthLayoutProps>) {
   return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-12">
+    <div className="min-h-dvh bg-white lg:grid lg:grid-cols-12">
       <aside className="hidden flex-col justify-between gap-12 bg-linear-to-b from-ink-soft to-ink to-70% px-12 py-10 text-ink-text lg:col-span-5 lg:flex">
         <div className="flex items-center gap-3">
           <LuxclinMark size="md" />
@@ -49,7 +49,7 @@ export function AuthLayout({
         </ul>
       </aside>
 
-      <div className="flex min-h-screen flex-col px-5 py-5 lg:col-span-7 lg:px-10 lg:py-8">
+      <div className="flex min-h-dvh flex-col px-5 py-5 lg:col-span-7 lg:px-10 lg:py-8">
         <header className="text-body-sm flex min-h-9 items-center justify-end gap-2.5 text-neutral-600">
           <div className="mr-auto flex items-center gap-2 lg:hidden">
             <LuxclinMark size="sm" />

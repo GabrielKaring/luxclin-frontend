@@ -6,6 +6,7 @@ export function professional(overrides: Partial<Professional> = {}): Professiona
     id: "p1",
     name: "Ana",
     email: "ana@clinica.com",
+    role: "professional",
     is_owner: false,
     is_active: true,
     pending_activation: false,

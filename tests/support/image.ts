@@ -23,17 +23,19 @@ export function bigFile(name: string, bytes: number, type = "image/jpeg"): File 
   return new File([new Uint8Array(bytes)], name, { type });
 }
 
-// O jsdom não decodifica imagem nem desenha em canvas. O dublê decide pelo modo, não pelo conteúdo do arquivo:
-// "bitmap" decodifica por createImageBitmap, "img" faz createImageBitmap falhar e o <img> carregar,
-// "unreadable" faz os dois falharem. O tamanho do JPEG é a área do canvas vezes a qualidade, em bytes;
-// fora de image/jpeg o canvas sai sem compressão (4 bytes por pixel), como um PNG cru.
-export function stubImageDecoding(decoder: Decoder, photo: Photo = { width: 4000, height: 3000 }) {
+export function stubImageDecoding(
+  decoder: Decoder,
+  photo: Photo = { width: 4000, height: 3000 },
+  { unreadableNames = [] as string[] } = {},
+) {
   const bitmapOptions: unknown[] = [];
   const encoded: EncodedCanvas[] = [];
+  const objectUrls = new Map<string, unknown>();
+  const isUnreadable = (blob: unknown) => blob instanceof File && unreadableNames.includes(blob.name);
 
-  (globalThis as { createImageBitmap?: unknown }).createImageBitmap = jest.fn(async (_file: Blob, options?: unknown) => {
+  (globalThis as { createImageBitmap?: unknown }).createImageBitmap = jest.fn(async (file: Blob, options?: unknown) => {
     bitmapOptions.push(options);
-    if (decoder !== "bitmap") throw new Error("formato não suportado");
+    if (decoder !== "bitmap" || isUnreadable(file)) throw new Error("formato não suportado");
     return { ...photo, close: jest.fn() };
   });
 
@@ -43,13 +45,18 @@ export function stubImageDecoding(decoder: Decoder, photo: Photo = { width: 4000
     naturalWidth = photo.width;
     naturalHeight = photo.height;
 
-    set src(_url: string) {
-      setTimeout(() => (decoder === "img" ? this.onload?.() : this.onerror?.()), 0);
+    set src(url: string) {
+      const loads = decoder === "img" && !isUnreadable(objectUrls.get(url));
+      setTimeout(() => (loads ? this.onload?.() : this.onerror?.()), 0);
     }
   }
   globalThis.Image = FakeImage as unknown as typeof Image;
 
-  URL.createObjectURL = jest.fn(() => "blob:foto");
+  URL.createObjectURL = jest.fn((blob: Blob | MediaSource) => {
+    const url = `blob:foto-${objectUrls.size + 1}`;
+    objectUrls.set(url, blob);
+    return url;
+  });
   URL.revokeObjectURL = jest.fn();
 
   HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
@@ -68,8 +75,6 @@ export function stubImageDecoding(decoder: Decoder, photo: Photo = { width: 4000
   return { bitmapOptions, encoded };
 }
 
-// O drawImage real lança InvalidStateError quando a imagem decodificada já não está utilizável, por exemplo um
-// bitmap fechado ou um canvas além do limite de memória do navegador; aqui ele lança sempre, depois de decodificar.
 export function failDrawing() {
   HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
     fillStyle: "",

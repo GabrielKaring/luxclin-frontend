@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
@@ -76,16 +76,42 @@ function putBodies(): unknown[] {
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
 }
 
-function renderSection() {
+function renderSection(permissions: string[] = []) {
   renderWithProviders(
     <ClinicBillingProvider billing={{ canManage: true, contactName: "Marta Ribeiro" }}>
       <PermissionMatrixSection />
       <Toaster />
     </ClinicBillingProvider>,
+    { permissions },
   );
 }
 
+const ROLE_ORIGIN = "O papel de cada pessoa é escolhido ao convidá-la em Equipe ou ao cadastrá-la em Profissionais.";
+
+function roleOriginParagraph() {
+  return screen.getByText((_, element) => element?.tagName === "P" && element.textContent === ROLE_ORIGIN);
+}
+
 describe("PermissionMatrixSection", () => {
+  it("diz onde o papel de cada pessoa é escolhido, com Equipe levando à seção Equipe para quem vê a equipe", async () => {
+    mockFetch([{ path: "/api/proxy/api/v1/settings/permissions", body: { data: MATRIX } }]);
+
+    renderSection(["users.view"]);
+
+    expect(within(roleOriginParagraph()).getByRole("link", { name: "Equipe" })).toHaveAttribute(
+      "href",
+      "/settings?section=team",
+    );
+  });
+
+  it("mostra Equipe como texto, sem link, para quem não vê a equipe", async () => {
+    mockFetch([{ path: "/api/proxy/api/v1/settings/permissions", body: { data: MATRIX } }]);
+
+    renderSection();
+
+    expect(within(roleOriginParagraph()).queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("item de módulo fora do plano que o papel não tem aparece desmarcado e travado, descrito pelo plano que o libera", async () => {
     mockFetch([{ path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } }]);
 

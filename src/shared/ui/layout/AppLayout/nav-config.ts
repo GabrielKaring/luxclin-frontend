@@ -37,7 +37,7 @@ export const NAV: NavGroup[] = [
     label: "OPERAÇÃO",
     items: [
       { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard, anyOf: ["dashboard.view", "appointments.view-own"] },
-      { href: "/appointments", label: "Agenda",        icon: CalendarDays,    anyOf: ["appointments.view-all"], countKey: "appointments" },
+      { href: "/appointments", label: "Agenda",        icon: CalendarDays,    anyOf: ["appointments.view-all", "appointments.view-own"], countKey: "appointments" },
       { href: "/patients",     label: "Pacientes",     icon: Users,           anyOf: ["patients.view", "medical-records.view"] },
       { href: "/procedures",   label: "Procedimentos", icon: ClipboardList,   anyOf: ["settings.manage-services"] },
     ],

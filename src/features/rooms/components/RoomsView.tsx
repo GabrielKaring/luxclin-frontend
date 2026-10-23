@@ -4,7 +4,17 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEquipmentOptions } from "@/shared/api/lookups";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, LuxPageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
+import { isAccessDenied } from "@/shared/lib/http-error";
+import { useCan } from "@/shared/providers/permissions-provider";
+import {
+  AccessDeniedNotice,
+  Button,
+  LuxPageHeader,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/ui";
 import { useRooms } from "../hooks/useRooms";
 import { useEquipment } from "../hooks/useEquipment";
 import { useRoomOccupancy } from "../hooks/useRoomOccupancy";
@@ -22,6 +32,8 @@ const MAINTENANCE_TAB = "maintenance";
 const TABS = [ROOMS_TAB, EQUIPMENT_TAB, MAINTENANCE_TAB] as const;
 type RoomsTab = (typeof TABS)[number];
 
+const TITLE = "Salas e equipamentos";
+
 const CREATE_LABEL: Record<RoomsTab, string> = {
   rooms: "Nova sala",
   equipment: "Novo equipamento",
@@ -32,6 +44,7 @@ export function RoomsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const hydrated = useHydrated();
+  const canManage = useCan("resources.manage");
   const [creating, setCreating] = useState(false);
   const [scheduling, setScheduling] = useState(false);
 
@@ -47,25 +60,44 @@ export function RoomsView() {
     router.replace(value === ROOMS_TAB ? "/rooms" : `/rooms?tab=${value}`, { scroll: false });
   }
 
+  const denied = [rooms, equipment].find((query) => query.isError && isAccessDenied(query.error));
+
+  if (denied) {
+    return (
+      <div>
+        <LuxPageHeader title={TITLE} />
+        <AccessDeniedNotice
+          error={denied.error}
+          message="Seu perfil não tem acesso às salas e aos equipamentos da clínica. Fale com um administrador se precisar dele."
+        />
+      </div>
+    );
+  }
+
+  const openCreate = canManage ? () => setCreating(true) : undefined;
+  const openSchedule = canManage ? () => setScheduling(true) : undefined;
+
   return (
     <div>
       <LuxPageHeader
-        title="Salas e equipamentos"
+        title={TITLE}
         subtitle={subtitle(rooms.data?.meta.total, equipment.data?.meta.total)}
         actions={
-          <>
-            {tab !== MAINTENANCE_TAB && (
-              <Button variant="outline" disabled={!hydrated} onClick={() => setScheduling(true)}>
-                Agendar manutenção
+          canManage && (
+            <>
+              {tab !== MAINTENANCE_TAB && (
+                <Button variant="outline" disabled={!hydrated} onClick={() => setScheduling(true)}>
+                  Agendar manutenção
+                </Button>
+              )}
+              <Button
+                disabled={!hydrated}
+                onClick={() => (tab === MAINTENANCE_TAB ? setScheduling(true) : setCreating(true))}
+              >
+                {CREATE_LABEL[tab]}
               </Button>
-            )}
-            <Button
-              disabled={!hydrated}
-              onClick={() => (tab === MAINTENANCE_TAB ? setScheduling(true) : setCreating(true))}
-            >
-              {CREATE_LABEL[tab]}
-            </Button>
-          </>
+            </>
+          )
         }
       />
 
@@ -89,13 +121,13 @@ export function RoomsView() {
         </TabsList>
 
         <TabsContent value={ROOMS_TAB} className="pt-6">
-          <RoomsPanel onCreate={() => setCreating(true)} />
+          <RoomsPanel onCreate={openCreate} />
         </TabsContent>
         <TabsContent value={EQUIPMENT_TAB} className="pt-6">
-          <EquipmentPanel onCreate={() => setCreating(true)} />
+          <EquipmentPanel onCreate={openCreate} />
         </TabsContent>
         <TabsContent value={MAINTENANCE_TAB} className="pt-6">
-          <MaintenancePanel onCreate={() => setScheduling(true)} />
+          <MaintenancePanel onCreate={openSchedule} />
         </TabsContent>
       </Tabs>
 

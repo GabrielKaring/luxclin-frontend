@@ -11,7 +11,7 @@ const TabsVariantContext = React.createContext<TabsVariant>("underline");
 export const PILL_LIST = "inline-flex items-center justify-center gap-1 rounded-md bg-neutral-100 p-1";
 
 export const PILL_ITEM =
-  "rounded-sm px-3.5 py-1.5 data-[state=active]:bg-white data-[state=active]:text-neutral-800 data-[state=active]:shadow-sm";
+  "rounded-sm px-3.5 py-1.5 pointer-coarse:min-h-11 data-[state=active]:bg-white data-[state=active]:text-neutral-800 data-[state=active]:shadow-sm";
 
 const LIST_VARIANTS: Record<TabsVariant, string> = {
   pill: PILL_LIST,
@@ -22,7 +22,7 @@ const LIST_VARIANTS: Record<TabsVariant, string> = {
 const TRIGGER_VARIANTS: Record<TabsVariant, string> = {
   pill: PILL_ITEM,
   underline:
-    "shrink-0 border-b-2 border-transparent px-3.5 py-2.5 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-primary-600 data-[state=active]:font-semibold data-[state=active]:hover:text-primary-600 data-[state=active]:text-primary-600",
+    "shrink-0 border-b-2 border-transparent px-3.5 py-2.5 pointer-coarse:min-h-11 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-primary-600 data-[state=active]:font-semibold data-[state=active]:hover:text-primary-600 data-[state=active]:text-primary-600",
 };
 
 function Tabs({

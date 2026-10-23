@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { SearchX, Users } from "lucide-react";
-import { toast } from "sonner";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -21,9 +20,11 @@ import {
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
-import { isOwner, toStaffRole, type User } from "@/shared/types/user";
-import { useUpdateUser, useUsers } from "../hooks/useUsers";
+import { isOwner, type User } from "@/shared/types/user";
+import { useUserActions } from "../hooks/useUserActions";
+import { useUsers } from "../hooks/useUsers";
 import { useMe } from "@/shared/hooks/useMe";
+import { ConfirmDeleteUserDialog } from "./ConfirmDeleteUserDialog";
 import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
 import { UserCard, UserRow, type UserRowProps } from "./UserRow";
@@ -43,39 +44,20 @@ export function UsersTable() {
     useSearchFilter();
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [togglingIds, setTogglingIds] = useState<string[]>([]);
+  const [editActive, setEditActive] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useUsers(debouncedSearch, page);
-  const updateUser = useUpdateUser();
-
-  async function toggleActive(user: User) {
-    const activating = !user.is_active;
-    setTogglingIds((ids) => [...ids, user.id]);
-
-    try {
-      await updateUser.mutateAsync({
-        id: user.id,
-        data: {
-          name: user.name,
-          role: toStaffRole(user.roles[0]),
-          is_active: activating,
-        },
-      });
-      toast.success(`${user.name} foi ${activating ? "reativado" : "desativado"}.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao atualizar usuário.");
-    } finally {
-      setTogglingIds((ids) => ids.filter((id) => id !== user.id));
-    }
-  }
+  const actions = useUserActions(openEdit);
 
   function openCreate() {
     setSelectedUser(null);
     setModalMode("create");
   }
 
-  function openEdit(user: User) {
+  function openEdit(user: User, isActive = user.is_active) {
     setSelectedUser(user);
+    setEditActive(isActive);
     setModalMode("edit");
   }
 
@@ -91,9 +73,11 @@ export function UsersTable() {
     currentUserId,
     actorLoaded: !!meData,
     actorIsOwner,
-    busy: togglingIds.includes(user.id),
+    busy: actions.isBusy(user),
     onEdit: () => openEdit(user),
-    onToggleActive: () => toggleActive(user),
+    onToggleActive: () => actions.toggleActive(user),
+    onResendInvite: () => actions.resend(user),
+    onDelete: () => setDeleteTarget(user),
   });
 
   return (
@@ -202,7 +186,10 @@ export function UsersTable() {
 
       {modalMode === "create" && <CreateUserModal onClose={closeModal} />}
       {modalMode === "edit" && selectedUser && (
-        <EditUserModal user={selectedUser} onClose={closeModal} />
+        <EditUserModal user={selectedUser} isActive={editActive} onClose={closeModal} />
+      )}
+      {deleteTarget && (
+        <ConfirmDeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} />
       )}
     </div>
   );

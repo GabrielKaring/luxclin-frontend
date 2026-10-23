@@ -11,7 +11,7 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { useEquipmentOptions } from "@/shared/api/lookups";
+import { useEquipmentOptions, type LookupOption } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
 import { useAgendaFilters } from "../hooks/useAgendaFilters";
@@ -34,16 +34,21 @@ interface AgendaViewProps {
   initialDate?: string;
   initialAppointmentId?: string;
   initialProfessionalId?: string;
+  viewer: LookupOption;
 }
 
 export function AgendaView({
   initialDate,
   initialAppointmentId,
   initialProfessionalId,
+  viewer,
 }: Readonly<AgendaViewProps>) {
-  const canCreate = useCan("appointments.create");
+  const viewsAll = useCan("appointments.view-all");
+  const viewsOwn = useCan("appointments.view-own");
+  const ownAgenda = !viewsAll && viewsOwn;
+  const canCreate = useCan("appointments.create") && !ownAgenda;
   const canEdit = useCan("appointments.edit");
-  const canFilterProfessionals = useCan("professionals.view");
+  const canFilterProfessionals = useCan("professionals.view") && !ownAgenda;
   const canFilterResources = useCan("resources.manage");
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
@@ -87,10 +92,11 @@ export function AgendaView({
     close: closeDetails,
   } = useAppointmentSelection(appointments, Boolean(data), date, initialAppointmentId);
 
-  const columns = useMemo(
-    () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
-    [professionals, professionalId],
-  );
+  const columns = useMemo(() => {
+    if (ownAgenda) return [viewer];
+
+    return professionalId ? professionals.filter((p) => p.id === professionalId) : professionals;
+  }, [ownAgenda, viewer, professionals, professionalId]);
 
   function openCreate(next?: AppointmentPrefill) {
     setPrefill(next);
@@ -151,6 +157,7 @@ export function AgendaView({
             filters={filters}
             onFiltersChange={setFilters}
             professionals={professionals}
+            showsProfessionalFilter={canFilterProfessionals}
             equipment={equipment}
           />
 
