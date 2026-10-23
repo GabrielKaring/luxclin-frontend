@@ -8,10 +8,11 @@ type TabsVariant = "pill" | "underline";
 
 const TabsVariantContext = React.createContext<TabsVariant>("underline");
 
-export const PILL_LIST = "inline-flex items-center justify-center gap-1 rounded-md bg-neutral-100 p-1";
+export const PILL_LIST =
+  "inline-flex items-center justify-center gap-1 rounded-control bg-surface-sunken p-1";
 
 export const PILL_ITEM =
-  "rounded-sm px-3.5 py-1.5 pointer-coarse:min-h-11 data-[state=active]:bg-white data-[state=active]:text-neutral-800 data-[state=active]:shadow-sm";
+  "rounded-sm px-3.5 py-1.5 pointer-coarse:min-h-11 data-[state=active]:bg-surface data-[state=active]:text-neutral-800 data-[state=active]:shadow-card";
 
 const LIST_VARIANTS: Record<TabsVariant, string> = {
   pill: PILL_LIST,
@@ -57,7 +58,7 @@ const TabsTrigger = React.forwardRef<
       ref={ref}
       className={cn(
         "inline-flex items-center justify-center whitespace-nowrap",
-        "text-body-sm font-medium text-neutral-600 transition-colors hover:text-neutral-800",
+        "text-body-sm font-medium text-neutral-600 transition-[color,background-color,border-color,box-shadow] duration-(--dur-fast) hover:text-neutral-800",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
         TRIGGER_VARIANTS[variant],

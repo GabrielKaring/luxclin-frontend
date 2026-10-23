@@ -42,3 +42,35 @@ describe("Button nas variantes de ação", () => {
     for (const classe of antigo) expect(button).not.toHaveClass(classe);
   });
 });
+
+describe("Button no raio de controle", () => {
+  it("usa o raio de controle no tamanho sm, cede ao raio inteiro do chamador e convive com o raio de um lado só", () => {
+    render(
+      <>
+        <Button size="sm">Padrão</Button>
+        <Button size="sm" className="rounded-full">
+          Redondo
+        </Button>
+        <Button size="sm" className="rounded-l-none">
+          Agrupado
+        </Button>
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "Padrão" })).toHaveClass("rounded-control");
+    expect(screen.getByRole("button", { name: "Padrão" })).not.toHaveClass("rounded-md");
+    expect(screen.getByRole("button", { name: "Redondo" })).toHaveClass("rounded-full");
+    expect(screen.getByRole("button", { name: "Redondo" })).not.toHaveClass("rounded-control");
+    expect(screen.getByRole("button", { name: "Agrupado" })).toHaveClass("rounded-control", "rounded-l-none");
+  });
+});
+
+describe("Button ao ser pressionado", () => {
+  it("responde na duração instantânea e só encolhe quando o sistema permite movimento", () => {
+    render(<Button>Salvar</Button>);
+
+    const button = screen.getByRole("button", { name: "Salvar" });
+    expect(button).toHaveClass("active:duration-(--dur-instant)", "motion-safe:active:scale-98");
+    expect(button.className).not.toMatch(/(^|\s)active:scale-/);
+  });
+});

@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { CalendarPlus, CalendarX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
+import {
+  Button,
+  CARD_FRAME,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { usePortalAppointments } from "../hooks/usePortalAppointments";
 import { nextAppointment } from "../lib/appointments";
 import { portalLoadMessage } from "../lib/unavailable";
@@ -27,7 +35,7 @@ function NextAppointmentSection() {
   });
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-md border border-neutral-200 bg-white" />;
+    return <div className={cn(CARD_FRAME, "h-40 animate-pulse")} />;
   }
 
   if (isError) {

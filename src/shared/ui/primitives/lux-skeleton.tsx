@@ -1,5 +1,5 @@
 import { cn } from "@/shared/lib/utils";
-import { STAT_CARD_FRAME, StatCardRule } from "./lux-stat-card";
+import { STAT_CARD_FRAME } from "./lux-stat-card";
 import { CARD_FRAME } from "./card";
 
 interface LuxSkeletonProps {
@@ -21,7 +21,6 @@ export function LuxSkeleton({ className }: Readonly<LuxSkeletonProps>) {
 export function LuxStatCardSkeleton({ className }: Readonly<LuxSkeletonProps>) {
   return (
     <div aria-hidden className={cn(STAT_CARD_FRAME, className)}>
-      <StatCardRule />
       <LuxSkeleton className="h-3 w-24 self-center" />
       <LuxSkeleton className="h-7 w-20" />
       <span />

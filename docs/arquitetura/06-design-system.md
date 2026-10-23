@@ -133,8 +133,8 @@ Primitivas base, em `src/shared/ui/primitives/`:
 
 | Import | Descrição |
 |---|---|
-| `Button` | Botão de ação; a variante `default` sai em `bg-action` (ink) |
-| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container |
+| `Button` | Botão de ação; a variante `default` sai em `bg-action` (ink). Raio `rounded-control` (10px) em todas as variantes e tamanhos; um `rounded-*` no `className` substitui. Ao pressionar, encolhe para 98% em `--dur-instant` (sem escala com `prefers-reduced-motion`); 44px de alvo em `pointer: coarse` |
+| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container sem borda (`CARD_FRAME`). `hero` troca para `rounded-panel` com `shadow-raised`; `clickable` sobe para `shadow-raised` no hover e com foco dentro |
 | `Input`, `Textarea`, `Label` | Campos e rótulo de formulário |
 | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, `SelectValue`, `SelectLabel` | Dropdown do Radix |
 | `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Painel lateral |
@@ -149,7 +149,8 @@ Primitivas Lux\*, que carregam a identidade do produto:
 |---|---|
 | `LuxBadge` | Badge semântico: `primary`, `success`, `warning`, `danger`, `info`, `neutral`; aceita `dot` |
 | `LuxStatusBadge` | Mapeia `AppointmentStatus` (`confirmed`, `pending`, `cancelled`, `done`, `inprogress`) para `LuxBadge` |
-| `LuxStatCard` | Card de KPI: `label`, `value`, `delta` opcional (com seta) e `sub` |
+| `LuxStatCard` | Card de KPI sem borda: `label`, `value` em `text-stat`, `delta` opcional (com seta) e `sub`; `hero` e `clickable` como no `Card` |
+| `LuxIconTile` | Quadrado de 40px, raio 12, com o ícone em `size-icon-lg`; `tone` `blush` (padrão) ou `accent`. Decorativo (`aria-hidden`): em vazio, cabeçalho de seção e item de atividade |
 | `LuxPageHeader` | Cabeçalho de página: `title`, `subtitle` e slot `actions` à direita |
 | `LuxAppointmentCard` | Linha de agendamento com borda esquerda por status |
 | `LuxConflictBanner` | Aviso de conflito de recurso, com `onResolve` e `onDismiss` |
@@ -159,7 +160,7 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxTable`, `LuxTh`, `LuxTr`, `LuxTd` | Tabela do produto; nenhuma tela monta `<table>` cru |
 | `LuxPagination` | Paginação numerada das listas; nenhuma tela monta a sua |
 | `LuxToggle` | Chave de ativo/inativo dos cadastros: `role="switch"` com `aria-label` próprio |
-| `LuxSegmentedControl` | Alternância de visão em pílulas (dia, semana, mês) |
+| `LuxSegmentedControl` | Alternância de visão em pílulas (dia, semana, mês), no trilho `surface-sunken` igual ao das `Tabs` `pill` |
 | `LuxConfirmDialog` | Diálogo de confirmação de ação destrutiva; `confirmDisabled` trava até a digitação exigida |
 | `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário |
 | `LuxSuggestInput` | Campo com sugestões do vocabulário da clínica |

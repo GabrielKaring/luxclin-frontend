@@ -3,16 +3,25 @@ import { cn } from "@/shared/lib/utils";
 
 export const CARD_FRAME = "rounded-card bg-surface shadow-card";
 
-const Card = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(CARD_FRAME, className)}
-    {...props}
-  />
-));
+export const CARD_HERO = "rounded-panel shadow-raised";
+
+export const CARD_CLICKABLE =
+  "transition-shadow duration-(--dur-fast) hover:shadow-raised focus-within:shadow-raised";
+
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  hero?: boolean;
+  clickable?: boolean;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, hero = false, clickable = false, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn(CARD_FRAME, hero && CARD_HERO, clickable && CARD_CLICKABLE, className)}
+      {...props}
+    />
+  ),
+);
 Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<

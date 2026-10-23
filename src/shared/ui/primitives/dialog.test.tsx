@@ -45,3 +45,19 @@ describe("DialogContent", () => {
     expect(content).not.toHaveClass("max-h-[calc(100dvh-2rem)]");
   });
 });
+
+describe("DialogTitle", () => {
+  it("usa o tamanho h2 no lugar do h3", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const title = screen.getByRole("heading", { name: "Título" });
+    expect(title).toHaveClass("text-h2");
+    expect(title).not.toHaveClass("text-h3");
+  });
+});

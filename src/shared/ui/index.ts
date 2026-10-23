@@ -60,6 +60,8 @@ export { Textarea } from "./primitives/textarea";
 export { LuxBadge } from "./primitives/lux-badge";
 export type { LuxBadgeVariant } from "./primitives/lux-badge";
 export { LuxStatCard } from "./primitives/lux-stat-card";
+export { LuxIconTile } from "./primitives/lux-icon-tile";
+export type { LuxIconTileTone } from "./primitives/lux-icon-tile";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";

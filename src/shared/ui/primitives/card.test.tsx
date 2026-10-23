@@ -10,3 +10,22 @@ describe("Card", () => {
     expect(card.className).not.toMatch(/(^|\s)border(-|\s|$)/);
   });
 });
+
+describe("Card nas variantes", () => {
+  it("herói troca o raio de card pelo de painel e a sombra de card pela elevada", () => {
+    render(<Card data-testid="card" hero />);
+
+    const card = screen.getByTestId("card");
+    expect(card).toHaveClass("rounded-panel", "shadow-raised");
+    expect(card).not.toHaveClass("rounded-card");
+    expect(card).not.toHaveClass("shadow-card");
+  });
+
+  it("clicável fica com a sombra de card em repouso e eleva a sombra no hover", () => {
+    render(<Card data-testid="card" clickable />);
+
+    const card = screen.getByTestId("card");
+    expect(card).toHaveClass("shadow-card", "hover:shadow-raised");
+    expect(card).not.toHaveClass("shadow-raised");
+  });
+});

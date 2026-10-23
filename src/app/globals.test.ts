@@ -58,6 +58,8 @@ describe("contraste dos tokens de cor", () => {
     { caso: "ícone neutral-500 sobre o círculo neutral-100 do vazio", fg: "neutral-500", bg: "neutral-100", min: 3 },
     { caso: "texto da ação principal sobre a ação principal", fg: "action-foreground", bg: "action", min: 4.5 },
     { caso: "link de ação sobre o canvas", fg: "action", bg: "canvas", min: 4.5 },
+    { caso: "ícone primary-800 sobre o tile blush", fg: "primary-800", bg: "blush", min: 3 },
+    { caso: "ícone accent-800 sobre o tile accent-50", fg: "accent-800", bg: "accent-50", min: 3 },
     ...["scheduled", "confirmed", "in-progress", "completed", "cancelled", "no-show"].map((status) => ({
       caso: `texto do estado ${status} sobre o fundo do estado`,
       fg: `status-${status}-fg`,

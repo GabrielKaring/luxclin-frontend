@@ -50,7 +50,7 @@ const DialogContent = React.forwardRef<
       >
         {children}
         <DialogPrimitive.Close
-          className="absolute right-4 top-4 rounded-sm text-neutral-600 opacity-70 transition-opacity hover:opacity-100 focus:outline-none pointer-coarse:right-1 pointer-coarse:top-1 pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:items-center pointer-coarse:justify-center"
+          className="absolute right-4 top-4 rounded-sm text-neutral-600 opacity-70 transition-opacity duration-(--dur-fast) hover:opacity-100 focus:outline-none pointer-coarse:right-1 pointer-coarse:top-1 pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:items-center pointer-coarse:justify-center"
           aria-label="Fechar"
         >
           <X className="size-5" />
@@ -69,7 +69,7 @@ const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-h3 font-semibold", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("text-h2 font-semibold", className)} {...props} />
 ));
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
