@@ -74,6 +74,15 @@ describe("contraste dos tokens de cor", () => {
     })),
     { caso: "ponto brand sobre o fundo do estado em atendimento", fg: "brand", bg: "status-in-progress-bg", min: 3 },
     { caso: "texto do cancelado sobre a listra da hachura", fg: "status-cancelled-fg", bg: "status-cancelled-hatch", min: 4.5 },
+    { caso: "brilho brand do vazio tudo feito sobre surface", fg: "brand", bg: "surface", min: 3 },
+    { caso: "texto do aviso neutral-800 sobre surface", fg: "neutral-800", bg: "surface", min: 4.5 },
+    { caso: "descrição do aviso neutral-600 sobre surface", fg: "neutral-600", bg: "surface", min: 4.5 },
+    ...["success-fg", "danger", "warning-fg", "info-fg"].map((icon) => ({
+      caso: `ícone ${icon} do aviso sobre surface`,
+      fg: icon,
+      bg: "surface",
+      min: 3,
+    })),
   ])("$caso atinge o mínimo AA", ({ fg, bg, min }) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
   });
@@ -137,6 +146,69 @@ describe("duração das animações de painel", () => {
   });
 });
 
+describe("saída e movimento reduzido dos painéis", () => {
+  const reducedMotion = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g;
+
+  function panel(slot: string, state: string): HTMLElement {
+    const element = document.createElement("div");
+    element.dataset.slot = slot;
+    element.dataset.state = state;
+    element.dataset.side = "right";
+    element.dataset.motion = "rise";
+    return element;
+  }
+
+  function cascaded(element: HTMLElement, property: string, source: string): string | undefined {
+    let value: string | undefined;
+    for (const [, selectors, body] of source.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+      const matches = selectors.split(",").some((selector) => {
+        try {
+          return element.matches(selector.trim());
+        } catch {
+          return false;
+        }
+      });
+      const declared = new RegExp(`(?:^|[;{\\s])${property}:\\s*([^;]+);`).exec(body);
+      if (matches && declared) value = declared[1].trim();
+    }
+    return value;
+  }
+
+  function milliseconds(value: string): number {
+    const reference = /^var\(--dur-([\w-]+)\)$/.exec(value);
+    if (!reference) throw new Error(`duração fora de token: ${value}`);
+    const match = new RegExp(`--dur-${reference[1]}:\\s*(\\d+)ms;`).exec(css);
+    if (!match) throw new Error(`token --dur-${reference[1]} ausente`);
+    return Number(match[1]);
+  }
+
+  const outsideReducedMotion = css.replaceAll(reducedMotion, "");
+  const insideReducedMotion = [...css.matchAll(reducedMotion)].map(([, rules]) => rules).join("\n");
+
+  it.each([
+    { caso: "gaveta", slot: "sheet-content" },
+    { caso: "overlay", slot: "overlay" },
+    { caso: "diálogo", slot: "dialog-content" },
+  ])("a $caso sai com --ease-exit e em menos tempo do que entra", ({ slot }) => {
+    const opening = panel(slot, "open");
+    const closing = panel(slot, "closed");
+
+    expect(cascaded(closing, "animation-timing-function", outsideReducedMotion)).toBe("var(--ease-exit)");
+    expect(cascaded(opening, "animation-timing-function", outsideReducedMotion)).not.toBe("var(--ease-exit)");
+    expect(milliseconds(cascaded(closing, "animation-duration", outsideReducedMotion)!)).toBeLessThan(
+      milliseconds(cascaded(opening, "animation-duration", outsideReducedMotion)!),
+    );
+  });
+
+  it.each(
+    ["sheet-content", "overlay", "dialog-content", "select-content"].flatMap((slot) =>
+      ["open", "closed"].map((state) => ({ slot, state })),
+    ),
+  )("com prefers-reduced-motion, $slot em $state anima em 1ms", ({ slot, state }) => {
+    expect(cascaded(panel(slot, state), "animation-duration", insideReducedMotion)).toBe("1ms");
+  });
+});
+
 describe("traço dos ícones lucide", () => {
   it("o ícone lucide com o traço padrão passa a usar --icon-stroke, que vale 1.75", () => {
     const rule = /([^{}]*svg\.lucide[^{]*)\{([^}]*)\}/.exec(css);
@@ -158,5 +230,30 @@ describe("pulso do status em atendimento", () => {
 
     expect(utility[1]).toMatch(/^\s*animation:\s*lux-pulse\b/m);
     expect(utility[1]).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*animation:\s*none;/);
+  });
+});
+
+describe("aviso do Toaster", () => {
+  const toaster = ".lux-toaster[data-sonner-toaster][data-sonner-theme]";
+
+  it("pinta o aviso em surface com texto neutral-800 e a descrição em neutral-600", () => {
+    expect(resolve(declaration(toaster, "--normal-bg"))).toBe(token("surface"));
+    expect(resolve(declaration(toaster, "--normal-text"))).toBe(token("neutral-800"));
+    expect(resolve(declaration('.lux-toaster [data-sonner-toast][data-styled="true"] [data-description]', "color"))).toBe(
+      token("neutral-600"),
+    );
+  });
+});
+
+describe("shimmer do skeleton", () => {
+  it("anima com o brilho blush e fica parado e liso com prefers-reduced-motion", () => {
+    const utility = /@utility lux-shimmer\s*\{([\s\S]*?)\n\}/.exec(css);
+    if (!utility) throw new Error("utilitário lux-shimmer ausente");
+
+    expect(utility[1]).toMatch(/^\s*animation:\s*lux-shimmer\b/m);
+    expect(utility[1]).toMatch(/linear-gradient\([^;]*var\(--color-blush\)/);
+    expect(utility[1]).toMatch(
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*animation:\s*none;[^}]*background-image:\s*none;/,
+    );
   });
 });

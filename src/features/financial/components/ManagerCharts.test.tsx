@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ManagerCharts } from "./ManagerCharts";
@@ -32,5 +32,21 @@ describe("ManagerCharts", () => {
     });
     await waitFor(() => expect(container.firstChild).toBeEmptyDOMElement());
     expect(screen.queryByText(/Não foi possível/)).not.toBeInTheDocument();
+  });
+
+  it("carregando, cada gráfico anuncia o carregamento pelo próprio título", async () => {
+    globalThis.fetch = jest.fn(() => new Promise<Response>(() => {})) as typeof fetch;
+
+    renderWithProviders(<ManagerCharts period="2026-10" professionalId="" />);
+
+    const composition = await screen.findByRole("region", { name: "Composição da receita" });
+    const split = await screen.findByRole("region", { name: "Repartição por profissional" });
+
+    expect(within(composition).getByRole("status")).toHaveTextContent(
+      "Carregando o gráfico de composição da receita",
+    );
+    expect(within(split).getByRole("status")).toHaveTextContent(
+      "Carregando o gráfico de repartição por profissional",
+    );
   });
 });

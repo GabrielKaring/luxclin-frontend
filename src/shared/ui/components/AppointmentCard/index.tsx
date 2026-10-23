@@ -19,7 +19,7 @@ interface LuxAppointmentCardProps {
 }
 
 export const APPOINTMENT_FRAME =
-  "rounded-control transition-[color,background-color,border-color,box-shadow] duration-(--dur-base)";
+  "rounded-control transition-[color,background-color,border-color,box-shadow] duration-(--dur-base) motion-reduce:transition-none";
 
 export function LuxAppointmentCard({
   time, duration, patient, service, professional, room,

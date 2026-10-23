@@ -6,7 +6,7 @@ import {
   Button,
   Card,
   LuxConfirmDialog,
-  LuxListSkeleton,
+  LuxLinesSkeleton,
   LuxLoadFailed,
   LuxRetryButton,
 } from "@/shared/ui";
@@ -95,7 +95,7 @@ export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>
         )}
       </div>
 
-      {isPending && <LuxListSkeleton label="Carregando os alertas" rows={2} />}
+      {isPending && <LuxLinesSkeleton label="Carregando os alertas" className="mt-3" />}
 
       {!isPending && isError && (
         <LuxLoadFailed

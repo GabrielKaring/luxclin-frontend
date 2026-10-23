@@ -23,4 +23,10 @@ describe("LuxAppointmentBlock", () => {
     expect(block).not.toHaveClass("lux-hatch");
     expect(screen.getByText("Ana Souza")).not.toHaveClass("line-through");
   });
+
+  it("desliga a transição de cor e sombra com prefers-reduced-motion", () => {
+    const { container } = render(<LuxAppointmentBlock time="09:00" patient="Ana Souza" />);
+
+    expect(container.firstElementChild).toHaveClass("motion-reduce:transition-none");
+  });
 });

@@ -61,10 +61,11 @@ export { LuxBadge } from "./primitives/lux-badge";
 export type { LuxBadgeVariant } from "./primitives/lux-badge";
 export { LuxStatCard } from "./primitives/lux-stat-card";
 export { LuxIconTile } from "./primitives/lux-icon-tile";
-export type { LuxIconTileTone } from "./primitives/lux-icon-tile";
+export type { LuxIconTileSize, LuxIconTileTone } from "./primitives/lux-icon-tile";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
+export type { LuxEmptyStateVariant } from "./primitives/lux-empty-state";
 export { LuxTable, LuxTh, LuxTr, LuxTd } from "./primitives/lux-table";
 export { LuxToggle } from "./primitives/lux-toggle";
 export { LuxCheckboxGroup } from "./primitives/lux-checkbox-group";
@@ -73,6 +74,8 @@ export type { LuxMeterTone } from "./primitives/lux-meter";
 export { LuxPagination } from "./primitives/lux-pagination";
 export {
   LuxSkeleton,
+  LuxBlockSkeleton,
+  LuxCardSkeleton,
   LuxStatCardSkeleton,
   LuxLinesSkeleton,
   LuxListSkeleton,
@@ -119,6 +122,7 @@ export { AccessDeniedNotice } from "./components/AccessRestrictionNotice/AccessD
 export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";
 
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
+export { LuxclinSparkle } from "./primitives/lux-sparkle";
 
 export { AppLayout } from "./layout/AppLayout";
 export { AuthLayout } from "./layout/AuthLayout";

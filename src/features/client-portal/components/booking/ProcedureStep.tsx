@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Clock, PackageX } from "lucide-react";
-import { CARD_FRAME, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import { CARD_FRAME, LuxCardSkeleton, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import type { PortalProcedure } from "@/shared/types/portalBooking";
 import { cn } from "@/shared/lib/utils";
 import { usePortalProcedures } from "../../hooks/usePortalBooking";
@@ -16,12 +16,7 @@ export function ProcedureStep({ onSelect }: Readonly<ProcedureStepProps>) {
   const { data, isLoading, isError, error, isFetching, refetch } = usePortalProcedures();
 
   if (isLoading) {
-    return (
-      <div className="space-y-3">
-        <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
-        <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
-      </div>
-    );
+    return <LuxCardSkeleton label="Carregando os procedimentos" rows={2} className="h-20" />;
   }
 
   if (isError) {

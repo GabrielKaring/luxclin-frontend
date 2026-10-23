@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { CalendarPlus, CalendarX } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
 import {
   Button,
-  CARD_FRAME,
+  LuxCardSkeleton,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
@@ -35,7 +34,7 @@ function NextAppointmentSection() {
   });
 
   if (isLoading) {
-    return <div className={cn(CARD_FRAME, "h-40 animate-pulse")} />;
+    return <LuxCardSkeleton label="Carregando o próximo agendamento" className="h-40" />;
   }
 
   if (isError) {

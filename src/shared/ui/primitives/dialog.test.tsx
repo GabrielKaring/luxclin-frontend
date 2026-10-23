@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 
@@ -43,6 +45,31 @@ describe("DialogContent", () => {
     const content = screen.getByRole("dialog");
     expect(content).toHaveClass("max-h-[85dvh]");
     expect(content).not.toHaveClass("max-h-[calc(100dvh-2rem)]");
+  });
+});
+
+describe("animação do DialogContent", () => {
+  const css = readFileSync(join(__dirname, "../../../app/globals.css"), "utf8");
+
+  function animationName(element: Element): string | undefined {
+    let name: string | undefined;
+    for (const [, selector, body] of css.matchAll(/(\[data-slot="dialog-content"\][^{,]*)\{([^}]*)\}/g)) {
+      const declared = /animation-name:\s*([^;\s}]+)/.exec(body);
+      if (declared && element.matches(selector.trim())) name = declared[1];
+    }
+    return name;
+  }
+
+  it("entra subindo com lux-rise quando nenhum movimento é pedido", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    expect(animationName(screen.getByRole("dialog"))).toBe("lux-rise");
   });
 });
 

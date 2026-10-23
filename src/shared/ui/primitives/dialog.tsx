@@ -18,7 +18,7 @@ const DialogOverlay = React.forwardRef<
     ref={ref}
     data-slot="overlay"
     className={cn(
-      "fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/50",
       className,
     )}
     {...props}
@@ -27,13 +27,13 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
-  motion?: "zoom" | "fade";
+  motion?: "rise" | "fade";
 };
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, motion = "zoom", ...props }, ref) => (
+>(({ className, children, motion = "rise", ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">

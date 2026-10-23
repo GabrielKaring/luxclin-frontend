@@ -1,4 +1,5 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { Providers } from "./index";
 
 function preferDarkScheme() {
@@ -29,5 +30,22 @@ describe("Providers", () => {
 
     await waitFor(() => expect(document.documentElement).toHaveClass("light"));
     expect(document.documentElement).not.toHaveClass("dark");
+  });
+
+  it("mostra o aviso na moldura da marca, sem cores ricas, com o ícone do tipo", async () => {
+    render(<Providers>conteúdo</Providers>);
+
+    act(() => {
+      toast.error("Não foi possível salvar.");
+      toast.success("Paciente salvo.");
+    });
+
+    const error = (await screen.findByText("Não foi possível salvar.")).closest("[data-sonner-toast]")!;
+    const success = (await screen.findByText("Paciente salvo.")).closest("[data-sonner-toast]")!;
+    expect(error.closest("[data-sonner-toaster]")).toHaveClass("lux-toaster");
+    expect(error).not.toHaveAttribute("data-rich-colors", "true");
+    expect(success).not.toHaveAttribute("data-rich-colors", "true");
+    expect(error.querySelector("[data-icon] svg")).toHaveClass("lucide-circle-x");
+    expect(success.querySelector("[data-icon] svg")).toHaveClass("lucide-circle-check");
   });
 });

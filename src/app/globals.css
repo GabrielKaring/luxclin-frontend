@@ -143,6 +143,7 @@
   /* ===== Animation ===== */
   --ease-lux:    cubic-bezier(.2,.7,.3,1);
   --ease-drawer: cubic-bezier(.22,.61,.36,1);
+  --ease-exit:   cubic-bezier(.4,0,1,1);
   --dur-instant:   100ms;
   --dur-fast:      160ms;
   --dur-base:      200ms;
@@ -196,6 +197,28 @@
   }
 }
 
+@keyframes lux-shimmer {
+  from { background-position: 100% 0 }
+  to   { background-position: -100% 0 }
+}
+
+@utility lux-shimmer {
+  background-color: var(--color-neutral-100);
+  background-image: linear-gradient(
+    90deg,
+    var(--color-neutral-100) 30%,
+    var(--color-blush) 50%,
+    var(--color-neutral-100) 70%
+  );
+  background-size: 200% 100%;
+  animation: lux-shimmer calc(var(--dur-celebrate) * 2.5) ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+  }
+}
+
 /* ===== Escala tipográfica padronizada (ver docs/arquitetura/06-design-system.md) ===== */
 @utility text-hero    { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; }
 @utility text-display { font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
@@ -214,21 +237,29 @@
 @keyframes lux-fade-in  { from { opacity: 0 } to { opacity: 1 } }
 @keyframes lux-fade-out { from { opacity: 1 } to { opacity: 0 } }
 @keyframes lux-rise     { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
-@keyframes lux-zoom-in  { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: scale(1) } }
-@keyframes lux-zoom-out { from { opacity: 1; transform: scale(1) } to { opacity: 0; transform: scale(.97) } }
-@keyframes lux-panel-in-right  { from { transform: translateX(100%) } to { transform: translateX(0) } }
-@keyframes lux-panel-out-right { from { transform: translateX(0) } to { transform: translateX(100%) } }
-@keyframes lux-panel-in-left    { from { transform: translateX(-100%) } to { transform: translateX(0) } }
-@keyframes lux-panel-out-left   { from { transform: translateX(0) } to { transform: translateX(-100%) } }
-@keyframes lux-panel-in-top     { from { transform: translateY(-100%) } to { transform: translateY(0) } }
-@keyframes lux-panel-out-top    { from { transform: translateY(0) } to { transform: translateY(-100%) } }
-@keyframes lux-panel-in-bottom  { from { transform: translateY(100%) } to { transform: translateY(0) } }
-@keyframes lux-panel-out-bottom { from { transform: translateY(0) } to { transform: translateY(100%) } }
+@keyframes lux-rise-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(4px) } }
+@keyframes lux-shift-in {
+  from { opacity: 0; transform: translate(var(--lux-shift-x, 0), var(--lux-shift-y, 0)) }
+  to   { opacity: 1; transform: none }
+}
+@keyframes lux-panel-in-right  { from { opacity: 0; transform: translateX(100%) } to { opacity: 1; transform: translateX(0) } }
+@keyframes lux-panel-out-right { from { opacity: 1; transform: translateX(0) } to { opacity: 0; transform: translateX(100%) } }
+@keyframes lux-panel-in-left    { from { opacity: 0; transform: translateX(-100%) } to { opacity: 1; transform: translateX(0) } }
+@keyframes lux-panel-out-left   { from { opacity: 1; transform: translateX(0) } to { opacity: 0; transform: translateX(-100%) } }
+@keyframes lux-panel-in-top     { from { opacity: 0; transform: translateY(-100%) } to { opacity: 1; transform: translateY(0) } }
+@keyframes lux-panel-out-top    { from { opacity: 1; transform: translateY(0) } to { opacity: 0; transform: translateY(-100%) } }
+@keyframes lux-panel-in-bottom  { from { opacity: 0; transform: translateY(100%) } to { opacity: 1; transform: translateY(0) } }
+@keyframes lux-panel-out-bottom { from { opacity: 1; transform: translateY(0) } to { opacity: 0; transform: translateY(100%) } }
 
 [data-slot="sheet-content"] {
   animation-duration: var(--dur-panel);
   animation-timing-function: var(--ease-drawer);
   animation-fill-mode: both;
+}
+
+[data-slot="sheet-content"][data-state="closed"] {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-exit);
 }
 
 [data-slot="sheet-content"][data-side="right"][data-state="open"]    { animation-name: lux-panel-in-right }
@@ -247,7 +278,11 @@
 }
 
 [data-slot="overlay"][data-state="open"]   { animation-name: lux-fade-in }
-[data-slot="overlay"][data-state="closed"] { animation-name: lux-fade-out }
+[data-slot="overlay"][data-state="closed"] {
+  animation-name: lux-fade-out;
+  animation-duration: var(--dur-fast);
+  animation-timing-function: var(--ease-exit);
+}
 
 [data-slot="dialog-content"] {
   animation-duration: var(--dur-base);
@@ -255,19 +290,34 @@
   animation-fill-mode: both;
 }
 
-[data-slot="dialog-content"][data-motion="zoom"][data-state="open"]   { animation-name: lux-zoom-in }
-[data-slot="dialog-content"][data-motion="zoom"][data-state="closed"] { animation-name: lux-zoom-out }
+[data-slot="dialog-content"][data-state="closed"] {
+  animation-duration: var(--dur-fast);
+  animation-timing-function: var(--ease-exit);
+}
+
+[data-slot="dialog-content"][data-motion="rise"][data-state="open"]   { animation-name: lux-rise }
+[data-slot="dialog-content"][data-motion="rise"][data-state="closed"] { animation-name: lux-rise-out }
 [data-slot="dialog-content"][data-motion="fade"][data-state="open"]   { animation-name: lux-fade-in }
 [data-slot="dialog-content"][data-motion="fade"][data-state="closed"] { animation-name: lux-fade-out }
+
+[data-slot="select-content"][data-state="open"] {
+  animation: lux-shift-in var(--dur-fast) var(--ease-lux) both;
+}
+
+[data-slot="select-content"][data-side="bottom"] { --lux-shift-y: -4px }
+[data-slot="select-content"][data-side="top"]    { --lux-shift-y: 4px }
+[data-slot="select-content"][data-side="left"]   { --lux-shift-x: 4px }
+[data-slot="select-content"][data-side="right"]  { --lux-shift-x: -4px }
 
 [data-slot="tabs-content"][data-state="active"] {
   animation: lux-rise var(--dur-fast) var(--ease-lux) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="sheet-content"],
-  [data-slot="overlay"],
-  [data-slot="dialog-content"],
+  [data-slot="sheet-content"][data-state],
+  [data-slot="overlay"][data-state],
+  [data-slot="dialog-content"][data-state],
+  [data-slot="select-content"][data-state],
   [data-slot="tabs-content"][data-state="active"] {
     animation-duration: 1ms;
   }
@@ -342,6 +392,32 @@
 .driver-popover.lux-tour .driver-popover-footer-btn:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
+}
+
+.lux-toaster[data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--color-surface);
+  --normal-border: var(--color-surface);
+  --normal-text: var(--color-neutral-800);
+  --border-radius: var(--radius-card);
+  font-family: var(--font-sans);
+}
+
+.lux-toaster [data-sonner-toast][data-styled="true"] {
+  box-shadow: var(--shadow-raised);
+}
+
+.lux-toaster [data-sonner-toast][data-styled="true"]:focus-visible {
+  box-shadow: var(--shadow-raised), 0 0 0 2px var(--color-ring);
+}
+
+.lux-toaster [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--color-neutral-600);
+}
+
+.lux-toaster [data-sonner-toast][data-styled="true"] [data-button] {
+  color: var(--color-action-foreground);
+  background: var(--color-action);
+  border-radius: var(--radius-control);
 }
 
 @media (pointer: coarse) {

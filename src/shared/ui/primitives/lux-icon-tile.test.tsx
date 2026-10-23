@@ -13,4 +13,12 @@ describe("LuxIconTile", () => {
     expect(tile).toHaveClass(...esperado, "size-10", "rounded-lg");
     expect(tile).toHaveAttribute("aria-hidden", "true");
   });
+
+  it("no tamanho lg, ocupa 48px no lugar dos 40px", () => {
+    render(<LuxIconTile icon={<svg data-testid="icone" />} size="lg" />);
+
+    const tile = screen.getByTestId("icone").parentElement!;
+    expect(tile).toHaveClass("size-12");
+    expect(tile).not.toHaveClass("size-10");
+  });
 });

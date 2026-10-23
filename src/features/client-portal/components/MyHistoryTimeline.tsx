@@ -2,7 +2,7 @@
 
 import { History, User } from "lucide-react";
 import {
-  CARD_FRAME,
+  LuxCardSkeleton,
   LuxEmptyState,
   LuxLoadFailed,
   LuxPageHeader,
@@ -11,7 +11,6 @@ import {
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { usePortalAppointmentList } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
-import { cn } from "@/shared/lib/utils";
 import { formatAppointmentTime, formatFullDate } from "../lib/format";
 import { portalLoadMessage } from "../lib/unavailable";
 import { LoadMore } from "./LoadMore";
@@ -59,12 +58,7 @@ export function MyHistoryTimeline() {
 
   function content() {
     if (isLoading) {
-      return (
-        <div className="space-y-3">
-          <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
-          <div className={cn(CARD_FRAME, "h-20 animate-pulse")} />
-        </div>
-      );
+      return <LuxCardSkeleton label="Carregando o histórico" rows={2} className="h-20" />;
     }
 
     if (isError && appointments.length === 0) {
