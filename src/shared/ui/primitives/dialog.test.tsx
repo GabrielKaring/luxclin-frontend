@@ -1,7 +1,26 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
-import { Dialog, DialogContent, DialogTitle } from "./dialog";
+import userEvent from "@testing-library/user-event";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
+
+function OpenedWithoutTrigger({ onCloseAutoFocus }: Readonly<{ onCloseAutoFocus?: (event: Event) => void }>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button">Antes do diálogo</button>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir pelo estado
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 describe("DialogContent", () => {
   it("dá ao X de fechar um alvo de 44px no toque sem crescer o ícone", () => {
@@ -45,6 +64,69 @@ describe("DialogContent", () => {
     const content = screen.getByRole("dialog");
     expect(content).toHaveClass("max-h-[85dvh]");
     expect(content).not.toHaveClass("max-h-[calc(100dvh-2rem)]");
+  });
+});
+
+describe("foco ao fechar o DialogContent", () => {
+  it("devolve o foco a quem abriu o diálogo controlado por estado, sem Trigger", async () => {
+    const user = userEvent.setup();
+    render(<OpenedWithoutTrigger />);
+
+    await user.click(screen.getByRole("button", { name: "Abrir pelo estado" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abrir pelo estado" })).toHaveFocus();
+  });
+
+  it("devolve o foco a quem abriu sem rolar a página até ele", async () => {
+    const user = userEvent.setup();
+    render(<OpenedWithoutTrigger />);
+    const opener = screen.getByRole("button", { name: "Abrir pelo estado" });
+
+    await user.click(opener);
+    const focus = jest.spyOn(opener, "focus");
+    await user.keyboard("{Escape}");
+
+    expect(opener).toHaveFocus();
+    expect(focus).toHaveBeenCalled();
+    expect(focus.mock.calls.every(([options]) => options?.preventScroll === true)).toBe(true);
+  });
+
+  it("respeita o consumidor que cancela a devolução do foco e o leva para outro lugar", async () => {
+    const user = userEvent.setup();
+    render(
+      <OpenedWithoutTrigger
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          screen.getByRole("button", { name: "Antes do diálogo" }).focus();
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Abrir pelo estado" }));
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Antes do diálogo" })).toHaveFocus();
+  });
+
+  it("devolve o foco ao Trigger no diálogo aberto por ele", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog>
+        <DialogTrigger>Abrir pelo trigger</DialogTrigger>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Abrir pelo trigger" }));
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abrir pelo trigger" })).toHaveFocus();
   });
 });
 

@@ -98,15 +98,21 @@ describe("PatientPhotosTab", () => {
     expect(calls[0].url).toContain(TIMELINE_PATH);
   });
 
-  it("clicar na foto do destaque abre a foto ampliada", async () => {
+  it("clicar na foto do destaque abre a foto ampliada, e fechá-la devolve o foco à foto", async () => {
     serveTimeline([botoxSession]);
     const user = userEvent.setup();
     renderWithProviders(<PatientPhotosTab patientId="c1" />);
 
-    await user.click(await screen.findByRole("button", { name: "Ampliar foto depois, 12/10/2026" }));
+    const highlightPhoto = await screen.findByRole("button", { name: "Ampliar foto depois, 12/10/2026" });
+    await user.click(highlightPhoto);
 
     const lightbox = screen.getByRole("dialog", { name: "Foto depois do atendimento de 12/10/2026" });
     expect(within(lightbox).getByRole("img")).toHaveAttribute("src", "https://s3.test/depois-1.jpg");
+
+    await user.keyboard("{Escape}");
+
+    expect(lightbox).not.toBeInTheDocument();
+    expect(highlightPhoto).toHaveFocus();
   });
 
   it("avisa no destaque o lado que a sessão não tem foto", async () => {
@@ -183,24 +189,28 @@ describe("PatientPhotosTab", () => {
     );
   });
 
-  it("Esc fecha primeiro a foto ampliada e depois a galeria", async () => {
+  it("Esc fecha primeiro a foto ampliada e depois a galeria, devolvendo o foco a quem abriu cada uma", async () => {
     serveTimeline([botoxSession]);
     const user = userEvent.setup();
     renderWithProviders(<PatientPhotosTab patientId="c1" />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Abrir fotos do atendimento de 12/10/2026, foto antes 1" }),
-    );
-    await user.click(screen.getByRole("button", { name: "Ampliar foto antes 1" }));
+    const thumbnail = await screen.findByRole("button", {
+      name: "Abrir fotos do atendimento de 12/10/2026, foto antes 1",
+    });
+    await user.click(thumbnail);
+    const galleryPhoto = screen.getByRole("button", { name: "Ampliar foto antes 1" });
+    await user.click(galleryPhoto);
     expect(screen.getByRole("dialog", { name: "Foto antes 1" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog", { name: "Foto antes 1" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Botox" })).toBeInTheDocument();
+    expect(galleryPhoto).toHaveFocus();
 
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog", { name: "Botox" })).not.toBeInTheDocument();
+    expect(thumbnail).toHaveFocus();
   });
 });
