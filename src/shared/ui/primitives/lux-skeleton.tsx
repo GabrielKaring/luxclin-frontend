@@ -1,5 +1,5 @@
 import { cn } from "@/shared/lib/utils";
-import { STAT_CARD_FRAME } from "./lux-stat-card";
+import { STAT_CARD_FRAME, STAT_CARD_HERO } from "./lux-stat-card";
 import { CARD_FRAME } from "./card";
 
 interface LuxSkeletonProps {
@@ -40,9 +40,12 @@ export function LuxCardSkeleton({ label, rows = 1, className }: Readonly<LuxLoad
   );
 }
 
-export function LuxStatCardSkeleton({ className }: Readonly<LuxSkeletonProps>) {
+export function LuxStatCardSkeleton({
+  hero = false,
+  className,
+}: Readonly<LuxSkeletonProps & { hero?: boolean }>) {
   return (
-    <div aria-hidden className={cn(STAT_CARD_FRAME, className)}>
+    <div aria-hidden className={cn(STAT_CARD_FRAME, hero && STAT_CARD_HERO, className)}>
       <LuxSkeleton className="h-3 w-24 self-center" />
       <LuxSkeleton className="h-7 w-20" />
       <span />

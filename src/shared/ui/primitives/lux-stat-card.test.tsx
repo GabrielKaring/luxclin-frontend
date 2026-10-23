@@ -24,9 +24,21 @@ describe("LuxStatCard", () => {
     expect(screen.getByText("R$ 10").parentElement).toHaveClass("text-stat");
   });
 
-  it("clicável eleva a sombra no hover", () => {
+  it("clicável mostra o cursor de clique e eleva a sombra no hover", () => {
     render(<LuxStatCard label="Receita" value="R$ 10" clickable />);
 
-    expect(frameOf("Receita")).toHaveClass("shadow-card", "hover:shadow-raised");
+    expect(frameOf("Receita")).toHaveClass("cursor-pointer", "shadow-card", "hover:shadow-raised");
+  });
+
+  it.each([["R$ 18.450,00"], [42]])("valor simples %p ganha o tamanho que cabe na moldura", (value) => {
+    render(<LuxStatCard label="Receita" value={value} />);
+
+    expect(screen.getByText(String(value)).style.getPropertyValue("--stat-fit")).toMatch(/cqi$/);
+  });
+
+  it("valor composto não ganha tamanho calculado", () => {
+    render(<LuxStatCard label="Receita" value={<strong>R$ 10</strong>} />);
+
+    expect(screen.getByText("R$ 10").parentElement!.style.getPropertyValue("--stat-fit")).toBe("");
   });
 });

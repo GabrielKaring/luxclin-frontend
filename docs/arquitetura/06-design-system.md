@@ -61,7 +61,7 @@ sombra.
 | `text-h1` | 24px, 600 | título de página |
 | `text-h2` | 17px, 600 | título de seção e de card |
 | `text-h3` | 13px, 500, caixa normal, `neutral-600` | rótulo |
-| `text-stat` | clamp(28px, 3vw, 40px), 500 | número de KPI |
+| `text-stat` | clamp(28px, 3vw, 40px), 500; dentro do `LuxStatCard`, encolhe até 20px para caber no card | número de KPI |
 | `text-body`, `text-body-sm`, `text-lead` | 15px, 13px, 15px | corpo |
 | `text-caption` | 12px, `neutral-600` | legenda |
 | `text-eyebrow` | 12px, 700, `primary-600` | **única** caixa-alta, uma por tela |
@@ -167,7 +167,7 @@ Primitivas base, em `src/shared/ui/primitives/`:
 | Import | Descrição |
 |---|---|
 | `Button` | Botão de ação; a variante `default` sai em `bg-action` (ink). Raio `rounded-control` (10px) em todas as variantes e tamanhos; um `rounded-*` no `className` substitui. Ao pressionar, encolhe para 98% em `--dur-instant` (sem escala com `prefers-reduced-motion`); 44px de alvo em `pointer: coarse` |
-| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container sem borda (`CARD_FRAME`). `hero` troca para `rounded-panel` com `shadow-raised`; `clickable` sobe para `shadow-raised` no hover e com foco dentro |
+| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container sem borda (`CARD_FRAME`). `hero` troca para `rounded-panel` com `shadow-raised`; `clickable` sobe para `shadow-raised` no hover e com foco dentro, com `cursor-pointer`. O tipo não aceita `hero` e `clickable` juntos: o herói não é clicável, e o link para o detalhe vai num botão ou link dentro dele |
 | `Input`, `Textarea`, `Label` | Campos e rótulo de formulário |
 | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, `SelectValue`, `SelectLabel` | Dropdown do Radix |
 | `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Painel lateral |
@@ -183,13 +183,13 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxBadge` | Pílula (`rounded-pill`) semântica: `primary`, `success`, `warning`, `danger`, `info`, `neutral`; aceita `dot` e `icon` |
 | `LuxStatusBadge` | Pílula do status de agendamento, com o ícone e o rótulo de `appointmentStatusTone` |
 | `LuxStatusIcon` | Só o ícone do status (o ponto pulsando no em atendimento), decorativo; quem usa põe o rótulo ao lado ou em `sr-only` |
-| `LuxStatCard` | Card de KPI sem borda: `label`, `value` em `text-stat`, `delta` opcional (com seta) e `sub`; `hero` e `clickable` como no `Card` |
+| `LuxStatCard` | Card de KPI sem borda: `label`, `value` em `text-stat`, `delta` opcional (com seta) e `sub`; `hero` e `clickable` como no `Card`, com a mesma exclusão no tipo; o link do herói vai no slot `action`. A moldura não corta o conteúdo (sem `overflow-hidden`), para o anel de foco do botão no `action` aparecer inteiro; `min-w-0` mantém o card encolhendo na grade. O número cabe no card: a moldura é `@container` e o valor texto ou número recebe `--stat-fit` (em `cqi`, de `statFit` em `shared/lib/stat-fit.ts`, pela largura estimada dos glifos da Plus Jakarta Sans 500). O `text-stat` usa o menor entre esse valor e a escala de sempre, nunca abaixo de 20px, o menor tamanho que ainda fica acima do `text-h2` (17px) e mantém o número como o maior texto do card. Se nem a 20px couber, o valor quebra a linha (`wrap-anywhere`) em vez de ser cortado ou invadir o vizinho. Fora do card, sem `--stat-fit`, o `text-stat` não muda |
 | `LuxIconTile` | Quadrado de 40px (`size="md"`, padrão) ou 48px (`size="lg"`, o do vazio de primeiro uso), raio 12, com o ícone em `size-icon-lg`; `tone` `blush` (padrão) ou `accent`. Decorativo (`aria-hidden`): em vazio, cabeçalho de seção e item de atividade |
-| `LuxPageHeader` | Cabeçalho de página: `title`, `subtitle` e slot `actions` à direita |
+| `LuxPageHeader` | Cabeçalho de página: `title`, `subtitle` e slot `actions` à direita; `hero` põe o título em `text-hero` (saudação do painel) |
 | `LuxAppointmentCard` | Linha de agendamento tingida pelo status, com o `LuxStatusBadge` |
 | `LuxConflictBanner` | Aviso de conflito de recurso, com `onResolve` e `onDismiss` |
 | `LuxEmptyState` | Estado vazio centralizado, em três tipos pela prop `variant` (ver "Os três vazios" abaixo). Sem `variant`, o círculo neutro de antes: ícone, título, mensagem e ação |
-| `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)` |
+| `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)`. As iniciais (`initials`) são a primeira letra das duas primeiras palavras, em maiúscula e com o acento ("Ângela Souza" vira "ÂS"); nome de uma palavra dá uma letra só, e nome vazio dá texto vazio |
 | `LuxDrawer` | Drawer lateral (30vw, mínimo 340px, máximo 600px) sobre o `Sheet`; padrão de todo formulário |
 | `LuxTable`, `LuxTh`, `LuxTr`, `LuxTd` | Tabela do produto; nenhuma tela monta `<table>` cru |
 | `LuxPagination` | Paginação numerada das listas; nenhuma tela monta a sua |
@@ -202,7 +202,7 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxPhotoLightbox` | Ampliação de foto do antes e depois |
 | `LuxclinMark`, `LuxclinWordmark` | Símbolo e assinatura da marca |
 | `LuxclinSparkle` | Só os dois brilhos do símbolo, decorativos (`aria-hidden`), na cor do texto (`text-brand`, por exemplo). Vive em `primitives/lux-sparkle.tsx`, de onde o `LuxclinMark` tira os mesmos paths |
-| `LuxSkeleton` e derivados (`LuxListSkeleton`, `LuxLinesSkeleton`, `LuxCardGridSkeleton`, `LuxCardSkeleton`, `LuxBlockSkeleton`, `LuxStatCardSkeleton`, `LuxTableSkeleton`) | Carregamento com o shimmer quente `lux-shimmer`: base `neutral-100` com o brilho em `blush` passando; parado e liso com `prefers-reduced-motion`. Os que recebem `label` (`LuxListSkeleton`, `LuxLinesSkeleton`, `LuxCardGridSkeleton`, `LuxCardSkeleton`, `LuxBlockSkeleton` e `LuxTableSkeleton`) anunciam o carregamento uma vez só, num `output` com o `label` em `sr-only`, e as formas ficam `aria-hidden`. O `LuxSkeleton` solto e o `LuxStatCardSkeleton` são só forma, `aria-hidden` e sem anúncio: quem os usa anuncia o carregamento por conta própria. `LuxCardSkeleton` desenha `rows` cards (`CARD_FRAME`) preenchidos pelo shimmer, com a altura no `className`; `LuxBlockSkeleton` é um bloco só, com a forma no `className` (o carregando dos gráficos). O `LuxListSkeleton` já vem num card: dentro de um `Card`, use o `LuxLinesSkeleton`. Nenhuma tela usa `animate-pulse` |
+| `LuxSkeleton` e derivados (`LuxListSkeleton`, `LuxLinesSkeleton`, `LuxCardGridSkeleton`, `LuxCardSkeleton`, `LuxBlockSkeleton`, `LuxStatCardSkeleton`, `LuxTableSkeleton`) | Carregamento com o shimmer quente `lux-shimmer`: base `neutral-100` com o brilho em `blush` passando; parado e liso com `prefers-reduced-motion`. Os que recebem `label` (`LuxListSkeleton`, `LuxLinesSkeleton`, `LuxCardGridSkeleton`, `LuxCardSkeleton`, `LuxBlockSkeleton` e `LuxTableSkeleton`) anunciam o carregamento uma vez só, num `output` com o `label` em `sr-only`, e as formas ficam `aria-hidden`. O `LuxSkeleton` solto e o `LuxStatCardSkeleton` (com `hero` para a forma do herói) são só forma, `aria-hidden` e sem anúncio: quem os usa anuncia o carregamento por conta própria. `LuxCardSkeleton` desenha `rows` cards (`CARD_FRAME`) preenchidos pelo shimmer, com a altura no `className`; `LuxBlockSkeleton` é um bloco só, com a forma no `className` (o carregando dos gráficos). O `LuxListSkeleton` já vem num card: dentro de um `Card`, use o `LuxLinesSkeleton`. Nenhuma tela usa `animate-pulse` |
 
 Os formulários de criação vivem nas features e seguem o `LuxDrawer`: `NewAppointmentDrawer` em
 `features/appointments/components/` e `NovoPacienteDrawer` em `features/patients/components/`.

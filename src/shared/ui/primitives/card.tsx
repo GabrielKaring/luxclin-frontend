@@ -6,12 +6,11 @@ export const CARD_FRAME = "rounded-card bg-surface shadow-card";
 export const CARD_HERO = "rounded-panel shadow-raised";
 
 export const CARD_CLICKABLE =
-  "transition-shadow duration-(--dur-fast) hover:shadow-raised focus-within:shadow-raised";
+  "cursor-pointer transition-shadow duration-(--dur-fast) hover:shadow-raised focus-within:shadow-raised";
 
-interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  hero?: boolean;
-  clickable?: boolean;
-}
+export type CardVariant = { hero?: false; clickable?: boolean } | { hero: true; clickable?: never };
+
+type CardProps = React.HTMLAttributes<HTMLDivElement> & CardVariant;
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, hero = false, clickable = false, ...props }, ref) => (

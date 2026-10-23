@@ -1,4 +1,4 @@
-import { cn } from "./utils";
+import { cn, initials } from "./utils";
 
 describe("cn", () => {
   it.each([
@@ -42,4 +42,18 @@ describe("cn", () => {
       expect(cn(token, "size-5")).toBe("size-5");
     },
   );
+});
+
+describe("initials", () => {
+  it.each([
+    ["Ana Souza", "AS"],
+    ["Maria Clara Souza", "MC"],
+    ["Ana", "A"],
+    ["érica lima".normalize("NFD"), "ÉL"],
+    ["Ana\tSouza", "AS"],
+    ["  ana   souza  ", "AS"],
+    ["", ""],
+  ])("de %j tira %j", (name, expected) => {
+    expect(initials(name)).toBe(expected);
+  });
 });

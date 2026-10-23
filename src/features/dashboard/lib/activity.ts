@@ -6,6 +6,7 @@ import {
   type ActivityActorKind,
   type AppointmentActivityEntry,
 } from "@/shared/types/dashboard";
+import { initials } from "@/shared/lib/utils";
 import { DashboardPayloadError } from "./errors";
 
 const ACTION_LABELS: Record<ActivityAction, string> = {
@@ -75,10 +76,20 @@ export function normalizeDashboardActivity(data: unknown): AppointmentActivityEn
     .filter((entry): entry is AppointmentActivityEntry => entry !== null);
 }
 
-function actorLabel(actor: ActivityActor): string {
-  if (actor.kind === "system") return SYSTEM_ACTOR;
+export type ActorMark = { kind: "initials"; name: string } | { kind: "system" } | { kind: "team" };
 
-  return actor.name ?? UNNAMED_ACTOR;
+export function actorMark(actor: ActivityActor): ActorMark {
+  if (actor.kind === "system") return { kind: "system" };
+
+  return actor.name && initials(actor.name) ? { kind: "initials", name: actor.name } : { kind: "team" };
+}
+
+function actorLabel(actor: ActivityActor): string {
+  const mark = actorMark(actor);
+
+  if (mark.kind === "system") return SYSTEM_ACTOR;
+
+  return mark.kind === "initials" ? mark.name : UNNAMED_ACTOR;
 }
 
 export function activitySentence(entry: AppointmentActivityEntry): string {

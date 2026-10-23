@@ -21,11 +21,11 @@ describe("Card nas variantes", () => {
     expect(card).not.toHaveClass("shadow-card");
   });
 
-  it("clicável fica com a sombra de card em repouso e eleva a sombra no hover", () => {
+  it("clicável mostra o cursor de clique, fica com a sombra de card em repouso e eleva a sombra no hover", () => {
     render(<Card data-testid="card" clickable />);
 
     const card = screen.getByTestId("card");
-    expect(card).toHaveClass("shadow-card", "hover:shadow-raised");
+    expect(card).toHaveClass("cursor-pointer", "shadow-card", "hover:shadow-raised");
     expect(card).not.toHaveClass("shadow-raised");
   });
 });

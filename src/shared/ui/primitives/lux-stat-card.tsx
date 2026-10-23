@@ -1,13 +1,16 @@
 import { ArrowUp, ArrowDown } from "lucide-react";
+import { statFit } from "@/shared/lib/stat-fit";
 import { cn } from "@/shared/lib/utils";
-import { CARD_CLICKABLE, CARD_FRAME, CARD_HERO } from "./card";
+import { CARD_CLICKABLE, CARD_FRAME, CARD_HERO, type CardVariant } from "./card";
 
 export const STAT_CARD_FRAME = cn(
   CARD_FRAME,
-  "relative flex flex-col content-start gap-y-2 overflow-hidden py-4 px-5",
+  "@container flex min-w-0 flex-col content-start gap-y-2 py-4 px-5",
 );
 
-interface LuxStatCardProps {
+export const STAT_CARD_HERO = cn(CARD_HERO, "gap-y-3 p-6");
+
+interface LuxStatCardContent {
   label: string;
   value: React.ReactNode;
   delta?: string;
@@ -15,9 +18,9 @@ interface LuxStatCardProps {
   lowerIsBetter?: boolean;
   sub?: string;
   action?: React.ReactNode;
-  hero?: boolean;
-  clickable?: boolean;
 }
+
+type LuxStatCardProps = LuxStatCardContent & CardVariant;
 
 export function LuxStatCard({
   label,
@@ -35,15 +38,16 @@ export function LuxStatCard({
   const isPlainValue = typeof value === "string" || typeof value === "number";
   return (
     <div
-      className={cn(
-        STAT_CARD_FRAME,
-        hero && cn(CARD_HERO, "gap-y-3 p-6"),
-        clickable && CARD_CLICKABLE,
-      )}
+      className={cn(STAT_CARD_FRAME, hero && STAT_CARD_HERO, clickable && CARD_CLICKABLE)}
     >
       <div className="text-h3 line-clamp-2 min-h-8">{label}</div>
       {isPlainValue ? (
-        <div className="lux-num text-stat">{value}</div>
+        <div
+          className="lux-num text-stat wrap-anywhere"
+          style={{ "--stat-fit": statFit(String(value)) } as React.CSSProperties}
+        >
+          {value}
+        </div>
       ) : (
         <div className={cn("flex min-h-9 items-center", hero && "text-stat")}>{value}</div>
       )}

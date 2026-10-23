@@ -1,4 +1,4 @@
-import { activitySentence, normalizeDashboardActivity } from "./activity";
+import { activitySentence, actorMark, normalizeDashboardActivity } from "./activity";
 
 function entry(overrides: Record<string, unknown> = {}) {
   return {
@@ -40,5 +40,17 @@ describe("activitySentence", () => {
     expect(activitySentence(named)).toBe("Ana confirmou Maria");
     expect(activitySentence(system)).toBe("Sistema confirmou Maria");
     expect(activitySentence(unnamed)).toBe("Alguém da equipe cancelou Paciente removido");
+  });
+});
+
+describe("actorMark", () => {
+  it.each([
+    [{ kind: "staff", name: "Ana Souza" }, { kind: "initials", name: "Ana Souza" }],
+    [{ kind: "client", name: "Maria" }, { kind: "initials", name: "Maria" }],
+    [{ kind: "system", name: "cron" }, { kind: "system" }],
+    [{ kind: "staff", name: null }, { kind: "team" }],
+    [{ kind: "staff", name: "   " }, { kind: "team" }],
+  ] as const)("marca %j como %j", (actor, expected) => {
+    expect(actorMark(actor)).toEqual(expected);
   });
 });
