@@ -1,7 +1,17 @@
 import { cn } from "./utils";
 
 describe("cn", () => {
-  it.each(["text-eyebrow", "text-quote", "text-lead"])(
+  it.each([
+    "text-hero",
+    "text-display",
+    "text-h1",
+    "text-h3",
+    "text-stat",
+    "text-caption",
+    "text-eyebrow",
+    "text-quote",
+    "text-lead",
+  ])(
     "trata %s como tamanho de texto: convive com a cor e substitui outro tamanho",
     (token) => {
       expect(cn(token, "text-neutral-600")).toBe(`${token} text-neutral-600`);
@@ -22,6 +32,14 @@ describe("cn", () => {
     (token) => {
       expect(cn(token, "shadow-black/5")).toBe(`${token} shadow-black/5`);
       expect(cn("shadow-sm", token)).toBe(token);
+    },
+  );
+
+  it.each(["size-icon-sm", "size-icon-md", "size-icon-lg"])(
+    "trata %s como tamanho: substitui outro tamanho e é substituído pelo tamanho do chamador",
+    (token) => {
+      expect(cn("size-4", token)).toBe(token);
+      expect(cn(token, "size-5")).toBe("size-5");
     },
   );
 });

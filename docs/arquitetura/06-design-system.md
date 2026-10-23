@@ -9,20 +9,71 @@ Design System centraliza essas decisões em dois níveis: **tokens** (os valores
 
 ## Tokens — `src/app/globals.css` (Tailwind v4 `@theme`)
 
-As cores e a tipografia do produto são definidas como design tokens e viram classes Tailwind:
+A direção é "boutique contida": canvas quente, cards sem borda com sombra tingida de ink, ação
+principal em ink e o rosé reservado ao destaque. As escalas de marca (`primary`, `neutral`,
+`accent`, `ink`) continuam existindo, mas o componente lê o **papel**, não o degrau:
 
-```
-Primária (Rose Quartz): bg-primary-{50..900}   → principal: #A83A52
-Neutra (Warm Slate):    bg-neutral-{50..900}
-Acento (Sage):          bg-accent-{50..900}
-Painel escuro (Ink):    bg-ink  bg-ink-soft  text-ink-text  text-ink-muted  border-ink-line
-                        (painel de marca das telas de acesso)
-Semânticas:             bg-success-bg/fg/border   bg-warning-bg/fg/border
-                        bg-danger-bg/fg/border    bg-info-bg/fg/border
-Tipografia:             .text-display .text-h1 .text-h2 .text-h3
-                        .text-stat .text-body .text-body-sm .text-caption .lux-num
-                        .text-eyebrow .text-quote .text-lead   (telas de acesso)
-```
+| Papel | Token | Uso |
+|---|---|---|
+| Fundo do app | `bg-canvas` (`#FBFAF8`) | `body` e área de conteúdo |
+| Superfície | `bg-surface` | card, gaveta, popover |
+| Superfície rebaixada | `bg-surface-sunken` | card aninhado, trilho, segmentado, área de foto vazia |
+| Ação principal | `bg-action`, `text-action-foreground` | `Button` padrão, link de texto, avançar do tour |
+| Marca | `text-brand`, `bg-brand-soft`, `bg-blush` | "agora", item ativo, seleção, hoje na agenda |
+| Ação destrutiva | `bg-destructive` (`--color-danger`, `#A12C2C`) | `Button variant="destructive"` |
+| Avisos | `bg-{success,warning,danger,info}-bg`, `-fg`, `-border` | faixas e alertas |
+| Ícone discreto | `text-neutral-500` | só ícone e texto de 18px ou mais |
+| Borda | `border-border` | só input, tabela interna e divisória |
+
+**Cor por estado.** Cada status de atendimento tem um par `bg-status-<estado>-bg` e
+`text-status-<estado>-fg` (`scheduled`, `confirmed`, `in-progress`, `completed`, `cancelled`,
+`no-show`), todos com contraste AA. A cor nunca é o único sinal: o estado também tem ícone ou
+forma própria.
+
+**Raio, sombra e a regra do card.** Raios por função: `rounded-control` (10px: botão, input,
+select), `rounded-card` (16px), `rounded-panel` (24px: herói e comparador) e `rounded-pill`
+(badge, chip, filtro). Sombras tingidas de ink em três níveis: `shadow-card` (card padrão),
+`shadow-raised` (hover de card clicável, herói) e `shadow-print` (gaveta, diálogo, comparador).
+**Card com sombra não tem borda**; card dentro de card usa `bg-surface-sunken`, não uma segunda
+sombra.
+
+**Tipografia.** Plus Jakarta Sans para tudo, sem fonte monoespaçada (número alinhado é
+`.lux-num`). A escala, com mínimo de 12px:
+
+| Utilitário | Tamanho e peso | Uso |
+|---|---|---|
+| `text-hero` | clamp(28px, 4vw, 40px), 500 | saudação do painel |
+| `text-display` | 28px, 600 | título de tela de acesso |
+| `text-h1` | 24px, 600 | título de página |
+| `text-h2` | 17px, 600 | título de seção e de card |
+| `text-h3` | 13px, 500, caixa normal, `neutral-600` | rótulo |
+| `text-stat` | clamp(28px, 3vw, 40px), 500 | número de KPI |
+| `text-body`, `text-body-sm`, `text-lead` | 15px, 13px, 15px | corpo |
+| `text-caption` | 12px, `neutral-600` | legenda |
+| `text-eyebrow` | 12px, 700, `primary-600` | **única** caixa-alta, uma por tela |
+| `text-quote` | 30px, 600 | frase do painel de marca |
+
+**Ícones.** `lucide-react` com traço de 1.75 (`--icon-stroke`), aplicado no `globals.css` a todo
+`svg.lucide` que ficou no traço padrão; um `strokeWidth` explícito continua valendo. Tamanhos em
+token: `size-icon-sm` (16px, em linha), `size-icon-md` (20px, navegação) e `size-icon-lg` (24px,
+tile).
+
+**Movimento.** Duração sempre por token, nunca em milissegundo solto:
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--dur-instant` | 100ms | estado de toque (`active`) |
+| `--dur-fast` | 160ms | hover, troca de aba, conteúdo depois do skeleton |
+| `--dur-base` | 200ms | troca de tela, diálogo, overlay |
+| `--dur-panel` | 280ms | gaveta |
+| `--dur-celebrate` | 600ms | check desenhado ao concluir, um por ação |
+
+As curvas são `--ease-lux` e `--ease-drawer`. Na classe, `duration-(--dur-fast)`. Com
+`prefers-reduced-motion`, as animações caem para 1ms.
+
+**Tema.** Só o claro. O provider força `forcedTheme="light"`, e com o sistema operacional em modo
+escuro o `<html>` recebe `light` e `color-scheme: light`. Um `dark:` escrito em componente não
+ativa nunca.
 
 A regra: **nenhum hex hardcoded em componente**. `bg-[#A83A52]` congela um valor que o token já
 carrega — quando a paleta mudar, o hex fica para trás. O mesmo vale para valores mágicos de
@@ -59,7 +110,8 @@ A escala é definida com `@utility` em `globals.css` **e** declarada no grupo `f
 
 Corolário: **todo utilitário de token com nome próprio** entra nos dois lugares. As falhas diferem:
 a escala é classificada como cor e **removida**; o `tracking-brand`, desconhecido, nunca é
-deduplicado e sobrevive ao lado do `tracking-tight` que deveria substituí-lo. E,
+deduplicado e sobrevive ao lado do `tracking-tight` que deveria substituí-lo. Por isso os raios,
+as sombras e os `size-icon-*` também estão declarados ali. E,
 como as classes da escala passaram a ser um grupo só, `cn("text-h2 text-sm")` descarta o `text-h2`:
 se o que se queria dali era o peso, escreva `font-semibold`.
 
@@ -81,7 +133,7 @@ Primitivas base, em `src/shared/ui/primitives/`:
 
 | Import | Descrição |
 |---|---|
-| `Button` | Botão de ação; a variante `default` sai em `#A83A52` |
+| `Button` | Botão de ação; a variante `default` sai em `bg-action` (ink) |
 | `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container |
 | `Input`, `Textarea`, `Label` | Campos e rótulo de formulário |
 | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, `SelectValue`, `SelectLabel` | Dropdown do Radix |
@@ -196,7 +248,8 @@ navegador — na virada do ano o texto diverge do HTML do servidor.
 ## Convenções complementares
 
 - Ícones: `lucide-react`. Toasts: `sonner` (`toast.success()`/`toast.error()`).
-- Tema claro/escuro via `next-themes`; toggle em `shared/ui/components/ThemeToggle/`.
+- Tema travado no claro pelo `next-themes` (`forcedTheme="light"` em `shared/providers`); não há
+  alternância de tema.
 - Classes condicionais com `cn()` (`src/shared/lib/utils.ts`) — nunca template strings manuais.
 - Números alinhados usam `tabular-nums`/`.lux-num` (não `font-mono`).
 - `console.log` não sobrevive a commit.

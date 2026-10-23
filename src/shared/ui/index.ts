@@ -111,7 +111,6 @@ export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
 export { AccessDeniedNotice } from "./components/AccessRestrictionNotice/AccessDeniedNotice";
 export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";
 
-export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 
 export { AppLayout } from "./layout/AppLayout";

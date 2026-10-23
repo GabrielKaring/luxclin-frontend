@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Calendar } from "lucide-react";
 
 const css = readFileSync(join(__dirname, "globals.css"), "utf8");
 
@@ -27,7 +30,7 @@ function resolve(value: string): string {
 }
 
 function declaration(selector: string, property: string): string {
-  const escaped = selector.replaceAll(/[.:]/g, (c) => `\\${c}`);
+  const escaped = selector.replaceAll(/[.:[\]()*+?^$|]/g, (c) => `\\${c}`);
   const rule = new RegExp(`${escaped}\\s*[,{][^}]*`).exec(css);
   if (!rule) throw new Error(`regra ${selector} ausente`);
   const match = new RegExp(`(?:^|[;{\\s])${property}:\\s*([^;]+);`).exec(rule[0]);
@@ -80,5 +83,60 @@ describe("botão de avançar do tour", () => {
 
     expect(hover).not.toBe(token("action"));
     expect(contrast(text, hover)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("escala tipográfica", () => {
+  const utilities = [...css.matchAll(/@utility text-([\w-]+)\s*\{([^}]*)\}/g)].map(([, name, body]) => ({
+    name,
+    body,
+  }));
+
+  it("não tem tamanho de texto abaixo de 12px, nem no limite inferior do clamp", () => {
+    const tooSmall = utilities.filter(({ body }) => {
+      const size = /font-size:\s*([^;]+);/.exec(body);
+      if (!size) return false;
+      const pixels = [...size[1].matchAll(/(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+      return Math.min(...pixels) < 12;
+    });
+
+    expect(utilities.length).toBeGreaterThan(0);
+    expect(tooSmall.map(({ name }) => name)).toEqual([]);
+  });
+
+  it("deixa o eyebrow como o único estilo em caixa-alta", () => {
+    const uppercase = utilities.filter(({ body }) => /text-transform:\s*uppercase/.test(body));
+
+    expect(uppercase.map(({ name }) => name)).toEqual(["eyebrow"]);
+  });
+});
+
+describe("duração das animações de painel", () => {
+  it.each([
+    { caso: "gaveta", selector: '[data-slot="sheet-content"]', property: "animation-duration" },
+    { caso: "overlay", selector: '[data-slot="overlay"]', property: "animation-duration" },
+    { caso: "diálogo", selector: '[data-slot="dialog-content"]', property: "animation-duration" },
+    { caso: "aba ativa", selector: '[data-slot="tabs-content"][data-state="active"]', property: "animation" },
+  ])("a $caso lê a duração de um token --dur-* definido, sem milissegundos fixos", ({ selector, property }) => {
+    const value = declaration(selector, property);
+    const reference = /var\(--dur-([\w-]+)\)/.exec(value);
+
+    expect(value).not.toMatch(/\d+m?s\b/);
+    expect(reference).not.toBeNull();
+    expect(css).toMatch(new RegExp(`--dur-${reference![1]}:\\s*\\d+ms;`));
+  });
+});
+
+describe("traço dos ícones lucide", () => {
+  it("o ícone lucide com o traço padrão passa a usar --icon-stroke, que vale 1.75", () => {
+    const rule = /([^{}]*svg\.lucide[^{]*)\{([^}]*)\}/.exec(css);
+    if (!rule) throw new Error("regra de svg.lucide ausente");
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(createElement(Calendar));
+    const icon = host.querySelector("svg")!;
+
+    expect(icon.matches(rule[1].trim())).toBe(true);
+    expect(rule[2]).toMatch(/stroke-width:\s*var\(--icon-stroke\)/);
+    expect(css).toMatch(/--icon-stroke:\s*1\.75;/);
   });
 });

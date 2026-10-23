@@ -12,7 +12,7 @@ interface EmailSentPanelProps {
 
 export function SentAddress({ email }: Readonly<{ email: string }>) {
   return (
-    <span className="text-body-sm rounded-sm bg-neutral-100 px-2 py-0.5 font-mono break-all text-neutral-800">
+    <span className="text-body-sm rounded-sm bg-neutral-100 px-2 py-0.5 break-all text-neutral-800">
       {email}
     </span>
   );

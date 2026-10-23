@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge({
       "font-size": [
         {
           text: [
+            "hero",
             "display",
             "h1",
             "h2",
@@ -26,6 +27,7 @@ const twMerge = extendTailwindMerge({
         },
       ],
       tracking: [{ tracking: ["brand"] }],
+      size: [{ size: ["icon-sm", "icon-md", "icon-lg"] }],
     },
   },
 });
