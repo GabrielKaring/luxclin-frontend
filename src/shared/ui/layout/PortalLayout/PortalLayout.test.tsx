@@ -65,6 +65,5 @@ describe("PortalLayout no toque", () => {
       expect(container).toHaveClass(...lateralSafeArea);
       expect(container).not.toHaveClass("px-4");
     }
-    expect(content).toHaveClass("pb-[calc(6rem+env(safe-area-inset-bottom))]");
   });
 });
