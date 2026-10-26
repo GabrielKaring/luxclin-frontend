@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { bigFile, failDrawing, restoreImageDecoding, stubImageDecoding } from "../../../../tests/support/image";
+import { installFakeXhr, restoreXhr, type SentXhr, type XhrReply } from "../../../../tests/support/xhr";
 import { PhotoUploader } from "./PhotoUploader";
 
 const warning = jest.fn();
@@ -15,43 +16,10 @@ jest.mock("sonner", () => ({
 }));
 
 const UPLOAD_URL = "/api/proxy/api/v1/appointments/a1/records/r1/photos";
-const ORIGINAL_XHR = globalThis.XMLHttpRequest;
 const UNREADABLE_MESSAGE = "Não foi possível ler esta foto. Envie em JPEG ou PNG.";
 
-type Reply = { status: number; body?: string };
-
-let reply: Reply;
-let sentForms: FormData[];
-
-class FakeXhr {
-  status = 0;
-  responseText = "";
-  withCredentials = false;
-  timeout = 0;
-  upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  ontimeout: (() => void) | null = null;
-  private method = "";
-  private url = "";
-
-  open(method: string, url: string) {
-    this.method = method;
-    this.url = url;
-  }
-
-  getResponseHeader(): string | null {
-    return null;
-  }
-
-  send(form: FormData) {
-    sentForms.push(form);
-    const answer = this.method === "POST" && this.url === UPLOAD_URL ? reply : { status: 404 };
-    this.status = answer.status;
-    this.responseText = answer.body ?? "";
-    setTimeout(() => this.onload?.(), 0);
-  }
-}
+let reply: XhrReply;
+let sentForms: SentXhr[];
 
 function renderUploader() {
   const user = userEvent.setup();
@@ -67,15 +35,12 @@ function previewOf(position: number): HTMLElement {
 beforeEach(() => {
   warning.mockClear();
   reply = { status: 201 };
-  sentForms = [];
-  globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
+  sentForms = installFakeXhr(({ method, url }) => (method === "POST" && url === UPLOAD_URL ? reply : { status: 404 }));
 });
 
 afterEach(() => restoreImageDecoding());
 
-afterAll(() => {
-  globalThis.XMLHttpRequest = ORIGINAL_XHR;
-});
+afterAll(() => restoreXhr());
 
 describe("PhotoUploader", () => {
   it.each(["image/heic", ""])(
@@ -89,7 +54,7 @@ describe("PhotoUploader", () => {
       await user.click(await screen.findByRole("button", { name: "Enviar 1 foto(s)" }));
 
       await waitFor(() => expect(sentForms).toHaveLength(1));
-      const [sent] = sentForms[0].getAll("photos[]") as File[];
+      const [sent] = sentForms[0].form.getAll("photos[]") as File[];
       expect([sent.name, sent.type]).toEqual(["IMG_0010.jpg", "image/jpeg"]);
     },
   );

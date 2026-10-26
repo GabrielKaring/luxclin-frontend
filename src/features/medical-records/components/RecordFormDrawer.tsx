@@ -90,7 +90,7 @@ export function RecordFormDrawer({
       updateRecord.mutate({ data });
       return;
     }
-    createRecord.mutate(data, {
+    createRecord.mutate({ data }, {
       onSuccess: (created) => {
         setCreatedId(created.id);
         setHydratedId(created.id);

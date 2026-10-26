@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { httpLoadError, type HttpLoadError } from "@/shared/lib/http-error";
 import {
   APPLIED_PRODUCTS_KEY,
   CLIENT_APPOINTMENTS_KEY,
@@ -16,21 +17,21 @@ import type {
   SessionComparison,
   TimelineEntry,
 } from "@/shared/types/medicalRecord";
-import type { AddendumSchema, MedicalRecordSchema } from "../schemas";
+import type { AddendumSchema, SaveRecordSchema } from "../schemas";
 import { uploadPhotos } from "../lib/uploadPhotos";
 import { PatientNotFoundError, SessionNotFoundError } from "../lib/errors";
 
 const FINALIZED_RECORD_MESSAGE =
   "Este prontuário já foi finalizado; use um adendo para complementá-lo.";
 
-async function readError(
+function readError(
   response: Response,
   fallback: string,
   conflictMessage?: string
-): Promise<string> {
-  const body = await response.json().catch(() => ({}));
-  if (conflictMessage && body?.code === "RESOURCE_CONFLICT") return conflictMessage;
-  return parseApiError(body, fallback);
+): Promise<HttpLoadError> {
+  return httpLoadError(response, (body) =>
+    conflictMessage && body.code === "RESOURCE_CONFLICT" ? conflictMessage : parseApiError(body, fallback)
+  );
 }
 
 const TIMELINE_PER_PAGE = 20;
@@ -143,29 +144,57 @@ export function useCompareSessions(
   });
 }
 
+interface CreateRecordVariables {
+  data?: SaveRecordSchema;
+  notify?: boolean;
+}
+
 export function useCreateRecord(appointmentId: string) {
   const queryClient = useQueryClient();
 
-  return useMutation<MedicalRecord, Error, MedicalRecordSchema>({
-    mutationFn: async (data) => {
+  return useMutation<MedicalRecord, Error, CreateRecordVariables>({
+    mutationKey: ["medical-records", "draft", appointmentId],
+    mutationFn: async ({ data }) => {
       const response = await api(`/api/proxy/api/v1/appointments/${appointmentId}/records`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        ...(data && {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        }),
       });
-      if (!response.ok) throw new Error(await readError(response, "Erro ao salvar o prontuário."));
+      if (!response.ok) throw await readError(response, "Erro ao salvar o prontuário.");
       return (await response.json()).data;
     },
-    onSuccess: () => {
+    onSuccess: (_record, { notify = true }) => {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
-      toast.success("Prontuário salvo.");
+      if (notify) toast.success("Prontuário salvo.");
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error, { notify = true }) => {
+      if (notify) toast.error(error.message);
+    },
   });
 }
 
+export interface RecordPayload {
+  notes: string | null;
+  skin_observations: string[];
+  applied_products: string[];
+}
+
+async function putRecord(recordId: string, data: RecordPayload): Promise<MedicalRecord> {
+  const response = await api(`/api/proxy/api/v1/records/${recordId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    throw await readError(response, "Erro ao salvar o prontuário.", FINALIZED_RECORD_MESSAGE);
+  }
+  return (await response.json()).data;
+}
+
 interface UpdateRecordVariables {
-  data: MedicalRecordSchema;
+  data: RecordPayload;
   silent?: boolean;
 }
 
@@ -176,23 +205,46 @@ export function useUpdateRecord(recordId: string) {
     mutationFn: async ({ data }) => {
       if (!recordId) throw new Error("Prontuário ainda não criado.");
 
-      const response = await api(`/api/proxy/api/v1/records/${recordId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        throw new Error(
-          await readError(response, "Erro ao salvar o prontuário.", FINALIZED_RECORD_MESSAGE)
-        );
-      }
-      return (await response.json()).data;
+      return putRecord(recordId, data);
     },
     onSuccess: (_record, { silent }) => {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       if (!silent) toast.success("Prontuário atualizado.");
     },
     onError: (error) => toast.error(error.message),
+  });
+}
+
+interface SaveRecordDraftVariables {
+  recordId: string;
+  data: RecordPayload;
+}
+
+export function useSaveRecordDraft(patientId: string, appointmentId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<MedicalRecord, Error, SaveRecordDraftVariables>({
+    mutationKey: ["medical-records", "draft", appointmentId],
+    mutationFn: ({ recordId, data }) => putRecord(recordId, data),
+    onSuccess: (record) => {
+      const recordKey = ["timeline", patientId, "appointment", appointmentId];
+      const state = queryClient.getQueryState(recordKey);
+      const outdated = state?.fetchStatus === "fetching" || state?.isInvalidated === true;
+      const cached = queryClient.getQueryData<TimelineEntry | null>(recordKey);
+
+      if (cached && !outdated) {
+        queryClient.setQueryData<TimelineEntry>(recordKey, {
+          ...cached,
+          notes: record.notes,
+          skin_observations: record.skin_observations,
+          applied_products: record.applied_products,
+        });
+      } else {
+        queryClient.invalidateQueries({ queryKey: recordKey, exact: true });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["timeline", patientId], exact: true });
+    },
   });
 }
 
@@ -218,7 +270,7 @@ export function useFinalizeRecord() {
   return useMutation<MedicalRecord, Error, string>({
     mutationFn: async (recordId) => {
       const response = await api(`/api/proxy/api/v1/records/${recordId}/finalize`, { method: "POST" });
-      if (!response.ok) throw new Error(await readError(response, "Erro ao finalizar o prontuário."));
+      if (!response.ok) throw await readError(response, "Erro ao finalizar o prontuário.");
       return (await response.json()).data;
     },
     onSuccess: () => {
@@ -242,7 +294,7 @@ export function useAddAddendum(recordId: string) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error(await readError(response, "Erro ao adicionar o adendo."));
+      if (!response.ok) throw await readError(response, "Erro ao adicionar o adendo.");
       return (await response.json()).data;
     },
     onSuccess: () => {

@@ -5,10 +5,15 @@ import type { UseFormReturn } from "react-hook-form";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Label, LuxBadge, LuxSuggestInput, Textarea } from "@/shared/ui";
-import { MAX_LIST_ITEM_LENGTH, SKIN_OBSERVATION_OPTIONS, type MedicalRecordSchema } from "../schemas";
+import {
+  MAX_LIST_ITEM_LENGTH,
+  NOTES_MAX_LENGTH,
+  SKIN_OBSERVATION_OPTIONS,
+  type SaveRecordSchema,
+} from "../schemas";
 
 interface RecordFieldsProps {
-  form: UseFormReturn<MedicalRecordSchema>;
+  form: UseFormReturn<SaveRecordSchema>;
   disabled?: boolean;
   suggestedProducts?: readonly string[];
 }
@@ -55,7 +60,7 @@ export function RecordFields({
     <>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="notes">Evolução clínica *</Label>
-        <Textarea id="notes" rows={4} disabled={disabled} placeholder="Descreva a evolução da sessão..." {...register("notes")} />
+        <Textarea id="notes" rows={4} maxLength={NOTES_MAX_LENGTH} disabled={disabled} placeholder="Descreva a evolução da sessão..." {...register("notes")} />
         {errors.notes && <p className="text-body-sm text-danger-fg">{errors.notes.message}</p>}
       </div>
 
@@ -67,7 +72,7 @@ export function RecordFields({
               key={option}
               type="button"
               aria-pressed={observations.includes(option)}
-              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
               disabled={disabled}
               onClick={() => toggleObservation(option)}
             >
@@ -113,7 +118,7 @@ export function RecordFields({
                 {!disabled && (
                   <button
                     type="button"
-                    className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     aria-label={`Remover ${product}`}
                     onClick={() => setValue("applied_products", products.filter((_, i) => i !== index))}
                   >

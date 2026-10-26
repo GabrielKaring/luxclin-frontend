@@ -390,7 +390,9 @@ describe("alertas e última sessão no atendimento", () => {
     const lastVisit = await screen.findByRole("region", { name: "Última sessão" });
     expect(await within(lastVisit).findByText("Peeling químico")).toBeInTheDocument();
     expect(within(lastVisit).queryByText(/Procedimento posterior/)).not.toBeInTheDocument();
-    expect(timelineRequests.map((params) => params.get("page"))).toEqual(["1", "2"]);
+    expect(
+      timelineRequests.filter((params) => !params.has("appointment_id")).map((params) => params.get("page")),
+    ).toEqual(["1", "2"]);
   });
 
   it("quando os alertas falham oferece nova tentativa que os carrega", async () => {

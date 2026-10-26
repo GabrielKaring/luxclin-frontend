@@ -14,6 +14,28 @@ export const medicalRecordSchema = z.object({
 
 export type MedicalRecordSchema = z.infer<typeof medicalRecordSchema>;
 
+export const NOTES_MAX_LENGTH = 10000;
+
+const NOTES_MAX_MESSAGE = "A evolução clínica deve ter no máximo 10.000 caracteres";
+
+export const saveRecordSchema = z.object({
+  notes: z.string().trim().max(NOTES_MAX_LENGTH, NOTES_MAX_MESSAGE),
+  skin_observations: z.array(z.string().max(MAX_LIST_ITEM_LENGTH)),
+  applied_products: z.array(z.string().max(MAX_LIST_ITEM_LENGTH)),
+});
+
+export type SaveRecordSchema = z.infer<typeof saveRecordSchema>;
+
+export const finalizeRecordSchema = saveRecordSchema.extend({
+  notes: z
+    .string()
+    .trim()
+    .min(1, "Registre a evolução da sessão antes de finalizar.")
+    .max(NOTES_MAX_LENGTH, NOTES_MAX_MESSAGE),
+});
+
+export type FinalizeRecordSchema = z.infer<typeof finalizeRecordSchema>;
+
 export const addendumSchema = z.object({
   notes: z
     .string()
