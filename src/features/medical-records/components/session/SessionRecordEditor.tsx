@@ -140,12 +140,12 @@ export function SessionRecordEditor({
         action={<RecordSaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={flush} />}
       >
         {finalized && (
-          <div role="status" className="mb-4 flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
+          <output className="mb-4 flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
             <Lock aria-hidden className="size-4 shrink-0 text-neutral-600" />
             <span className="text-body-sm text-neutral-800">
               Este registro já foi finalizado e ficou somente leitura.
             </span>
-          </div>
+          </output>
         )}
         <div className="flex flex-col gap-4" onBlur={flush}>
           <RecordFields form={form} disabled={!editable} suggestedProducts={suggestedProducts} />

@@ -80,7 +80,7 @@ export class RecordDraftSaver<Values> {
   readonly seal = async (): Promise<DraftSeal> => {
     this.held = true;
     this.startSave();
-    while (this.running) await this.running;
+    await this.waitIdle();
 
     if (this.locked) return { status: "locked" };
     if (this.version > this.savedVersion || !this.recordId) return { status: "failed" };
@@ -124,6 +124,13 @@ export class RecordDraftSaver<Values> {
   dispose(): void {
     this.active = false;
     this.flush();
+  }
+
+  private async waitIdle(): Promise<void> {
+    if (!this.running) return;
+
+    await this.running;
+    await this.waitIdle();
   }
 
   private async createDraft(): Promise<string> {

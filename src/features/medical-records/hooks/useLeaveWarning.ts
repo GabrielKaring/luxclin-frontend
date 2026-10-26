@@ -4,7 +4,6 @@ import { useEffect } from "react";
 
 function warnBeforeLeaving(event: BeforeUnloadEvent) {
   event.preventDefault();
-  event.returnValue = "";
 }
 
 export function useLeaveWarning(active: boolean) {

@@ -8,7 +8,7 @@ import { SessionSection } from "./SessionSection";
 function AlertsContent({ patientId }: Readonly<{ patientId: string }>) {
   const { data, isError, isFetching, refetch } = useClientAlerts(patientId);
 
-  if (data && data.length === 0) {
+  if (data?.length === 0) {
     return <p className="text-body-sm text-neutral-600">Sem alertas registrados</p>;
   }
 

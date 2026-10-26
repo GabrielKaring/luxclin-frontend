@@ -36,4 +36,17 @@ describe("previousSession", () => {
 
     expect(previousSession([sameInstant], OPEN_APPOINTMENT, OPEN_SCHEDULED_AT)).toBeNull();
   });
+
+  it("ignora a sessão com data inválida e fica com a anterior válida", () => {
+    const invalid = entry("invalida", "a-invalida", "data-quebrada");
+    const valid = entry("valida", "a-valida", "2026-09-01T13:00:00Z");
+
+    expect(previousSession([valid, invalid], OPEN_APPOINTMENT, OPEN_SCHEDULED_AT)).toBe(valid);
+  });
+
+  it("não aponta sessão anterior quando a data do atendimento é inválida", () => {
+    const older = entry("antiga", "a-antiga", "2026-08-01T13:00:00Z");
+
+    expect(previousSession([older], OPEN_APPOINTMENT, "data-quebrada")).toBeNull();
+  });
 });

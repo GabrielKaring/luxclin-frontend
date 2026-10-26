@@ -80,8 +80,8 @@ export function useSessionFinalize({ form, seal, release, lock, onFinalized }: R
       lock();
       setConfirming(false);
       onFinalized(record);
-    } catch (failure) {
-      fail(failure);
+    } catch (error_) {
+      fail(error_);
     } finally {
       setPending(false);
     }
