@@ -291,8 +291,15 @@ apaga o indicador e nenhum teste percebe.
 feature `auth`) e do cadastro público em `/register`. Divide a tela em duas colunas: à esquerda o
 painel de marca na família `ink`, com a frase `quote` (um `<em>` dentro dela sai em
 `primary-200`), o `subtitle` e os selos de segurança; à direita o cabeçalho com o `topSlot` (o link
-que alterna entre entrar e cadastrar), o `children` centralizado e o rodapé. Abaixo de `lg` o
-painel some e o cabeçalho passa a mostrar a marca.
+que alterna entre entrar e cadastrar, ou volta para o login), o `children` centralizado, o
+`bottomSlot` logo abaixo dele (no login, o link de cadastro do paciente) e o rodapé. Abaixo de `lg`
+o painel some, o cabeçalho passa a mostrar só a marca e o `topSlot` desce para baixo do `children`,
+centralizado e antes do `bottomSlot`. O `topSlot` é renderizado nos dois lugares e o que não vale
+para a largura fica com `display: none`, fora da árvore de acessibilidade. Quando o `children` já
+tem um link para o login marcado com `data-login-link` (o botão "Já tenho conta — entrar" do
+`PatientLinkNotice`), a cópia de baixo do `topSlot` também some, para a tela não ficar com dois
+links seguidos para o mesmo lugar; a de cima, a partir de `lg`, continua. Com toque
+(`pointer-coarse:`), os links do rodapé e o `AuthSwitchLink` têm 44px de altura.
 
 O rodapé aponta Termos e Privacidade para a landing, em nova aba, com a base vinda de
 `NEXT_PUBLIC_LANDING_URL` (`shared/lib/legalLinks.ts`). O ano do copyright chega pela prop

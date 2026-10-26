@@ -99,4 +99,12 @@ describe("LoginForm", () => {
     expect(link).toHaveClass("text-action");
     expect(link).not.toHaveClass("text-primary-600");
   });
+
+  it("com toque dá 44px de altura ao link de recuperar a senha, sem mudar a altura com mouse", () => {
+    renderWithProviders(<LoginForm />);
+
+    const link = screen.getByRole("link", { name: "Esqueci a senha" });
+    expect(link).toHaveClass("pointer-coarse:leading-11");
+    expect(link).not.toHaveClass("leading-11");
+  });
 });
