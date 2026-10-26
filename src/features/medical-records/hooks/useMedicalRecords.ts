@@ -41,7 +41,7 @@ interface TimelinePage {
   nextPage: number | null;
 }
 
-async function fetchTimeline(patientId: string, params: URLSearchParams): Promise<TimelinePage> {
+export async function fetchTimeline(patientId: string, params: URLSearchParams): Promise<TimelinePage> {
   const response = await api(
     `/api/proxy/api/v1/clients/${patientId}/timeline?${params.toString()}`
   );
@@ -60,7 +60,7 @@ async function fetchTimeline(patientId: string, params: URLSearchParams): Promis
   };
 }
 
-const timelineRetry = (failureCount: number, error: Error) =>
+export const timelineRetry = (failureCount: number, error: Error) =>
   !(error instanceof PatientNotFoundError) && failureCount < 1;
 
 const selectTimeline = (data: { pages: TimelinePage[] }) => ({

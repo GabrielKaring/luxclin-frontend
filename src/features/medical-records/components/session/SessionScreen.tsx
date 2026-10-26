@@ -17,7 +17,9 @@ import {
   LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
+import { SessionAlerts } from "./SessionAlerts";
 import { SessionHeader } from "./SessionHeader";
+import { SessionLastVisit } from "./SessionLastVisit";
 import {
   SessionAppointmentDenied,
   SessionNotFound,
@@ -75,7 +77,15 @@ function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>)
       )}
 
       {allowsMedicalRecord(appointment.status) && (
-        <section aria-label="Registro do atendimento" className="flex flex-col gap-6" />
+        <>
+          <SessionAlerts patientId={appointment.patient_id} />
+          <SessionLastVisit
+            patientId={appointment.patient_id}
+            appointmentId={appointment.id}
+            scheduledAt={appointment.scheduled_at}
+          />
+          <section aria-label="Registro do atendimento" className="flex flex-col gap-6" />
+        </>
       )}
     </>
   );
