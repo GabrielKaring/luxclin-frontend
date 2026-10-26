@@ -2,31 +2,14 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError } from "@/shared/api";
+import { api } from "@/shared/api";
 import { AGENDA_KEY, CLIENT_APPOINTMENTS_KEY, CLIENT_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import {
   AppointmentConflictError,
-  type ConflictResource,
+  throwAppointmentError,
 } from "@/shared/lib/appointments/errors";
 import { type ApiAppointment, normalizeAppointment } from "@/shared/lib/appointments/normalize";
 import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schemas";
-
-async function parseError(response: Response): Promise<never> {
-  const body = (await response.json().catch(() => ({}))) as {
-    message?: string;
-    conflict?: ConflictResource;
-    suggestions?: string[];
-  };
-
-  if (response.status === 409 && body.conflict) {
-    throw new AppointmentConflictError(
-      body.conflict,
-      parseApiError(body, "Conflito de recurso."),
-      body.suggestions ?? [],
-    );
-  }
-  throw new Error(parseApiError(body));
-}
 
 export function useCreateAppointment() {
   const queryClient = useQueryClient();
@@ -38,7 +21,7 @@ export function useCreateAppointment() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) return parseError(response);
+      if (!response.ok) return throwAppointmentError(response);
 
       const body = (await response.json()) as { data: ApiAppointment };
       return normalizeAppointment(body.data);
@@ -65,7 +48,7 @@ export function useUpdateAppointment() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) return parseError(response);
+      if (!response.ok) return throwAppointmentError(response);
 
       const body = (await response.json()) as { data: ApiAppointment };
       return normalizeAppointment(body.data);
@@ -92,7 +75,7 @@ export function useCancelAppointment() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason }),
       });
-      if (!response.ok) return parseError(response);
+      if (!response.ok) return throwAppointmentError(response);
       return response.json();
     },
     onSuccess: () => {
@@ -100,27 +83,6 @@ export function useCancelAppointment() {
       queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
       toast.success("Agendamento cancelado.");
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
-}
-
-export function useCheckInAppointment() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await api(`/api/proxy/api/v1/appointments/${id}/check-in`, {
-        method: "PATCH",
-      });
-      if (!response.ok) return parseError(response);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [AGENDA_KEY] });
-      queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
-      queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
-      toast.success("Atendimento iniciado.");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -134,7 +96,7 @@ export function useConfirmAppointment() {
       const response = await api(`/api/proxy/api/v1/appointments/${id}/confirm`, {
         method: "PATCH",
       });
-      if (!response.ok) return parseError(response);
+      if (!response.ok) return throwAppointmentError(response);
       return response.json();
     },
     onSuccess: () => {
@@ -155,7 +117,7 @@ export function useMarkNoShow() {
       const response = await api(`/api/proxy/api/v1/appointments/${id}/no-show`, {
         method: "PATCH",
       });
-      if (!response.ok) return parseError(response);
+      if (!response.ok) return throwAppointmentError(response);
       return response.json();
     },
     onSuccess: () => {
