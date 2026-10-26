@@ -6,9 +6,9 @@ import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, 
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
 import { isOpen } from "@/shared/lib/appointments/eligibility";
 import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
+import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
 import {
   useCancelAppointment,
-  useCheckInAppointment,
   useConfirmAppointment,
   useMarkNoShow,
 } from "../hooks/useAppointments";

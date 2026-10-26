@@ -28,7 +28,7 @@ interface AlertRowProps {
   onDelete?: () => void;
 }
 
-function AlertRow({ alert, onEdit, onDelete }: Readonly<AlertRowProps>) {
+export function AlertRow({ alert, onEdit, onDelete }: Readonly<AlertRowProps>) {
   const Icon = alert.type === "allergy" ? AlertTriangle : Info;
 
   return (

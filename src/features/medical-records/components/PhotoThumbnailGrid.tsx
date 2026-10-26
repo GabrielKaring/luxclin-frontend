@@ -9,17 +9,27 @@ import { photoAltTexts } from "../lib/photoLabels";
 
 const THUMBNAIL_GRID = "grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2";
 
-export function SavedPhotoGrid({ photos }: Readonly<{ photos: readonly RecordPhoto[] }>) {
+const COLUMN_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2";
+
+export type SavedPhotoSize = "thumbnail" | "column";
+
+interface SavedPhotoGridProps {
+  photos: readonly RecordPhoto[];
+  size?: SavedPhotoSize;
+}
+
+export function SavedPhotoGrid({ photos, size = "thumbnail" }: Readonly<SavedPhotoGridProps>) {
   const altTexts = photoAltTexts(photos);
+  const column = size === "column";
 
   return (
-    <div className={THUMBNAIL_GRID}>
+    <div className={column ? COLUMN_GRID : THUMBNAIL_GRID}>
       {photos.map((photo) => (
         <LuxSignedImage
           key={photo.id}
-          src={photo.thumbnail_url}
+          src={column ? photo.url : photo.thumbnail_url}
           alt={altTexts[photo.id]}
-          className="aspect-square w-full rounded-md"
+          className={cn("w-full rounded-md", column ? "aspect-[3/4]" : "aspect-square")}
         />
       ))}
     </div>

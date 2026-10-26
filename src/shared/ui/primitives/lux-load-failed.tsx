@@ -5,7 +5,7 @@ import { LuxEmptyState } from "./lux-empty-state";
 interface LuxRetryButtonProps {
   onRetry: () => void;
   isFetching?: boolean;
-  size?: "sm" | "default";
+  size?: "sm" | "default" | "lg";
 }
 
 export function LuxRetryButton({

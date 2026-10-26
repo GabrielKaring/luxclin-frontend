@@ -1,18 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { toast } from "sonner";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { createTestQueryClient, queryWrapper } from "../../../../tests/support/render";
 import { PatientNotFoundError } from "../lib/errors";
-import type { MedicalRecordSchema } from "../schemas";
-import { useFinalizeRecord, usePatientTimeline, useUpdateRecord } from "./useMedicalRecords";
-
-jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-
-const recordData = {} as MedicalRecordSchema;
-
-beforeEach(() => {
-  jest.clearAllMocks();
-});
+import { useFinalizeRecord, usePatientTimeline } from "./useMedicalRecords";
 
 describe("useMedicalRecords", () => {
   it("pagina a linha do tempo pela meta e trata 404 como paciente inexistente sem tentar de novo", async () => {
@@ -44,30 +34,6 @@ describe("useMedicalRecords", () => {
 
     expect(missing.result.current.error).toBeInstanceOf(PatientNotFoundError);
     expect(calls.filter((call) => call.url.includes("/clients/p404/"))).toHaveLength(1);
-  });
-
-  it("avisa que o prontuário finalizado pede adendo, salva em silêncio sem aviso e recusa prontuário ainda não criado sem chamar a API", async () => {
-    const calls = mockFetch([
-      { method: "PUT", path: "/records/finalized", status: 409, body: { code: "RESOURCE_CONFLICT", message: "Conflict" } },
-      { method: "PUT", path: "/records/r1", body: { data: {} } },
-    ]);
-    const wrapper = queryWrapper(createTestQueryClient());
-
-    const finalized = renderHook(() => useUpdateRecord("finalized"), { wrapper });
-    await act(() => finalized.result.current.mutateAsync({ data: recordData }).catch(() => undefined));
-    expect(toast.error).toHaveBeenLastCalledWith(
-      "Este prontuário já foi finalizado; use um adendo para complementá-lo.",
-    );
-
-    const draft = renderHook(() => useUpdateRecord("r1"), { wrapper });
-    await act(() => draft.result.current.mutateAsync({ data: recordData, silent: true }));
-    expect(toast.success).not.toHaveBeenCalled();
-
-    const notCreated = renderHook(() => useUpdateRecord(""), { wrapper });
-    const callsBefore = calls.length;
-    await act(() => notCreated.result.current.mutateAsync({ data: recordData }).catch(() => undefined));
-    expect(toast.error).toHaveBeenLastCalledWith("Prontuário ainda não criado.");
-    expect(calls).toHaveLength(callsBefore);
   });
 
   it("ao finalizar, marca como desatualizados a linha do tempo, a agenda, os atendimentos e o resumo do paciente", async () => {

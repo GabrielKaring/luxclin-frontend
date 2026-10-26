@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { bigFile, failDrawing, restoreImageDecoding, stubImageDecoding } from "../../../../tests/support/image";
+import { installFakeXhr, restoreXhr, type SentXhr, type XhrReply } from "../../../../tests/support/xhr";
+import type { RecordPhoto } from "@/shared/types/medicalRecord";
 import { PhotoUploader } from "./PhotoUploader";
 
 const warning = jest.fn();
@@ -15,43 +17,17 @@ jest.mock("sonner", () => ({
 }));
 
 const UPLOAD_URL = "/api/proxy/api/v1/appointments/a1/records/r1/photos";
-const ORIGINAL_XHR = globalThis.XMLHttpRequest;
+const SAVED_AFTER_PHOTO: RecordPhoto = {
+  id: "p1",
+  type: "after",
+  url: "/photos/p1.jpg",
+  thumbnail_url: "/photos/p1-thumb.jpg",
+  created_at: "2026-10-12T15:30:00Z",
+};
 const UNREADABLE_MESSAGE = "Não foi possível ler esta foto. Envie em JPEG ou PNG.";
 
-type Reply = { status: number; body?: string };
-
-let reply: Reply;
-let sentForms: FormData[];
-
-class FakeXhr {
-  status = 0;
-  responseText = "";
-  withCredentials = false;
-  timeout = 0;
-  upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  ontimeout: (() => void) | null = null;
-  private method = "";
-  private url = "";
-
-  open(method: string, url: string) {
-    this.method = method;
-    this.url = url;
-  }
-
-  getResponseHeader(): string | null {
-    return null;
-  }
-
-  send(form: FormData) {
-    sentForms.push(form);
-    const answer = this.method === "POST" && this.url === UPLOAD_URL ? reply : { status: 404 };
-    this.status = answer.status;
-    this.responseText = answer.body ?? "";
-    setTimeout(() => this.onload?.(), 0);
-  }
-}
+let reply: XhrReply;
+let sentForms: SentXhr[];
 
 function renderUploader() {
   const user = userEvent.setup();
@@ -67,15 +43,12 @@ function previewOf(position: number): HTMLElement {
 beforeEach(() => {
   warning.mockClear();
   reply = { status: 201 };
-  sentForms = [];
-  globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
+  sentForms = installFakeXhr(({ method, url }) => (method === "POST" && url === UPLOAD_URL ? reply : { status: 404 }));
 });
 
 afterEach(() => restoreImageDecoding());
 
-afterAll(() => {
-  globalThis.XMLHttpRequest = ORIGINAL_XHR;
-});
+afterAll(() => restoreXhr());
 
 describe("PhotoUploader", () => {
   it.each(["image/heic", ""])(
@@ -89,7 +62,7 @@ describe("PhotoUploader", () => {
       await user.click(await screen.findByRole("button", { name: "Enviar 1 foto(s)" }));
 
       await waitFor(() => expect(sentForms).toHaveLength(1));
-      const [sent] = sentForms[0].getAll("photos[]") as File[];
+      const [sent] = sentForms[0].form.getAll("photos[]") as File[];
       expect([sent.name, sent.type]).toEqual(["IMG_0010.jpg", "image/jpeg"]);
     },
   );
@@ -195,5 +168,14 @@ describe("PhotoUploader", () => {
     finishDecoding();
     expect(await screen.findByRole("button", { name: "Enviar 1 foto(s)" })).toBeInTheDocument();
     expect(screen.queryByText("Comprimindo imagens…")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { saved: [], shown: true },
+    { saved: [SAVED_AFTER_PHOTO], shown: false },
+  ])("com $saved.length foto(s) salva(s), o aviso de nenhuma foto do tipo aparece = $shown", ({ saved, shown }) => {
+    renderWithProviders(<PhotoUploader appointmentId="a1" recordId="r1" type="after" savedPhotos={saved} />);
+
+    expect(screen.queryByText("Nenhuma foto de depois registrada") !== null).toBe(shown);
   });
 });

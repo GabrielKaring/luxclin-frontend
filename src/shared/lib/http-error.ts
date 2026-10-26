@@ -122,6 +122,10 @@ export function isForbidden(error: unknown): boolean {
   return codeMatches(error.code, FORBIDDEN_CODE, error.status, FORBIDDEN);
 }
 
+export function isNotFound(error: unknown): boolean {
+  return error instanceof HttpLoadError && codeMatches(error.code, "NOT_FOUND", error.status, 404);
+}
+
 export function isAccessDenied(error: unknown): boolean {
   return isForbidden(error) || accessRestriction(error) !== null;
 }

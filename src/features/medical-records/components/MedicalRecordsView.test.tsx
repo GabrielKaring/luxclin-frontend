@@ -121,4 +121,18 @@ describe("MedicalRecordsView", () => {
       await screen.findByRole("button", { name: "Registrar solicitação do paciente" }),
     ).toBeInTheDocument();
   });
+
+  it("com o atendimento na página, quem só vê prontuário abre a tela de atendimento pelo Prontuário, sem buscar o registro da sessão", async () => {
+    servePatientRecord();
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="a1" />, {
+      permissions: ["patients.view", "medical-records.view"],
+    });
+
+    expect(await screen.findByRole("link", { name: "Prontuário" })).toHaveAttribute("href", "/appointments/a1/session");
+    expect(screen.queryByRole("button", { name: "Prontuário" })).not.toBeInTheDocument();
+    expect(
+      jest.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).includes("appointment_id=")),
+    ).toBe(false);
+  });
 });

@@ -209,9 +209,28 @@
   animation: lux-shimmer calc(var(--dur-celebrate) * 2.5) ease-in-out infinite;
 }
 
+@keyframes lux-draw {
+  from { stroke-dashoffset: 1 }
+  to   { stroke-dashoffset: 0 }
+}
+
+@utility lux-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: lux-draw var(--dur-celebrate) var(--ease-lux) both;
+}
+
+@utility lux-draw-late {
+  animation-delay: calc(var(--dur-celebrate) / 2);
+}
+
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
     .lux-pulse {
+      animation: none;
+    }
+
+    .lux-draw {
       animation: none;
     }
 

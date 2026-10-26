@@ -9,15 +9,17 @@ import { useUploadPhotos } from "../hooks/useMedicalRecords";
 import { PhotoUploadError } from "../lib/errors";
 import { PHOTO_TYPE_LABELS } from "../lib/photoLabels";
 import { preparePhotos, type RejectedPhoto } from "../lib/preparePhotos";
-import { PreviewPhotoGrid, SavedPhotoGrid } from "./PhotoThumbnailGrid";
+import { PreviewPhotoGrid, SavedPhotoGrid, type SavedPhotoSize } from "./PhotoThumbnailGrid";
 
 interface PhotoUploaderProps {
   appointmentId: string;
-  recordId: string;
+  recordId?: string | null;
+  resolveRecordId?: () => Promise<string>;
   type: PhotoType;
   disabled?: boolean;
   savedPhotos?: readonly RecordPhoto[];
-  showEmptyNotice?: boolean;
+  showLabel?: boolean;
+  photoSize?: SavedPhotoSize;
 }
 
 const MAX_PHOTOS = 10;
@@ -31,10 +33,12 @@ function isPhoto(file: File): boolean {
 export function PhotoUploader({
   appointmentId,
   recordId,
+  resolveRecordId,
   type,
   disabled,
   savedPhotos = [],
-  showEmptyNotice = true,
+  showLabel = true,
+  photoSize,
 }: Readonly<PhotoUploaderProps>) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -72,15 +76,34 @@ export function PhotoUploader({
     setFiles((current) => [...current, ...batch.prepared].slice(0, MAX_PHOTOS));
   }
 
-  function handleUpload() {
+  async function uploadTarget(): Promise<string | null> {
+    if (recordId) return recordId;
+    if (!resolveRecordId) return null;
+
+    try {
+      return await resolveRecordId();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Erro ao salvar o prontuário.");
+      return null;
+    }
+  }
+
+  async function handleUpload() {
     if (files.length === 0) return;
     const batch = files;
     setProgress(0);
     setError(null);
     setRejected([]);
     setPhotoErrors(new Map());
+
+    const targetId = await uploadTarget();
+    if (!targetId) {
+      setProgress(null);
+      return;
+    }
+
     upload.mutate(
-      { appointmentId, recordId, files: batch, type, onProgress: setProgress },
+      { appointmentId, recordId: targetId, files: batch, type, onProgress: setProgress },
       {
         onSuccess: () => setFiles((current) => current.filter((file) => !batch.includes(file))),
         onError: (uploadError) => {
@@ -98,11 +121,13 @@ export function PhotoUploader({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-body-sm font-medium text-neutral-800">Fotos — {PHOTO_TYPE_LABELS[type]}</span>
+      {showLabel && (
+        <span className="text-body-sm font-medium text-neutral-800">Fotos — {PHOTO_TYPE_LABELS[type]}</span>
+      )}
 
-      {savedPhotos.length > 0 && <SavedPhotoGrid photos={savedPhotos} />}
+      {savedPhotos.length > 0 && <SavedPhotoGrid photos={savedPhotos} size={photoSize} />}
 
-      {savedPhotos.length === 0 && showEmptyNotice && (
+      {savedPhotos.length === 0 && (
         <p className="text-caption">
           Nenhuma foto de {PHOTO_TYPE_LABELS[type].toLowerCase()} registrada
         </p>
@@ -161,7 +186,12 @@ export function PhotoUploader({
       )}
 
       {files.length > 0 && (
-        <Button size="sm" variant="secondary" onClick={handleUpload} disabled={disabled || preparing || upload.isPending}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void handleUpload()}
+          disabled={disabled || preparing || upload.isPending || progress !== null}
+        >
           <Upload className="size-4" />
           {error ? `Enviar novamente ${files.length} foto(s)` : `Enviar ${files.length} foto(s)`}
         </Button>

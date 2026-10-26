@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { LuxAccessDenied, LuxPageHeader } from "@/shared/ui";
+import { LuxPageHeader } from "@/shared/ui";
 import { MedicalRecordsView } from "./MedicalRecordsView";
+import { RecordsAccessDenied } from "./RecordsAccessDenied";
 
 interface MedicalRecordsScreenProps {
   patientId: string;
@@ -25,7 +26,7 @@ export function MedicalRecordsAccessDenied({ patientId }: Readonly<{ patientId: 
     <div>
       <BackToPatient patientId={patientId} />
       <LuxPageHeader title="Prontuário do paciente" />
-      <LuxAccessDenied message="Seu perfil não tem acesso ao prontuário dos pacientes. Fale com um administrador da clínica se precisar dele." />
+      <RecordsAccessDenied />
     </div>
   );
 }

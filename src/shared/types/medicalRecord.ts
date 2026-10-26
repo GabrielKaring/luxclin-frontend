@@ -24,7 +24,7 @@ export interface MedicalRecord {
   appointment_id: string;
   client_id: string;
   professional_id: string;
-  notes: string;
+  notes: string | null;
   skin_observations: string[];
   applied_products: string[];
   status: MedicalRecordStatus;
@@ -61,7 +61,7 @@ export interface TimelineEntry {
   procedure_name: string | null;
   professional_name: string | null;
   notes_summary: string | null;
-  notes: string;
+  notes: string | null;
   skin_observations: string[];
   applied_products: string[];
   status: MedicalRecordStatus;

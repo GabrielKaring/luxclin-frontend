@@ -36,3 +36,19 @@ describe("TimelineEntryCard na seleção para comparar", () => {
     expect(card).not.toHaveClass("ring-brand");
   });
 });
+
+describe("TimelineEntryCard com rascunho sem evolução", () => {
+  it("mostra que a evolução ainda não foi registrada quando a sessão vem com notes nulo", () => {
+    renderWithProviders(
+      <TimelineEntryCard
+        entry={{ ...ENTRY, status: "draft", notes: null, notes_summary: null }}
+        selected={false}
+        selectionDisabled={false}
+        onSelectedChange={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Evolução ainda não registrada")).toBeInTheDocument();
+    expect(screen.getByText("Limpeza de pele")).toBeInTheDocument();
+  });
+});
