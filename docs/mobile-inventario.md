@@ -24,7 +24,7 @@ Fim do conteúdo, a 320, 375 e 390px: no painel, o `main` termina na altura da �
 - **Caixa de seleção (`checkbox.tsx`), resolvido:** o desenho continua 16x16, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nela. Medido na matriz de permissões, nos dias de funcionamento e no aceite dos termos de `/register`, a 320, 375 e 768px.
 - **Botão "Mostrar senha" (`PasswordInput`), resolvido:** o desenho continua 32x32, e com toque a área de toque passa a ser um quadrado de 44x44 centrado nele, dentro do espaço que o campo já reserva à direita. Medido em `/login` a 320, 375 e 768px pelo mesmo toque a 21,5px do centro. Com mouse, a 1280px, nada muda.
 - **Botões de seção de `/settings` (`SettingsNav`), resolvido:** com toque, os botões passam a ter 44px de altura (eram 36). Medido no owner a 320, 375 e 768px, no admin a 375px e no profissional a 320px. Com mouse, a 1280px, continuam com 208x36.
-- **Botões do balão do tour, resolvido:** com toque, o X passa a ter 44x44 (era 32x28), com o ícone no mesmo lugar do balão, e os botões do rodapé passam a ter 44px de altura: "Prosseguir" com 92x44 (era 92x31) e "Voltar", a partir do segundo passo, com 63x44. Medido no owner a 320, 375 e 768px e no admin a 768px. Com mouse, a 1280px, continuam com 32x28, 92x31 e 63x31. O balão encostado na borda a 320px continua com a LUX-266.
+- **Botões do balão do tour, resolvido:** com toque, o X passa a ter 44x44 (era 32x28), com o ícone no mesmo lugar do balão, e os botões do rodapé passam a ter 44px de altura: "Prosseguir" com 92x44 (era 92x31) e "Voltar", a partir do segundo passo, com 63x44. Medido no owner a 320, 375 e 768px e no admin a 768px. Com mouse, a 1280px, continuam com 32x28, 92x31 e 63x31. O balão encostado na borda a 320px foi resolvido na LUX-266.
 - **Topo e navegação do portal, resolvido:** com toque, o logo do topo passa a ter 44x44 abaixo de 640px (era 20x20) e 161x44 a 768px (era 161x24), com o ícone no mesmo lugar; o nome do cliente passa a ter 107x44 (era 107x20); e os links da navegação a 768px passam a ter 44px de altura (eram 36). O topo continua com 57px de altura. Medido no cliente a 320, 375 e 768px. Com mouse, a 1280px, nada muda.
 - **Rolagem lateral do `main` no painel, resolvido:** a 320, 375 e 390px, nenhuma tela do painel rola de lado, nem o `main` nem o documento. Em `/settings`, a coluna do conteúdo da seção passa a encolher até a largura útil (288 a 320px), em vez de crescer até o conteúdo (311 na Clínica e 310 na Equipe). No cartão "Dados da clínica", "Salvar alterações" desce para baixo do título quando não cabe ao lado dele. Na Equipe, o e-mail longo (`recepcao.inventario@luxclin.app.br`) termina em reticências no cartão do usuário, com o endereço inteiro no `title`. Na Permissões, a matriz rola dentro do próprio quadro (685 para 286 a 320, 341 a 375 e 356 a 390), e o `main` deixa de rolar (era 703); ver "Rolagens horizontais aceitas". No prontuário, "Adicionar alerta" desce para baixo do título do cartão de alertas quando não cabe ao lado dele, e o e-mail do paciente quebra dentro do cartão do paciente, o mesmo de `/patients/[id]`. Medido nos quatro papéis de equipe a 320, 375, 390 e 768px: `main` e documento sem rolagem lateral e nenhum conteúdo para fora do seu quadro. Com mouse, a 1280px, nada muda: título e botão continuam na mesma linha nos dois cartões, e o e-mail do paciente cabe numa linha. A 1024px, o cartão "Dados da clínica" também continua com o título e o botão na mesma linha.
 - **Cartão do paciente em `/patients/[id]`, resolvido:** antes, com o paciente ativo, a nota "Inative o paciente para poder excluí-lo." alargava a caixa de ações do cartão para 759px, e o `main` rolava de lado a 640, 700 e 768px (800) e a 1024px (812 para 784). Com o paciente inativo, a caixa com "Excluir paciente" tinha 606px a 640px, e o `main` rolava de lado (647 para 640). Agora a nota não conta na largura da caixa, que fica com a largura dos botões (557px com a nota), e a caixa nunca passa da largura do cartão: quando não cabe numa linha, os botões quebram dentro dela. A coluna do nome tem no mínimo 256px de 640px para cima, e a caixa de ações só sobe para o lado do nome quando sobra esse espaço; senão fica embaixo, com a linha inteira do cartão. Sem esse mínimo, a caixa subia para o lado do nome e espremia a coluna até 17px, com o e-mail quebrado letra a letra e o nome por cima dos botões. Medido no owner e no admin, com toque e com mouse, a 320, 375, 639, 640, 700, 768, 900, 1024, 1100 e 1280px, com o paciente ativo, com o paciente inativo (resposta ajustada no navegador) e no prontuário: `main` e documento sem rolagem lateral, nenhum texto da coluna do nome por cima dos botões nem fora da coluna, e a nota inteira, numa linha, dentro da caixa e do cartão. Com o paciente ativo, a caixa fica embaixo do nome de 320 a 1100px (coluna do nome de 154 a 734px) e ao lado dele a 1280px (coluna de 273px, e-mail numa linha). Com o paciente inativo, fica embaixo em todas as larguras. No prontuário, com "Exportar PDF", nada muda: o botão fica ao lado do nome de 640px para cima, com a coluna de 318 a 694px.
@@ -35,10 +35,12 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 ### LUX-266: entrada e primeiro acesso
 
-- `/login`: links "Esqueci a senha" (99x20) e "Sou paciente" (167x16) abaixo de 44 de altura.
-- Todas as telas com o `AuthLayout` (`/login`, `/register`, `/register/patient`, `/forgot-password`, `/reset-password`, `/register/patient/confirm`): links do rodapé "Termos", "Privacidade" e "Ajuda" com 16px de altura.
-- `/forgot-password`, `/reset-password` e `/register/patient/confirm`: link "Voltar para o login" com 112x16.
-- Tour de configuração (abre sozinho no painel, nos quatro papéis de equipe): a 320px o balão encosta na borda direita. Ver a seção própria abaixo.
+- **Link do topo das telas de entrada (`AuthLayout`), resolvido:** abaixo de 1024px, o topo mostra só o logo, e o link que dividia a linha com ele ("Cadastre sua clínica", "Entrar" ou "Voltar para o login") desce, centralizado, para logo abaixo do formulário. No login, a ordem abaixo do formulário é "Ainda não tem conta? Cadastre sua clínica" e depois "Sou paciente — criar conta". Nos avisos do cadastro de paciente ("Use o link da sua clínica" em `/register/patient` sem o parâmetro `clinic` e "Link não vale mais" em `/register/patient/confirm`), o link do topo não desce, porque o aviso já tem "Já tenho conta — entrar" (280x44 a 320): fica um link só para o login. A partir de 1024px, o link continua no topo à direita nessas telas também. Medido com toque a 320, 375, 390 e 768px em `/login`, `/register`, `/register/patient`, `/register/patient/confirm`, `/forgot-password` e `/reset-password`. Com mouse, a 1280px, nada muda: o link continua no topo à direita e "Sou paciente" logo abaixo do formulário, nas mesmas posições.
+- **Links das telas de entrada com toque, resolvido:** em `/login`, "Esqueci a senha" passa a ter 99x44 (era 99x20), "Sou paciente" 167x44 (era 167x16) e "Cadastre sua clínica" 125x44 (era 125x16). "Voltar para o login" passa a ter 112x44 (era 112x16) e "Entrar" de `/register` e `/register/patient` 44x44 (era 38x16). No rodapé de todas as telas com o `AuthLayout`, "Termos" passa a ter 44x44 (era 42x16), "Privacidade" 68x44 (era 68x16) e "Ajuda" 44x44 (era 33x16), e o rodapé continua numa linha a 320px, com o texto do copyright centralizado na mesma altura do texto dos links. Medido a 320, 375, 390 e 768px. Com mouse, a 768 e a 1280px, os links continuam com 16px de altura e "Esqueci a senha" com 20px. Os links "Termos de uso" e "Política de privacidade" do aceite em `/register` continuam em frase.
+- **Botão principal a 375x667, resolvido:** abaixo de 1024px, o respiro vertical em volta do formulário diminuiu de 32 para 24px, para que o login, com os links de 44px, caiba na tela sem rolar. O botão principal termina a 452px em `/login`, 433px em `/forgot-password`, 500px em `/reset-password` e 489px em `/set-password` (as duas últimas com token de teste, para mostrar o formulário). No cadastro, o botão é alcançável rolando.
+- **Rolagem horizontal, resolvido:** a 320, 375 e 390px, nenhuma das 11 rotas públicas rola de lado (documento com `scrollWidth` igual à largura).
+- **Primeiro acesso, resolvido:** na etapa de preferências, "Abre às" e "Fecha às" ficam um embaixo do outro abaixo de 640px, como o endereço da etapa da clínica. O primeiro acesso com token não foi aberto no navegador, porque o backend local não respondia na medição.
+- **Balão do tour a 320px, resolvido:** o balão passa a ter 300px, de 10 a 310, com 10px de margem dos dois lados (era 310px, de 10 a 320). A 375 e a 768px continua com 320px, nas mesmas posições. Medido com o driver.js e o estilo do balão do app, com o alvo no lugar do menu, da ajuda e de um item do menu lateral. O painel com sessão não foi aberto, porque o backend local não respondia na medição.
 
 ### LUX-267: agenda, pacientes e prontuário
 
@@ -72,8 +74,7 @@ Abre sozinho no painel para os quatro papéis de equipe e volta a cada carga de 
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional, receptionist | Balão de 310px encostado na borda direita (10 a 320), sem margem desse lado. | LUX-266 |
-| 375, 768 | owner, admin, professional, receptionist | Nenhuma. | LUX-266 |
+| 320, 375, 768 | owner, admin, professional, receptionist | Nenhuma. | LUX-266 |
 
 Com toque, o X tem 44x44 e os botões do rodapé têm 44px de altura em todas as larguras (ver o resumo da base responsiva).
 
@@ -91,9 +92,7 @@ Com sessão, a recepcionista vai para `/dashboard` e o cliente para `/portal` em
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | "Esqueci a senha" 99x20; "Sou paciente" 167x16; rodapé "Termos" 42x16, "Privacidade" 68x16, "Ajuda" 33x16. Link "Cadastre sua clínica" em frase (125x16). | LUX-266 |
-| 375 | visitante | As mesmas da 320. | LUX-266 |
-| 768 | visitante | As mesmas da 320. | LUX-266 |
+| 320, 375, 768 | visitante | Nenhuma. | LUX-266 |
 
 Com sessão, `owner`, `admin`, `professional` e `receptionist` vão para `/dashboard`; `client` vai para `/portal`.
 
@@ -101,9 +100,7 @@ Com sessão, `owner`, `admin`, `professional` e `receptionist` vão para `/dashb
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | Rodapé com 16px de altura. Links "Entrar", "Termos de uso" e "Política de privacidade" em frase. A caixa de aceite dos termos tem área de toque de 44x44 (ver o resumo da base responsiva). | LUX-266 |
-| 375 | visitante | As mesmas da 320. | LUX-266 |
-| 768 | visitante | As mesmas da 320. | LUX-266 |
+| 320, 375, 768 | visitante | Nenhuma. Links "Termos de uso" e "Política de privacidade" em frase. A caixa de aceite dos termos tem área de toque de 44x44 (ver o resumo da base responsiva). | LUX-266 |
 
 ### `/register/patient`
 
@@ -111,9 +108,7 @@ Medida com o id da clínica do seeder no parâmetro `clinic`.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | Rodapé com 16px de altura. Link "Entrar" em frase. | LUX-266 |
-| 375 | visitante | As mesmas da 320. | LUX-266 |
-| 768 | visitante | As mesmas da 320. | LUX-266 |
+| 320, 375, 768 | visitante | Nenhuma. | LUX-266 |
 
 ### `/register/patient/confirm`
 
@@ -121,9 +116,7 @@ Sem token: tela "Link não vale mais".
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | "Voltar para o login" 112x16; rodapé com 16px de altura. | LUX-266 |
-| 375 | visitante | As mesmas da 320. | LUX-266 |
-| 768 | visitante | As mesmas da 320. | LUX-266 |
+| 320, 375, 768 | visitante | Nenhuma. | LUX-266 |
 
 Com sessão, os papéis de equipe vão para `/dashboard` e o cliente para `/portal`.
 
@@ -133,9 +126,7 @@ Abre com e sem sessão.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante, receptionist, client | "Voltar para o login" 112x16; rodapé com 16px de altura. | LUX-266 |
-| 375 | visitante, receptionist, client | As mesmas da 320. | LUX-266 |
-| 768 | visitante, receptionist, client | As mesmas da 320. | LUX-266 |
+| 320, 375, 768 | visitante, receptionist, client | Nenhuma. | LUX-266 |
 
 ### `/reset-password`
 
@@ -143,9 +134,7 @@ Sem token: tela "Link não vale mais". Abre com e sem sessão.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante, owner, admin, professional, receptionist, client | "Voltar para o login" 112x16; rodapé com 16px de altura. | LUX-266 |
-| 375 | visitante, owner, admin, professional, receptionist, client | As mesmas da 320. | LUX-266 |
-| 768 | visitante, owner, admin, professional, receptionist, client | As mesmas da 320. | LUX-266 |
+| 320, 375, 768 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
 
 ### `/set-password`
 
@@ -153,9 +142,7 @@ Sem token: cartão "Link inválido. Solicite um novo convite."
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | Nenhuma. | LUX-266 |
-| 375 | visitante | Nenhuma. | LUX-266 |
-| 768 | visitante | Nenhuma. | LUX-266 |
+| 320, 375, 768 | visitante | Nenhuma. | LUX-266 |
 
 ### `/confirm-email-change`
 
@@ -163,17 +150,13 @@ Sem token. Abre com e sem sessão.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
-| 375 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
-| 768 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
+| 320, 375, 768 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
 
 ### `/session-unavailable`
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
-| 375 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
-| 768 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
+| 320, 375, 768 | visitante, owner, admin, professional, receptionist, client | Nenhuma. | LUX-266 |
 
 ### `/onboarding`
 
@@ -181,9 +164,7 @@ Sem token: cartão "Abra o link que enviamos por e-mail". Com sessão de clínic
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | visitante | Nenhuma. | LUX-266 |
-| 375 | visitante | Nenhuma. | LUX-266 |
-| 768 | visitante | Nenhuma. | LUX-266 |
+| 320, 375, 768 | visitante | Nenhuma. | LUX-266 |
 
 ## Painel
 
