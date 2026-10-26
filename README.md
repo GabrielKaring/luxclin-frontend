@@ -36,6 +36,9 @@ cp .env.example .env.local
 # Edite .env.local com suas configurações
 # API_URL é o endereço da API, lido só no servidor; sem ela, fora de produção, vale http://localhost:8000
 # SENTRY_DSN e NEXT_PUBLIC_SENTRY_DSN são opcionais; vazias, nada vai ao Sentry
+# NEXT_PUBLIC_REVERB_KEY, _HOST, _PORT e _SCHEME ligam o aviso em tempo real; no Sail do backend,
+# luxclin-local-key, localhost, a FORWARD_REVERB_PORT do .env do backend (8080 por padrão, outra
+# numa worktree) e http. Sem a chave ou sem o host, a tela consulta a cada 15s
 
 # 4. Suba o servidor de desenvolvimento
 npm run dev

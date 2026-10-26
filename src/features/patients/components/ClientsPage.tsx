@@ -22,6 +22,7 @@ import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { useClients } from "../hooks/useClients";
 import { ClientCardList } from "./ClientCardList";
+import { ClientExportAction } from "./ClientExportAction";
 import { ClientsEmptyState } from "./ClientsEmptyState";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ClientRow } from "./ClientRow";
@@ -46,6 +47,7 @@ export function ClientsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
   const canCreate = useCan("patients.create");
+  const canExport = useCan("patients.export");
   const listsWholeClinic = useCan("patients.view");
   const hasFullAccess = useCan("medical-records.full-access");
   const attendedOnly = !listsWholeClinic && !hasFullAccess;
@@ -70,11 +72,16 @@ export function ClientsPage() {
             : "Cadastre, busque e gerencie os pacientes da clínica"
         }
         actions={
-          canCreate && (
-            <Button disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
-              <UserPlus className="size-4" />
-              Novo paciente
-            </Button>
+          (canExport || canCreate) && (
+            <>
+              {canExport && <ClientExportAction />}
+              {canCreate && (
+                <Button disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
+                  <UserPlus className="size-4" />
+                  Novo paciente
+                </Button>
+              )}
+            </>
           )
         }
       />

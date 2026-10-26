@@ -36,7 +36,9 @@ Três estágios, todos sobre a mesma base:
   `.git`, `.github` e a configuração de Jest e Sonar: nenhum `.env` local entra na imagem.
 - **O build não precisa de `API_URL`.** O endereço da API é lido em runtime
   ([documento 2](02-bff-proxy-api.md#o-endereço-da-api-api_url-lida-em-runtime)), e a mesma imagem
-  serve a qualquer ambiente.
+  serve a qualquer ambiente. A ressalva são as variáveis `NEXT_PUBLIC_*`, embutidas no build: o
+  host e a chave do Reverb ficam presos à imagem
+  ([aviso em tempo real no build](#aviso-em-tempo-real-no-build)).
 
 Para gerar e rodar a imagem localmente:
 
@@ -101,7 +103,8 @@ tag só: o SHA completo do commit. Não existe tag `latest`; a VPS só conhece a
 grava. Os labels `org.opencontainers.image.source` e `org.opencontainers.image.revision` apontam o
 repositório e o commit. O passo passa ao build as variáveis do Sentry como `build-args` e o
 `SENTRY_AUTH_TOKEN` como build secret; sem elas o build não envia nada
-([documento 11](11-observabilidade.md#source-maps-no-build)).
+([documento 11](11-observabilidade.md#source-maps-no-build)). As quatro `NEXT_PUBLIC_REVERB_*`
+também vão como `build-args` ([aviso em tempo real no build](#aviso-em-tempo-real-no-build)).
 
 ### O `web.env` a partir do secret `WEB_ENV`
 
@@ -164,6 +167,28 @@ versão mais velha.
 
 O último passo, `Remover a chave`, roda sempre e apaga o diretório do SSH no `RUNNER_TEMP`.
 
+### Aviso em tempo real no build
+
+A tela de Pacientes recebe o fim da exportação pelo websocket do Reverb, que o navegador abre direto
+na API. As quatro `NEXT_PUBLIC_REVERB_*` são variáveis do repositório, passadas como build args no
+`deploy.yml` e declaradas como `ARG` no estágio `build` do `Dockerfile`, do mesmo jeito que o
+`NEXT_PUBLIC_SENTRY_DSN`. O `src/shared/lib/realtime.ts` lê as quatro.
+
+| Variável | Produção | Desenvolvimento (`.env.local`) | Sem valor |
+|---|---|---|---|
+| `NEXT_PUBLIC_REVERB_KEY` | a `REVERB_APP_KEY` do backend | `luxclin-local-key` | aviso desligado |
+| `NEXT_PUBLIC_REVERB_HOST` | `api.luxclin.app.br` | `localhost` | aviso desligado |
+| `NEXT_PUBLIC_REVERB_PORT` | `443` | a `FORWARD_REVERB_PORT` do `.env` do backend: `8080` por padrão, outra numa worktree | `80` em `ws`, `443` em `wss` |
+| `NEXT_PUBLIC_REVERB_SCHEME` | `https` | `http` | `https` |
+
+- **Entram no build.** O valor fica embutido no JavaScript do navegador e não é lido em runtime:
+  mudar qualquer uma das quatro pede uma imagem nova. Não vão no `WEB_ENV`.
+- **A chave anda com o backend.** Trocar a `REVERB_APP_KEY` pede publicar o front junto, com a
+  `NEXT_PUBLIC_REVERB_KEY` nova; até lá, o websocket do front é recusado.
+- **O primeiro release com o botão "Exportar pacientes" precisa delas definidas.** Sem a chave ou
+  sem o host, o front não conecta: a exportação continua funcionando, mas a tela só sabe do fim
+  pela consulta ao pedido a cada 15s.
+
 ### Secrets e variáveis do repositório
 
 | Nome | Tipo | Conteúdo |
@@ -180,6 +205,10 @@ O último passo, `Remover a chave`, roda sempre e apaga o diretório do SSH no `
 | `NEXT_PUBLIC_SENTRY_DSN` | variável, opcional | DSN do navegador, build arg ([documento 11](11-observabilidade.md#variáveis-e-secrets)) |
 | `SENTRY_ORG` | variável, opcional | organização do Sentry, build arg |
 | `SENTRY_PROJECT` | variável, opcional | projeto do Sentry, build arg |
+| `NEXT_PUBLIC_REVERB_KEY` | variável | chave do app no Reverb, a `REVERB_APP_KEY` do backend, build arg ([aviso em tempo real](#aviso-em-tempo-real-no-build)) |
+| `NEXT_PUBLIC_REVERB_HOST` | variável | host do websocket, `api.luxclin.app.br`, build arg |
+| `NEXT_PUBLIC_REVERB_PORT` | variável | porta do websocket, `443`, build arg |
+| `NEXT_PUBLIC_REVERB_SCHEME` | variável | `https`, build arg |
 
 ## O que o front não faz
 
