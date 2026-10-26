@@ -1,6 +1,10 @@
 const RETRYABLE_CLIENT_STATUS = new Set([408, 429]);
 
+export const NO_CONTENT = 204;
+
 export const FORBIDDEN = 403;
+
+export const NOT_FOUND = 404;
 
 export const CONFLICT = 409;
 

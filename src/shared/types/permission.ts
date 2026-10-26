@@ -13,6 +13,7 @@ export type PermissionKey =
   | "patients.edit"
   | "patients.delete"
   | "patients.view-identity"
+  | "patients.export"
   | "financial.view-reports"
   | "financial.view-own-commissions"
   | "dashboard.view"

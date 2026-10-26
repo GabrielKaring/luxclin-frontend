@@ -150,6 +150,27 @@ describe("ClientsPage", () => {
     expect(within(card).getByText("ana@exemplo.com")).toBeInTheDocument();
   });
 
+  it("oferece Exportar pacientes no cabeçalho a quem tem patients.export", async () => {
+    mockFetch([
+      { path: "/api/v1/clients?", body: emptyPage },
+      { path: "/api/v1/clients/exports/latest", status: 204 },
+    ]);
+
+    renderWithProviders(<ClientsPage />, { permissions: ["patients.view", "patients.export"] });
+
+    expect(await screen.findByRole("button", { name: "Exportar pacientes" })).toBeInTheDocument();
+  });
+
+  it("sem patients.export não mostra Exportar pacientes nem consulta exportações", async () => {
+    const calls = mockFetch([{ path: "/api/v1/clients?", body: emptyPage }]);
+
+    renderWithProviders(<ClientsPage />, { permissions: ["patients.view", "patients.create"] });
+
+    await screen.findByRole("button", { name: /Novo paciente/ });
+    expect(screen.queryByRole("button", { name: "Exportar pacientes" })).not.toBeInTheDocument();
+    expect(calls.some((call) => call.url.includes("/clients/export"))).toBe(false);
+  });
+
   it("mostra a lupa da busca em neutral-500", async () => {
     mockFetch([{ path: "/api/v1/clients?", body: emptyPage }]);
 
