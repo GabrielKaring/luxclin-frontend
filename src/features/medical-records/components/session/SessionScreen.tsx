@@ -6,7 +6,7 @@ import { useAppointment } from "@/shared/hooks/useAppointment";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
 import { isOpen } from "@/shared/lib/appointments/eligibility";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
-import { codeMatches, failureMessage, HttpLoadError, isForbidden } from "@/shared/lib/http-error";
+import { failureMessage, isForbidden, isNotFound } from "@/shared/lib/http-error";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
@@ -19,6 +19,7 @@ import {
   LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
+import { commissionRecipient } from "../../lib/commissionRecipient";
 import { SessionAlerts } from "./SessionAlerts";
 import { SessionHeader } from "./SessionHeader";
 import { SessionLastVisit } from "./SessionLastVisit";
@@ -34,10 +35,6 @@ const SESSION_COLUMN = "mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6";
 
 const INK_ACTION =
   "w-full bg-ink-text text-ink hover:bg-ink-text/90 focus-visible:ring-ink-text focus-visible:ring-offset-ink sm:w-auto";
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof HttpLoadError && codeMatches(error.code, "NOT_FOUND", error.status, 404);
-}
 
 function withoutAttendance(appointment: Appointment): boolean {
   return appointment.status === "cancelled" || appointment.status === "no_show";
@@ -78,7 +75,7 @@ function SessionContent({ appointment, usesCommission }: Readonly<SessionContent
       <SessionSummary
         appointment={appointment}
         record={finalized}
-        usesCommission={usesCommission}
+        commissionFor={commissionRecipient(appointment, usesCommission)}
         agendaHref={agendaHref}
       />
     );

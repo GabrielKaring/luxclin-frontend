@@ -26,7 +26,7 @@ export type DraftSeal =
   | { status: "locked" }
   | { status: "failed" };
 
-export const AUTOSAVE_DELAY_MS = 1500;
+const AUTOSAVE_DELAY_MS = 1500;
 
 function isConflict(error: unknown): boolean {
   return errorCode(error) === "RESOURCE_CONFLICT";

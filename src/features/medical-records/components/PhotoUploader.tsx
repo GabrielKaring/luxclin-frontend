@@ -18,7 +18,6 @@ interface PhotoUploaderProps {
   type: PhotoType;
   disabled?: boolean;
   savedPhotos?: readonly RecordPhoto[];
-  showEmptyNotice?: boolean;
   showLabel?: boolean;
   photoSize?: SavedPhotoSize;
 }
@@ -38,7 +37,6 @@ export function PhotoUploader({
   type,
   disabled,
   savedPhotos = [],
-  showEmptyNotice = true,
   showLabel = true,
   photoSize,
 }: Readonly<PhotoUploaderProps>) {
@@ -129,7 +127,7 @@ export function PhotoUploader({
 
       {savedPhotos.length > 0 && <SavedPhotoGrid photos={savedPhotos} size={photoSize} />}
 
-      {savedPhotos.length === 0 && showEmptyNotice && (
+      {savedPhotos.length === 0 && (
         <p className="text-caption">
           Nenhuma foto de {PHOTO_TYPE_LABELS[type].toLowerCase()} registrada
         </p>

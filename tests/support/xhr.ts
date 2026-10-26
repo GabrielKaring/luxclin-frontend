@@ -12,7 +12,6 @@ export interface SentXhr {
 
 const ORIGINAL_XHR = globalThis.XMLHttpRequest;
 
-// Responde na volta seguinte do laço, sem rede. Não emite progresso de upload nem dispara onerror/ontimeout.
 export function installFakeXhr(answer: (request: { method: string; url: string }) => XhrReply): SentXhr[] {
   const sent: SentXhr[] = [];
 

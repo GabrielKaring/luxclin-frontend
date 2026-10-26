@@ -31,11 +31,11 @@ function FinalizedCheck() {
 interface SessionSummaryProps {
   appointment: Appointment;
   record: MedicalRecord;
-  usesCommission: boolean;
+  commissionFor?: string;
   agendaHref: string;
 }
 
-export function SessionSummary({ appointment, record, usesCommission, agendaHref }: Readonly<SessionSummaryProps>) {
+export function SessionSummary({ appointment, record, commissionFor, agendaHref }: Readonly<SessionSummaryProps>) {
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -62,12 +62,10 @@ export function SessionSummary({ appointment, record, usesCommission, agendaHref
 
       <TimelinePhotoStrip photos={photos} onOpen={() => setGalleryOpen(true)} />
 
-      {usesCommission && (
+      {commissionFor !== undefined && (
         <p className="text-body-sm break-words text-neutral-800">
           Comissão lançada para{" "}
-          <span className="font-medium">
-            {appointment.professional_name || "a profissional do atendimento"}
-          </span>
+          <span className="font-medium">{commissionFor}</span>
         </p>
       )}
 

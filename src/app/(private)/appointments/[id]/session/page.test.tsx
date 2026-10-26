@@ -308,7 +308,6 @@ function serveSession({ status, alerts = () => ({ status: 200, body: { data: [] 
       timelineRequests.push(url.searchParams);
       const rows = sessions();
       if (rows === "falha") return fakeResponse(500, { message: "Erro interno." });
-      // Não reproduz o desempate do backend por created_at entre sessões no mesmo horário.
       const sorted = [...rows].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
       const perPage = Math.max(1, Math.min(Number(url.searchParams.get("per_page") ?? 15), 20));
       const page = Number(url.searchParams.get("page") ?? 1);

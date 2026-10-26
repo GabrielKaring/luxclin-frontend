@@ -9,6 +9,7 @@ import type { Appointment } from "@/shared/types/appointment";
 import type { MedicalRecord, PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
 import { useLeaveWarning } from "../../hooks/useLeaveWarning";
 import { useClinicProductVocabulary, usePatientProductHistory } from "../../hooks/useMedicalRecords";
+import { commissionRecipient } from "../../lib/commissionRecipient";
 import { mergeProductSuggestions, productSuggestions } from "../../lib/productSuggestions";
 import { useRecordAutosave } from "../../hooks/useRecordAutosave";
 import { saveRecordSchema, type SaveRecordSchema } from "../../schemas";
@@ -100,9 +101,7 @@ export function SessionRecordEditor({
   const editable = writable && canUpdate && (Boolean(autosave.recordId) || canCreate);
   const photosDisabled = !writable || !canCreate;
   const finalizedRecordId = record?.status === "finalized" ? record.id : null;
-  const commissionFor = usesCommission
-    ? appointment.professional_name || "a profissional do atendimento"
-    : undefined;
+  const commissionFor = commissionRecipient(appointment, usesCommission);
 
   const { data: clinicProducts } = useClinicProductVocabulary(editable);
   const { data: patientHistory } = usePatientProductHistory(appointment.patient_id, appointment.id, editable);

@@ -3,13 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { codeMatches, failureMessage, HttpLoadError } from "@/shared/lib/http-error";
+import { failureMessage, isNotFound } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
 import { useAppointment } from "@/shared/hooks/useAppointment";
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof HttpLoadError && codeMatches(error.code, "NOT_FOUND", error.status, 404);
-}
 
 function warnLinkFailure(error: unknown) {
   if (isNotFound(error)) {

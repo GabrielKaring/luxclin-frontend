@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { bigFile, failDrawing, restoreImageDecoding, stubImageDecoding } from "../../../../tests/support/image";
 import { installFakeXhr, restoreXhr, type SentXhr, type XhrReply } from "../../../../tests/support/xhr";
+import type { RecordPhoto } from "@/shared/types/medicalRecord";
 import { PhotoUploader } from "./PhotoUploader";
 
 const warning = jest.fn();
@@ -16,6 +17,13 @@ jest.mock("sonner", () => ({
 }));
 
 const UPLOAD_URL = "/api/proxy/api/v1/appointments/a1/records/r1/photos";
+const SAVED_AFTER_PHOTO: RecordPhoto = {
+  id: "p1",
+  type: "after",
+  url: "/photos/p1.jpg",
+  thumbnail_url: "/photos/p1-thumb.jpg",
+  created_at: "2026-10-12T15:30:00Z",
+};
 const UNREADABLE_MESSAGE = "Não foi possível ler esta foto. Envie em JPEG ou PNG.";
 
 let reply: XhrReply;
@@ -160,5 +168,14 @@ describe("PhotoUploader", () => {
     finishDecoding();
     expect(await screen.findByRole("button", { name: "Enviar 1 foto(s)" })).toBeInTheDocument();
     expect(screen.queryByText("Comprimindo imagens…")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { saved: [], shown: true },
+    { saved: [SAVED_AFTER_PHOTO], shown: false },
+  ])("com $saved.length foto(s) salva(s), o aviso de nenhuma foto do tipo aparece = $shown", ({ saved, shown }) => {
+    renderWithProviders(<PhotoUploader appointmentId="a1" recordId="r1" type="after" savedPhotos={saved} />);
+
+    expect(screen.queryByText("Nenhuma foto de depois registrada") !== null).toBe(shown);
   });
 });

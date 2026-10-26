@@ -23,8 +23,6 @@ export const finalizeRecordSchema = saveRecordSchema.extend({
     .max(NOTES_MAX_LENGTH, NOTES_MAX_MESSAGE),
 });
 
-export type FinalizeRecordSchema = z.infer<typeof finalizeRecordSchema>;
-
 export const addendumSchema = z.object({
   notes: z
     .string()

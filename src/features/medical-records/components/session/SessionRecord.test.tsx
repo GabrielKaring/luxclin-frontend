@@ -73,9 +73,6 @@ function serveRecordApi({ record = null, history = [], clinicProducts = ["Ácido
   const holding = new Set<string>();
   const reads = { failing: false };
 
-  // Grava o corpo do PUT por inteiro, como o backend que anula o campo omitido; não valida tamanho nem formato.
-  // Lê o estado ao receber a requisição: a resposta segurada devolve o registro daquele instante, como uma leitura já feita no banco.
-  // A linha do tempo sem appointment_id devolve o registro deste atendimento e o histórico dado, sem paginar nem ordenar por data.
   function answer(method: string, path: string, query: URLSearchParams, body: unknown): Response {
     if (method === "GET" && path === `${API}/clients/c1/timeline`) {
       timelineQueries.push(query);
