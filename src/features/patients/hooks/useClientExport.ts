@@ -2,13 +2,14 @@
 
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { api, errorBody, parseApiError } from "@/shared/api";
 import { FORBIDDEN, NOT_FOUND, NO_CONTENT, TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { navigateToExternal } from "@/shared/lib/navigation";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { ClientExport, ClientExportStatus } from "@/shared/types/client-export";
+import { type ClientExportFinished, useClientExportFinished } from "./useClientExportFinished";
 
 type ExportState = Pick<ClientExport, "id" | "status"> & Partial<Pick<ClientExport, "download_url">>;
 
@@ -112,6 +113,16 @@ export function useClientExport() {
     refetchInterval: POLL_INTERVAL_MS,
     staleTime: 0,
   });
+
+  useClientExportFinished(
+    useCallback(
+      (event: ClientExportFinished) => {
+        if (event.id !== trackedId) return;
+        void queryClient.refetchQueries({ queryKey: ["client-exports", event.id], exact: true });
+      },
+      [trackedId, queryClient]
+    )
+  );
 
   const download = useMutation<void, Error, string>({
     mutationFn: (id) => openExport(queryClient, id),

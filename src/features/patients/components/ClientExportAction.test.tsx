@@ -4,11 +4,71 @@ import { Toaster } from "sonner";
 import { navigateToExternal } from "@/shared/lib/navigation";
 import { TanstackProvider } from "@/shared/providers/tanstack-provider";
 import type { FetchCall } from "../../../../tests/support/fetch";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { fakeResponse, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ClientExportAction } from "./ClientExportAction";
 
 jest.mock("../../../shared/lib/navigation",() => ({ navigateToExternal: jest.fn() }));
+
+type ChannelAuthorization = { auth: string } | null;
+
+type Authorizer = (channel: { name: string }) => {
+  authorize: (socketId: string, callback: (error: Error | null, data: ChannelAuthorization) => void) => void;
+};
+
+class MockEcho {
+  static readonly instances: MockEcho[] = [];
+
+  subscribed: string[] = [];
+  left: string[] = [];
+  authorizations: Promise<ChannelAuthorization>[] = [];
+  private listeners = new Map<string, (payload: unknown) => void>();
+
+  constructor(private readonly options: { authorizer: Authorizer }) {
+    MockEcho.instances.push(this);
+  }
+
+  static current(): MockEcho | undefined {
+    return MockEcho.instances.at(-1);
+  }
+
+  reset() {
+    this.subscribed = [];
+    this.left = [];
+    this.authorizations = [];
+    this.listeners.clear();
+  }
+
+  private(name: string) {
+    this.subscribed.push(name);
+    this.authorizations.push(
+      new Promise((resolve) =>
+        this.options.authorizer({ name: `private-${name}` }).authorize("socket-1", (_error, data) => resolve(data)),
+      ),
+    );
+    const channel = {
+      listen: (event: string, callback: (payload: unknown) => void) => {
+        this.listeners.set(`${name}|${event}`, callback);
+        return channel;
+      },
+    };
+    return channel;
+  }
+
+  leave(name: string) {
+    this.left.push(name);
+    for (const key of [...this.listeners.keys()]) {
+      if (key.startsWith(`${name}|`)) this.listeners.delete(key);
+    }
+  }
+
+  emit(name: string, event: string, payload: unknown) {
+    this.listeners.get(`${name}|${event}`)?.(payload);
+  }
+}
+
+jest.mock("laravel-echo", () => ({ __esModule: true, default: MockEcho }));
+jest.mock("pusher-js", () => ({ __esModule: true, default: jest.fn() }));
 
 const LATEST_PATH = "/api/proxy/api/v1/clients/exports/latest";
 const REQUEST_PATH = "/api/proxy/api/v1/clients/export";
@@ -324,5 +384,146 @@ describe("ClientExportAction acompanhando o pedido", () => {
     expect(lookups(calls)).toBe(2);
     expect(screen.getByRole("button", { name: "Preparando exportação..." })).toBeDisabled();
     expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+  });
+});
+
+describe("ClientExportAction com o aviso em tempo real", () => {
+  const ME_PATH = "/api/proxy/api/v1/me";
+  const AUTH_PATH = "/api/proxy/api/v1/broadcasting/auth";
+  const FINISHED_EVENT = ".clients.export.finished";
+
+  function routes(exportStatus: () => string) {
+    return [
+      { path: ME_PATH, body: { data: { id: "u1", name: "Ana" } } },
+      { path: LATEST_PATH, status: 204 },
+      { method: "POST", path: REQUEST_PATH, status: 202, body: accepted },
+      {
+        path: EXPORT_PATH,
+        body: () => exportBody(exportStatus(), exportStatus() === "ready" ? "https://r2.example/pelo-evento.csv" : null),
+      },
+    ];
+  }
+
+  function authorizeOnlyOwnChannel() {
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).endsWith(AUTH_PATH)) return answered(input, init);
+      const { socket_id, channel_name } = JSON.parse(String(init?.body)) as Record<string, string>;
+      const own = init?.method === "POST" && socket_id === "socket-1" && channel_name === "private-users.u1";
+      return own ? fakeResponse(200, { auth: "app-key:assinatura" }) : fakeResponse(403, { code: "FORBIDDEN" });
+    }) as typeof fetch;
+  }
+
+  async function subscribedEcho() {
+    await waitFor(() => expect(MockEcho.current()?.subscribed).toEqual(["users.u1"]));
+    return MockEcho.current() as MockEcho;
+  }
+
+  async function requestAndWaitPreparing(calls: FetchCall[]) {
+    await userEvent.click(await screen.findByRole("button", { name: "Exportar pacientes" }));
+    await screen.findByRole("button", { name: "Preparando exportação..." });
+    await waitFor(() => expect(lookups(calls)).toBe(1));
+  }
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_REVERB_KEY = "app-key";
+    process.env.NEXT_PUBLIC_REVERB_HOST = "ws.example";
+    MockEcho.instances.forEach((echo) => echo.reset());
+  });
+
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_REVERB_KEY;
+    delete process.env.NEXT_PUBLIC_REVERB_HOST;
+  });
+
+  it("assina só o canal do próprio usuário, autorizado pelo proxy com socket_id e channel_name", async () => {
+    mockFetch(routes(() => "pending"));
+    authorizeOnlyOwnChannel();
+    renderAction();
+
+    const echo = await subscribedEcho();
+
+    await expect(echo.authorizations[0]).resolves.toEqual({ auth: "app-key:assinatura" });
+  });
+
+  it("com o pedido corrente pronto pelo evento baixa uma vez e avisa Exportação pronta", async () => {
+    let status = "pending";
+    const calls = mockFetch(routes(() => status));
+    renderAction();
+    await requestAndWaitPreparing(calls);
+    const echo = await subscribedEcho();
+
+    status = "ready";
+    act(() => echo.emit("users.u1", FINISHED_EVENT, { id: "e1", status: "ready" }));
+
+    expect(await screen.findByText("Exportação pronta")).toBeInTheDocument();
+    expect(navigateToExternal).toHaveBeenCalledTimes(1);
+    expect(navigateToExternal).toHaveBeenCalledWith("https://r2.example/pelo-evento.csv");
+    expect(screen.getByRole("button", { name: "Exportar pacientes" })).toBeEnabled();
+  });
+
+  it("com o pedido corrente falho pelo evento avisa a falha com Tentar de novo", async () => {
+    let status = "pending";
+    const calls = mockFetch(routes(() => status));
+    renderAction();
+    await requestAndWaitPreparing(calls);
+    const echo = await subscribedEcho();
+
+    status = "failed";
+    act(() => echo.emit("users.u1", FINISHED_EVENT, { id: "e1", status: "failed" }));
+
+    expect(await screen.findByText("Não foi possível exportar os pacientes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(navigateToExternal).not.toHaveBeenCalled();
+  });
+
+  it("ignora o evento de outro pedido e segue preparando", async () => {
+    let status = "pending";
+    const calls = mockFetch(routes(() => status));
+    renderAction();
+    await requestAndWaitPreparing(calls);
+    const echo = await subscribedEcho();
+
+    status = "ready";
+    act(() => echo.emit("users.u1", FINISHED_EVENT, { id: "e2", status: "ready" }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(lookups(calls)).toBe(1);
+    expect(navigateToExternal).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Preparando exportação..." })).toBeDisabled();
+  });
+
+  it("deixa o canal ao sair da tela", async () => {
+    mockFetch(routes(() => "pending"));
+    const { unmount } = renderAction();
+    const echo = await subscribedEcho();
+
+    unmount();
+
+    expect(echo.left).toEqual(["users.u1"]);
+  });
+
+  it.each([
+    ["sem a chave", "NEXT_PUBLIC_REVERB_KEY"],
+    ["sem o host", "NEXT_PUBLIC_REVERB_HOST"],
+  ])("%s não conecta e a consulta a cada 15s continua", async (_label, missing) => {
+    delete process.env[missing];
+    jest.useFakeTimers({ advanceTimers: true });
+    const instancesBefore = MockEcho.instances.length;
+    const calls = mockFetch(routes(() => "pending"));
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderAction();
+
+    await user.click(await screen.findByRole("button", { name: "Exportar pacientes" }));
+    await waitFor(() => expect(lookups(calls)).toBe(1));
+    expect(calls.some((call) => call.url.endsWith(ME_PATH))).toBe(true);
+
+    await advance(16_000);
+
+    expect(lookups(calls)).toBe(2);
+    expect(MockEcho.instances).toHaveLength(instancesBefore);
+    expect(MockEcho.instances.flatMap((echo) => echo.subscribed)).toEqual([]);
   });
 });
