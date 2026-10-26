@@ -90,7 +90,7 @@ export function PreferencesStep() {
         )}
       </StepField>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StepField label="Abre às" htmlFor="opening_time" error={errors.opening_time?.message}>
           {(fieldProps) => (
             <Controller

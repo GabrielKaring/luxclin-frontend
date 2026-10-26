@@ -37,7 +37,9 @@ export function PatientLinkNotice({
 
       <div className="flex flex-col gap-2">
         <Button asChild size="lg" variant="outline" className="text-body w-full">
-          <Link href="/login">Já tenho conta — entrar</Link>
+          <Link href="/login" data-login-link>
+            Já tenho conta — entrar
+          </Link>
         </Button>
         {offerPasswordReset && (
           <Button asChild size="lg" variant="ghost" className="text-body w-full">

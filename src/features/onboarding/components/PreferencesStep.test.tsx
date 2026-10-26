@@ -86,4 +86,12 @@ describe("passo de preferências", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Erro interno no servidor.");
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it("empilha abertura e fechamento numa coluna no celular e os põe lado a lado a partir de sm", () => {
+    renderWithProviders(<PreferencesStep />);
+
+    const hours = screen.getByRole("combobox", { name: "Abre às" }).closest(".grid");
+    expect(hours).toHaveClass("grid-cols-1", "sm:grid-cols-2");
+    expect(hours).toContainElement(screen.getByRole("combobox", { name: "Fecha às" }));
+  });
 });

@@ -104,7 +104,7 @@ export function LoginForm() {
             <Label htmlFor="password">Senha</Label>
             <Link
               href="/forgot-password"
-              className="text-body-sm font-semibold text-action underline-offset-4 hover:underline"
+              className="text-body-sm font-semibold text-action underline-offset-4 hover:underline pointer-coarse:leading-11"
             >
               Esqueci a senha
             </Link>

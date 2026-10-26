@@ -2,10 +2,11 @@ import { AuthLayout } from "@/shared/ui";
 
 interface SignInLayoutProps {
   topSlot: React.ReactNode;
+  bottomSlot?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function SignInLayout({ topSlot, children }: Readonly<SignInLayoutProps>) {
+export function SignInLayout({ topSlot, bottomSlot, children }: Readonly<SignInLayoutProps>) {
   return (
     <AuthLayout
       quote={
@@ -15,6 +16,7 @@ export function SignInLayout({ topSlot, children }: Readonly<SignInLayoutProps>)
       }
       subtitle="Agenda, prontuário e financeiro organizados — com o cuidado que seus pacientes esperam."
       topSlot={topSlot}
+      bottomSlot={bottomSlot}
       copyrightYear={new Date().getFullYear()}
     >
       {children}

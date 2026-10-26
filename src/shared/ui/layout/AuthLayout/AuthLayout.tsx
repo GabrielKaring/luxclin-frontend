@@ -1,27 +1,34 @@
 import { Lock, ShieldCheck } from "lucide-react";
 import { EXTERNAL_LINK_PROPS, HELP_URL, PRIVACY_URL, TERMS_URL } from "@/shared/lib/legalLinks";
+import { cn } from "@/shared/lib/utils";
 import { LuxclinMark, LuxclinWordmark } from "@/shared/ui/components/LuxclinLogo";
 
 export interface AuthLayoutProps {
   quote: React.ReactNode;
   subtitle: React.ReactNode;
   topSlot?: React.ReactNode;
+  bottomSlot?: React.ReactNode;
   copyrightYear: number;
   children: React.ReactNode;
 }
 
 const NEW_TAB_HINT_ID = "auth-layout-new-tab-hint";
 
+const HIDDEN_WHEN_CONTENT_LINKS_TO_LOGIN = "group-has-[[data-login-link]]/auth-content:hidden";
+
 const FOOTER_LINK =
-  "font-medium text-neutral-600 underline-offset-4 hover:text-neutral-800 hover:underline";
+  "font-medium text-neutral-600 underline-offset-4 hover:text-neutral-800 hover:underline pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:leading-11";
 
 export function AuthLayout({
   quote,
   subtitle,
   topSlot,
+  bottomSlot,
   copyrightYear,
   children,
 }: Readonly<AuthLayoutProps>) {
+  const hasLinksBelowForm = Boolean(topSlot || bottomSlot);
+
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-12">
       <aside className="hidden flex-col justify-between gap-12 bg-linear-to-b from-ink-soft to-ink to-70% px-12 py-10 text-ink-text lg:col-span-5 lg:flex">
@@ -55,14 +62,31 @@ export function AuthLayout({
             <LuxclinMark size="sm" />
             <LuxclinWordmark size="md" />
           </div>
-          {topSlot}
+          {topSlot && <div className="hidden lg:contents">{topSlot}</div>}
         </header>
 
-        <main className="flex flex-1 items-center justify-center py-8">
-          <div className="w-full max-w-100">{children}</div>
+        <main className="flex flex-1 items-center justify-center py-6 lg:py-8">
+          <div className="group/auth-content w-full max-w-100">
+            {children}
+            {hasLinksBelowForm && (
+              <div
+                className={cn(
+                  "text-body-sm mt-6 flex flex-col items-center gap-2 text-center text-neutral-600",
+                  !bottomSlot && ["lg:hidden", HIDDEN_WHEN_CONTENT_LINKS_TO_LOGIN],
+                )}
+              >
+                {topSlot && (
+                  <div className={cn("lg:hidden", bottomSlot && HIDDEN_WHEN_CONTENT_LINKS_TO_LOGIN)}>
+                    {topSlot}
+                  </div>
+                )}
+                {bottomSlot}
+              </div>
+            )}
+          </div>
         </main>
 
-        <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-neutral-600">
+        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-neutral-600 pointer-coarse:gap-x-3">
           <span>© {copyrightYear} Luxclin</span>
           <a
             href={TERMS_URL}
