@@ -17,7 +17,15 @@ export function Providers({ children }: Readonly<{ children: React.ReactNode }>)
     <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
       <TanstackProvider>
         {children}
-        <Toaster className="lux-toaster" position="top-right" icons={TOAST_ICONS} />
+        <Toaster
+          className="lux-toaster"
+          position="top-right"
+          offset={{
+            right: "max(24px, env(safe-area-inset-right))",
+            left: "max(24px, env(safe-area-inset-left))",
+          }}
+          icons={TOAST_ICONS}
+        />
       </TanstackProvider>
     </ThemeProvider>
   );

@@ -71,7 +71,7 @@ export function MyProfileView({ name, email, children }: Readonly<MyProfileViewP
         </div>
         <div>
           <dt className="text-h3">E-mail</dt>
-          <dd className="text-body-sm mt-0.5 text-neutral-800">{email}</dd>
+          <dd className="text-body-sm mt-0.5 break-all text-neutral-800">{email}</dd>
         </div>
       </dl>
 

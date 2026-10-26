@@ -64,3 +64,14 @@ describe("MyProfileView com o portal indisponível", () => {
     expect(container).not.toHaveTextContent(PLAN_DATA);
   });
 });
+
+describe("MyProfileView com e-mail longo", () => {
+  it("quebra o e-mail dentro do cartão em vez de alargar a página", async () => {
+    const email = "maria.aparecida.dos.santos.oliveira.portal@luxclin.app.br";
+    mockFetch([{ path: PROFILE_PATH, body: PROFILE }]);
+
+    renderWithProviders(<MyProfileView name="Ana Souza" email={email} />);
+
+    expect(await screen.findByText(email)).toHaveClass("break-all");
+  });
+});

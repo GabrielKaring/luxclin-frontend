@@ -42,4 +42,29 @@ describe("PortalLayout no toque", () => {
     expect(name).not.toHaveClass("min-w-11");
     expect(name).not.toHaveClass("leading-11");
   });
+
+  it("no celular o fim do conteúdo soma a área segura do rodapé ao respiro da barra, e na tela larga o respiro segue o mesmo", () => {
+    renderPortal();
+
+    const content = screen.getByRole("main").parentElement;
+    expect(content).toHaveClass("pb-[calc(6rem+env(safe-area-inset-bottom))]", "sm:pb-10");
+    expect(content).not.toHaveClass("pb-24");
+  });
+
+  it("topo e conteúdo recuam pela área segura de cada lado, com 16px de mínimo quando não há recorte", () => {
+    renderPortal();
+
+    const lateralSafeArea = [
+      "pl-[max(1rem,env(safe-area-inset-left))]",
+      "pr-[max(1rem,env(safe-area-inset-right))]",
+    ];
+    const top = screen.getByRole("link", { name: "Seu portal" }).parentElement;
+    const content = screen.getByRole("main").parentElement;
+
+    for (const container of [top, content]) {
+      expect(container).toHaveClass(...lateralSafeArea);
+      expect(container).not.toHaveClass("px-4");
+    }
+    expect(content).toHaveClass("pb-[calc(6rem+env(safe-area-inset-bottom))]");
+  });
 });

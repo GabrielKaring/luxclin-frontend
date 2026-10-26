@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { requireSession } from "@/shared/lib/require-session";
@@ -9,6 +10,10 @@ import {
   LuxProfileUnavailable,
   PortalLayout,
 } from "@/shared/ui";
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
 
 function SignOutButton() {
   return (
