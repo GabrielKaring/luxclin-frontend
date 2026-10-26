@@ -5,7 +5,7 @@ import { useIsMutating, useMutationState } from "@tanstack/react-query";
 import type { Appointment } from "@/shared/types/appointment";
 import { LuxLinesSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { usePatientRecordForAppointment } from "../../hooks/useMedicalRecords";
-import { SessionRecordEditor } from "./SessionRecordEditor";
+import { SessionRecordEditor, type SessionFinalizeContext } from "./SessionRecordEditor";
 import { SessionSection } from "./SessionSection";
 
 function useDraftSaving(appointmentId: string) {
@@ -19,7 +19,11 @@ function useDraftSaving(appointmentId: string) {
   return { pending, paused };
 }
 
-export function SessionRecord({ appointment }: Readonly<{ appointment: Appointment }>) {
+interface SessionRecordProps extends SessionFinalizeContext {
+  appointment: Appointment;
+}
+
+export function SessionRecord({ appointment, ...finalizeContext }: Readonly<SessionRecordProps>) {
   const { data, error, fetchStatus, refetch } = usePatientRecordForAppointment(
     appointment.patient_id,
     appointment.id,
@@ -41,6 +45,7 @@ export function SessionRecord({ appointment }: Readonly<{ appointment: Appointme
         appointment={appointment}
         record={data}
         reload={async () => (await refetch({ throwOnError: true })).data ?? null}
+        {...finalizeContext}
       />
     );
   }

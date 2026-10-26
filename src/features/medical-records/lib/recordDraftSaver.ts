@@ -21,6 +21,11 @@ export interface DraftTransport<Values> {
   reload: () => Promise<DraftRecordRef | null>;
 }
 
+export type DraftSeal =
+  | { status: "sealed"; recordId: string }
+  | { status: "locked" }
+  | { status: "failed" };
+
 export const AUTOSAVE_DELAY_MS = 1500;
 
 function isConflict(error: unknown): boolean {
@@ -36,9 +41,11 @@ export class RecordDraftSaver<Values> {
   private failed = false;
   private locked = false;
   private active = true;
+  private held = false;
   private savedAt: Date | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private creating: Promise<string> | null = null;
+  private running: Promise<void> | null = null;
 
   constructor(
     private readonly transport: DraftTransport<Values>,
@@ -62,20 +69,31 @@ export class RecordDraftSaver<Values> {
     this.values = values;
     this.version += 1;
     this.clearTimer();
-    this.timer = setTimeout(this.flush, this.delay);
+    if (!this.held) this.timer = setTimeout(this.flush, this.delay);
     this.publish();
   };
 
   readonly flush = (): void => {
+    if (!this.held) this.startSave();
+  };
+
+  readonly seal = async (): Promise<DraftSeal> => {
+    this.held = true;
+    this.startSave();
+    while (this.running) await this.running;
+
+    if (this.locked) return { status: "locked" };
+    if (this.version > this.savedVersion || !this.recordId) return { status: "failed" };
+
+    return { status: "sealed", recordId: this.recordId };
+  };
+
+  readonly release = (): void => {
+    this.held = false;
+    if (this.locked || this.failed || this.version === this.savedVersion) return;
+
     this.clearTimer();
-    if (this.locked || this.version === this.savedVersion) return;
-
-    if (this.saving) {
-      this.rerun = true;
-      return;
-    }
-
-    void this.save();
+    this.timer = setTimeout(this.flush, this.delay);
   };
 
   readonly ensureRecord = (): Promise<string> => {
@@ -151,9 +169,25 @@ export class RecordDraftSaver<Values> {
 
     if (this.rerun) {
       this.rerun = false;
-      this.flush();
+      this.startSave();
     }
     this.publish();
+  }
+
+  private startSave(): void {
+    this.clearTimer();
+    if (this.locked || this.version === this.savedVersion) return;
+
+    if (this.saving) {
+      this.rerun = true;
+      return;
+    }
+
+    const run = this.save();
+    this.running = run;
+    void run.finally(() => {
+      if (this.running === run) this.running = null;
+    });
   }
 
   private takeRecord(recordId: string): string {

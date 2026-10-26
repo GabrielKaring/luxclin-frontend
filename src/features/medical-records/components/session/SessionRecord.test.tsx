@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { PermissionsProvider } from "@/shared/providers/permissions-provider";
+import type { Appointment } from "@/shared/types/appointment";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
 import { appointment } from "../../../../../tests/support/factories";
 import { fakeResponse } from "../../../../../tests/support/fetch";
@@ -49,27 +50,45 @@ function conflictReply(code = "RESOURCE_CONFLICT"): Reply {
   return { status: 409, body: { error: true, code, message: "Prontuário finalizado é imutável; adicione um adendo." } };
 }
 
-function serveRecordApi({ record = null as TimelineEntry | null } = {}) {
+const NOTES_REQUIRED = "Registre a evolução da sessão antes de finalizar.";
+
+function notesRequiredReply() {
+  return { error: true, code: "VALIDATION_ERROR", message: "Dados inválidos.", details: { notes: [NOTES_REQUIRED] } };
+}
+
+interface RecordApiOptions {
+  record?: TimelineEntry | null;
+  history?: TimelineEntry[];
+  clinicProducts?: string[];
+}
+
+function serveRecordApi({ record = null, history = [], clinicProducts = ["Ácido hialurônico"] }: RecordApiOptions = {}) {
   const state = { record };
   const sent: SentRequest[] = [];
+  const timelineQueries: URLSearchParams[] = [];
   const createReplies: Reply[] = [];
   const updateReplies: Reply[] = [];
+  const finalizeReplies: Array<() => Reply> = [];
   const held: Record<string, Array<() => void>> = { POST: [], PUT: [] };
   const holding = new Set<string>();
   const reads = { failing: false };
 
   // Grava o corpo do PUT por inteiro, como o backend que anula o campo omitido; não valida tamanho nem formato.
   // Lê o estado ao receber a requisição: a resposta segurada devolve o registro daquele instante, como uma leitura já feita no banco.
-  function answer(method: string, path: string, body: unknown): Response {
+  // A linha do tempo sem appointment_id devolve o registro deste atendimento e o histórico dado, sem paginar nem ordenar por data.
+  function answer(method: string, path: string, query: URLSearchParams, body: unknown): Response {
     if (method === "GET" && path === `${API}/clients/c1/timeline`) {
+      timelineQueries.push(query);
       if (reads.failing) return fakeResponse(500, { message: "Erro interno." });
+      const own = state.record ? [state.record] : [];
+      const rows = query.has("appointment_id") ? own : [...own, ...history];
       return fakeResponse(200, {
-        data: state.record ? [state.record] : [],
-        meta: { current_page: 1, last_page: 1, per_page: 1, total: state.record ? 1 : 0 },
+        data: rows,
+        meta: { current_page: 1, last_page: 1, per_page: rows.length, total: rows.length },
       });
     }
     if (method === "GET" && path === `${API}/clinical/applied-products`) {
-      return fakeResponse(200, { data: [{ id: "p1", name: "Ácido hialurônico" }] });
+      return fakeResponse(200, { data: clinicProducts.map((name, index) => ({ id: `p${index}`, name })) });
     }
     if (method === "POST" && path === `${API}/appointments/a1/records`) {
       const reply = createReplies.shift();
@@ -81,18 +100,38 @@ function serveRecordApi({ record = null as TimelineEntry | null } = {}) {
     if (method === "PUT" && path === `${API}/records/${state.record?.id}`) {
       const reply = updateReplies.shift();
       if (reply) return fakeResponse(reply.status, reply.body ?? {});
+      if (state.record?.status === "finalized") return fakeResponse(409, conflictReply().body);
       state.record = { ...(state.record as TimelineEntry), ...(body as Partial<TimelineEntry>) };
       return fakeResponse(200, { data: state.record });
+    }
+    if (method === "POST" && path === `${API}/records/${state.record?.id}/finalize`) {
+      const reply = finalizeReplies.shift()?.();
+      if (reply) return fakeResponse(reply.status, reply.body ?? {});
+      if (!state.record?.notes?.trim()) return fakeResponse(422, notesRequiredReply());
+      state.record = { ...state.record, status: "finalized" };
+      return fakeResponse(200, { data: state.record });
+    }
+    if (method === "POST" && path === `${API}/records/${state.record?.id}/addenda`) {
+      const addendum = {
+        id: "ad-novo",
+        clinical_record_id: state.record?.id ?? "",
+        author_id: "u1",
+        author_name: "Ana",
+        notes: (body as { notes: string }).notes,
+        created_at: "2026-10-08T13:12:00Z",
+      };
+      state.record = { ...(state.record as TimelineEntry), addenda: [...(state.record?.addenda ?? []), addendum] };
+      return fakeResponse(201, { data: addendum });
     }
     return fakeResponse(404, { code: "NOT_FOUND", message: `sem dublê: ${method} ${path}` });
   }
 
   globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const method = (init?.method ?? "GET").toUpperCase();
-    const path = new URL(String(input), "http://localhost").pathname;
+    const url = new URL(String(input), "http://localhost");
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
-    sent.push({ method, path, body });
-    const response = answer(method, path, body);
+    sent.push({ method, path: url.pathname, body });
+    const response = answer(method, url.pathname, url.searchParams, body);
     if (holding.has(method)) await new Promise<void>((release) => (held[method] ??= []).push(release));
     return response;
   }) as typeof fetch;
@@ -101,8 +140,11 @@ function serveRecordApi({ record = null as TimelineEntry | null } = {}) {
     state,
     sent,
     writes: () => sent.filter(({ method }) => method === "POST" || method === "PUT"),
+    recordReads: () => timelineQueries.filter((query) => query.has("appointment_id")).length,
+    historyReads: () => timelineQueries.filter((query) => !query.has("appointment_id")).length,
     failNextCreate: (reply: Reply) => createReplies.push(reply),
     failNextUpdate: (reply: Reply) => updateReplies.push(reply),
+    answerNextFinalize: (reply: () => Reply) => finalizeReplies.push(reply),
     failReads: (failing: boolean) => (reads.failing = failing),
     hold: (method: string) => holding.add(method),
     release: (method: string) => {
@@ -112,13 +154,24 @@ function serveRecordApi({ record = null as TimelineEntry | null } = {}) {
   };
 }
 
-function renderRecord(permissions = WRITER) {
+interface RenderOptions {
+  permissions?: string[];
+  status?: Appointment["status"];
+  usesCommission?: boolean;
+}
+
+function renderRecord({ permissions = WRITER, status = "in_progress", usesCommission = false }: RenderOptions = {}) {
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-  const view = renderWithProviders(<SessionRecord appointment={appointment({ status: "in_progress" })} />, {
-    permissions,
-    timezone: "America/Sao_Paulo",
-  });
-  return { user, ...view };
+  const onFinalized = jest.fn();
+  const view = renderWithProviders(
+    <SessionRecord
+      appointment={appointment({ status, professional_name: "Bia Costa" })}
+      usesCommission={usesCommission}
+      onFinalized={onFinalized}
+    />,
+    { permissions, timezone: "America/Sao_Paulo" },
+  );
+  return { user, onFinalized, ...view };
 }
 
 function remountRecord(client: QueryClient) {
@@ -126,7 +179,7 @@ function remountRecord(client: QueryClient) {
     <QueryClientProvider client={client}>
       <ClinicTimezoneProvider timezone="America/Sao_Paulo">
         <PermissionsProvider permissions={WRITER}>
-          <SessionRecord appointment={appointment({ status: "in_progress" })} />
+          <SessionRecord appointment={appointment({ status: "in_progress" })} usesCommission={false} onFinalized={jest.fn()} />
         </PermissionsProvider>
       </ClinicTimezoneProvider>
     </QueryClientProvider>,
@@ -261,15 +314,13 @@ describe("registro do atendimento com salvamento automático", () => {
   it("salvar o texto não recarrega o registro nem a linha do tempo e deixa o registro em memória com o texto salvo", async () => {
     const api = serveRecordApi({ record: draft() });
     const { user, client } = renderRecord();
-    const timelineReads = () =>
-      api.sent.filter(({ method, path }) => method === "GET" && path === `${API}/clients/c1/timeline`).length;
 
     await user.type(await notesField(), "Pele oleosa");
     await user.tab();
 
     expect(await saveStatus().findByText("Salvo às 10:12")).toBeInTheDocument();
     await jest.advanceTimersByTimeAsync(0);
-    expect(timelineReads()).toBe(1);
+    expect(api.recordReads()).toBe(1);
     expect(client.getQueryData(["timeline", "c1", "appointment", "a1"])).toMatchObject({
       id: "r1",
       notes: "Pele oleosa",
@@ -298,8 +349,6 @@ describe("registro do atendimento com salvamento automático", () => {
   it("salvar o texto enquanto o registro é recarregado por outro motivo refaz a leitura e mantém na tela a foto nova e o texto salvo", async () => {
     const api = serveRecordApi({ record: draft() });
     const { user, client } = renderRecord();
-    const timelineReads = () =>
-      api.sent.filter(({ method, path }) => method === "GET" && path === `${API}/clients/c1/timeline`).length;
     const before = await screen.findByRole("region", { name: "Fotos de antes" });
 
     api.state.record = {
@@ -310,7 +359,7 @@ describe("registro do atendimento com salvamento automático", () => {
     };
     api.hold("GET");
     void client.invalidateQueries({ queryKey: ["timeline"] });
-    await waitFor(() => expect(timelineReads()).toBe(2));
+    await waitFor(() => expect(api.recordReads()).toBe(2));
 
     await user.type(await notesField(), "Pele oleosa");
     await user.tab();
@@ -322,7 +371,7 @@ describe("registro do atendimento com salvamento automático", () => {
       expect(client.getQueryData(["timeline", "c1", "appointment", "a1"])).toMatchObject({ notes: "Pele oleosa" }),
     );
     expect(await notesField()).toHaveValue("Pele oleosa");
-    expect(timelineReads()).toBe(3);
+    expect(api.recordReads()).toBe(3);
   });
 
   it("foto que chega depois de sair da tela, antes de o texto pendente terminar de salvar, aparece ao voltar junto com o texto", async () => {
@@ -493,5 +542,196 @@ describe("fotos do atendimento", () => {
     ]);
     expect(uploads).toHaveLength(1);
     expect(within(after).queryByRole("img")).not.toBeInTheDocument();
+  });
+});
+
+function finalizeCalls(api: ReturnType<typeof serveRecordApi>) {
+  return api.sent.filter(({ path }) => path.endsWith("/finalize"));
+}
+
+async function requestFinalize(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Finalizar atendimento" }));
+}
+
+async function confirmFinalize(user: ReturnType<typeof userEvent.setup>) {
+  const dialog = await screen.findByRole("dialog", { name: "Finalizar atendimento" });
+  await user.click(within(dialog).getByRole("button", { name: "Finalizar atendimento" }));
+}
+
+const SAVED_NOTES = draft({ notes: "Pele oleosa na zona T" });
+
+const EARLIER_ADDENDUM = {
+  id: "ad1",
+  clinical_record_id: "r1",
+  author_id: "u2",
+  author_name: "Bia Costa",
+  notes: "Retorno em 30 dias combinado por telefone",
+  created_at: "2026-10-08T14:00:00Z",
+};
+
+describe("finalizar o atendimento", () => {
+  it("com a evolução só com espaços avisa no campo, sem abrir a confirmação nem chamar a finalização", async () => {
+    const api = serveRecordApi({ record: draft() });
+    const { user } = renderRecord();
+
+    await user.type(await notesField(), "   ");
+    await requestFinalize(user);
+
+    expect(await screen.findByText(NOTES_REQUIRED)).toBeInTheDocument();
+    expect(await notesField()).toHaveAttribute("aria-invalid", "true");
+    expect(await notesField()).toHaveAccessibleDescription(NOTES_REQUIRED);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(finalizeCalls(api)).toEqual([]);
+  });
+
+  it.each([
+    [true, ["O registro fica somente leitura. Complementos entram por adendo.", "O atendimento é concluído.", "A comissão é lançada para Bia Costa."]],
+    [false, ["O registro fica somente leitura. Complementos entram por adendo.", "O atendimento é concluído."]],
+  ])("a confirmação com comissão na clínica = %s avisa o que acontece ao finalizar", async (usesCommission, lines) => {
+    serveRecordApi({ record: SAVED_NOTES });
+    const { user } = renderRecord({ usesCommission });
+
+    await requestFinalize(user);
+
+    const dialog = await screen.findByRole("dialog", { name: "Finalizar atendimento" });
+    expect(within(dialog).getAllByRole("paragraph").map((line) => line.textContent)).toEqual(lines);
+  });
+
+  it("sem rascunho cria o registro e envia o texto pendente antes de finalizar, e nada mais é salvo depois, nem ao sair da tela", async () => {
+    const api = serveRecordApi();
+    const { user, onFinalized, unmount } = renderRecord();
+
+    await user.type(await notesField(), "Pele oleosa");
+    await requestFinalize(user);
+    await confirmFinalize(user);
+
+    await waitFor(() => expect(onFinalized).toHaveBeenCalledWith(expect.objectContaining({ id: "r1", status: "finalized" })));
+    await jest.advanceTimersByTimeAsync(5_000);
+    unmount();
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    expect(api.writes()).toEqual([
+      { method: "POST", path: `${API}/appointments/a1/records`, body: undefined },
+      {
+        method: "PUT",
+        path: `${API}/records/r1`,
+        body: { notes: "Pele oleosa", skin_observations: [], applied_products: [] },
+      },
+      { method: "POST", path: `${API}/records/r1/finalize`, body: undefined },
+    ]);
+  });
+
+  it("com um salvamento em andamento e texto novo depois dele, espera o envio, manda o texto novo e só então finaliza", async () => {
+    const api = serveRecordApi({ record: draft() });
+    api.hold("PUT");
+    const { user, onFinalized } = renderRecord();
+
+    await user.type(await notesField(), "Pele oleosa");
+    await user.tab();
+    await waitFor(() => expect(api.writes()).toHaveLength(1));
+    await user.type(await notesField(), " na zona T");
+    await requestFinalize(user);
+    await confirmFinalize(user);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(finalizeCalls(api)).toEqual([]);
+
+    api.release("PUT");
+
+    await waitFor(() => expect(onFinalized).toHaveBeenCalled());
+    expect(api.writes().map(({ method, path, body }) => [method, path, (body as { notes?: string } | undefined)?.notes])).toEqual([
+      ["PUT", `${API}/records/r1`, "Pele oleosa"],
+      ["PUT", `${API}/records/r1`, "Pele oleosa na zona T"],
+      ["POST", `${API}/records/r1/finalize`, undefined],
+    ]);
+  });
+
+  it("quando a API recusa por falta de evolução, avisa no campo, mantém o texto e volta a salvar sozinho", async () => {
+    const api = serveRecordApi({ record: SAVED_NOTES });
+    api.answerNextFinalize(() => ({ status: 422, body: notesRequiredReply() }));
+    const { user, onFinalized } = renderRecord();
+
+    await requestFinalize(user);
+    await confirmFinalize(user);
+
+    expect(await screen.findByText(NOTES_REQUIRED)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await notesField()).toHaveValue("Pele oleosa na zona T");
+    expect(onFinalized).not.toHaveBeenCalled();
+
+    await user.type(await notesField(), " e sensível");
+    await jest.advanceTimersByTimeAsync(1_500);
+
+    await waitFor(() =>
+      expect(api.writes().at(-1)).toEqual({
+        method: "PUT",
+        path: `${API}/records/r1`,
+        body: { notes: "Pele oleosa na zona T e sensível", skin_observations: [], applied_products: [] },
+      }),
+    );
+  });
+
+  it("registro já finalizado em outro lugar ao finalizar trava a tela em somente leitura, sem o botão, com os adendos", async () => {
+    const api = serveRecordApi({ record: SAVED_NOTES });
+    api.answerNextFinalize(() => {
+      api.state.record = { ...SAVED_NOTES, status: "finalized", addenda: [EARLIER_ADDENDUM] };
+      return conflictReply();
+    });
+    const { user, onFinalized } = renderRecord();
+
+    await requestFinalize(user);
+    await confirmFinalize(user);
+
+    expect(await screen.findByText(EARLIER_ADDENDUM.notes)).toBeInTheDocument();
+    expect(await notesField()).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Finalizar atendimento" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onFinalized).not.toHaveBeenCalled();
+  });
+
+  it("no atendimento concluído mostra o registro só leitura, sem finalizar, e o adendo novo entra na lista", async () => {
+    const api = serveRecordApi({ record: { ...SAVED_NOTES, status: "finalized", addenda: [EARLIER_ADDENDUM] } });
+    const { user } = renderRecord({ status: "completed" });
+
+    expect(await notesField()).toBeDisabled();
+    expect(screen.getByText(EARLIER_ADDENDUM.notes)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Finalizar atendimento" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox", { name: "Adendos" }), "Paciente relatou leve ardência");
+    await user.click(screen.getByRole("button", { name: "Adicionar adendo" }));
+
+    expect(await screen.findByText("Paciente relatou leve ardência")).toBeInTheDocument();
+    expect(api.writes()).toEqual([
+      { method: "POST", path: `${API}/records/r1/addenda`, body: { notes: "Paciente relatou leve ardência" } },
+    ]);
+  });
+});
+
+describe("sugestões de produto", () => {
+  it("sugere primeiro o histórico da paciente e depois o vocabulário da clínica, sem repetir nem trazer este atendimento, com uma busca só ao abrir", async () => {
+    const api = serveRecordApi({
+      record: draft({ applied_products: ["Bioestimulador"] }),
+      history: [
+        draft({ id: "r0", appointment_id: "a0", date: "2026-10-01T13:00:00Z", applied_products: ["Toxina", "ácido hialurônico"], status: "finalized" }),
+      ],
+      clinicProducts: ["Ácido hialurônico", "Vitamina C"],
+    });
+    const { user } = renderRecord();
+
+    await user.click(await screen.findByRole("combobox", { name: "Produtos aplicados" }));
+
+    await waitFor(() =>
+      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+        "Toxina",
+        "ácido hialurônico",
+        "Vitamina C",
+      ]),
+    );
+
+    await user.type(await notesField(), "Pele oleosa");
+    await user.tab();
+    expect(await saveStatus().findByText("Salvo às 10:12")).toBeInTheDocument();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(api.historyReads()).toBe(1);
   });
 });

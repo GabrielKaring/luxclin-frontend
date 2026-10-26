@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Play } from "lucide-react";
 import { useAppointment } from "@/shared/hooks/useAppointment";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
@@ -9,6 +10,7 @@ import { codeMatches, failureMessage, HttpLoadError, isForbidden } from "@/share
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
+import type { MedicalRecord } from "@/shared/types/medicalRecord";
 import {
   Button,
   LuxBlockSkeleton,
@@ -21,6 +23,7 @@ import { SessionAlerts } from "./SessionAlerts";
 import { SessionHeader } from "./SessionHeader";
 import { SessionLastVisit } from "./SessionLastVisit";
 import { SessionRecord } from "./SessionRecord";
+import { SessionSummary } from "./SessionSummary";
 import {
   SessionAppointmentDenied,
   SessionNotFound,
@@ -58,10 +61,28 @@ function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string 
   );
 }
 
-function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>) {
+interface SessionContentProps {
+  appointment: Appointment;
+  usesCommission: boolean;
+}
+
+function SessionContent({ appointment, usesCommission }: Readonly<SessionContentProps>) {
   const timeZone = useClinicTimezone();
   const canCheckIn = useCan("appointments.check-in");
   const startable = canCheckIn && isOpen(appointment);
+  const [finalized, setFinalized] = useState<MedicalRecord | null>(null);
+  const agendaHref = agendaAppointmentHref(appointment.id, appointment.scheduled_at, timeZone);
+
+  if (finalized) {
+    return (
+      <SessionSummary
+        appointment={appointment}
+        record={finalized}
+        usesCommission={usesCommission}
+        agendaHref={agendaHref}
+      />
+    );
+  }
 
   return (
     <>
@@ -71,11 +92,7 @@ function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>)
         action={startable ? <StartSessionButton appointmentId={appointment.id} /> : undefined}
       />
 
-      {withoutAttendance(appointment) && (
-        <SessionWithoutAttendance
-          agendaHref={agendaAppointmentHref(appointment.id, appointment.scheduled_at, timeZone)}
-        />
-      )}
+      {withoutAttendance(appointment) && <SessionWithoutAttendance agendaHref={agendaHref} />}
 
       {allowsMedicalRecord(appointment.status) && (
         <>
@@ -85,7 +102,11 @@ function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>)
             appointmentId={appointment.id}
             scheduledAt={appointment.scheduled_at}
           />
-          <SessionRecord appointment={appointment} />
+          <SessionRecord
+            appointment={appointment}
+            usesCommission={usesCommission}
+            onFinalized={setFinalized}
+          />
         </>
       )}
     </>
@@ -122,7 +143,12 @@ function SessionRefreshError({ error, isFetching, onRetry }: Readonly<RetryProps
   );
 }
 
-export function SessionScreen({ appointmentId }: Readonly<{ appointmentId: string }>) {
+interface SessionScreenProps {
+  appointmentId: string;
+  usesCommission: boolean;
+}
+
+export function SessionScreen({ appointmentId, usesCommission }: Readonly<SessionScreenProps>) {
   const { data, error, isFetching, refetch } = useAppointment(appointmentId, { enabled: true });
   const retry = { error, isFetching, onRetry: () => void refetch() };
 
@@ -130,7 +156,7 @@ export function SessionScreen({ appointmentId }: Readonly<{ appointmentId: strin
     return (
       <div className={SESSION_COLUMN}>
         <SessionRefreshError {...retry} />
-        <SessionContent appointment={data} />
+        <SessionContent appointment={data} usesCommission={usesCommission} />
       </div>
     );
   }

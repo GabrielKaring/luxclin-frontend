@@ -2,8 +2,8 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError } from "@/shared/api";
-import { httpLoadError, type HttpLoadError } from "@/shared/lib/http-error";
+import { api, fieldSaveError, parseApiError } from "@/shared/api";
+import { errorCode, httpLoadError, type HttpLoadError } from "@/shared/lib/http-error";
 import {
   APPLIED_PRODUCTS_KEY,
   CLIENT_APPOINTMENTS_KEY,
@@ -17,21 +17,12 @@ import type {
   SessionComparison,
   TimelineEntry,
 } from "@/shared/types/medicalRecord";
-import type { AddendumSchema, SaveRecordSchema } from "../schemas";
+import type { AddendumSchema } from "../schemas";
 import { uploadPhotos } from "../lib/uploadPhotos";
 import { PatientNotFoundError, SessionNotFoundError } from "../lib/errors";
 
-const FINALIZED_RECORD_MESSAGE =
-  "Este prontuário já foi finalizado; use um adendo para complementá-lo.";
-
-function readError(
-  response: Response,
-  fallback: string,
-  conflictMessage?: string
-): Promise<HttpLoadError> {
-  return httpLoadError(response, (body) =>
-    conflictMessage && body.code === "RESOURCE_CONFLICT" ? conflictMessage : parseApiError(body, fallback)
-  );
+function readError(response: Response, fallback: string): Promise<HttpLoadError> {
+  return httpLoadError(response, (body) => parseApiError(body, fallback));
 }
 
 const TIMELINE_PER_PAGE = 20;
@@ -118,6 +109,22 @@ export function useClinicProductVocabulary(enabled: boolean) {
   });
 }
 
+export function usePatientProductHistory(patientId: string, appointmentId: string, enabled: boolean) {
+  return useQuery<TimelineEntry[]>({
+    queryKey: ["patient-products", patientId, appointmentId],
+    enabled: enabled && Boolean(patientId && appointmentId),
+    staleTime: CLINIC_VOCABULARY_FRESHNESS,
+    retry: timelineRetry,
+    queryFn: async () => {
+      const page = await fetchTimeline(
+        patientId,
+        new URLSearchParams({ per_page: String(TIMELINE_PER_PAGE), page: "1" })
+      );
+      return page.entries.filter((entry) => entry.appointment_id !== appointmentId);
+    },
+  });
+}
+
 const PHOTO_URL_REVALIDATION = 30 * 60 * 1000;
 
 export function useCompareSessions(
@@ -144,33 +151,20 @@ export function useCompareSessions(
   });
 }
 
-interface CreateRecordVariables {
-  data?: SaveRecordSchema;
-  notify?: boolean;
-}
-
 export function useCreateRecord(appointmentId: string) {
   const queryClient = useQueryClient();
 
-  return useMutation<MedicalRecord, Error, CreateRecordVariables>({
+  return useMutation<MedicalRecord, Error>({
     mutationKey: ["medical-records", "draft", appointmentId],
-    mutationFn: async ({ data }) => {
+    mutationFn: async () => {
       const response = await api(`/api/proxy/api/v1/appointments/${appointmentId}/records`, {
         method: "POST",
-        ...(data && {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
-        }),
       });
       if (!response.ok) throw await readError(response, "Erro ao salvar o prontuário.");
       return (await response.json()).data;
     },
-    onSuccess: (_record, { notify = true }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
-      if (notify) toast.success("Prontuário salvo.");
-    },
-    onError: (error, { notify = true }) => {
-      if (notify) toast.error(error.message);
     },
   });
 }
@@ -187,32 +181,8 @@ async function putRecord(recordId: string, data: RecordPayload): Promise<Medical
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  if (!response.ok) {
-    throw await readError(response, "Erro ao salvar o prontuário.", FINALIZED_RECORD_MESSAGE);
-  }
+  if (!response.ok) throw await readError(response, "Erro ao salvar o prontuário.");
   return (await response.json()).data;
-}
-
-interface UpdateRecordVariables {
-  data: RecordPayload;
-  silent?: boolean;
-}
-
-export function useUpdateRecord(recordId: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation<MedicalRecord, Error, UpdateRecordVariables>({
-    mutationFn: async ({ data }) => {
-      if (!recordId) throw new Error("Prontuário ainda não criado.");
-
-      return putRecord(recordId, data);
-    },
-    onSuccess: (_record, { silent }) => {
-      queryClient.invalidateQueries({ queryKey: ["timeline"] });
-      if (!silent) toast.success("Prontuário atualizado.");
-    },
-    onError: (error) => toast.error(error.message),
-  });
 }
 
 interface SaveRecordDraftVariables {
@@ -270,6 +240,9 @@ export function useFinalizeRecord() {
   return useMutation<MedicalRecord, Error, string>({
     mutationFn: async (recordId) => {
       const response = await api(`/api/proxy/api/v1/records/${recordId}/finalize`, { method: "POST" });
+      if (response.status === 422) {
+        throw await fieldSaveError(response, ["notes"], { fallback: "Erro ao finalizar o prontuário." });
+      }
       if (!response.ok) throw await readError(response, "Erro ao finalizar o prontuário.");
       return (await response.json()).data;
     },
@@ -278,9 +251,13 @@ export function useFinalizeRecord() {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
-      toast.success("Prontuário finalizado.");
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      if (errorCode(error) !== "RESOURCE_CONFLICT") return;
+
+      queryClient.invalidateQueries({ queryKey: ["timeline"] });
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+    },
   });
 }
 

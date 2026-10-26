@@ -36,14 +36,14 @@ function apiAppointment(status: string) {
   };
 }
 
-function signedIn(permissions: string[]) {
+function signedIn(permissions: string[], usesCommission = false) {
   const user: CurrentUser = {
     id: "u1",
     name: "Ana",
     email: "ana@clinica.com",
     roles: ["professional"],
     permissions,
-    usesCommission: false,
+    usesCommission,
     onboardingCompleted: true,
     onboardingStep: "completed",
     clinicDocument: null,
@@ -56,8 +56,8 @@ function signedIn(permissions: string[]) {
   requireSession.mockResolvedValue({ status: "ok", user });
 }
 
-async function renderSession(permissions: string[]) {
-  signedIn(permissions);
+async function renderSession(permissions: string[], usesCommission = false) {
+  signedIn(permissions, usesCommission);
   const page = await SessionPage({ params: Promise.resolve({ id: "a1" }) });
   return renderWithProviders(page, { permissions, timezone: "America/Sao_Paulo" });
 }
@@ -434,5 +434,85 @@ describe("alertas e última sessão no atendimento", () => {
     await userEvent.click(within(lastVisit).getByRole("button", { name: "Tentar novamente" }));
 
     expect(await within(lastVisit).findByText("Peeling químico")).toBeInTheDocument();
+  });
+});
+
+const WRITER = [...PROFESSIONAL, "medical-records.create", "medical-records.update"];
+
+const FINALIZED_PHOTO = {
+  id: "f9",
+  type: "before",
+  url: "https://s3.test/f9.jpg",
+  thumbnail_url: "https://s3.test/f9-t.jpg",
+  created_at: "2026-10-08T13:05:00Z",
+};
+
+function serveFinalizableSession() {
+  const state = { finalized: false };
+  const { calls } = serveSession({
+    status: "in_progress",
+    sessions: () => [
+      timelineEntry("aberta", "a1", OPEN_SESSION.date, {
+        status: state.finalized ? "finalized" : "draft",
+        notes: "Pele oleosa na zona T",
+      }),
+    ],
+  });
+  const answered = globalThis.fetch;
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), "http://localhost");
+    const method = (init?.method ?? "GET").toUpperCase();
+    if (method === "POST" && url.pathname === "/api/proxy/api/v1/records/aberta/finalize") {
+      state.finalized = true;
+      return fakeResponse(200, {
+        data: { ...OPEN_SESSION, status: "finalized", notes: "Pele oleosa na zona T", photos: [FINALIZED_PHOTO] },
+      });
+    }
+    if (method === "GET" && url.pathname === APPOINTMENT_PATH) {
+      calls.push({ method, url: url.pathname });
+      return fakeResponse(200, apiAppointment(state.finalized ? "completed" : "in_progress"));
+    }
+    if (url.pathname === "/api/proxy/api/v1/clinical/applied-products") return fakeResponse(200, { data: [] });
+    return answered(input, init);
+  }) as typeof fetch;
+  return { calls };
+}
+
+async function finalizeSession() {
+  await userEvent.click(await screen.findByRole("button", { name: "Finalizar atendimento" }));
+  const dialog = await screen.findByRole("dialog", { name: "Finalizar atendimento" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Finalizar atendimento" }));
+}
+
+describe("resumo do atendimento finalizado", () => {
+  it("troca a tela pelo resumo com procedimento, miniaturas, a quem vai a comissão sem valor e a próxima paciente na Agenda, e continua nele quando o atendimento é recarregado concluído", async () => {
+    const { calls } = serveFinalizableSession();
+    await renderSession(WRITER, true);
+
+    await finalizeSession();
+
+    const summary = await screen.findByRole("region", { name: "Atendimento finalizado" });
+    expect(within(summary).getByText("Limpeza de pele")).toBeInTheDocument();
+    expect(within(summary).getByRole("img", { name: "Foto antes 1" })).toHaveAttribute("src", "https://s3.test/f9-t.jpg");
+    expect(within(summary).getByText(/Comissão lançada para/)).toHaveTextContent("Comissão lançada para Ana");
+    expect(within(summary).queryByText(/R\$/)).not.toBeInTheDocument();
+    expect(within(summary).getByRole("link", { name: "Próxima paciente" })).toHaveAttribute(
+      "href",
+      "/appointments?date=2026-10-08&appointment=a1",
+    );
+
+    await waitFor(() => expect(calls.filter(({ url }) => url === APPOINTMENT_PATH).length).toBeGreaterThan(1));
+    expect(screen.getByRole("region", { name: "Atendimento finalizado" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Registro do atendimento" })).not.toBeInTheDocument();
+  });
+
+  it("na clínica sem comissão o resumo não fala de comissão", async () => {
+    serveFinalizableSession();
+    await renderSession(WRITER, false);
+
+    await finalizeSession();
+
+    const summary = await screen.findByRole("region", { name: "Atendimento finalizado" });
+    expect(within(summary).queryByText(/Comissão/)).not.toBeInTheDocument();
   });
 });

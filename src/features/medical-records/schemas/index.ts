@@ -3,17 +3,6 @@ import type { PrivacyRequestChannel, PrivacyRequestType } from "@/shared/types/p
 
 export const MAX_LIST_ITEM_LENGTH = 255;
 
-export const medicalRecordSchema = z.object({
-  notes: z
-    .string()
-    .min(3, "Descreva a evolução da sessão")
-    .max(10000, "A evolução clínica deve ter no máximo 10.000 caracteres"),
-  skin_observations: z.array(z.string().max(MAX_LIST_ITEM_LENGTH)),
-  applied_products: z.array(z.string().max(MAX_LIST_ITEM_LENGTH)),
-});
-
-export type MedicalRecordSchema = z.infer<typeof medicalRecordSchema>;
-
 export const NOTES_MAX_LENGTH = 10000;
 
 const NOTES_MAX_MESSAGE = "A evolução clínica deve ter no máximo 10.000 caracteres";

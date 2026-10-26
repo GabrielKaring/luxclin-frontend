@@ -59,9 +59,22 @@ export function RecordFields({
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="notes">Evolução clínica *</Label>
-        <Textarea id="notes" rows={4} maxLength={NOTES_MAX_LENGTH} disabled={disabled} placeholder="Descreva a evolução da sessão..." {...register("notes")} />
-        {errors.notes && <p className="text-body-sm text-danger-fg">{errors.notes.message}</p>}
+        <Label htmlFor="notes">Evolução clínica</Label>
+        <Textarea
+          id="notes"
+          rows={4}
+          maxLength={NOTES_MAX_LENGTH}
+          disabled={disabled}
+          placeholder="Descreva a evolução da sessão..."
+          aria-invalid={errors.notes ? true : undefined}
+          aria-describedby={errors.notes ? "notes-error" : undefined}
+          {...register("notes")}
+        />
+        {errors.notes && (
+          <p id="notes-error" role="alert" className="text-body-sm text-danger-fg">
+            {errors.notes.message}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5">

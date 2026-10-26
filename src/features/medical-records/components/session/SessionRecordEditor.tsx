@@ -6,17 +6,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock } from "lucide-react";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Appointment } from "@/shared/types/appointment";
-import type { PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
+import type { MedicalRecord, PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
 import { useLeaveWarning } from "../../hooks/useLeaveWarning";
-import { useClinicProductVocabulary } from "../../hooks/useMedicalRecords";
+import { useClinicProductVocabulary, usePatientProductHistory } from "../../hooks/useMedicalRecords";
+import { mergeProductSuggestions, productSuggestions } from "../../lib/productSuggestions";
 import { useRecordAutosave } from "../../hooks/useRecordAutosave";
 import { saveRecordSchema, type SaveRecordSchema } from "../../schemas";
+import { AddendumSection } from "../AddendumSection";
 import { PhotoUploader } from "../PhotoUploader";
 import { RecordFields } from "../RecordFields";
 import { RecordSaveStatus } from "./RecordSaveStatus";
+import { SessionFinalize } from "./SessionFinalize";
 import { SessionSection } from "./SessionSection";
 
-interface SessionRecordEditorProps {
+export interface SessionFinalizeContext {
+  usesCommission: boolean;
+  onFinalized: (record: MedicalRecord) => void;
+}
+
+interface SessionRecordEditorProps extends SessionFinalizeContext {
   appointment: Appointment;
   record: TimelineEntry | null;
   reload: () => Promise<TimelineEntry | null>;
@@ -70,7 +78,13 @@ function SessionPhotos({
   );
 }
 
-export function SessionRecordEditor({ appointment, record, reload }: Readonly<SessionRecordEditorProps>) {
+export function SessionRecordEditor({
+  appointment,
+  record,
+  reload,
+  usesCommission,
+  onFinalized,
+}: Readonly<SessionRecordEditorProps>) {
   const canCreate = useCan("medical-records.create");
   const canUpdate = useCan("medical-records.update");
   const autosave = useRecordAutosave({
@@ -85,8 +99,17 @@ export function SessionRecordEditor({ appointment, record, reload }: Readonly<Se
   const writable = appointment.status === "in_progress" && !finalized;
   const editable = writable && canUpdate && (Boolean(autosave.recordId) || canCreate);
   const photosDisabled = !writable || !canCreate;
+  const finalizedRecordId = record?.status === "finalized" ? record.id : null;
+  const commissionFor = usesCommission
+    ? appointment.professional_name || "a profissional do atendimento"
+    : undefined;
 
   const { data: clinicProducts } = useClinicProductVocabulary(editable);
+  const { data: patientHistory } = usePatientProductHistory(appointment.patient_id, appointment.id, editable);
+  const suggestedProducts = useMemo(
+    () => mergeProductSuggestions(productSuggestions(patientHistory ?? []), clinicProducts ?? []),
+    [patientHistory, clinicProducts],
+  );
 
   const form = useForm<SaveRecordSchema>({
     resolver: zodResolver(saveRecordSchema),
@@ -126,11 +149,27 @@ export function SessionRecordEditor({ appointment, record, reload }: Readonly<Se
           </div>
         )}
         <div className="flex flex-col gap-4" onBlur={flush}>
-          <RecordFields form={form} disabled={!editable} suggestedProducts={clinicProducts} />
+          <RecordFields form={form} disabled={!editable} suggestedProducts={suggestedProducts} />
         </div>
+        {finalizedRecordId && (
+          <div className="mt-4">
+            <AddendumSection recordId={finalizedRecordId} addenda={record?.addenda ?? []} />
+          </div>
+        )}
       </SessionSection>
 
       <SessionPhotos title="Fotos de depois" type="after" {...photoProps} />
+
+      {writable && canCreate && (
+        <SessionFinalize
+          form={form}
+          seal={autosave.seal}
+          release={autosave.release}
+          lock={autosave.lock}
+          commissionFor={commissionFor}
+          onFinalized={onFinalized}
+        />
+      )}
     </>
   );
 }

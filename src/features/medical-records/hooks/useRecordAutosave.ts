@@ -32,7 +32,7 @@ export function useRecordAutosave({ patientId, appointmentId, record, reload }: 
   const saveDraft = useSaveRecordDraft(patientId, appointmentId);
 
   const latest: DraftTransport<SaveRecordSchema> = {
-    create: async () => (await createRecord.mutateAsync({ notify: false })).id,
+    create: async () => (await createRecord.mutateAsync()).id,
     update: async (recordId, values) => {
       await saveDraft.mutateAsync({ recordId, data: toPayload(values) });
     },
@@ -83,5 +83,8 @@ export function useRecordAutosave({ patientId, appointmentId, record, reload }: 
     change: saver.change,
     flush: saver.flush,
     ensureRecord: saver.ensureRecord,
+    seal: saver.seal,
+    release: saver.release,
+    lock: () => saver.markFinalized(),
   };
 }

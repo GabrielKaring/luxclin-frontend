@@ -1,45 +1,46 @@
 "use client";
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui";
+import { LuxConfirmDialog } from "@/shared/ui";
 
 interface ConfirmFinalizeDialogProps {
-  pending?: boolean;
+  open: boolean;
+  pending: boolean;
+  commissionFor?: string;
+  error?: string | null;
   onConfirm: () => void;
-  onClose: () => void;
+  onOpenChange: (open: boolean) => void;
 }
 
 export function ConfirmFinalizeDialog({
+  open,
   pending,
+  commissionFor,
+  error,
   onConfirm,
-  onClose,
+  onOpenChange,
 }: Readonly<ConfirmFinalizeDialogProps>) {
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Finalizar prontuário</DialogTitle>
-          <DialogDescription>
-            O prontuário ficará somente leitura e o atendimento será concluído. Depois disso, a
-            evolução clínica só pode ser complementada por adendo.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={pending}>
-            Cancelar
-          </Button>
-          <Button onClick={onConfirm} disabled={pending}>
-            {pending ? "Finalizando..." : "Finalizar prontuário"}
-          </Button>
+    <LuxConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Finalizar atendimento"
+      description={
+        <div className="flex flex-col gap-2">
+          <p>O registro fica somente leitura. Complementos entram por adendo.</p>
+          <p>O atendimento é concluído.</p>
+          {commissionFor !== undefined && <p>A comissão é lançada para {commissionFor}.</p>}
         </div>
-      </DialogContent>
-    </Dialog>
+      }
+      confirmLabel="Finalizar atendimento"
+      pendingLabel="Finalizando…"
+      pending={pending}
+      onConfirm={onConfirm}
+    >
+      {error && (
+        <p role="alert" className="text-body-sm text-danger-fg">
+          {error}
+        </p>
+      )}
+    </LuxConfirmDialog>
   );
 }
