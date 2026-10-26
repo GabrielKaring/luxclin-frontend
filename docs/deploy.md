@@ -17,6 +17,12 @@ em dois documentos, e não é repetido aqui.
   `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` (variáveis do GitHub) e o secret
   `SENTRY_AUTH_TOKEN` ligam o navegador e o envio de source maps. Sem nenhum deles o front sobe e
   publica igual.
+- **Aviso em tempo real no build:** `NEXT_PUBLIC_REVERB_KEY`, `NEXT_PUBLIC_REVERB_HOST`,
+  `NEXT_PUBLIC_REVERB_PORT` e `NEXT_PUBLIC_REVERB_SCHEME` (variáveis do GitHub) ligam o websocket do
+  Reverb. Entram no build, então mudar qualquer uma pede uma imagem nova, e trocar a chave pede
+  publicar o front junto com o backend. O primeiro release com o botão "Exportar pacientes" precisa
+  delas definidas; sem a chave ou sem o host, o aviso fica desligado e a tela consulta o pedido a
+  cada 15s. Os valores estão no [documento 10](arquitetura/10-imagem-e-deploy.md#aviso-em-tempo-real-no-build).
 - **Atrás do mesmo nginx da API:** o front roda como o serviço `web` da pilha do backend e responde
   em `web.luxclin.app.br`.
 
