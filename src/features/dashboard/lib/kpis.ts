@@ -1,7 +1,7 @@
 import type { Delta } from "@/shared/lib/delta";
 import { formatPeriod } from "@/shared/lib/period";
-import { formatDate } from "@/shared/lib/utils";
-import type { ClinicDashboard, ClinicMonth } from "@/shared/types/dashboard";
+import { formatCurrency, formatDate } from "@/shared/lib/utils";
+import type { ClinicDashboard, ClinicMonth, MonthNoShow } from "@/shared/types/dashboard";
 import {
   occupancySub,
   occupancyValue,
@@ -63,6 +63,32 @@ export function operationalKpis({ today, month }: ClinicDashboard): OperationalK
       sub: proceduresDelta ? `${period} · vs. mesmo período do mês anterior` : period,
       ...withDelta(proceduresDelta),
     },
+  };
+}
+
+function noShowSub({ amount, comparison }: MonthNoShow, period: string): string {
+  const parts = [period];
+
+  if (amount !== null) parts.push(`${formatCurrency(amount)} que não entraram`);
+
+  if (amount !== null && comparison?.amount != null) {
+    parts.push(`vs. ${formatCurrency(comparison.amount)} no mesmo período do mês anterior`);
+  } else if (comparison?.delta_percent != null) {
+    parts.push("vs. mesmo período do mês anterior");
+  }
+
+  return parts.join(" · ");
+}
+
+export function noShowKpi({ period, no_show }: ClinicMonth): KpiContent | null {
+  if (no_show === null) return null;
+
+  return {
+    label: "Faltas no mês",
+    value: no_show.count,
+    sub: noShowSub(no_show, formatPeriod(period)),
+    ...withDelta(percentDelta(no_show.comparison?.delta_percent)),
+    lowerIsBetter: true,
   };
 }
 
