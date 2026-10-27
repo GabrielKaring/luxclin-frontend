@@ -1,22 +1,35 @@
-import { COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { INTERVAL_LABELS, PLAN_LABELS } from "@/shared/lib/billing/labels";
 import { cents, planCode, planInterval, planModules, record } from "@/shared/lib/billing/normalize";
 import { PayloadError } from "@/shared/lib/http-error";
-import type { BillingPlan, PlanInterval, PlanPrice } from "@/shared/types/billing";
+import type { BillingPlan, PlanCode, PlanInterval, PlanPrice } from "@/shared/types/billing";
 
 export const BASE_FEATURES = "Agenda, pacientes, prontuário, equipe e LGPD";
 
-export const ANNUAL_DISCOUNT_HINT = "2 meses de desconto";
+export const PER_MONTH = "/mês";
 
 export const INTERVAL_OPTIONS: readonly { value: PlanInterval; label: string }[] = [
   { value: "monthly", label: INTERVAL_LABELS.monthly },
   { value: "annual", label: INTERVAL_LABELS.annual },
 ];
 
-export const INTERVAL_SUFFIX: Record<PlanInterval, string> = {
-  monthly: "/mês",
-  annual: "/ano",
-};
+const CENTS_PER_REAL = 100;
+
+const MONTHS_PER_YEAR = 12;
+
+export function formatPlanAmount(amountCents: number): string {
+  const fractionDigits = amountCents % CENTS_PER_REAL === 0 ? 0 : 2;
+
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(amountCents / CENTS_PER_REAL);
+}
+
+export function monthlyShareOf(annualCents: number): number {
+  return Math.floor(annualCents / (MONTHS_PER_YEAR * CENTS_PER_REAL)) * CENTS_PER_REAL;
+}
 
 function price(value: unknown): PlanPrice[] {
   const entry = record(value);
@@ -57,6 +70,29 @@ export function priceFor(billingPlan: BillingPlan, interval: PlanInterval): numb
   return billingPlan.prices.find((entry) => entry.interval === interval)?.amountCents ?? null;
 }
 
-export function sellsComingSoonPlan(plans: readonly BillingPlan[]): boolean {
-  return plans.some((entry) => entry.code === COMING_SOON_PLAN);
+export function annualSavings(billingPlan: BillingPlan): number | null {
+  const monthly = priceFor(billingPlan, "monthly");
+  const annual = priceFor(billingPlan, "annual");
+
+  if (monthly === null || annual === null) return null;
+
+  const savings = MONTHS_PER_YEAR * monthly - annual;
+
+  return savings > 0 ? savings : null;
+}
+
+export function professionalMarkup(plans: readonly BillingPlan[]): number | null {
+  const monthlyOf = (code: PlanCode) => {
+    const listed = plans.find((entry) => entry.code === code);
+
+    return listed ? priceFor(listed, "monthly") : null;
+  };
+  const professional = monthlyOf("profissional");
+  const essential = monthlyOf("essencial");
+
+  if (professional === null || essential === null) return null;
+
+  const markup = professional - essential;
+
+  return markup > 0 ? markup : null;
 }
