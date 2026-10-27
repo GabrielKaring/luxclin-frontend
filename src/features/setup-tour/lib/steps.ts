@@ -1,5 +1,6 @@
 import { can } from "@/shared/lib/can";
 import { visibleNav, type NavFeatures } from "@/shared/ui";
+import type { PermissionKey } from "@/shared/types/permission";
 import type { SetupStepKey } from "./setupGuide";
 
 export interface TourStep {
@@ -101,8 +102,15 @@ function describe(href: TourHref, permissions: readonly string[] | undefined, fe
   }
 }
 
+const SETUP_PERMISSIONS: Partial<Record<TourHref, readonly PermissionKey[]>> = {
+  "/settings": ["settings.view-clinic"],
+  "/patients": ["patients.create"],
+  "/appointments": ["appointments.view-all", "appointments.create"],
+};
+
 function setupKey(href: TourHref, permissions: readonly string[] | undefined): SetupStepKey | undefined {
-  if (href === "/settings" && !can(permissions, "settings.view-clinic")) return undefined;
+  const required = SETUP_PERMISSIONS[href] ?? [];
+  if (!required.every((key) => can(permissions, key))) return undefined;
 
   return SETUP_KEYS[href];
 }

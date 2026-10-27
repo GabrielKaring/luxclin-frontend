@@ -3,9 +3,18 @@
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2, FileText, Pencil, PlayCircle, UserX, XCircle } from "lucide-react";
 import { Button } from "@/shared/ui";
+import type { Appointment } from "@/shared/types/appointment";
+
+const SESSION_LABELS: Partial<Record<Appointment["status"], string>> = {
+  scheduled: "Abrir atendimento",
+  confirmed: "Abrir atendimento",
+  in_progress: "Continuar atendimento",
+  completed: "Ver registro",
+};
 
 interface AppointmentDetailsActionsProps {
-  recordHref?: string;
+  status: Appointment["status"];
+  sessionHref?: string;
   showCheckIn: boolean;
   showEdit: boolean;
   showConfirm: boolean;
@@ -31,7 +40,8 @@ interface AppointmentDestructiveActionsProps {
 }
 
 export function AppointmentDetailsActions({
-  recordHref,
+  status,
+  sessionHref,
   showCheckIn,
   showEdit,
   showConfirm,
@@ -54,14 +64,15 @@ export function AppointmentDetailsActions({
       Confirmar presença
     </Button>
   );
+  const sessionLabel = SESSION_LABELS[status];
 
   return (
     <>
-      {recordHref && (
+      {sessionHref && sessionLabel && (
         <Button variant="outline" asChild>
-          <Link href={recordHref}>
+          <Link href={sessionHref}>
             <FileText className="size-4" />
-            Prontuário
+            {sessionLabel}
           </Link>
         </Button>
       )}

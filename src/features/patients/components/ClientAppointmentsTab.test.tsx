@@ -71,4 +71,39 @@ describe("ClientAppointmentsTab", () => {
 
     expect(await screen.findByText(label)).toBeInTheDocument();
   });
+
+  describe("acesso à tela de atendimento pela linha", () => {
+    const rows = [
+      { ...pricedBotox, id: "a1", status: "in_progress", procedure: { id: "pr1", name: "Botox" } },
+      { ...pricedBotox, id: "a2", status: "completed", procedure: { id: "pr2", name: "Peeling" } },
+      { ...pricedBotox, id: "a3", status: "confirmed", procedure: { id: "pr3", name: "Laser" } },
+      { ...pricedBotox, id: "a4", status: "pending", procedure: { id: "pr4", name: "Limpeza" } },
+      { ...pricedBotox, id: "a5", status: "cancelled", procedure: { id: "pr5", name: "Drenagem" } },
+    ];
+
+    it("torna link só as linhas em andamento e concluídas para quem vê prontuário", async () => {
+      serveAppointments(rows);
+
+      renderWithProviders(<ClientAppointmentsTab clientId="c1" />, {
+        permissions: ["patients.view", "medical-records.view"],
+      });
+
+      await screen.findByText("Botox");
+      expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+        "/appointments/a1/session",
+        "/appointments/a2/session",
+      ]);
+    });
+
+    it("não torna nenhuma linha link para quem não vê prontuário", async () => {
+      serveAppointments(rows);
+
+      renderWithProviders(<ClientAppointmentsTab clientId="c1" />, {
+        permissions: ["patients.view", "appointments.view-all"],
+      });
+
+      await screen.findByText("Botox");
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+  });
 });

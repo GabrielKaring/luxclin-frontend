@@ -201,7 +201,7 @@ export function AgendaView({
         open={selected !== null}
         onOpenChange={(open) => !open && closeDetails()}
         onEdit={openEdit}
-        onReschedule={openReschedule}
+        onReschedule={canCreate ? openReschedule : undefined}
       />
       <EditAppointmentDrawer
         appointment={editing}
