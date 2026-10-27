@@ -1,4 +1,3 @@
-import { COMING_SOON_MODULES, COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { cents, navigableUrl, planModules, record, text } from "@/shared/lib/billing/normalize";
 import type { BillingPlan, PlanCode, PlanInterval, PlanModule } from "@/shared/types/billing";
 import { BillingActionError, GATEWAY_UNAVAILABLE_MESSAGE } from "./apiError";
@@ -90,11 +89,7 @@ export function modulesOf(
   code: PlanCode | null,
   plans: readonly BillingPlan[],
 ): readonly PlanModule[] {
-  const listed = plans.find((entry) => entry.code === code);
-
-  if (listed) return listed.modules;
-
-  return code === COMING_SOON_PLAN ? COMING_SOON_MODULES : [];
+  return plans.find((entry) => entry.code === code)?.modules ?? [];
 }
 
 export function lostModules(

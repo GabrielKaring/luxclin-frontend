@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { useState } from "react";
-import { COMING_SOON_PLAN } from "@/shared/lib/billing/coming-soon";
 import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
 import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 import {
@@ -18,9 +17,9 @@ import {
 import { usePlans } from "../hooks/usePlans";
 import { useStartCheckout } from "../hooks/useStartCheckout";
 import { asCheckoutError } from "../lib/checkout";
-import { ANNUAL_DISCOUNT_HINT, INTERVAL_OPTIONS, sellsComingSoonPlan } from "../lib/plans";
+import { INTERVAL_OPTIONS, professionalMarkup } from "../lib/plans";
 import { CLINIC_DATA_HREF, SUBSCRIPTION_HREF } from "../lib/routes";
-import { ComingSoonPlanCard, PlanCard } from "./PlanCard";
+import { PlanCard } from "./PlanCard";
 
 interface PlansViewProps {
   currentPlan: PlanCode | null;
@@ -77,17 +76,12 @@ export function PlansView(props: Readonly<PlansViewProps>) {
         title="Planos"
         subtitle="Escolha o plano da clínica e o ciclo de cobrança."
         actions={
-          <div className="flex flex-col items-start gap-1 sm:items-end">
-            <LuxSegmentedControl
-              label="Ciclo de cobrança"
-              value={billingInterval}
-              options={INTERVAL_OPTIONS}
-              onValueChange={setBillingInterval}
-            />
-            {billingInterval === "annual" && (
-              <span className="text-caption">{ANNUAL_DISCOUNT_HINT}</span>
-            )}
-          </div>
+          <LuxSegmentedControl
+            label="Ciclo de cobrança"
+            value={billingInterval}
+            options={INTERVAL_OPTIONS}
+            onValueChange={setBillingInterval}
+          />
         }
       />
 
@@ -122,6 +116,7 @@ export function PlansView(props: Readonly<PlansViewProps>) {
               key={plan.code}
               plan={plan}
               interval={billingInterval}
+              markupCents={plan.code === "profissional" ? professionalMarkup(data) : null}
               current={isCurrent(plan.code, billingInterval, props)}
               opening={
                 opening &&
@@ -132,9 +127,6 @@ export function PlansView(props: Readonly<PlansViewProps>) {
               onSubscribe={() => checkout.mutate({ plan: plan.code, interval: billingInterval })}
             />
           ))}
-          {!sellsComingSoonPlan(data) && (
-            <ComingSoonPlanCard current={isCurrent(COMING_SOON_PLAN, billingInterval, props)} />
-          )}
         </div>
       )}
     </div>

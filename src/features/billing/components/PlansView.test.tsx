@@ -12,33 +12,50 @@ jest.mock("../../../shared/lib/navigation", () => ({ navigateToExternal: jest.fn
 const CHECKOUT_PATH = "/api/proxy/api/v1/billing/checkout";
 const CHECKOUT_URL = "https://app.abacatepay.com/pay/bill_123";
 
-const PLANS_ROUTE = {
-  path: "/api/proxy/api/v1/billing/plans",
-  body: {
-    data: [
-      {
-        code: "essencial",
-        name: "Essencial",
-        modules: [],
-        recommended: true,
-        prices: [
-          { interval: "monthly", amount_cents: 14700 },
-          { interval: "annual", amount_cents: 139900 },
-        ],
-      },
-      {
-        code: "profissional",
-        name: "Profissional",
-        modules: ["financial", "client_portal"],
-        recommended: false,
-        prices: [
-          { interval: "monthly", amount_cents: 24700 },
-          { interval: "annual", amount_cents: 229900 },
-        ],
-      },
-    ],
-  },
+const ESSENCIAL = {
+  code: "essencial",
+  name: "Essencial",
+  modules: [],
+  recommended: true,
+  prices: [
+    { interval: "monthly", amount_cents: 12700 },
+    { interval: "annual", amount_cents: 127200 },
+  ],
 };
+
+const PROFISSIONAL = {
+  code: "profissional",
+  name: "Profissional",
+  modules: ["financial", "client_portal"],
+  recommended: false,
+  prices: [
+    { interval: "monthly", amount_cents: 17700 },
+    { interval: "annual", amount_cents: 177600 },
+  ],
+};
+
+const PREMIUM = {
+  code: "premium",
+  name: "Premium",
+  modules: ["financial", "client_portal", "predictive_analytics"],
+  recommended: false,
+  prices: [
+    { interval: "monthly", amount_cents: 49700 },
+    { interval: "annual", amount_cents: 496800 },
+  ],
+};
+
+const PLANS_PATH = "/api/proxy/api/v1/billing/plans";
+
+const PLANS_ROUTE = { path: PLANS_PATH, body: { data: [ESSENCIAL, PROFISSIONAL, PREMIUM] } };
+
+function pricedAt<T extends object>(plan: T, prices: { interval: string; amount_cents: number }[]) {
+  return { ...plan, prices };
+}
+
+function plansRoute(...data: unknown[]) {
+  return { path: PLANS_PATH, body: { data } };
+}
 
 function renderPlans() {
   return renderWithProviders(<PlansView currentPlan={null} currentInterval={null} />);
@@ -71,26 +88,123 @@ beforeEach(() => jest.mocked(navigateToExternal).mockReset());
 afterEach(() => window.sessionStorage.clear());
 
 describe("PlansView", () => {
-  it("mostra o preço do ciclo escolhido em BRL e, no anual, os 2 meses de desconto", async () => {
+  it("no mensal mostra o preço por mês em reais inteiros, sem centavos zerados", async () => {
+    mockFetch([PLANS_ROUTE]);
+    renderPlans();
+
+    expect(await planCard("Essencial")).toHaveTextContent(/R\$\s127\/mês/);
+    expect(await planCard("Profissional")).toHaveTextContent(/R\$\s177\/mês/);
+    expect(await planCard("Premium")).toHaveTextContent(/R\$\s497\/mês/);
+    expect(document.body).not.toHaveTextContent(/,00/);
+  });
+
+  it("no anual mostra o mensal riscado, o valor por mês, o total cobrado uma vez por ano e a economia de cada plano, sem os 2 meses de desconto", async () => {
+    mockFetch([PLANS_ROUTE]);
+    const user = userEvent.setup();
+    renderPlans();
+
+    await planCard("Essencial");
+    await user.click(screen.getByRole("button", { name: "Anual" }));
+
+    for (const [name, monthly, perMonth, charged, savings] of [
+      ["Essencial", "R$ 127", /R\$\s106\/mês/, /cobrado R\$\s1\.272 uma vez por ano/, /Economize R\$\s252 por ano/],
+      ["Profissional", "R$ 177", /R\$\s148\/mês/, /cobrado R\$\s1\.776 uma vez por ano/, /Economize R\$\s348 por ano/],
+      ["Premium", "R$ 497", /R\$\s414\/mês/, /cobrado R\$\s4\.968 uma vez por ano/, /Economize R\$\s996 por ano/],
+    ] as const) {
+      const card = await planCard(name);
+      expect(within(card).getByText(monthly, { selector: "s" })).toBeInTheDocument();
+      expect(card).toHaveTextContent(perMonth);
+      expect(card).toHaveTextContent(charged);
+      expect(card).toHaveTextContent(savings);
+      expect(card).not.toHaveTextContent(/\/ano/);
+    }
+    expect(screen.queryByText("2 meses de desconto")).not.toBeInTheDocument();
+  });
+
+  it("sem o preço mensal do plano, mostra o anual por mês arredondado para baixo no real, sem riscado, economia nem diferença para o Essencial", async () => {
+    mockFetch([plansRoute(ESSENCIAL, pricedAt(PROFISSIONAL, [{ interval: "annual", amount_cents: 179900 }]))]);
+    const user = userEvent.setup();
+    renderPlans();
+
+    const profissional = await planCard("Profissional");
+    await user.click(screen.getByRole("button", { name: "Anual" }));
+
+    expect(profissional).toHaveTextContent(/R\$\s149\/mês/);
+    expect(profissional).toHaveTextContent(/cobrado R\$\s1\.799 uma vez por ano/);
+    expect(profissional.querySelector("s")).toBeNull();
+    expect(profissional).not.toHaveTextContent(/Economize/);
+    expect(profissional).not.toHaveTextContent(/a mais que o Essencial/);
+  });
+
+  it("não mostra economia quando o anual não sai mais barato que doze mensais", async () => {
+    mockFetch([
+      plansRoute(
+        pricedAt(ESSENCIAL, [
+          { interval: "monthly", amount_cents: 12700 },
+          { interval: "annual", amount_cents: 152400 },
+        ]),
+      ),
+    ]);
+    const user = userEvent.setup();
+    renderPlans();
+
+    const essencial = await planCard("Essencial");
+    await user.click(screen.getByRole("button", { name: "Anual" }));
+
+    expect(essencial).toHaveTextContent(/cobrado R\$\s1\.524 uma vez por ano/);
+    expect(essencial).not.toHaveTextContent(/Economize/);
+  });
+
+  it("mostra só no Profissional, nos dois ciclos, quanto ele custa a mais por mês que o Essencial", async () => {
     mockFetch([PLANS_ROUTE]);
     const user = userEvent.setup();
     renderPlans();
 
     const essencial = await planCard("Essencial");
     const profissional = await planCard("Profissional");
+    const premium = await planCard("Premium");
 
-    expect(essencial).toHaveTextContent(/R\$\s147,00\/mês/);
-    expect(profissional).toHaveTextContent(/R\$\s247,00\/mês/);
-    expect(screen.queryByText("2 meses de desconto")).not.toBeInTheDocument();
+    for (const interval of ["Mensal", "Anual"]) {
+      await user.click(screen.getByRole("button", { name: interval }));
+      expect(profissional).toHaveTextContent(/R\$\s50 a mais que o Essencial/);
+      expect(essencial).not.toHaveTextContent(/a mais que o Essencial/);
+      expect(premium).not.toHaveTextContent(/a mais que o Essencial/);
+    }
+  });
+
+  it("com o preço de fundadora mostra os centavos que existem e a diferença sobre os mensais de fundadora", async () => {
+    mockFetch([
+      plansRoute(
+        pricedAt(ESSENCIAL, [
+          { interval: "monthly", amount_cents: 6350 },
+          { interval: "annual", amount_cents: 63600 },
+        ]),
+        pricedAt(PROFISSIONAL, [
+          { interval: "monthly", amount_cents: 8850 },
+          { interval: "annual", amount_cents: 88800 },
+        ]),
+        PREMIUM,
+      ),
+    ]);
+    const user = userEvent.setup();
+    renderPlans();
+
+    const essencial = await planCard("Essencial");
+    const profissional = await planCard("Profissional");
+
+    expect(essencial).toHaveTextContent(/R\$\s63,50\/mês/);
+    expect(profissional).toHaveTextContent(/R\$\s88,50\/mês/);
+    expect(profissional).toHaveTextContent(/R\$\s25 a mais que o Essencial/);
 
     await user.click(screen.getByRole("button", { name: "Anual" }));
 
-    expect(essencial).toHaveTextContent(/R\$\s1\.399,00\/ano/);
-    expect(profissional).toHaveTextContent(/R\$\s2\.299,00\/ano/);
-    expect(screen.getByText("2 meses de desconto")).toBeInTheDocument();
+    expect(within(profissional).getByText("R$ 88,50", { selector: "s" })).toBeInTheDocument();
+    expect(profissional).toHaveTextContent(/R\$\s74\/mês/);
+    expect(profissional).toHaveTextContent(/cobrado R\$\s888 uma vez por ano/);
+    expect(profissional).toHaveTextContent(/Economize R\$\s174 por ano/);
   });
 
-  it("lista os módulos de cada plano, destaca o recomendado e mostra o Premium em breve sem botão de assinar", async () => {
+  it("lista os módulos de cada plano, destaca o recomendado e vende o Premium listado como os outros planos", async () => {
     mockFetch([PLANS_ROUTE]);
     renderPlans();
 
@@ -105,22 +219,22 @@ describe("PlansView", () => {
     expect(within(essencial).getByText("Recomendado")).toBeInTheDocument();
     expect(within(profissional).queryByText("Recomendado")).not.toBeInTheDocument();
 
-    expect(within(premium).getByText("Em breve")).toBeInTheDocument();
     for (const label of Object.values(MODULE_LABELS)) {
       expect(within(premium).getByText(label)).toBeInTheDocument();
     }
-    expect(within(premium).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(premium).getByRole("button", { name: "Assinar" })).toBeEnabled();
+    expect(screen.queryByText("Em breve")).not.toBeInTheDocument();
   });
 
-  it("marca o Premium em breve como plano atual da clínica que já o tem, ainda sem botão de assinar", async () => {
-    mockFetch([PLANS_ROUTE]);
+  it("não mostra cartão do Premium que a lista de planos não traz, nem para a clínica que já o tem", async () => {
+    mockFetch([plansRoute(ESSENCIAL, PROFISSIONAL)]);
     renderWithProviders(<PlansView currentPlan="premium" currentInterval={null} />);
 
-    const premium = await planCard("Premium");
+    await planCard("Essencial");
 
-    expect(within(premium).getByText("Plano atual")).toBeInTheDocument();
-    expect(screen.getAllByText("Plano atual")).toHaveLength(1);
-    expect(within(premium).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.queryByRole("article", { name: /Premium/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Em breve")).not.toBeInTheDocument();
   });
 
   it("abre no ciclo contratado e marca o plano atual só nele", async () => {
@@ -130,7 +244,7 @@ describe("PlansView", () => {
 
     const essencial = await planCard("Essencial");
 
-    expect(essencial).toHaveTextContent(/R\$\s1\.399,00\/ano/);
+    expect(essencial).toHaveTextContent(/cobrado R\$\s1\.272 uma vez por ano/);
     expect(within(essencial).getByText("Plano atual")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Mensal" }));
@@ -193,7 +307,7 @@ describe("PlansView", () => {
     await user.click(within(essencial).getByRole("button", { name: "Assinar" }));
 
     await waitFor(() => expect(checkoutBodies()).toHaveLength(1));
-    expect(subscribeButtons()).toHaveLength(2);
+    expect(subscribeButtons()).toHaveLength(3);
     for (const button of subscribeButtons()) expect(button).toBeDisabled();
   });
 
