@@ -97,16 +97,15 @@ describe("Configurações, seção Assinatura", () => {
 });
 
 describe("Configurações, seção Equipe", () => {
-  it("leva quem gerencia a equipe da seção Equipe à seção Permissões", async () => {
+  it("leva quem gerencia a equipe da seção Equipe à seção Permissões, por um link com 44px de altura no toque", async () => {
     mockQuery = "section=team";
     signedIn({ canManage: false, contactName: "Ana" }, ["users.view", "settings.manage-team"]);
 
     await renderPage();
 
-    expect(await screen.findByRole("link", { name: "Ver o que cada papel pode fazer" })).toHaveAttribute(
-      "href",
-      "/settings?section=permissions",
-    );
+    const link = await screen.findByRole("link", { name: "Ver o que cada papel pode fazer" });
+    expect(link).toHaveAttribute("href", "/settings?section=permissions");
+    expect(link).toHaveClass("pointer-coarse:min-h-11");
   });
 
   it("não mostra o caminho para Permissões a quem só vê a equipe", async () => {
@@ -168,7 +167,7 @@ describe("Configurações, padrão das seções", () => {
     const { container } = renderWithProviders(await SettingsPage(), { permissions: ALL });
 
     await screen.findByLabelText("Nome fantasia *");
-    await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(15));
+    await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(16));
     expect(container.ownerDocument.querySelectorAll('select:not([aria-hidden="true"])')).toHaveLength(0);
   }, 15000);
 });

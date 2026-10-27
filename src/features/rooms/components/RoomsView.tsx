@@ -34,6 +34,8 @@ type RoomsTab = (typeof TABS)[number];
 
 const TITLE = "Salas e equipamentos";
 
+const TAB_TRIGGER = "grow px-2 sm:grow-0 sm:px-3.5";
+
 const CREATE_LABEL: Record<RoomsTab, string> = {
   rooms: "Nova sala",
   equipment: "Novo equipamento",
@@ -109,15 +111,21 @@ export function RoomsView() {
 
       <Tabs value={tab} onValueChange={handleTabChange} className="mt-6">
         <TabsList aria-label="Salas e equipamentos">
-          <TabsTrigger value={ROOMS_TAB}>
+          <TabsTrigger value={ROOMS_TAB} className={TAB_TRIGGER}>
             Salas
-            {rooms.data && <span className="lux-num ml-1.5">{rooms.data.meta.total}</span>}
+            {rooms.data && (
+              <span className="lux-num ml-1.5 hidden sm:inline">{rooms.data.meta.total}</span>
+            )}
           </TabsTrigger>
-          <TabsTrigger value={EQUIPMENT_TAB}>
+          <TabsTrigger value={EQUIPMENT_TAB} className={TAB_TRIGGER}>
             Equipamentos
-            {equipment.data && <span className="lux-num ml-1.5">{equipment.data.meta.total}</span>}
+            {equipment.data && (
+              <span className="lux-num ml-1.5 hidden sm:inline">{equipment.data.meta.total}</span>
+            )}
           </TabsTrigger>
-          <TabsTrigger value={MAINTENANCE_TAB}>Manutenções</TabsTrigger>
+          <TabsTrigger value={MAINTENANCE_TAB} className={TAB_TRIGGER}>
+            Manutenções
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value={ROOMS_TAB} className="pt-6">

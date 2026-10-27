@@ -29,7 +29,7 @@ import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
 import { UserCard, UserRow, type UserRowProps } from "./UserRow";
 
-const READ_COLUMNS = ["Nome", "E-mail", "Papel", "Ativo"];
+const READ_COLUMNS = ["Usuário", "Papel", "Ativo"];
 
 const MANAGE_COLUMNS = [...READ_COLUMNS, "Ações"];
 
@@ -99,7 +99,7 @@ export function UsersTable() {
       {hasUsers && (
         <ul
           aria-label="Usuários da clínica"
-          className={cn(CARD_FRAME, "divide-y divide-neutral-100 md:hidden")}
+          className={cn(CARD_FRAME, "divide-y divide-neutral-100 xl:hidden")}
         >
           {users.map((user) => (
             <UserCard key={user.id} {...itemProps(user)} />
@@ -107,9 +107,9 @@ export function UsersTable() {
         </ul>
       )}
 
-      <div className={cn(hasUsers && "hidden md:block")}>
+      <div className={cn(hasUsers && "hidden xl:block")}>
         <LuxTable label="Usuários da clínica">
-          <thead className="hidden md:table-header-group">
+          <thead className="hidden xl:table-header-group">
             <tr>
               {columns.map((column, index) => (
                 <LuxTh

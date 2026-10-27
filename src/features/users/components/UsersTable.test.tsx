@@ -108,6 +108,17 @@ describe("UsersTable no card do celular", () => {
     expect(email).toHaveAttribute("title", "u2@clinica.com");
   });
 
+  it("mostra o nome longo inteiro, quebrando linha em vez de truncar", async () => {
+    const longName = "Maria Aparecida dos Santos Albuquerque de Oliveira";
+    renderUsers([], { others: [staff("u2", longName, "receptionist")] });
+
+    const cards = await screen.findByRole("list", { name: "Usuários da clínica" });
+    const name = await within(cards).findByText(longName);
+
+    expect(name).not.toHaveClass("truncate");
+    expect(name).toHaveClass("break-words");
+  });
+
   it("com users.manage edita o colega pelo card e trava a própria desativação com o motivo", async () => {
     const user = userEvent.setup();
     renderUsers(["users.manage"]);
@@ -126,6 +137,27 @@ describe("UsersTable no card do celular", () => {
 });
 
 describe("UsersTable na tabela", () => {
+  it("só a partir de xl troca os cartões pela tabela, com nome e e-mail truncado numa coluna só e o endereço inteiro no title", async () => {
+    renderUsers(["users.manage"]);
+
+    const table = await screen.findByRole("table", { name: "Usuários da clínica" });
+    expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Usuário",
+      "Papel",
+      "Ativo",
+      "Ações",
+    ]);
+
+    const row = await rowOf("Bia");
+    const email = within(row).getByText("u2@clinica.com");
+    expect(within(row).getByText("Bia").closest("td")).toBe(email.closest("td"));
+    expect(email).toHaveClass("truncate");
+    expect(email).toHaveAttribute("title", "u2@clinica.com");
+
+    expect(screen.getByRole("list", { name: "Usuários da clínica" })).toHaveClass("xl:hidden");
+    expect(table.parentElement?.closest(".xl\\:block")).not.toBeNull();
+  });
+
   it("a chave de ativo de Profissional sem perfil abre a edição com o ativo já no estado pretendido e não salva sozinha", async () => {
     const user = userEvent.setup();
     renderUsers(["users.manage"], { others: [staff("u3", "Carla", "professional")] });

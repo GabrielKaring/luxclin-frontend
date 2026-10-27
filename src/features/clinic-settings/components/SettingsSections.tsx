@@ -30,7 +30,7 @@ export function SettingsSections({ sections }: Readonly<SettingsSectionsProps>) 
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="grid gap-6 xl:grid-cols-[13rem_minmax(0,1fr)]">
       <SettingsNav active={active} available={available} onSelect={handleSelect} />
       <div className="min-w-0 space-y-6">{sections[active]}</div>
     </div>
