@@ -452,3 +452,35 @@ describe("ações do Meu dia", () => {
     for (const label of absent) expect(screen.queryByText(label)).not.toBeInTheDocument();
   });
 });
+
+describe("atendimentos não finalizados no Meu dia", () => {
+  it("quem registra prontuário vê quantos atendimentos iniciou sem finalizar, cada um com data, hora, paciente e procedimento levando à tela de atendimento", async () => {
+    mockFetch([
+      agenda([]),
+      MONTH,
+      {
+        path: "/api/proxy/api/v1/appointments/unfinished",
+        body: {
+          data: [
+            visit("u1", "in_progress", "2026-10-26T13:00:00Z", "Rita"),
+            visit("u2", "in_progress", "2026-10-25T18:30:00Z", "Sônia"),
+            visit("u3", "in_progress", "2026-10-24T12:00:00Z", "Tereza"),
+          ],
+          meta: { total: 3 },
+        },
+      },
+    ]);
+
+    renderMyDay([...PROFESSIONAL, "medical-records.create"]);
+
+    const notice = await screen.findByRole("region", {
+      name: "Você tem 3 atendimentos iniciados e não finalizados. Sem finalizar, a comissão não é lançada.",
+    });
+    const first = within(notice).getByRole("link", { name: /Rita/ });
+    expect(first).toHaveTextContent("26/10/2026, 10:00");
+    expect(first).toHaveTextContent("Rita · Limpeza de pele");
+    expect(first).not.toHaveTextContent("Ana");
+    expect(first).toHaveAttribute("href", "/appointments/u1/session");
+    expect(within(notice).getAllByRole("link")).toHaveLength(3);
+  });
+});

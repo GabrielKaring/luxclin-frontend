@@ -31,6 +31,7 @@ import { MyDayGroups } from "./MyDayGroups";
 import { MyDayHeader } from "./MyDayHeader";
 import { MyDayHero } from "./MyDayHero";
 import { MyDayMonth } from "./MyDayMonth";
+import { UnfinishedNotice } from "./UnfinishedNotice";
 
 const REFRESH_IN_MS = 60_000;
 const SKELETON_ROWS = [0, 1, 2];
@@ -138,6 +139,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
       {header(`${today} · ${attendancesLabel(data.length)}`)}
 
       <div className="space-y-6">
+        <UnfinishedNotice scope="own" timeZone={timeZone} />
         <LuxRefreshFailed
           failed={isError}
           message="Não foi possível atualizar o seu dia. Você está vendo os últimos dados carregados."

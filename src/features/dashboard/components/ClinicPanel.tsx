@@ -28,6 +28,7 @@ import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
 import { ClinicRevenueChart } from "./ClinicRevenueChart";
 import { ClinicReviewBanner } from "./ClinicReviewBanner";
 import { ClinicUpcoming } from "./ClinicUpcoming";
+import { UnfinishedNotice } from "./UnfinishedNotice";
 
 interface ClinicPanelProps {
   greeting: string;
@@ -127,6 +128,7 @@ export function ClinicPanel({
           detail={failureMessage(error)}
           action={retry}
         />
+        <UnfinishedNotice scope="clinic" timeZone={timeZone} />
         <ClinicReviewBanner />
         <ClinicInactiveResources resources={data.inactive_resources} />
         <ClinicKpis data={data} showsFinancial={showsFinancial} usesCommission={usesCommission} />
