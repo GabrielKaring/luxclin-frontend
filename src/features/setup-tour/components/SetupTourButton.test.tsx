@@ -10,7 +10,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
 
 jest.setTimeout(15000);
 
-const PERMISSIONS = ["patients.view", "dashboard.view"];
+const PERMISSIONS = ["patients.view", "patients.create", "dashboard.view"];
 const WITH_CLINIC = ["settings.view-clinic", ...PERMISSIONS];
 const SETUP_GUIDE_PATH = "/api/v1/clinic/setup-guide";
 

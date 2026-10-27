@@ -21,7 +21,8 @@ describe("rodapé em grade da gaveta do agendamento com todas as ações", () =>
         footerGrid
         footer={
           <AppointmentDetailsActions
-            recordHref="/prontuarios/1"
+            status="scheduled"
+            sessionHref="/appointments/1/session"
             showCheckIn
             showEdit
             showConfirm
@@ -49,7 +50,7 @@ describe("rodapé em grade da gaveta do agendamento com todas as ações", () =>
     renderGridDrawerWithEveryAction();
 
     expect(childNames(footerOf("Iniciar atendimento"))).toEqual([
-      "Prontuário",
+      "Abrir atendimento",
       "Reagendar paciente",
       "Editar",
       "Confirmar presença",
@@ -84,6 +85,7 @@ describe("rodapé da gaveta do agendamento sem check-in", () => {
   function renderActionsWithoutCheckIn(showConfirm: boolean) {
     render(
       <AppointmentDetailsActions
+        status="scheduled"
         showCheckIn={false}
         showEdit
         showConfirm={showConfirm}

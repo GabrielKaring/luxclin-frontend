@@ -122,4 +122,22 @@ describe("tourSteps", () => {
     expect(financial?.title).toBe(label);
     expect(financial?.description).toMatch(text);
   });
+
+  it.each([
+    { target: "/appointments", role: "quem só vê a própria agenda, mesmo podendo criar", permissions: ["appointments.view-own", "appointments.create"] },
+    { target: "/appointments", role: "quem vê a agenda da clínica sem poder criar", permissions: ["appointments.view-all"] },
+    { target: "/patients", role: "quem vê pacientes sem poder cadastrar", permissions: ["patients.view"] },
+  ])("não liga o passo $target ao progresso da configuração para $role", ({ target, permissions }) => {
+    const step = tourSteps(permissions).find((candidate) => candidate.target === target);
+
+    expect(step).toBeDefined();
+    expect(step?.setupKey).toBeUndefined();
+  });
+
+  it("liga os passos Pacientes e Agenda ao progresso da configuração para quem cadastra paciente e agenda pela clínica", () => {
+    const steps = tourSteps([...ALL_AREAS, "patients.create", "appointments.create"]);
+
+    expect(steps.find((step) => step.target === "/patients")?.setupKey).toBe("patients");
+    expect(steps.find((step) => step.target === "/appointments")?.setupKey).toBe("appointments");
+  });
 });

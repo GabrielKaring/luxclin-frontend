@@ -288,6 +288,30 @@ describe("AgendaView, minha agenda", () => {
   });
 });
 
+describe("AgendaView, reagendar falta pela gaveta", () => {
+  const VIEWER = { id: "p1", name: "Dra. Bia" };
+  const missed = { ...pendingAppointment, status: "no_show" };
+
+  it.each([
+    { agenda: "minha agenda", permissions: ["appointments.view-own", "appointments.create"], shown: false },
+    { agenda: "agenda da clínica", permissions: ["appointments.view-all", "appointments.create"], shown: true },
+  ])("com appointments.create, oferece Reagendar paciente na $agenda: $shown", async ({ permissions, shown }) => {
+    mockFetch([
+      { path: "/api/v1/appointments?", body: { data: [missed] } },
+      { path: "/api/v1/professionals", body: { data: [VIEWER] } },
+    ]);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={VIEWER} />, { permissions });
+
+    const [card] = await screen.findAllByText(/Ana Lima/);
+    await user.click(card);
+
+    const details = await screen.findByRole("dialog");
+    expect(within(details).queryByRole("button", { name: "Reagendar paciente" }) !== null).toBe(shown);
+  });
+});
+
 describe("AgendaView, link de agendamento fora do período carregado", () => {
   const LINKED = "a-link";
 

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
 import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
-import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
+import type { Appointment } from "@/shared/types/appointment";
 import { isOpen } from "@/shared/lib/appointments/eligibility";
 import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
@@ -15,7 +16,7 @@ import {
 import { AppointmentCancelForm } from "./AppointmentCancelForm";
 import { AppointmentDetailRow } from "./AppointmentDetailRow";
 import { AppointmentDetailsActions } from "./AppointmentDetailsActions";
-import { formatTime, safeTimeZone } from "@/shared/lib/datetime";
+import { calendarDate, formatTime, safeTimeZone, todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 
@@ -25,11 +26,6 @@ interface AppointmentDetailsDrawerProps {
   onOpenChange: (open: boolean) => void;
   onEdit?: (appointment: Appointment) => void;
   onReschedule?: (appointment: Appointment) => void;
-}
-
-function recordHref(appointment: Appointment): string {
-  const params = new URLSearchParams({ appointment: appointment.id });
-  return `/patients/${appointment.patient_id}/records?${params}`;
 }
 
 function formatDay(appointment: Appointment, timeZone?: string): string {
@@ -57,6 +53,7 @@ export function AppointmentDetailsDrawer({
   const canCheckIn = useCan("appointments.check-in");
   const canOpenMedicalRecord = useCan("medical-records.view");
   const timeZone = useClinicTimezone();
+  const router = useRouter();
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [markingNoShow, setMarkingNoShow] = useState(false);
@@ -77,15 +74,17 @@ export function AppointmentDetailsDrawer({
 
   const isPast = new Date(appointment.ends_at ?? appointment.scheduled_at) < new Date();
   const isUpcoming = !isPast && isOpen(appointment);
+  const isToday = calendarDate(appointment.scheduled_at, timeZone) === todayDate(timeZone);
   const startsLater = new Date(appointment.scheduled_at) > new Date();
+  const sessionHref = `/appointments/${encodeURIComponent(appointment.id)}/session`;
 
-  const showCheckIn = canCheckIn && isUpcoming;
+  const showCheckIn = canCheckIn && isOpen(appointment) && (!isPast || isToday);
   const showCancel = canEdit && isUpcoming;
   const showEdit = !!onEdit && canEdit && isUpcoming && startsLater;
   const showConfirm = canEdit && canConfirmPresence(appointment);
   const showNoShow = canEdit && canMarkNoShow(appointment);
   const showReschedule = !!onReschedule && canCreate && appointment.status === "no_show";
-  const showRecord = canOpenMedicalRecord && allowsMedicalRecord(appointment.status);
+  const showSession = canOpenMedicalRecord && (!isOpen(appointment) || isToday);
 
   async function handleCancel() {
     if (!appointment) return;
@@ -100,7 +99,8 @@ export function AppointmentDetailsDrawer({
     if (!appointment) return;
     try {
       await checkIn.mutateAsync(appointment.id);
-      onOpenChange(false);
+      if (canOpenMedicalRecord) router.push(sessionHref);
+      else onOpenChange(false);
     } catch {
     }
   }
@@ -134,7 +134,8 @@ export function AppointmentDetailsDrawer({
       footerGrid
       footer={
         <AppointmentDetailsActions
-          recordHref={showRecord ? recordHref(appointment) : undefined}
+          status={appointment.status}
+          sessionHref={showSession ? sessionHref : undefined}
           showCheckIn={showCheckIn}
           showEdit={showEdit}
           showConfirm={showConfirm}
@@ -155,7 +156,7 @@ export function AppointmentDetailsDrawer({
     >
       <div className="flex items-center gap-2">
         <LuxStatusBadge status={appointment.status} />
-        {isPast && !showNoShow && <span className="text-caption">Somente leitura</span>}
+        {isPast && !showNoShow && !showCheckIn && <span className="text-caption">Somente leitura</span>}
       </div>
 
       {appointment.review_reason && (

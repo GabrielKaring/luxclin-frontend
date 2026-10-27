@@ -107,18 +107,24 @@ prontuário, a página server escolhe a tela com `can()` ou `canAny()` (o painel
 `dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
 decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
 `useCan` ou ao `useCanAny`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
-`appointments.edit`, `appointments.check-in`), como nas rotas. O item Agenda do menu aparece com
-`appointments.view-all` ou `appointments.view-own`. Quem tem só a segunda abre a agenda no modo
-"minha agenda": a API devolve só os agendamentos dela, o dia mostra uma coluna só, com o nome que
-vem do `/me`, e a tela não pede a lista de profissionais nem mostra o filtro de profissional e o
-"Novo agendamento", mesmo que um papel personalizado tenha `professionals.view` ou
+`appointments.edit`, `appointments.check-in`), como nas rotas. Com `medical-records.view`, a gaveta
+do agendamento leva à tela de atendimento: o check-in navega para ela, e o rodapé tem o link
+"Abrir atendimento", "Continuar atendimento" ou "Ver registro", conforme o status; "Abrir
+atendimento" só aparece no agendamento de hoje, no fuso da clínica. Sem a permissão, o check-in
+fecha a gaveta e o link não aparece. O item Agenda do menu aparece com `appointments.view-all` ou
+`appointments.view-own`. Quem tem só a segunda abre a agenda no modo "minha agenda": a API devolve
+só os agendamentos dela, o dia mostra uma coluna só, com o nome que vem do `/me`, e a tela não pede
+a lista de profissionais nem mostra o filtro de profissional, o "Novo agendamento" e o "Reagendar
+paciente" da gaveta, mesmo que um papel personalizado tenha `professionals.view` ou
 `appointments.create`. Um link `?appointment=` fora do período carregado busca o agendamento pelo
-id; no 404, a tela avisa que ele pode não existir ou ser de outra profissional. A lista e a ficha de pacientes abrem
-com `canAny()` sobre `patients.view` e `medical-records.view`; quem tem só a segunda, sem
-`medical-records.full-access`, recebe da API a lista recortada aos pacientes que já atendeu, e a
-tela diz isso no subtítulo e no estado vazio. Na ficha, editar pede `patients.edit`, inativar pede
-`patients.delete` (a ação é um `DELETE`), abrir o prontuário pede `medical-records.view` e ver as
-recomendações pede `analytics.view`. No prontuário, cada ação segue a permissão de escrita da rota
+id; no 404, a tela avisa que ele pode não existir ou ser de outra profissional. A lista e a ficha
+de pacientes abrem com `canAny()` sobre `patients.view` e `medical-records.view`; quem tem só a
+segunda, sem `medical-records.full-access`, recebe da API a lista recortada aos pacientes que já
+atendeu, e a tela diz isso no subtítulo e no estado vazio. Na ficha, editar pede `patients.edit`,
+inativar pede `patients.delete` (a ação é um `DELETE`), abrir o prontuário pede
+`medical-records.view` e ver as recomendações pede `analytics.view`. Na aba de agendamentos da
+ficha, com `medical-records.view`, as linhas em andamento e concluídas levam à tela de atendimento;
+as outras ficam sem link. No prontuário, cada ação segue a permissão de escrita da rota
 (`medical-records.create` para criar, `medical-records.update` para alterar e remover,
 `patients.edit` também nos alertas). Finalizar pede as duas, `medical-records.update` e
 `medical-records.create`, porque a tela grava o prontuário com um `PUT` antes do `/finalize`. Sem
