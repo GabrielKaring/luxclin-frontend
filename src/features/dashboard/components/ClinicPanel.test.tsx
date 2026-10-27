@@ -355,4 +355,45 @@ describe("ClinicPanel", () => {
       },
     );
   });
+
+  describe("atendimentos não finalizados", () => {
+    const UNFINISHED: FakeRoute = {
+      path: "/api/proxy/api/v1/appointments/unfinished",
+      body: {
+        data: [
+          {
+            id: "u1",
+            status: "in_progress",
+            starts_at: "2026-10-12T13:00:00Z",
+            ends_at: "2026-10-12T13:30:00Z",
+            client: { id: "c1", name: "Rita" },
+            professional: { id: "p1", name: "Ana" },
+            procedure: { id: "pr1", name: "Limpeza de pele", duration_minutes: 30 },
+            room: { id: "r1", name: "Sala 2" },
+          },
+        ],
+        meta: { total: 1 },
+      },
+    };
+
+    it("com acesso total aos prontuários avisa os não finalizados da clínica com a profissional de cada um", async () => {
+      mockFetch([EMPTY_ACTIVITY, EMPTY_AGENDA, DASHBOARD, UNFINISHED]);
+
+      renderPanel(["appointments.view-all", "medical-records.full-access"]);
+
+      const notice = await screen.findByRole("region", { name: "1 atendimento iniciado e não finalizado" });
+      expect(within(notice).getByRole("link", { name: /Rita/ })).toHaveTextContent("Rita · Limpeza de pele · Ana");
+      expect(notice).not.toHaveTextContent("Você tem");
+    });
+
+    it("sem acesso total aos prontuários, como a recepção, não consulta nem mostra os não finalizados", async () => {
+      const calls = mockFetch([EMPTY_ACTIVITY, EMPTY_AGENDA, DASHBOARD, UNFINISHED]);
+
+      renderPanel(["appointments.view-all", "appointments.check-in"]);
+
+      await screen.findByRole("heading", { name: "Agenda livre nas próximas 4 horas" });
+      expect(calls.some((call) => call.url.includes("/appointments/unfinished"))).toBe(false);
+      expect(screen.queryByText(/não finalizado/)).not.toBeInTheDocument();
+    });
+  });
 });

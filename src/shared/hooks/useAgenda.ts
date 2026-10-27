@@ -12,11 +12,21 @@ export function useAgenda(
   professionalId?: string,
   staleTime?: number,
   to?: string,
-  { enabled = true }: { enabled?: boolean } = {},
+  {
+    enabled = true,
+    refetchInterval,
+    refetchOnWindowFocus,
+  }: {
+    enabled?: boolean;
+    refetchInterval?: number;
+    refetchOnWindowFocus?: boolean | "always";
+  } = {},
 ) {
   return useQuery<Appointment[]>({
     queryKey: [AGENDA_KEY, date, to ?? date, professionalId || "all"],
     enabled,
+    refetchInterval,
+    ...(refetchOnWindowFocus !== undefined && { refetchOnWindowFocus }),
     queryFn: async () => {
       const params = new URLSearchParams({ date });
       if (to && to !== date) params.set("to", to);

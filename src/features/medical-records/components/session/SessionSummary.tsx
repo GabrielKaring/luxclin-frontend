@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
+import { decimalAmount } from "@/shared/lib/decimal-amount";
+import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { Appointment } from "@/shared/types/appointment";
-import type { MedicalRecord } from "@/shared/types/medicalRecord";
+import type { FinalizedRecord } from "@/shared/types/medicalRecord";
 import { Button, CARD_FRAME } from "@/shared/ui";
 import { PhotoGalleryDialog } from "../PhotoGalleryDialog";
 import { TimelinePhotoStrip } from "../TimelinePhotoStrip";
@@ -28,19 +29,27 @@ function FinalizedCheck() {
   );
 }
 
-interface SessionSummaryProps {
-  appointment: Appointment;
-  record: MedicalRecord;
-  commissionFor?: string;
-  agendaHref: string;
+function commissionLead(raw: string | null): string {
+  const amount = decimalAmount(raw);
+
+  if (amount === null) return "Comissão lançada para";
+
+  return `Comissão de ${formatCurrency(amount)} lançada para`;
 }
 
-export function SessionSummary({ appointment, record, commissionFor, agendaHref }: Readonly<SessionSummaryProps>) {
+interface SessionSummaryProps {
+  appointment: Appointment;
+  record: FinalizedRecord;
+  nextHref: string;
+}
+
+export function SessionSummary({ appointment, record, nextHref }: Readonly<SessionSummaryProps>) {
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const procedure = appointment.procedure_name || "Atendimento";
   const photos = record.photos ?? [];
+  const { commission } = record;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -62,15 +71,15 @@ export function SessionSummary({ appointment, record, commissionFor, agendaHref 
 
       <TimelinePhotoStrip photos={photos} onOpen={() => setGalleryOpen(true)} />
 
-      {commissionFor !== undefined && (
+      {commission && (
         <p className="text-body-sm break-words text-neutral-800">
-          Comissão lançada para{" "}
-          <span className="font-medium">{commissionFor}</span>
+          {commissionLead(commission.amount)}{" "}
+          <span className="font-medium">{commission.professional.name}</span>
         </p>
       )}
 
       <Button asChild size="lg" className="w-full sm:w-auto">
-        <Link href={agendaHref}>
+        <Link href={nextHref}>
           Próxima paciente
           <ArrowRight aria-hidden />
         </Link>

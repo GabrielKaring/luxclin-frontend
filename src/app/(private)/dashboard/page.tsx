@@ -1,5 +1,5 @@
 import { ClinicPanel } from "@/features/dashboard/components/ClinicPanel";
-import { ProfessionalPanel } from "@/features/dashboard/components/ProfessionalPanel";
+import { MyDay } from "@/features/dashboard/components/MyDay";
 import { greetingFor, todayLabel } from "@/features/dashboard/lib/header";
 import { can } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
@@ -23,8 +23,15 @@ export default async function DashboardPage() {
     );
   }
 
-  if (can(user?.permissions, "appointments.view-own")) {
-    return <ProfessionalPanel greeting={greeting} today={today} timeZone={timeZone} />;
+  if (user && can(user.permissions, "appointments.view-own")) {
+    return (
+      <MyDay
+        greeting={greeting}
+        today={today}
+        professionalId={user.id}
+        timeZone={timeZone}
+      />
+    );
   }
 
   return (

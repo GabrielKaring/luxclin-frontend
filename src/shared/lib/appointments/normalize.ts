@@ -16,6 +16,7 @@ export interface ApiAppointment {
   professional?: { id: string; name: string } | null;
   procedure?: { id: string; name: string; duration_minutes: number } | null;
   room?: { id: string; name: string } | null;
+  generates_commission?: boolean;
   created_at: string;
 }
 
@@ -38,6 +39,7 @@ export function normalizeAppointment(dto: ApiAppointment): Appointment {
     status: toAppointmentStatus(dto.status),
     notes: dto.notes ?? undefined,
     review_reason: dto.review_reason ?? undefined,
+    generates_commission: dto.generates_commission,
     created_at: dto.created_at,
     updated_at: dto.created_at,
     patient_name: dto.client?.name,

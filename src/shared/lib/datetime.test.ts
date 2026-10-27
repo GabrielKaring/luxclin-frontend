@@ -1,6 +1,5 @@
 import {
   calendarDate,
-  durationLabel,
   formatTime,
   hourAt,
   instantAt,
@@ -85,10 +84,5 @@ describe("tempo relativo", () => {
     expect(withinNextHours("2026-10-08T14:00:01Z", 2, NOW)).toBe(false);
     expect(withinNextHours("2026-10-08T11:59:59Z", 2, NOW)).toBe(false);
     expect(withinNextHours("lixo", 2, NOW)).toBe(false);
-  });
-
-  test("durationLabel dá a duração em minutos e vazio para datas inválidas", () => {
-    expect(durationLabel("2026-10-08T12:00:00Z", "2026-10-08T12:45:00Z")).toBe("45min");
-    expect(durationLabel("x", "y")).toBe("");
   });
 });

@@ -35,6 +35,15 @@ export interface MedicalRecord {
   updated_at: string;
 }
 
+export interface FinalizedCommission {
+  professional: { id: string; name: string };
+  amount: string | null;
+}
+
+export interface FinalizedRecord extends MedicalRecord {
+  commission: FinalizedCommission | null;
+}
+
 export interface ComparisonSession {
   id: string;
   date: string;

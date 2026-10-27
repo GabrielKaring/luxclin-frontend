@@ -11,6 +11,7 @@ export interface Appointment {
   status: "scheduled" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
   notes?: string;
   review_reason?: string;
+  generates_commission?: boolean;
   created_at: string;
   updated_at: string;
 

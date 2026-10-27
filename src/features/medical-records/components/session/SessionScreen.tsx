@@ -10,7 +10,7 @@ import { failureMessage, isForbidden, isNotFound } from "@/shared/lib/http-error
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { allowsMedicalRecord, type Appointment } from "@/shared/types/appointment";
-import type { MedicalRecord } from "@/shared/types/medicalRecord";
+import type { FinalizedRecord } from "@/shared/types/medicalRecord";
 import {
   Button,
   LuxBlockSkeleton,
@@ -19,7 +19,6 @@ import {
   LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
-import { commissionRecipient } from "../../lib/commissionRecipient";
 import { SessionAlerts } from "./SessionAlerts";
 import { SessionHeader } from "./SessionHeader";
 import { SessionLastVisit } from "./SessionLastVisit";
@@ -40,6 +39,13 @@ function withoutAttendance(appointment: Appointment): boolean {
   return appointment.status === "cancelled" || appointment.status === "no_show";
 }
 
+function useReturnsToMyDay(): boolean {
+  const viewsDashboard = useCan("dashboard.view");
+  const viewsOwn = useCan("appointments.view-own");
+
+  return !viewsDashboard && viewsOwn;
+}
+
 function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string }>) {
   const checkIn = useCheckInAppointment();
   const starting = checkIn.isPending || checkIn.isSuccess;
@@ -58,16 +64,12 @@ function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string 
   );
 }
 
-interface SessionContentProps {
-  appointment: Appointment;
-  usesCommission: boolean;
-}
-
-function SessionContent({ appointment, usesCommission }: Readonly<SessionContentProps>) {
+function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>) {
   const timeZone = useClinicTimezone();
   const canCheckIn = useCan("appointments.check-in");
+  const toMyDay = useReturnsToMyDay();
   const startable = canCheckIn && isOpen(appointment);
-  const [finalized, setFinalized] = useState<MedicalRecord | null>(null);
+  const [finalized, setFinalized] = useState<FinalizedRecord | null>(null);
   const agendaHref = agendaAppointmentHref(appointment.id, appointment.scheduled_at, timeZone);
 
   if (finalized) {
@@ -75,8 +77,7 @@ function SessionContent({ appointment, usesCommission }: Readonly<SessionContent
       <SessionSummary
         appointment={appointment}
         record={finalized}
-        commissionFor={commissionRecipient(appointment, usesCommission)}
-        agendaHref={agendaHref}
+        nextHref={toMyDay ? "/dashboard" : agendaHref}
       />
     );
   }
@@ -99,11 +100,7 @@ function SessionContent({ appointment, usesCommission }: Readonly<SessionContent
             appointmentId={appointment.id}
             scheduledAt={appointment.scheduled_at}
           />
-          <SessionRecord
-            appointment={appointment}
-            usesCommission={usesCommission}
-            onFinalized={setFinalized}
-          />
+          <SessionRecord appointment={appointment} onFinalized={setFinalized} />
         </>
       )}
     </>
@@ -117,7 +114,9 @@ interface RetryProps {
 }
 
 function SessionLoadError({ error, isFetching, onRetry }: Readonly<RetryProps>) {
-  if (isNotFound(error)) return <SessionNotFound />;
+  const toMyDay = useReturnsToMyDay();
+
+  if (isNotFound(error)) return <SessionNotFound toMyDay={toMyDay} />;
   if (isForbidden(error)) return <SessionAppointmentDenied />;
 
   return (
@@ -140,12 +139,7 @@ function SessionRefreshError({ error, isFetching, onRetry }: Readonly<RetryProps
   );
 }
 
-interface SessionScreenProps {
-  appointmentId: string;
-  usesCommission: boolean;
-}
-
-export function SessionScreen({ appointmentId, usesCommission }: Readonly<SessionScreenProps>) {
+export function SessionScreen({ appointmentId }: Readonly<{ appointmentId: string }>) {
   const { data, error, isFetching, refetch } = useAppointment(appointmentId, { enabled: true });
   const retry = { error, isFetching, onRetry: () => void refetch() };
 
@@ -153,7 +147,7 @@ export function SessionScreen({ appointmentId, usesCommission }: Readonly<Sessio
     return (
       <div className={SESSION_COLUMN}>
         <SessionRefreshError {...retry} />
-        <SessionContent appointment={data} usesCommission={usesCommission} />
+        <SessionContent appointment={data} />
       </div>
     );
   }

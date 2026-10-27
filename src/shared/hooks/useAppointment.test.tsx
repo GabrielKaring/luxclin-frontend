@@ -23,7 +23,7 @@ const APPOINTMENT = {
 };
 
 describe("useAppointment com o indicador de comissão na resposta", () => {
-  it.each([true, false])("com generates_commission %s entrega o agendamento com os mesmos campos de antes", async (generatesCommission) => {
+  it.each([true, false])("com generates_commission %s entrega o agendamento com o indicador e os mesmos campos de antes", async (generatesCommission) => {
     mockFetch([
       { path: "/api/proxy/api/v1/appointments/a1", body: { data: { ...APPOINTMENT, generates_commission: generatesCommission } } },
     ]);
@@ -46,6 +46,7 @@ describe("useAppointment com o indicador de comissão na resposta", () => {
       status: "completed",
       notes: undefined,
       review_reason: undefined,
+      generates_commission: generatesCommission,
       created_at: "2026-10-20T10:00:00Z",
       updated_at: "2026-10-20T10:00:00Z",
       patient_name: "Maria",

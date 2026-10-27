@@ -25,6 +25,7 @@ export interface NavItem {
   anyOf?: readonly PermissionKey[];
   feature?: keyof NavFeatures;
   withoutFeature?: { label: string; anyOf: readonly PermissionKey[] };
+  withoutPermission?: { label: string; anyOf: readonly PermissionKey[] };
 }
 
 export interface NavGroup {
@@ -36,7 +37,8 @@ export const NAV: NavGroup[] = [
   {
     label: "OPERAÇÃO",
     items: [
-      { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard, anyOf: ["dashboard.view", "appointments.view-own"] },
+      { href: "/dashboard",    label: "Dashboard",     icon: LayoutDashboard, anyOf: ["dashboard.view", "appointments.view-own"],
+        withoutPermission: { label: "Meu dia", anyOf: ["dashboard.view"] } },
       { href: "/appointments", label: "Agenda",        icon: CalendarDays,    anyOf: ["appointments.view-all", "appointments.view-own"], countKey: "appointments" },
       { href: "/patients",     label: "Pacientes",     icon: Users,           anyOf: ["patients.view", "medical-records.view"] },
       { href: "/procedures",   label: "Procedimentos", icon: ClipboardList,   anyOf: ["settings.manage-services"] },
@@ -64,13 +66,20 @@ function isAllowed(item: NavItem, permissions: readonly string[] | undefined): b
   return !item.anyOf || canAny(permissions, item.anyOf);
 }
 
+function labeledByPermission(item: NavItem, permissions: readonly string[] | undefined): NavItem {
+  const fallback = item.withoutPermission;
+  if (!fallback || canAny(permissions, fallback.anyOf)) return item;
+
+  return { ...item, label: fallback.label };
+}
+
 function resolveItem(
   item: NavItem,
   permissions: readonly string[] | undefined,
   features: NavFeatures,
 ): NavItem | null {
   if (!isAllowed(item, permissions)) return null;
-  if (!item.feature || features[item.feature] !== false) return item;
+  if (!item.feature || features[item.feature] !== false) return labeledByPermission(item, permissions);
 
   const fallback = item.withoutFeature;
   if (!fallback || !canAny(permissions, fallback.anyOf)) return null;

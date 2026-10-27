@@ -1,4 +1,5 @@
 import { hourAt, safeTimeZone } from "@/shared/lib/datetime";
+import { formatCurrency } from "@/shared/lib/utils";
 
 const AFTERNOON_FROM = 12;
 const EVENING_FROM = 18;
@@ -21,9 +22,9 @@ export function greetingFor(name: string | undefined, timeZone?: string): string
   return first ? `${period}, ${first}` : period;
 }
 
-export function todayLabel(timeZone?: string): string {
+export function todayLabel(timeZone?: string, now: number = Date.now()): string {
   return capitalize(
-    new Date().toLocaleDateString("pt-BR", {
+    new Date(now).toLocaleDateString("pt-BR", {
       weekday: "long",
       day: "2-digit",
       month: "long",
@@ -38,4 +39,14 @@ export function appointmentsLabel(total: number): string {
 
 export function attendancesLabel(total: number): string {
   return total === 1 ? "1 atendimento hoje" : `${total} atendimentos hoje`;
+}
+
+export function commissionTodayLabel(amount: number): string {
+  return `${formatCurrency(amount)} em comissão hoje`;
+}
+
+export function completedTodayLabel(total: number, commission: number | null): string {
+  const completed = total === 1 ? "atendimento concluído" : "atendimentos concluídos";
+
+  return commission === null ? completed : `${completed} · ${commissionTodayLabel(commission)}`;
 }

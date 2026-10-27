@@ -92,7 +92,9 @@ function describe(href: TourHref, permissions: readonly string[] | undefined, fe
         ? "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes."
         : "Veja os seus atendimentos no dia, na semana e no mês. A agenda mostra só os agendamentos marcados com você.";
     case "/dashboard":
-      return "Acompanhe o resumo do dia e os principais números.";
+      return can(permissions, "dashboard.view")
+        ? "Acompanhe o resumo do dia e os principais números."
+        : "Veja os seus atendimentos de hoje, do que está em andamento ao que já foi concluído.";
     case "/financial":
       return features.usesCommission !== false
         ? "Acompanhe o extrato das comissões geradas pelos atendimentos."

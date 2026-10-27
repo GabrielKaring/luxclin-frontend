@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock } from "lucide-react";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Appointment } from "@/shared/types/appointment";
-import type { MedicalRecord, PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
+import type { FinalizedRecord, PhotoType, TimelineEntry } from "@/shared/types/medicalRecord";
 import { useLeaveWarning } from "../../hooks/useLeaveWarning";
 import { useClinicProductVocabulary, usePatientProductHistory } from "../../hooks/useMedicalRecords";
 import { commissionRecipient } from "../../lib/commissionRecipient";
@@ -21,8 +21,7 @@ import { SessionFinalize } from "./SessionFinalize";
 import { SessionSection } from "./SessionSection";
 
 export interface SessionFinalizeContext {
-  usesCommission: boolean;
-  onFinalized: (record: MedicalRecord) => void;
+  onFinalized: (record: FinalizedRecord) => void;
 }
 
 interface SessionRecordEditorProps extends SessionFinalizeContext {
@@ -83,7 +82,6 @@ export function SessionRecordEditor({
   appointment,
   record,
   reload,
-  usesCommission,
   onFinalized,
 }: Readonly<SessionRecordEditorProps>) {
   const canCreate = useCan("medical-records.create");
@@ -101,7 +99,7 @@ export function SessionRecordEditor({
   const editable = writable && canUpdate && (Boolean(autosave.recordId) || canCreate);
   const photosDisabled = !writable || !canCreate;
   const finalizedRecordId = record?.status === "finalized" ? record.id : null;
-  const commissionFor = commissionRecipient(appointment, usesCommission);
+  const commissionFor = commissionRecipient(appointment);
 
   const { data: clinicProducts } = useClinicProductVocabulary(editable);
   const { data: patientHistory } = usePatientProductHistory(appointment.patient_id, appointment.id, editable);

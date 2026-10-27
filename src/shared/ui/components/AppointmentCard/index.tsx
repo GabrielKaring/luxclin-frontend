@@ -13,6 +13,7 @@ interface LuxAppointmentCardProps {
   room?: string;
   status?: AppointmentStatus;
   inReview?: boolean;
+  flag?: React.ReactNode;
   href?: string;
   onClick?: () => void;
   action?: React.ReactNode;
@@ -23,7 +24,7 @@ export const APPOINTMENT_FRAME =
 
 export function LuxAppointmentCard({
   time, duration, patient, service, professional, room,
-  status = "confirmed", inReview, href, onClick, action,
+  status = "confirmed", inReview, flag, href, onClick, action,
 }: Readonly<LuxAppointmentCardProps>) {
   const tone = appointmentStatusTone(status);
 
@@ -37,10 +38,11 @@ export function LuxAppointmentCard({
         <div className="text-xs">{duration}</div>
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-0.5">
+        <div className="flex flex-wrap items-center gap-2 mb-0.5">
           <span className={cn("text-sm font-semibold", tone.name)}>{patient}</span>
           <LuxStatusBadge status={status} onTint />
           {inReview && <LuxReviewMarker />}
+          {flag}
         </div>
         <div className="text-sm">{service}</div>
         <div className="flex items-center gap-3 mt-1.5 text-xs">

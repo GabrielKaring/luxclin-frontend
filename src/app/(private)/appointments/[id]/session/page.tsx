@@ -40,5 +40,5 @@ export default async function Page({ params }: Readonly<PageProps>) {
     );
   }
 
-  return <SessionScreen appointmentId={id} usesCommission={result.user.usesCommission} />;
+  return <SessionScreen appointmentId={id} />;
 }

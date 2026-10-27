@@ -1,4 +1,3 @@
-import { toAppointmentStatus } from "@/shared/types/appointment";
 import type {
   AppointmentStatusCounts,
   ClinicDashboard,
@@ -13,8 +12,9 @@ import type {
   ClinicResourceType,
   InactiveResource,
   ProfessionalDashboard,
-  UpcomingAppointment,
+  ProfessionalToday,
 } from "@/shared/types/dashboard";
+import { decimalAmount } from "@/shared/lib/decimal-amount";
 import { DashboardPayloadError } from "./errors";
 
 function record(value: unknown, field: string): Record<string, unknown> {
@@ -222,24 +222,14 @@ export function normalizeClinicDashboard(data: unknown): ClinicDashboard {
   };
 }
 
-function namedEntity(value: unknown, entity: string): string | null {
-  if (value === null || value === undefined) return null;
-
-  const data = record(value, `o ${entity} de um atendimento`);
-
-  return text(data.name, `o nome do ${entity} de um atendimento`);
-}
-
-function normalizeUpcoming(appointment: unknown): UpcomingAppointment {
-  const data = record(appointment, "um atendimento da lista");
+function normalizeProfessionalToday(today: unknown): ProfessionalToday {
+  const data = record(today, "os indicadores do dia");
 
   return {
-    id: text(data.id, "o identificador de um atendimento"),
-    starts_at: text(data.starts_at, "o início de um atendimento"),
-    ends_at: text(data.ends_at, "o fim de um atendimento"),
-    status: toAppointmentStatus(text(data.status, "o status de um atendimento")),
-    client_name: namedEntity(data.client, "paciente"),
-    procedure_name: namedEntity(data.procedure, "procedimento"),
+    date: text(data.date, "a data do dia"),
+    total: count(data.total, "o total do dia"),
+    by_status: normalizeStatusCounts(data.by_status),
+    commission_amount: decimalAmount(data.commission_amount),
   };
 }
 
@@ -247,8 +237,7 @@ export function normalizeProfessionalDashboard(data: unknown): ProfessionalDashb
   const payload = record(data, "o painel do profissional");
 
   return {
-    today: normalizeToday(payload.today),
-    upcoming: list(payload.upcoming, "os próximos atendimentos").map(normalizeUpcoming),
+    today: normalizeProfessionalToday(payload.today),
     month: normalizeMonth(payload.month),
   };
 }
