@@ -3,10 +3,10 @@ import { AppLayout } from "./AppLayout";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
 
-function renderLayout() {
+function renderLayout(permissions: string[] = ["dashboard.view"]) {
   return render(
     <AppLayout
-      permissions={["dashboard.view"]}
+      permissions={permissions}
       user={{ name: "Bia Souza", role: "Recepção" }}
       help={<button type="button">Ajuda</button>}
     >
@@ -34,5 +34,17 @@ describe("shell do painel da clínica", () => {
 
     expect(shell).toHaveClass("h-dvh");
     expect(shell).not.toHaveClass("h-screen");
+  });
+
+  it.each([
+    [["appointments.view-own"], "Meu dia"],
+    [["dashboard.view", "appointments.view-own"], "Dashboard"],
+    [["dashboard.view"], "Dashboard"],
+  ])("com as permissões %j chama o item do painel de %s no menu", (permissions, label) => {
+    renderLayout(permissions);
+
+    const sidebar = within(screen.getByRole("complementary"));
+
+    expect(sidebar.getByRole("link", { name: label })).toHaveAttribute("href", "/dashboard");
   });
 });
