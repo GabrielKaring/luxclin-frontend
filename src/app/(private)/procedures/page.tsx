@@ -1,46 +1,14 @@
 import { ProceduresPage } from "@/features/procedures/components/ProceduresPage";
-import { can } from "@/shared/lib/can";
-import { requireSession } from "@/shared/lib/require-session";
-import {
-  LuxAccessDenied,
-  LuxAccessUnconfirmed,
-  LuxPageHeader,
-  LuxProfileUnavailable,
-} from "@/shared/ui";
+import { guardPage } from "@/shared/lib/guard-page";
 
 export const metadata = { title: "Procedimentos · Luxclin" };
 
-const TITLE = "Procedimentos";
-
 export default async function Page() {
-  const result = await requireSession();
-
-  if (result.status === "forbidden") {
-    return (
-      <div>
-        <LuxPageHeader title={TITLE} />
-        <LuxAccessUnconfirmed />
-      </div>
-    );
-  }
-
-  if (result.status === "unavailable") {
-    return (
-      <div>
-        <LuxPageHeader title={TITLE} />
-        <LuxProfileUnavailable />
-      </div>
-    );
-  }
-
-  if (!can(result.user.permissions, "settings.manage-services")) {
-    return (
-      <div>
-        <LuxPageHeader title={TITLE} />
-        <LuxAccessDenied message="Seu perfil não tem acesso aos procedimentos da clínica. Fale com um administrador se precisar dele." />
-      </div>
-    );
-  }
-
-  return <ProceduresPage />;
+  return guardPage({
+    title: "Procedimentos",
+    permission: "settings.manage-services",
+    deniedMessage:
+      "Seu perfil não tem acesso aos procedimentos da clínica. Fale com um administrador se precisar dele.",
+    render: () => <ProceduresPage />,
+  });
 }
