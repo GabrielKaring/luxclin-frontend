@@ -52,7 +52,7 @@ function teamSection(managesUsers: boolean, managesTeam: boolean) {
             href="/settings?section=permissions"
             replace
             scroll={false}
-            className="text-body-sm font-semibold text-action underline-offset-4 hover:underline"
+            className="inline-flex items-center text-body-sm font-semibold text-action underline-offset-4 hover:underline pointer-coarse:min-h-11"
           >
             Ver o que cada papel pode fazer
           </Link>

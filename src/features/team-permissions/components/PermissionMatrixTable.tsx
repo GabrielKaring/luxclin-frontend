@@ -1,7 +1,6 @@
 "use client";
 
-import { Button, Checkbox, LuxTable, LuxTd, LuxTh, LuxTr } from "@/shared/ui";
-import { planLabel } from "@/shared/lib/billing/labels";
+import { Checkbox, LuxTable, LuxTd, LuxTh, LuxTr } from "@/shared/ui";
 import type {
   PermissionMatrix,
   PermissionMatrixEntry,
@@ -9,19 +8,15 @@ import type {
   PermissionMatrixRole,
 } from "@/shared/types/permission";
 import { roleLabel } from "@/shared/types/user";
+import { unavailableNote } from "../lib/planNote";
 import type { RoleErrors } from "../lib/roleErrors";
-
-function unavailableNote(module: PermissionMatrixModule): string {
-  const plan = planLabel(module.requiredPlan ?? undefined);
-
-  return plan ? `Disponível no plano ${plan}` : "Indisponível no plano da clínica";
-}
+import { RoleSaveControl } from "./RoleSaveControl";
 
 function moduleNoteId(module: PermissionMatrixModule): string {
   return `permission-module-${module.key}-plan`;
 }
 
-interface PermissionMatrixTableProps {
+export interface PermissionMatrixTableProps {
   matrix: PermissionMatrix;
   locked: boolean;
   savingRole?: string;
@@ -83,36 +78,18 @@ export function PermissionMatrixTable({
   }
 
   function renderSave(role: PermissionMatrixRole) {
-    const label = roleLabel(role.name);
-    const errors = errorsFor(role.name);
-    const error = errors?.role;
-    const failedCells = Object.keys(errors?.cells ?? {}).length;
-
     return (
       <LuxTd key={role.name} className="text-center align-top">
         {role.editable ? (
-          <div className="flex flex-col items-center gap-1">
-            <Button
-              size="sm"
-              aria-label={`Salvar permissões de ${label}`}
-              disabled={locked || !isDirty(role)}
-              onClick={() => onSave(role)}
-            >
-              {savingRole === role.name ? "Salvando…" : "Salvar"}
-            </Button>
-            {error && (
-              <p role="alert" className="text-caption text-danger-fg">
-                {error}
-              </p>
-            )}
-            {failedCells > 0 && (
-              <p role="alert" className="text-caption text-danger-fg">
-                {failedCells === 1
-                  ? `${label} não foi salvo: 1 permissão com erro.`
-                  : `${label} não foi salvo: ${failedCells} permissões com erro.`}
-              </p>
-            )}
-          </div>
+          <RoleSaveControl
+            role={role}
+            locked={locked}
+            savingRole={savingRole}
+            isDirty={isDirty}
+            errorsFor={errorsFor}
+            onSave={onSave}
+            className="items-center"
+          />
         ) : (
           <span className="text-caption">Não editável</span>
         )}

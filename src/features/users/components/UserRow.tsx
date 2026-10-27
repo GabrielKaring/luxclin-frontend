@@ -27,8 +27,14 @@ export function UserRow(props: Readonly<UserRowProps>) {
 
   return (
     <LuxTr className="hover:bg-neutral-50">
-      <LuxTd className="font-medium">{user.name}</LuxTd>
-      <LuxTd className="text-neutral-600">{user.email}</LuxTd>
+      <LuxTd>
+        <div className="min-w-0 max-w-xs">
+          <p className="font-medium">{user.name}</p>
+          <p title={user.email} className="truncate text-neutral-600">
+            {user.email}
+          </p>
+        </div>
+      </LuxTd>
       <LuxTd>{roleLabel(user.roles?.[0])}</LuxTd>
       <LuxTd>
         <UserActiveToggle {...props} {...item} />
@@ -50,7 +56,7 @@ export function UserCard(props: Readonly<UserRowProps>) {
     <li className="space-y-2 px-4 py-3.5 text-body-sm">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{user.name}</p>
+          <p className="font-medium break-words">{user.name}</p>
           <p title={user.email} className="truncate text-neutral-600">
             {user.email}
           </p>
