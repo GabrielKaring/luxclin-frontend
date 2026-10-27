@@ -14,6 +14,7 @@ import type {
   ProfessionalDashboard,
   ProfessionalToday,
 } from "@/shared/types/dashboard";
+import { decimalAmount } from "@/shared/lib/decimal-amount";
 import { DashboardPayloadError } from "./errors";
 
 function record(value: unknown, field: string): Record<string, unknown> {
@@ -221,14 +222,6 @@ export function normalizeClinicDashboard(data: unknown): ClinicDashboard {
   };
 }
 
-const DECIMAL_AMOUNT = /^\d+(\.\d+)?$/;
-
-function optionalAmount(value: unknown): number | null {
-  if (typeof value !== "string" || !DECIMAL_AMOUNT.test(value)) return null;
-
-  return optionalCount(Number(value));
-}
-
 function normalizeProfessionalToday(today: unknown): ProfessionalToday {
   const data = record(today, "os indicadores do dia");
 
@@ -236,7 +229,7 @@ function normalizeProfessionalToday(today: unknown): ProfessionalToday {
     date: text(data.date, "a data do dia"),
     total: count(data.total, "o total do dia"),
     by_status: normalizeStatusCounts(data.by_status),
-    commission_amount: optionalAmount(data.commission_amount),
+    commission_amount: decimalAmount(data.commission_amount),
   };
 }
 

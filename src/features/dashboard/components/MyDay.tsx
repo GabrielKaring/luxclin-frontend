@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { calendarDate } from "@/shared/lib/datetime";
 import {
   accessRestriction,
@@ -25,7 +26,7 @@ import type { Appointment } from "@/shared/types/appointment";
 import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
 import { useStartAttendance } from "../hooks/useStartAttendance";
 import { useTickingNow } from "../hooks/useTickingNow";
-import { attendancesLabel } from "../lib/header";
+import { attendancesLabel, todayLabel } from "../lib/header";
 import { actionKind, pickHero } from "../lib/myDay";
 import { MyDayAction } from "./MyDayAction";
 import { MyDayAllClear } from "./MyDayAllClear";
@@ -61,6 +62,8 @@ function EmptyDay() {
 
 export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   const now = useTickingNow(REFRESH_IN_MS);
+  const hydrated = useHydrated();
+  const dateLabel = hydrated ? todayLabel(timeZone, now) : today;
   const { data, isPending, isFetching, isError, error, refetch } = useAgenda(
     calendarDate(now, timeZone),
     undefined,
@@ -89,7 +92,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   if (isPending) {
     return (
       <div>
-        {header(today)}
+        {header(dateLabel)}
         <output className="flex flex-col gap-2">
           <span className="sr-only">Carregando o seu dia</span>
           {SKELETON_ROWS.map((row) => (
@@ -105,7 +108,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   if (restriction) {
     return (
       <div>
-        {header(today)}
+        {header(dateLabel)}
         <AccessRestrictionNotice restriction={restriction} />
       </div>
     );
@@ -114,7 +117,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   if (isForbidden(error)) {
     return (
       <div>
-        {header(today)}
+        {header(dateLabel)}
         <LuxAccessDenied />
       </div>
     );
@@ -127,7 +130,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   if (!data) {
     return (
       <div>
-        {header(today)}
+        {header(dateLabel)}
         <LuxLoadFailed
           title="Não foi possível carregar o seu dia"
           message={failureMessage(error)}
@@ -143,7 +146,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
 
   return (
     <div>
-      {header(`${today} · ${attendancesLabel(data.length)}`)}
+      {header(`${dateLabel} · ${attendancesLabel(data.length)}`)}
 
       <div className="space-y-6">
         <UnfinishedNotice scope="own" timeZone={timeZone} />

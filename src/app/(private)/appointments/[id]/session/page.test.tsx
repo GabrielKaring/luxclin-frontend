@@ -456,7 +456,7 @@ const FINALIZED_PHOTO = {
 };
 
 const COMMISSION_WITH_AMOUNT: FinalizedCommission = { professional: { id: "p1", name: "Ana Souza" }, amount: "150.00" };
-const COMMISSION_WITHOUT_AMOUNT: FinalizedCommission = { professional: { id: "p1", name: "Ana Souza" }, amount: null };
+const COMMISSION_TO_ANA: FinalizedCommission = { professional: { id: "p1", name: "Ana Souza" }, amount: null };
 
 function serveFinalizableSession(commission: FinalizedCommission | null) {
   const state = { finalized: false };
@@ -516,8 +516,11 @@ describe("resumo do atendimento finalizado", () => {
     expect(screen.queryByRole("region", { name: "Registro do atendimento" })).not.toBeInTheDocument();
   });
 
-  it("com a comissão lançada sem valor o resumo diz só a quem ela foi lançada", async () => {
-    serveFinalizableSession(COMMISSION_WITHOUT_AMOUNT);
+  it.each([
+    ["sem valor", null],
+    ["com valor fora do formato decimal", "abc"],
+  ])("com a comissão lançada %s o resumo diz só a quem ela foi lançada", async (_, amount) => {
+    serveFinalizableSession({ ...COMMISSION_TO_ANA, amount });
     await renderSession(WRITER);
 
     await finalizeSession();

@@ -311,6 +311,27 @@ describe("Meu dia", () => {
     expect(await findCard("Marta")).toBeInTheDocument();
     focusManager.setFocused(undefined);
   });
+
+  it("ao passar da meia-noite a data do topo vira para o dia novo junto com a lista", async () => {
+    jest.setSystemTime(new Date("2026-10-28T02:59:30Z"));
+    mockFetch([
+      agenda([visit("a1", "confirmed", "2026-10-27T22:00:00Z", "Débora")]),
+      { path: "/api/proxy/api/v1/appointments?date=2026-10-28", body: { data: [visit("a2", "confirmed", "2026-10-28T13:00:00Z", "Lívia")] } },
+      MONTH,
+    ]);
+
+    renderMyDay();
+
+    await findCard("Débora");
+    expect(screen.getByText("Terça-feira, 27 de outubro · 1 atendimento hoje")).toBeInTheDocument();
+
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+
+    expect(await findCard("Lívia")).toBeInTheDocument();
+    expect(screen.getByText("Quarta-feira, 28 de outubro · 1 atendimento hoje")).toBeInTheDocument();
+  });
 });
 
 describe("ações do Meu dia", () => {

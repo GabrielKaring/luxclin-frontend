@@ -22,9 +22,9 @@ export function greetingFor(name: string | undefined, timeZone?: string): string
   return first ? `${period}, ${first}` : period;
 }
 
-export function todayLabel(timeZone?: string): string {
+export function todayLabel(timeZone?: string, now: number = Date.now()): string {
   return capitalize(
-    new Date().toLocaleDateString("pt-BR", {
+    new Date(now).toLocaleDateString("pt-BR", {
       weekday: "long",
       day: "2-digit",
       month: "long",

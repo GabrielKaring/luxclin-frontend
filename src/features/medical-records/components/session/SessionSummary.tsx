@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { decimalAmount } from "@/shared/lib/decimal-amount";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { Appointment } from "@/shared/types/appointment";
 import type { FinalizedRecord } from "@/shared/types/medicalRecord";
@@ -28,10 +29,12 @@ function FinalizedCheck() {
   );
 }
 
-function commissionLead(amount: string | null): string {
+function commissionLead(raw: string | null): string {
+  const amount = decimalAmount(raw);
+
   if (amount === null) return "Comissão lançada para";
 
-  return `Comissão de ${formatCurrency(Number(amount))} lançada para`;
+  return `Comissão de ${formatCurrency(amount)} lançada para`;
 }
 
 interface SessionSummaryProps {
