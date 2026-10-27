@@ -22,11 +22,14 @@ import {
 } from "@/shared/ui";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Appointment } from "@/shared/types/appointment";
+import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
 import { useStartAttendance } from "../hooks/useStartAttendance";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { attendancesLabel } from "../lib/header";
 import { actionKind, pickHero } from "../lib/myDay";
 import { MyDayAction } from "./MyDayAction";
+import { MyDayAllClear } from "./MyDayAllClear";
+import { MyDayCommission } from "./MyDayCommission";
 import { MyDayGroups } from "./MyDayGroups";
 import { MyDayHeader } from "./MyDayHeader";
 import { MyDayHero } from "./MyDayHero";
@@ -70,6 +73,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
     openRecord: useCan("medical-records.view"),
   };
   const attendance = useStartAttendance(() => void refetch(), permissions.openRecord);
+  const commission = useProfessionalDashboard().data?.today.commission_amount ?? null;
 
   const actionFor = (appointment: Appointment, hero = false) => {
     const kind = actionKind(appointment, permissions);
@@ -133,6 +137,8 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   }
 
   const hero = pickHero(data);
+  const allClear = data.length > 0 && hero === null;
+  const completed = data.filter((appointment) => appointment.status === "completed").length;
 
   return (
     <div>
@@ -149,11 +155,13 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
         {hero && (
           <MyDayHero pick={hero} action={actionFor(hero.appointment, true)} timeZone={timeZone} />
         )}
+        {allClear && <MyDayAllClear completed={completed} commission={commission} />}
         {data.length === 0 ? (
           <EmptyDay />
         ) : (
           <MyDayGroups appointments={data} now={now} timeZone={timeZone} actionFor={actionFor} />
         )}
+        {!allClear && commission !== null && <MyDayCommission amount={commission} />}
         <MyDayMonth />
       </div>
     </div>

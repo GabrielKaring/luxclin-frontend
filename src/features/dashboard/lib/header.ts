@@ -1,4 +1,5 @@
 import { hourAt, safeTimeZone } from "@/shared/lib/datetime";
+import { formatCurrency } from "@/shared/lib/utils";
 
 const AFTERNOON_FROM = 12;
 const EVENING_FROM = 18;
@@ -38,4 +39,14 @@ export function appointmentsLabel(total: number): string {
 
 export function attendancesLabel(total: number): string {
   return total === 1 ? "1 atendimento hoje" : `${total} atendimentos hoje`;
+}
+
+export function commissionTodayLabel(amount: number): string {
+  return `${formatCurrency(amount)} em comissão hoje`;
+}
+
+export function completedTodayLabel(total: number, commission: number | null): string {
+  const completed = total === 1 ? "atendimento concluído" : "atendimentos concluídos";
+
+  return commission === null ? completed : `${completed} · ${commissionTodayLabel(commission)}`;
 }

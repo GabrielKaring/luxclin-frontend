@@ -43,16 +43,20 @@ function visit(id: string, status: string, startsAt: string, patient: string) {
   };
 }
 
-const MONTH: FakeRoute = {
-  path: "/api/proxy/api/v1/dashboard/professional",
-  body: {
-    data: {
-      today: { date: "2026-10-27", total: 0, by_status: {}, comparison: null, occupancy: null, revenue: null },
-      upcoming: [],
-      month: { period: "2026-10", procedures_completed: 17, comparison: null },
+function professionalDashboard(commission: Record<string, unknown> = {}): FakeRoute {
+  return {
+    path: "/api/proxy/api/v1/dashboard/professional",
+    body: {
+      data: {
+        today: { date: "2026-10-27", total: 0, by_status: {}, comparison: null, occupancy: null, revenue: null, ...commission },
+        month: { period: "2026-10", procedures_completed: 17, comparison: null },
+      },
     },
-  },
-};
+  };
+}
+
+const MONTH = professionalDashboard();
+const ALL_CLEAR = "Todos os atendimentos de hoje estão finalizados";
 
 function agenda(visits: unknown[], status = 200): FakeRoute {
   return { path: TODAY_AGENDA, status, body: status === 200 ? { data: visits } : visits[0] };
@@ -174,6 +178,34 @@ describe("Meu dia", () => {
     expect(screen.getByRole("link", { name: "Ver minha agenda" })).toHaveAttribute("href", "/appointments");
     expect(await screen.findByText("Procedimentos no mês")).toBeInTheDocument();
     expect(screen.getByText("17")).toBeInTheDocument();
+    expect(screen.queryByText(ALL_CLEAR)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["150.00", "R$ 150,00 em comissão hoje"],
+    ["0.00", "R$ 0,00 em comissão hoje"],
+  ])("com comissão do dia %s mostra quanto ela soma", async (amount, shown) => {
+    mockFetch([
+      agenda([visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora")]),
+      professionalDashboard({ commission_amount: amount }),
+    ]);
+
+    renderMyDay();
+
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["nula", professionalDashboard({ commission_amount: null })],
+    ["ausente", MONTH],
+  ])("com comissão do dia %s não há bloco de comissão", async (_, dashboard) => {
+    mockFetch([agenda([visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora")]), dashboard]);
+
+    renderMyDay();
+
+    await screen.findByText("Procedimentos no mês");
+    await findCard("Débora");
+    expect(screen.queryByText(/em comissão hoje/)).not.toBeInTheDocument();
   });
 
   it("mostra o esqueleto enquanto a lista do dia carrega", () => {
@@ -405,21 +437,48 @@ describe("ações do Meu dia", () => {
     expect(within(hero).getByText(eyebrow)).toBeInTheDocument();
     expect(hero).toHaveTextContent(patient);
     expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(screen.queryByText(ALL_CLEAR)).not.toBeInTheDocument();
   });
 
-  it("sem atendimento em andamento, agendado ou confirmado, não há destaque no topo", async () => {
+  it("sem atendimento em andamento, agendado ou confirmado, o topo diz que está tudo finalizado com os concluídos e a comissão, e a lista continua abaixo", async () => {
     mockFetch([
       agenda([
         visit("a1", "completed", "2026-10-27T12:00:00Z", "Elisa"),
-        visit("a2", "cancelled", "2026-10-27T17:00:00Z", "Carla"),
+        visit("a2", "completed", "2026-10-27T13:00:00Z", "Joana"),
+        visit("a3", "cancelled", "2026-10-27T17:00:00Z", "Carla"),
       ]),
-      MONTH,
+      professionalDashboard({ commission_amount: "150.00" }),
     ]);
 
     renderMyDay();
 
-    await findCard("Elisa");
+    expect(await screen.findByText("atendimentos concluídos · R$ 150,00 em comissão hoje")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: ALL_CLEAR })).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(patientsUnder("Concluídos", ["Elisa", "Joana"])).toEqual(["Elisa", "Joana"]);
+  });
+
+  it("se os indicadores não carregam, some só a comissão e o mês; a lista e o tudo finalizado seguem", async () => {
+    mockFetch([
+      agenda([visit("a1", "completed", "2026-10-27T12:00:00Z", "Elisa")]),
+      {
+        path: "/api/proxy/api/v1/dashboard/professional",
+        status: 500,
+        body: { error: true, code: "SERVER_ERROR", message: "Erro interno." },
+      },
+    ]);
+
+    const { client } = renderMyDay();
+
+    await waitFor(() => expect(client.getQueryState(["professional-dashboard"])?.status).toBe("error"), {
+      timeout: 3_000,
+    });
+    expect(await findCard("Elisa")).toBeInTheDocument();
+    expect(screen.getByText(ALL_CLEAR)).toBeInTheDocument();
+    expect(screen.getByText("atendimento concluído")).toBeInTheDocument();
+    expect(screen.queryByText(/em comissão hoje/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Procedimentos no mês")).not.toBeInTheDocument();
   });
 
   it.each([

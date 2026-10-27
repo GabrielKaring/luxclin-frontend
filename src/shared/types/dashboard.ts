@@ -65,18 +65,12 @@ export interface ClinicMonth extends DashboardMonth {
   conflicts_blocked: number | null;
 }
 
-export interface UpcomingAppointment {
-  id: string;
-  starts_at: string;
-  ends_at: string;
-  status: Appointment["status"];
-  client_name: string | null;
-  procedure_name: string | null;
+export interface ProfessionalToday extends DashboardToday {
+  commission_amount: number | null;
 }
 
 export interface ProfessionalDashboard {
-  today: DashboardToday;
-  upcoming: UpcomingAppointment[];
+  today: ProfessionalToday;
   month: DashboardMonth;
 }
 
