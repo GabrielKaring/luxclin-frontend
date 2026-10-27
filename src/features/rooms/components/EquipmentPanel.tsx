@@ -18,6 +18,7 @@ import {
   LuxTr,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import type { Equipment } from "@/shared/types/equipment";
 import {
   useActivateEquipment,
@@ -26,6 +27,7 @@ import {
   useEquipment,
 } from "../hooks/useEquipment";
 import { useEquipmentOccupancy } from "../hooks/useEquipmentOccupancy";
+import { useReportAccessDenied } from "../hooks/useReportAccessDenied";
 import { occupancyStateFor } from "../lib/equipmentOccupancy";
 import { EquipmentFormDrawer } from "./EquipmentFormDrawer";
 import { EquipmentCardList, EquipmentRow, type EquipmentItemHandlers } from "./EquipmentItems";
@@ -33,17 +35,27 @@ import { EquipmentOccupancySummary } from "./EquipmentOccupancySummary";
 
 const COLUMNS = ["Nome", "Modelo", "Nº série", "Sala", "Sessões", "Ocupação hoje", "Ativo", "Ações"];
 
-export function EquipmentPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
+interface EquipmentPanelProps {
+  onCreate?: () => void;
+  onAccessDenied?: (error: unknown) => void;
+}
+
+export function EquipmentPanel({ onCreate, onAccessDenied }: Readonly<EquipmentPanelProps>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawerEquipment, setDrawerEquipment] = useState<Equipment | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Equipment | null>(null);
 
-  const { data, isLoading, isError, isFetching, refetch } = useEquipment(debouncedSearch, page);
+  const { data, error, isLoading, isError, isFetching, refetch } = useEquipment(
+    debouncedSearch,
+    page,
+  );
   const deactivate = useDeactivateEquipment();
   const activate = useActivateEquipment();
   const deleteEquipment = useDeleteEquipment();
   const occupancy = useEquipmentOccupancy();
+  useReportAccessDenied(error, onAccessDenied);
+  useReportAccessDenied(occupancy.error, onAccessDenied);
 
   const togglingId = [deactivate, activate].find((mutation) => mutation.isPending)?.variables ?? null;
 
@@ -104,7 +116,7 @@ export function EquipmentPanel({ onCreate }: Readonly<{ onCreate?: () => void }>
           <tbody>
             {isLoading && <LuxTableSkeleton label="Carregando equipamentos" columns={COLUMNS.length} />}
 
-            {isError && (
+            {isError && !isAccessDenied(error) && (
               <LuxTr>
                 <LuxTd colSpan={COLUMNS.length} className="p-0">
                   <LuxLoadFailed
