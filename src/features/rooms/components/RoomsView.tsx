@@ -49,6 +49,7 @@ export function RoomsView() {
   const canManage = useCan("resources.manage");
   const [creating, setCreating] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  const [panelDenied, setPanelDenied] = useState<unknown>(null);
 
   const tab = TABS.find((candidate) => candidate === searchParams.get("tab")) ?? ROOMS_TAB;
 
@@ -62,14 +63,17 @@ export function RoomsView() {
     router.replace(value === ROOMS_TAB ? "/rooms" : `/rooms?tab=${value}`, { scroll: false });
   }
 
-  const denied = [rooms, equipment].find((query) => query.isError && isAccessDenied(query.error));
+  const denied =
+    panelDenied ??
+    [rooms, equipment, occupancy].find((query) => query.isError && isAccessDenied(query.error))
+      ?.error;
 
   if (denied) {
     return (
       <div>
         <LuxPageHeader title={TITLE} />
         <AccessDeniedNotice
-          error={denied.error}
+          error={denied}
           message="Seu perfil não tem acesso às salas e aos equipamentos da clínica. Fale com um administrador se precisar dele."
         />
       </div>
@@ -129,13 +133,13 @@ export function RoomsView() {
         </TabsList>
 
         <TabsContent value={ROOMS_TAB} className="pt-6">
-          <RoomsPanel onCreate={openCreate} />
+          <RoomsPanel onCreate={openCreate} onAccessDenied={setPanelDenied} />
         </TabsContent>
         <TabsContent value={EQUIPMENT_TAB} className="pt-6">
-          <EquipmentPanel onCreate={openCreate} />
+          <EquipmentPanel onCreate={openCreate} onAccessDenied={setPanelDenied} />
         </TabsContent>
         <TabsContent value={MAINTENANCE_TAB} className="pt-6">
-          <MaintenancePanel onCreate={openSchedule} />
+          <MaintenancePanel onCreate={openSchedule} onAccessDenied={setPanelDenied} />
         </TabsContent>
       </Tabs>
 

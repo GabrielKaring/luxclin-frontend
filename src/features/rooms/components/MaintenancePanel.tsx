@@ -6,7 +6,6 @@ import { isAccessDenied } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
-  AccessDeniedNotice,
   Button,
   LuxConfirmDialog,
   LuxEmptyState,
@@ -21,11 +20,17 @@ import {
 } from "@/shared/ui";
 import type { MaintenanceWindow } from "@/shared/types/maintenance";
 import { useCancelMaintenance, useMaintenanceWindows } from "../hooks/useMaintenanceWindows";
+import { useReportAccessDenied } from "../hooks/useReportAccessDenied";
 import { MaintenanceCardList, MaintenanceRow } from "./MaintenanceItems";
 
 const COLUMNS = ["Recurso", "Início", "Fim", "Observação", "Situação", "Ações"];
 
-export function MaintenancePanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
+interface MaintenancePanelProps {
+  onCreate?: () => void;
+  onAccessDenied?: (error: unknown) => void;
+}
+
+export function MaintenancePanel({ onCreate, onAccessDenied }: Readonly<MaintenancePanelProps>) {
   const [page, setPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState<MaintenanceWindow | null>(null);
 
@@ -33,6 +38,7 @@ export function MaintenancePanel({ onCreate }: Readonly<{ onCreate?: () => void 
   const cancel = useCancelMaintenance();
   const timeZone = useClinicTimezone();
   const lastPage = data?.meta.last_page;
+  useReportAccessDenied(error, onAccessDenied);
 
   useEffect(() => {
     if (lastPage && page > lastPage) setPage(lastPage);
@@ -70,17 +76,13 @@ export function MaintenancePanel({ onCreate }: Readonly<{ onCreate?: () => void 
           <tbody>
             {isLoading && <LuxTableSkeleton label="Carregando manutenções" columns={COLUMNS.length} />}
 
-            {isError && (
+            {isError && !isAccessDenied(error) && (
               <LuxTr>
                 <LuxTd colSpan={COLUMNS.length} className="p-0">
-                  {isAccessDenied(error) ? (
-                    <AccessDeniedNotice error={error} />
-                  ) : (
-                    <LuxLoadFailed
-                      title="Não foi possível carregar as manutenções"
-                      action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-                    />
-                  )}
+                  <LuxLoadFailed
+                    title="Não foi possível carregar as manutenções"
+                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+                  />
                 </LuxTd>
               </LuxTr>
             )}
