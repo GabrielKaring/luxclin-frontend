@@ -25,7 +25,7 @@ export function AppLayout({
   notice,
 }: Readonly<AppLayoutProps>) {
   return (
-    <div className="flex h-screen overflow-hidden bg-neutral-50">
+    <div className="flex h-dvh overflow-hidden bg-canvas">
       <Sidebar
         counts={counts}
         user={user}

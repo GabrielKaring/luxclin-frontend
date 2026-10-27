@@ -30,7 +30,7 @@ import {
   tabCounts,
   type TeamTab,
 } from "../lib/filters";
-import { jobTitleSuggestions } from "../lib/job-titles";
+import { jobTitleSuggestions } from "@/shared/lib/job-titles";
 import { canChangeActive } from "../lib/status";
 import { AbsencesDrawer } from "./AbsencesDrawer";
 import type { ProfessionalActions } from "./ProfessionalActionsMenu";
@@ -125,13 +125,14 @@ export function ProfessionalsView({
 
         {!team.isError && team.data?.length === 0 && (
           <LuxEmptyState
-            icon={<UserCog className="size-6" />}
-            title="Nenhum profissional cadastrado"
-            message={
+            variant="first-use"
+            icon={<UserCog />}
+            title={
               canManage
-                ? "Cadastre a equipe para distribuir os atendimentos na agenda e acompanhar a produção de cada profissional."
-                : "A clínica ainda não tem profissionais cadastrados."
+                ? "Cadastre a equipe e distribua os atendimentos na agenda"
+                : "A clínica ainda não tem profissionais cadastrados"
             }
+            message="Com cada profissional cadastrado, você acompanha a produção de cada um."
             action={canManage ? <NewProfessionalButton onClick={openCreate} /> : undefined}
           />
         )}
@@ -140,7 +141,7 @@ export function ProfessionalsView({
           <Tabs value={tab} onValueChange={(value) => isTeamTab(value) && setTab(value)}>
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative w-full max-w-sm">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500" />
                 <Input
                   type="search"
                   aria-label="Buscar profissional"
@@ -166,7 +167,11 @@ export function ProfessionalsView({
                 metrics={metrics.current}
                 usesCommission={usesCommission}
                 search={search}
-                onClearSearch={() => setSearch("")}
+                filterLabel={tab === "all" ? undefined : TEAM_TAB_LABELS[tab]}
+                onClearSearch={() => {
+                  setSearch("");
+                  setTab("all");
+                }}
                 actions={actions}
               />
             </TabsContent>

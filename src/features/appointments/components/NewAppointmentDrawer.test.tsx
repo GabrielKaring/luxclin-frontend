@@ -1,9 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
-import { NewAppointmentDrawer } from "./NewAppointmentDrawer";
+import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
@@ -123,5 +124,56 @@ describe("NewAppointmentDrawer", () => {
     expect(screen.getByLabelText("Data *")).toHaveValue("2026-10-08");
     expect(await screen.findByRole("combobox", { name: "Horário *" })).toHaveTextContent("16:30");
     expect(screen.queryByText("Laser 1 está reservado das 15:00 às 16:00.")).not.toBeInTheDocument();
+  });
+
+  describe("reaberta com o conteúdo anterior ainda montado pela animação de saída", () => {
+    let exitAnimation: HTMLStyleElement;
+    let show: (state: { open: boolean; prefill?: AppointmentPrefill }) => void;
+
+    function ReopenableDrawer() {
+      const [state, setState] = useState<{ open: boolean; prefill?: AppointmentPrefill }>({ open: true, prefill });
+      show = setState;
+      return <NewAppointmentDrawer open={state.open} onOpenChange={jest.fn()} prefill={state.prefill} />;
+    }
+
+    async function openWithPrefillTypeNotesAndClose() {
+      serveEmptyLookups();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<ReopenableDrawer />);
+      await user.type(await screen.findByLabelText("Observações"), "Paciente pediu horário cedo");
+      act(() => show({ open: false, prefill }));
+      expect(screen.getByLabelText("Data *")).toHaveValue(prefill.date);
+    }
+
+    beforeEach(() => {
+      exitAnimation = document.createElement("style");
+      exitAnimation.textContent = "[data-state=closed] { animation-name: sheet-out; }";
+      document.head.appendChild(exitAnimation);
+    });
+
+    afterEach(() => {
+      exitAnimation.remove();
+    });
+
+    it("com outro prefill mostra só o prefill novo, sem observações nem paciente da abertura anterior", async () => {
+      await openWithPrefillTypeNotesAndClose();
+
+      act(() => show({ open: true, prefill: { date: "2026-10-20", time: "09:00" } }));
+
+      await waitFor(() => expect(screen.getByLabelText("Data *")).toHaveValue("2026-10-20"));
+      expect(screen.getByLabelText("Observações")).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Paciente *" })).not.toHaveTextContent("Ana Lima");
+      expect(screen.getByRole("button", { name: "Procedimento *" })).not.toHaveTextContent("Limpeza de pele");
+    });
+
+    it("sem prefill mostra data e observações vazias", async () => {
+      await openWithPrefillTypeNotesAndClose();
+
+      act(() => show({ open: true }));
+
+      await waitFor(() => expect(screen.getByLabelText("Data *")).toHaveValue(""));
+      expect(screen.getByLabelText("Observações")).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Paciente *" })).not.toHaveTextContent("Ana Lima");
+    });
   });
 });

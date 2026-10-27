@@ -43,42 +43,53 @@ afterEach(() => {
 });
 
 describe("register", () => {
-  test("no runtime node em produção sem API_URL encerra o processo com código 1 e loga a mensagem uma vez", () => {
+  test("no runtime node em produção sem API_URL encerra o processo com código 1 e loga a mensagem uma vez", async () => {
     setEnv("NEXT_RUNTIME", "nodejs");
     setEnv("API_URL", undefined);
 
-    register();
+    await register();
 
     expect(exit).toHaveBeenCalledWith(1);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith("API_URL não definida: o front não sobe em produção sem o endereço da API");
   });
 
-  test("no runtime node em produção com API_URL definida segue o boot", () => {
+  test("no runtime node em produção com API_URL definida segue o boot", async () => {
     setEnv("NEXT_RUNTIME", "nodejs");
     setEnv("API_URL", "http://api.interna:8000");
 
-    register();
+    await register();
 
     expect(exit).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
   });
 
-  test("no runtime edge não confere API_URL nem encerra o processo", () => {
+  test("no runtime edge não confere API_URL nem encerra o processo", async () => {
     setEnv("NEXT_RUNTIME", "edge");
     setEnv("API_URL", undefined);
 
-    expect(() => register()).not.toThrow();
+    await expect(register()).resolves.toBeUndefined();
     expect(exit).not.toHaveBeenCalled();
+  });
+
+  test("fora dos runtimes node e edge não confere API_URL nem inicializa o Sentry", async () => {
+    setEnv("NEXT_RUNTIME", undefined);
+    setEnv("API_URL", undefined);
+    setEnv("SENTRY_DSN", DSN);
+
+    await register();
+
+    expect(exit).not.toHaveBeenCalled();
+    expect(init).not.toHaveBeenCalled();
   });
 });
 
 describe("Sentry no servidor", () => {
-  test.each(["nodejs", "edge"])("no runtime %s com SENTRY_DSN vazio o Sentry não inicializa e o boot segue", (runtime) => {
+  test.each(["nodejs", "edge"])("no runtime %s com SENTRY_DSN vazio o Sentry não inicializa e o boot segue", async (runtime) => {
     setEnv("NEXT_RUNTIME", runtime);
     setEnv("SENTRY_DSN", "");
 
-    register();
+    await register();
 
     expect(init).not.toHaveBeenCalled();
     expect(exit).not.toHaveBeenCalled();
@@ -86,11 +97,11 @@ describe("Sentry no servidor", () => {
 
   test.each(["nodejs", "edge"])(
     "no runtime %s com SENTRY_DSN o Sentry inicializa com o DSN, sem dado pessoal e com o filtro em eventos e breadcrumbs",
-    (runtime) => {
+    async (runtime) => {
       setEnv("NEXT_RUNTIME", runtime);
       setEnv("SENTRY_DSN", DSN);
 
-      register();
+      await register();
 
       expect(init).toHaveBeenCalledTimes(1);
       const options = init.mock.calls[0][0]!;

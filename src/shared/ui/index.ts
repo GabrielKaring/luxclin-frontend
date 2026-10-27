@@ -60,9 +60,12 @@ export { Textarea } from "./primitives/textarea";
 export { LuxBadge } from "./primitives/lux-badge";
 export type { LuxBadgeVariant } from "./primitives/lux-badge";
 export { LuxStatCard } from "./primitives/lux-stat-card";
+export { LuxIconTile } from "./primitives/lux-icon-tile";
+export type { LuxIconTileSize, LuxIconTileTone } from "./primitives/lux-icon-tile";
 export { LuxPageHeader } from "./primitives/lux-page-header";
 export { LuxPeriodPicker } from "./primitives/lux-period-picker";
 export { LuxEmptyState } from "./primitives/lux-empty-state";
+export type { LuxEmptyStateVariant } from "./primitives/lux-empty-state";
 export { LuxTable, LuxTh, LuxTr, LuxTd } from "./primitives/lux-table";
 export { LuxToggle } from "./primitives/lux-toggle";
 export { LuxCheckboxGroup } from "./primitives/lux-checkbox-group";
@@ -71,6 +74,8 @@ export type { LuxMeterTone } from "./primitives/lux-meter";
 export { LuxPagination } from "./primitives/lux-pagination";
 export {
   LuxSkeleton,
+  LuxBlockSkeleton,
+  LuxCardSkeleton,
   LuxStatCardSkeleton,
   LuxLinesSkeleton,
   LuxListSkeleton,
@@ -89,9 +94,13 @@ export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
 
-export { LuxStatusBadge, statusLabel } from "./components/StatusBadge";
-export type { AppointmentStatus } from "./components/StatusBadge";
-export { LuxAppointmentCard, statusSwatchColors } from "./components/AppointmentCard";
+export {
+  LuxStatusBadge,
+  LuxStatusIcon,
+  appointmentStatusTone,
+} from "./components/StatusBadge";
+export type { AppointmentStatus, AppointmentStatusTone } from "./components/StatusBadge";
+export { LuxAppointmentCard } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
 export { LuxReviewMarker } from "./components/ReviewMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
@@ -100,14 +109,19 @@ export { ControlledSelect } from "./components/ControlledSelect";
 export { PaginatedPicker, PaginatedSelect } from "./components/PaginatedSelect";
 export type { PaginatedSelectSource, SelectOption } from "./components/PaginatedSelect";
 export { NativeSelect } from "./components/NativeSelect";
+export { RoleField, RoleSummary } from "./components/RoleField";
+export type { RoleFieldProps } from "./components/RoleField";
+export { ProfileFields } from "./components/ProfileFields";
+export type { ProfileFieldsProps } from "./components/ProfileFields";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
 export { FormAlert } from "./components/FormAlert";
 export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
+export { AccessDeniedNotice } from "./components/AccessRestrictionNotice/AccessDeniedNotice";
 export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";
 
-export { ThemeToggle } from "./components/ThemeToggle";
 export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
+export { LuxclinSparkle } from "./primitives/lux-sparkle";
 
 export { AppLayout } from "./layout/AppLayout";
 export { AuthLayout } from "./layout/AuthLayout";

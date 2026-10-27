@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Wrench } from "lucide-react";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
+  AccessDeniedNotice,
   Button,
   LuxConfirmDialog,
   LuxEmptyState,
@@ -23,11 +25,11 @@ import { MaintenanceCardList, MaintenanceRow } from "./MaintenanceItems";
 
 const COLUMNS = ["Recurso", "Início", "Fim", "Observação", "Situação", "Ações"];
 
-export function MaintenancePanel({ onCreate }: Readonly<{ onCreate: () => void }>) {
+export function MaintenancePanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
   const [page, setPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState<MaintenanceWindow | null>(null);
 
-  const { data, isLoading, isError, isFetching, refetch } = useMaintenanceWindows(page);
+  const { data, error, isLoading, isError, isFetching, refetch } = useMaintenanceWindows(page);
   const cancel = useCancelMaintenance();
   const timeZone = useClinicTimezone();
   const lastPage = data?.meta.last_page;
@@ -71,10 +73,14 @@ export function MaintenancePanel({ onCreate }: Readonly<{ onCreate: () => void }
             {isError && (
               <LuxTr>
                 <LuxTd colSpan={COLUMNS.length} className="p-0">
-                  <LuxLoadFailed
-                    title="Não foi possível carregar as manutenções"
-                    action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-                  />
+                  {isAccessDenied(error) ? (
+                    <AccessDeniedNotice error={error} />
+                  ) : (
+                    <LuxLoadFailed
+                      title="Não foi possível carregar as manutenções"
+                      action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+                    />
+                  )}
                 </LuxTd>
               </LuxTr>
             )}
@@ -86,7 +92,7 @@ export function MaintenancePanel({ onCreate }: Readonly<{ onCreate: () => void }
                     icon={<Wrench className="size-6" />}
                     title="Nenhuma manutenção agendada"
                     message="Agende a parada de uma sala ou de um equipamento para bloquear a agenda no período."
-                    action={<Button onClick={onCreate}>Agendar manutenção</Button>}
+                    action={onCreate && <Button onClick={onCreate}>Agendar manutenção</Button>}
                   />
                 </LuxTd>
               </LuxTr>

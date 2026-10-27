@@ -44,7 +44,7 @@ function ReceiptLink({ payment }: Readonly<{ payment: SubscriptionPayment }>) {
       href={payment.receiptUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
+      className="font-medium text-action underline-offset-4 hover:underline"
     >
       Ver recibo
     </a>

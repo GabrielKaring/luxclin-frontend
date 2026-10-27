@@ -9,20 +9,105 @@ Design System centraliza essas decisões em dois níveis: **tokens** (os valores
 
 ## Tokens — `src/app/globals.css` (Tailwind v4 `@theme`)
 
-As cores e a tipografia do produto são definidas como design tokens e viram classes Tailwind:
+A direção é "boutique contida": canvas quente, cards sem borda com sombra tingida de ink, ação
+principal em ink e o rosé reservado ao destaque. As escalas de marca (`primary`, `neutral`,
+`accent`, `ink`) continuam existindo, mas o componente lê o **papel**, não o degrau:
 
-```
-Primária (Rose Quartz): bg-primary-{50..900}   → principal: #A83A52
-Neutra (Warm Slate):    bg-neutral-{50..900}
-Acento (Sage):          bg-accent-{50..900}
-Painel escuro (Ink):    bg-ink  bg-ink-soft  text-ink-text  text-ink-muted  border-ink-line
-                        (painel de marca das telas de acesso)
-Semânticas:             bg-success-bg/fg/border   bg-warning-bg/fg/border
-                        bg-danger-bg/fg/border    bg-info-bg/fg/border
-Tipografia:             .text-display .text-h1 .text-h2 .text-h3
-                        .text-stat .text-body .text-body-sm .text-caption .lux-num
-                        .text-eyebrow .text-quote .text-lead   (telas de acesso)
-```
+| Papel | Token | Uso |
+|---|---|---|
+| Fundo do app | `bg-canvas` (`#FBFAF8`) | `body` e área de conteúdo |
+| Superfície | `bg-surface` | card, gaveta, popover |
+| Superfície rebaixada | `bg-surface-sunken` | card aninhado, trilho, segmentado, área de foto vazia |
+| Ação principal | `bg-action`, `text-action-foreground` | `Button` padrão, link de texto, avançar do tour |
+| Marca | `text-brand`, `bg-brand-soft`, `bg-blush` | "agora", item ativo, seleção, hoje na agenda |
+| Ação destrutiva | `bg-destructive` (`--color-danger`, `#A12C2C`) | `Button variant="destructive"` |
+| Avisos | `bg-{success,warning,danger,info}-bg`, `-fg`, `-border` | faixas e alertas |
+| Ícone discreto | `text-neutral-500` | só ícone e texto de 18px ou mais |
+| Borda | `border-input` no controle, `border-border` ou `neutral-200` no resto | input, textarea, select, botão `outline`, lista flutuante (conteúdo do select, menu, sugestões, lista do select paginado), tabela interna e divisória; card, gaveta e diálogo não têm borda |
+| Foco | `ring-ring` (`--color-ring`, ink) | anel de 2px na mesma cor em todo o app, inclusive a área de soltar arquivo (12,5:1 no canvas, 10,4:1 no `brand-soft`); sobre superfície escura (comparador, ampliada de foto) o anel passa a `ink-text` |
+
+**Cor por estado.** Cada status de atendimento tem um par `bg-status-<estado>-bg` e
+`text-status-<estado>-fg` (`scheduled`, `confirmed`, `in-progress`, `completed`, `cancelled`,
+`no-show`), todos com contraste AA. A cor nunca é o único sinal: o estado também tem ícone ou
+forma própria. O mapeamento de status para rótulo, ícone e classes mora num lugar só,
+`appointmentStatusTone(status)` (`shared/ui/components/StatusBadge/statusTones.ts`), e é dele
+que leem o badge, o bloco e o card da agenda, a legenda e a visão de mês:
+
+| Status | Sinal além da cor |
+|---|---|
+| Pendente | relógio (`Clock`) |
+| Confirmado | check (`Check`) |
+| Em atendimento | ponto `bg-brand` pulsando (`lux-pulse`, parado com `prefers-reduced-motion`) e borda brand de 2px no bloco e no card |
+| Concluído | check duplo (`CheckCheck`) |
+| Cancelado | `Ban`, hachura (`lux-hatch`, listra `--color-status-cancelled-hatch`) e nome riscado |
+| Falta | alerta (`TriangleAlert`) |
+
+Bloco e card ficam tingidos pelo par do estado, com `rounded-control` (10px); a faixa de 3px à
+esquerda, no tom do texto, é só reforço.
+
+**Raio, sombra e a regra do card.** Raios por função: `rounded-control` (10px: botão, input,
+textarea, select), `rounded-card` (16px: card, diálogo e gaveta, nesta só nos cantos que ficam
+para dentro da tela), `rounded-panel` (24px: herói e comparador) e `rounded-pill`
+(badge, chip, filtro). Sombras tingidas de ink em três níveis: `shadow-card` (card padrão),
+`shadow-raised` (hover de card clicável, herói) e `shadow-print` (gaveta, diálogo, comparador).
+**Card com sombra não tem borda**; card dentro de card usa `bg-surface-sunken`, não uma segunda
+sombra.
+
+**Tipografia.** Plus Jakarta Sans para tudo, sem fonte monoespaçada (número alinhado é
+`.lux-num`). A escala, com mínimo de 12px:
+
+| Utilitário | Tamanho e peso | Uso |
+|---|---|---|
+| `text-hero` | clamp(28px, 4vw, 40px), 500 | saudação do painel |
+| `text-display` | 28px, 600 | título de tela de acesso |
+| `text-h1` | 24px, 600 | título de página |
+| `text-h2` | 17px, 600 | título de seção e de card |
+| `text-h3` | 13px, 500, caixa normal, `neutral-600` | rótulo |
+| `text-stat` | clamp(28px, 3vw, 40px), 500; dentro do `LuxStatCard`, encolhe até 20px para caber no card | número de KPI |
+| `text-body`, `text-body-sm`, `text-lead` | 15px, 13px, 15px | corpo |
+| `text-caption` | 12px, `neutral-600` | legenda |
+| `text-eyebrow` | 12px, 700, `primary-600` | **única** caixa-alta, uma por tela |
+| `text-quote` | 30px, 600 | frase do painel de marca |
+
+**Ícones.** `lucide-react` com traço de 1.75 (`--icon-stroke`), aplicado no `globals.css` a todo
+`svg.lucide` que ficou no traço padrão; um `strokeWidth` explícito continua valendo. Tamanhos em
+token: `size-icon-sm` (16px, em linha) e `size-icon-lg` (24px, tile).
+
+**Movimento.** Duração sempre por token, nunca em milissegundo solto:
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--dur-instant` | 100ms | estado de toque (`active`) |
+| `--dur-fast` | 160ms | hover, troca de aba, conteúdo depois do skeleton |
+| `--dur-base` | 200ms | troca de tela, diálogo, overlay |
+| `--dur-panel` | 280ms | gaveta |
+| `--dur-celebrate` | 600ms | check desenhado ao concluir, um por ação |
+
+As curvas são `--ease-lux` (entrada), `--ease-drawer` (gaveta) e `--ease-exit` (saída, que acelera
+para fora). Na classe, `duration-(--dur-fast)`.
+
+Entrada e saída das camadas, todas pelo `data-slot` no `globals.css` (sem `animate-in` nas
+classes):
+
+| Camada | Entra | Sai |
+|---|---|---|
+| gaveta (`sheet-content`) | desliza do lado com fade, `--dur-panel`, `--ease-drawer` | volta para o lado com fade, `--dur-base`, `--ease-exit` |
+| overlay | fade, `--dur-base`, `--ease-lux` | fade, `--dur-fast`, `--ease-exit` |
+| diálogo (`dialog-content`, `motion="rise"`, o padrão) | fade subindo 4px (`lux-rise`), `--dur-base`, `--ease-lux` | fade descendo 4px, `--dur-fast`, `--ease-exit` |
+| diálogo com `motion="fade"` (fotos) | só fade | só fade |
+| select (`select-content`) | fade com 4px vindo do gatilho, `--dur-fast`, `--ease-lux` | some na hora (o Radix desmonta o select ao fechar) |
+
+A saída é sempre mais curta que a entrada. A transição entre telas não está aqui.
+
+Com `prefers-reduced-motion`, tudo vira troca imediata, por três caminhos: entrada e saída de
+gaveta, overlay, diálogo, select e aba caem para 1ms (`globals.css`); os laços param com `animation: none` (o
+pulso `lux-pulse` do em atendimento e o shimmer `lux-shimmer` do skeleton, que fica liso em
+`neutral-100`); e as transições de cor saem com `motion-reduce:transition-none` (o tingimento do
+bloco e do card de agendamento). O Toaster já desliga as transições dele com a mesma preferência.
+
+**Tema.** Só o claro. O provider força `forcedTheme="light"`, e com o sistema operacional em modo
+escuro o `<html>` recebe `light` e `color-scheme: light`. Um `dark:` escrito em componente não
+ativa nunca.
 
 A regra: **nenhum hex hardcoded em componente**. `bg-[#A83A52]` congela um valor que o token já
 carrega — quando a paleta mudar, o hex fica para trás. O mesmo vale para valores mágicos de
@@ -59,7 +144,8 @@ A escala é definida com `@utility` em `globals.css` **e** declarada no grupo `f
 
 Corolário: **todo utilitário de token com nome próprio** entra nos dois lugares. As falhas diferem:
 a escala é classificada como cor e **removida**; o `tracking-brand`, desconhecido, nunca é
-deduplicado e sobrevive ao lado do `tracking-tight` que deveria substituí-lo. E,
+deduplicado e sobrevive ao lado do `tracking-tight` que deveria substituí-lo. Por isso os raios,
+as sombras e os `size-icon-*` também estão declarados ali. E,
 como as classes da escala passaram a ser um grupo só, `cn("text-h2 text-sm")` descarta o `text-h2`:
 se o que se queria dali era o peso, escreva `font-semibold`.
 
@@ -81,42 +167,63 @@ Primitivas base, em `src/shared/ui/primitives/`:
 
 | Import | Descrição |
 |---|---|
-| `Button` | Botão de ação; a variante `default` sai em `#A83A52` |
-| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container |
+| `Button` | Botão de ação; a variante `default` sai em `bg-action` (ink). Raio `rounded-control` (10px) em todas as variantes e tamanhos; um `rounded-*` no `className` substitui. Ao pressionar, encolhe para 98% em `--dur-instant` (sem escala com `prefers-reduced-motion`); 44px de alvo em `pointer: coarse` |
+| `Card`, `CardHeader`, `CardContent`, `CardFooter`, `CardTitle`, `CardDescription` | Card container sem borda (`CARD_FRAME`). `hero` troca para `rounded-panel` com `shadow-raised`; `clickable` sobe para `shadow-raised` no hover e com foco dentro, com `cursor-pointer`. O tipo não aceita `hero` e `clickable` juntos: o herói não é clicável, e o link para o detalhe vai num botão ou link dentro dele. O `CardTitle` é um `h2` em `text-h2`, o mesmo título das seções das Configurações que não são card |
 | `Input`, `Textarea`, `Label` | Campos e rótulo de formulário |
 | `Select`, `SelectTrigger`, `SelectContent`, `SelectItem`, `SelectValue`, `SelectLabel` | Dropdown do Radix |
 | `Sheet`, `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`, `SheetDescription` | Painel lateral |
 | `Avatar`, `AvatarImage`, `AvatarFallback` | Avatar do Radix |
 | `Separator` | Divisor horizontal/vertical |
-| `ControlledSelect` | O `Select` do Radix ligado ao React Hook Form por `control` e `name`; `emptyLabel` para a opção vazia e `fallbackLabel` para valor fora do catálogo (registro inativo que não pode sumir do campo ao editar) |
-| `NativeSelect` | `<select>` nativo com a mesma moldura do `SelectTrigger`, para quando o rótulo visível do `ControlledSelect` não cabe (grade de horários) ou a lista é longa demais para um listbox |
+| `ControlledSelect` | O `Select` do Radix ligado ao React Hook Form por `control` e `name`; `emptyLabel` para a opção vazia e `fallbackLabel` para valor fora do catálogo (registro inativo que não pode sumir do campo ao editar). Ignora o valor vazio que o `select` oculto do Radix devolve dentro de um `form` quando o valor chega antes das opções (um `reset` na montagem), para não apagar o campo |
+| `NativeSelect` | `<select>` nativo com a mesma moldura do `SelectTrigger`, para quando a lista é longa demais para um listbox. As Configurações não usam: fuso, horários de funcionamento e papel (`RoleField`) saem no `Select` do Radix; na grade de horários, sem rótulo visível por campo, o `SelectTrigger` leva o `aria-label` |
 
 Primitivas Lux\*, que carregam a identidade do produto:
 
 | Import | Descrição |
 |---|---|
-| `LuxBadge` | Badge semântico: `primary`, `success`, `warning`, `danger`, `info`, `neutral`; aceita `dot` |
-| `LuxStatusBadge` | Mapeia `AppointmentStatus` (`confirmed`, `pending`, `cancelled`, `done`, `inprogress`) para `LuxBadge` |
-| `LuxStatCard` | Card de KPI: `label`, `value`, `delta` opcional (com seta) e `sub` |
-| `LuxPageHeader` | Cabeçalho de página: `title`, `subtitle` e slot `actions` à direita |
-| `LuxAppointmentCard` | Linha de agendamento com borda esquerda por status |
+| `LuxBadge` | Pílula (`rounded-pill`) semântica: `primary`, `success`, `warning`, `danger`, `info`, `neutral`; aceita `dot` e `icon` |
+| `LuxStatusBadge` | Pílula do status de agendamento, com o ícone e o rótulo de `appointmentStatusTone` |
+| `LuxStatusIcon` | Só o ícone do status (o ponto pulsando no em atendimento), decorativo; quem usa põe o rótulo ao lado ou em `sr-only` |
+| `LuxStatCard` | Card de KPI sem borda: `label`, `value` em `text-stat`, `delta` opcional (com seta) e `sub`; `hero` e `clickable` como no `Card`, com a mesma exclusão no tipo; o link do herói vai no slot `action`. A moldura não corta o conteúdo (sem `overflow-hidden`), para o anel de foco do botão no `action` aparecer inteiro; `min-w-0` mantém o card encolhendo na grade. O número cabe no card: a moldura é `@container` e o valor texto ou número recebe `--stat-fit` (em `cqi`, de `statFit` em `shared/lib/stat-fit.ts`, pela largura estimada dos glifos da Plus Jakarta Sans 500). O `text-stat` usa o menor entre esse valor e a escala de sempre, nunca abaixo de 20px, o menor tamanho que ainda fica acima do `text-h2` (17px) e mantém o número como o maior texto do card. Se nem a 20px couber, o valor quebra a linha (`wrap-anywhere`) em vez de ser cortado ou invadir o vizinho. Fora do card, sem `--stat-fit`, o `text-stat` não muda |
+| `LuxIconTile` | Quadrado de 40px (`size="md"`, padrão) ou 48px (`size="lg"`, o do vazio de primeiro uso), raio 12, com o ícone em `size-icon-lg`; `tone` `blush` (padrão) ou `accent`. Decorativo (`aria-hidden`): em vazio, cabeçalho de seção e item de atividade |
+| `LuxPageHeader` | Cabeçalho de página: `title`, `subtitle` e slot `actions` à direita; `hero` põe o título em `text-hero` (saudação do painel) |
+| `LuxAppointmentCard` | Linha de agendamento tingida pelo status, com o `LuxStatusBadge` |
 | `LuxConflictBanner` | Aviso de conflito de recurso, com `onResolve` e `onDismiss` |
-| `LuxEmptyState` | Estado vazio centralizado: ícone, título, mensagem e ação |
-| `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)` |
+| `LuxEmptyState` | Estado vazio centralizado, em três tipos pela prop `variant` (ver "Os três vazios" abaixo). Sem `variant`, o círculo neutro de antes: ícone, título, mensagem e ação |
+| `LuxAvatar` | Avatar com iniciais; tamanhos `sm`, `md`, `lg`, `xl`; cor derivada do nome por `avatarColor(name)`. As iniciais (`initials`) são a primeira letra das duas primeiras palavras, em maiúscula e com o acento ("Ângela Souza" vira "ÂS"); nome de uma palavra dá uma letra só, e nome vazio dá texto vazio |
 | `LuxDrawer` | Drawer lateral (30vw, mínimo 340px, máximo 600px) sobre o `Sheet`; padrão de todo formulário |
 | `LuxTable`, `LuxTh`, `LuxTr`, `LuxTd` | Tabela do produto; nenhuma tela monta `<table>` cru |
 | `LuxPagination` | Paginação numerada das listas; nenhuma tela monta a sua |
 | `LuxToggle` | Chave de ativo/inativo dos cadastros: `role="switch"` com `aria-label` próprio |
-| `LuxSegmentedControl` | Alternância de visão em pílulas (dia, semana, mês) |
+| `LuxSegmentedControl` | Alternância de visão em pílulas (dia, semana, mês), no trilho `surface-sunken` igual ao das `Tabs` `pill` |
 | `LuxConfirmDialog` | Diálogo de confirmação de ação destrutiva; `confirmDisabled` trava até a digitação exigida |
 | `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário |
 | `LuxSuggestInput` | Campo com sugestões do vocabulário da clínica |
 | `LuxClientSearch` | Busca de paciente com lista de resultados clicáveis (`{id, name}`); recebe o termo, os resultados e os estados de busca por props, e é alimentado pelo `useClientSearch` |
 | `LuxPhotoLightbox` | Ampliação de foto do antes e depois |
 | `LuxclinMark`, `LuxclinWordmark` | Símbolo e assinatura da marca |
+| `LuxclinSparkle` | Só os dois brilhos do símbolo, decorativos (`aria-hidden`), na cor do texto (`text-brand`, por exemplo). Vive em `primitives/lux-sparkle.tsx`, de onde o `LuxclinMark` tira os mesmos paths |
+| `LuxSkeleton` e derivados (`LuxListSkeleton`, `LuxLinesSkeleton`, `LuxCardGridSkeleton`, `LuxCardSkeleton`, `LuxBlockSkeleton`, `LuxStatCardSkeleton`, `LuxTableSkeleton`) | Carregamento com o shimmer quente `lux-shimmer`: base `neutral-100` com o brilho em `blush` passando; parado e liso com `prefers-reduced-motion`. Os que recebem `label` (`LuxListSkeleton`, `LuxLinesSkeleton`, `LuxCardGridSkeleton`, `LuxCardSkeleton`, `LuxBlockSkeleton` e `LuxTableSkeleton`) anunciam o carregamento uma vez só, num `output` com o `label` em `sr-only`, e as formas ficam `aria-hidden`. O `LuxSkeleton` solto e o `LuxStatCardSkeleton` (com `hero` para a forma do herói) são só forma, `aria-hidden` e sem anúncio: quem os usa anuncia o carregamento por conta própria. `LuxCardSkeleton` desenha `rows` cards (`CARD_FRAME`) preenchidos pelo shimmer, com a altura no `className`; `LuxBlockSkeleton` é um bloco só, com a forma no `className` (o carregando dos gráficos). O `LuxListSkeleton` já vem num card: dentro de um `Card`, use o `LuxLinesSkeleton`. Nenhuma tela usa `animate-pulse` |
 
 Os formulários de criação vivem nas features e seguem o `LuxDrawer`: `NewAppointmentDrawer` em
 `features/appointments/components/` e `NovoPacienteDrawer` em `features/patients/components/`.
+
+### Os três vazios
+
+| `variant` | Quando | Forma |
+|---|---|---|
+| `first-use` | lista ainda sem cadastro: o convite | `LuxIconTile` blush de 48px sobre as elipses da marca (`brand-soft` e `white/35`), título em `text-h2` com o benefício, mensagem e uma ação. A `action` é opcional de propósito: quem não pode criar vê o mesmo convite, sem a ação |
+| `all-clear` | dia livre ou tudo feito: a recompensa | frase calma em `text-h2`, o brilho do logo (`LuxclinSparkle`) em `brand` e, opcional, um número em `text-stat` com rótulo (`stat={{ value, label }}`). Sem ação |
+| `no-results` | busca ou filtro sem resultado | compacto, sem ilustração, ícone em `neutral-500` (`SearchX` por padrão) e, com `onClearSearch`, o botão "Limpar busca"; uma `action` própria substitui o botão |
+
+### Avisos (Toaster)
+
+O `Toaster` do `sonner` vive em `shared/providers` sem `richColors`: todo aviso sai na superfície
+branca, sem borda, com `shadow-raised`, raio `radius-card`, a fonte do app e o texto em
+`neutral-800` (descrição em `neutral-600`); a ação do aviso sai em `action` (ink). O tipo aparece
+pelo ícone lucide, com forma e cor próprias: sucesso `CircleCheck` em `success-fg`, erro `CircleX`
+em `danger`, aviso `TriangleAlert` em `warning-fg`, informação `Info` em `info-fg`. Os estilos
+ficam no `globals.css`, presos à classe `lux-toaster`.
 
 ### Gráficos ficam num segundo ponto de entrada
 
@@ -184,8 +291,15 @@ apaga o indicador e nenhum teste percebe.
 feature `auth`) e do cadastro público em `/register`. Divide a tela em duas colunas: à esquerda o
 painel de marca na família `ink`, com a frase `quote` (um `<em>` dentro dela sai em
 `primary-200`), o `subtitle` e os selos de segurança; à direita o cabeçalho com o `topSlot` (o link
-que alterna entre entrar e cadastrar), o `children` centralizado e o rodapé. Abaixo de `lg` o
-painel some e o cabeçalho passa a mostrar a marca.
+que alterna entre entrar e cadastrar, ou volta para o login), o `children` centralizado, o
+`bottomSlot` logo abaixo dele (no login, o link de cadastro do paciente) e o rodapé. Abaixo de `lg`
+o painel some, o cabeçalho passa a mostrar só a marca e o `topSlot` desce para baixo do `children`,
+centralizado e antes do `bottomSlot`. O `topSlot` é renderizado nos dois lugares e o que não vale
+para a largura fica com `display: none`, fora da árvore de acessibilidade. Quando o `children` já
+tem um link para o login marcado com `data-login-link` (o botão "Já tenho conta — entrar" do
+`PatientLinkNotice`), a cópia de baixo do `topSlot` também some, para a tela não ficar com dois
+links seguidos para o mesmo lugar; a de cima, a partir de `lg`, continua. Com toque
+(`pointer-coarse:`), os links do rodapé e o `AuthSwitchLink` têm 44px de altura.
 
 O rodapé aponta Termos e Privacidade para a landing, em nova aba, com a base vinda de
 `NEXT_PUBLIC_LANDING_URL` (`shared/lib/legalLinks.ts`). O ano do copyright chega pela prop
@@ -196,7 +310,8 @@ navegador — na virada do ano o texto diverge do HTML do servidor.
 ## Convenções complementares
 
 - Ícones: `lucide-react`. Toasts: `sonner` (`toast.success()`/`toast.error()`).
-- Tema claro/escuro via `next-themes`; toggle em `shared/ui/components/ThemeToggle/`.
+- Tema travado no claro pelo `next-themes` (`forcedTheme="light"` em `shared/providers`); não há
+  alternância de tema.
 - Classes condicionais com `cn()` (`src/shared/lib/utils.ts`) — nunca template strings manuais.
 - Números alinhados usam `tabular-nums`/`.lux-num` (não `font-mono`).
 - `console.log` não sobrevive a commit.

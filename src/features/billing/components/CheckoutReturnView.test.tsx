@@ -171,6 +171,17 @@ describe("CheckoutReturnView", () => {
     },
   );
 
+  it("enquanto confirma o pagamento, o indicador ao lado do texto de espera gira só sem preferência de movimento reduzido", async () => {
+    serveBilling({ subscription: [notYet] });
+    renderReturn();
+
+    await advance(0);
+
+    const spinner = screen.getByText(WAITING).closest("[aria-live]")?.querySelector("svg");
+    expect(spinner).toHaveClass("motion-safe:animate-spin");
+    expect(spinner).not.toHaveClass("animate-spin");
+  });
+
   it("vai ao painel quando a consulta passa a dizer active: invalida o /me, atualiza a rota do servidor e troca a URL", async () => {
     serveBilling({ subscription: [notYet, active] });
     const client = renderReturn(withCachedMe());

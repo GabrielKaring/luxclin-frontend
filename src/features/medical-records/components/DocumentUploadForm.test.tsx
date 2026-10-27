@@ -17,6 +17,8 @@ jest.mock("sonner", () => ({
 
 const NINE_MB = 9_000_000;
 
+const SMALL_PHOTO_BYTES = 500_000;
+
 const SLOW_DECODING_MS = 200;
 
 async function renderForm() {
@@ -58,10 +60,28 @@ describe("DocumentUploadForm", () => {
     expect(warning).not.toHaveBeenCalled();
   });
 
-  it("avisa só que a foto acima de 8 MB não abre neste navegador e não a seleciona", async () => {
+  it("regrava a foto JPEG pequena antes de selecioná-la, em vez de selecionar o original", async () => {
+    stubImageDecoding("bitmap");
+
+    await pickFile(bigFile("IMG_0007.jpeg", SMALL_PHOTO_BYTES));
+
+    expect(await screen.findByText("IMG_0007.jpg")).toBeInTheDocument();
+    expect(screen.queryByText("IMG_0007.jpeg")).not.toBeInTheDocument();
+  });
+
+  it("seleciona o PDF como veio, sem passar pela regravação de foto", async () => {
+    stubImageDecoding("bitmap");
+
+    await pickFile(new File(["%PDF"], "termo.pdf", { type: "application/pdf" }));
+
+    expect(await screen.findByText("termo.pdf")).toBeInTheDocument();
+    expect(globalThis.createImageBitmap).not.toHaveBeenCalled();
+  });
+
+  it("avisa só que a foto não abre neste navegador e não a seleciona", async () => {
     stubImageDecoding("unreadable");
 
-    await pickFile(bigFile("IMG_0004.jpeg", NINE_MB));
+    await pickFile(bigFile("IMG_0004.jpeg", SMALL_PHOTO_BYTES));
 
     await waitFor(() =>
       expect(warning).toHaveBeenCalledWith(
@@ -94,16 +114,15 @@ describe("DocumentUploadForm", () => {
     expect(screen.queryByText("IMG_0005.jpg")).not.toBeInTheDocument();
   });
 
-  it("avisa com a mensagem genérica quando a redução falha por um motivo que não é a foto ilegível", async () => {
+  it("avisa com a mensagem genérica e não seleciona o original quando o navegador não entrega o canvas para regravar", async () => {
     stubImageDecoding("bitmap");
-    HTMLCanvasElement.prototype.getContext = jest.fn(() => {
-      throw new Error("sem memória");
-    }) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
-    await pickFile(bigFile("IMG_0006.jpeg", NINE_MB));
+    await pickFile(bigFile("IMG_0006.jpeg", SMALL_PHOTO_BYTES));
 
     await waitFor(() => expect(error).toHaveBeenCalledWith("Não foi possível preparar a foto. Tente de novo."));
     expect(warning).not.toHaveBeenCalled();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remover arquivo selecionado" })).not.toBeInTheDocument();
   });
 });

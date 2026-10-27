@@ -1,18 +1,26 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 
-export const CARD_FRAME = "rounded-lg border border-neutral-200 bg-white";
+export const CARD_FRAME = "rounded-card bg-surface shadow-card";
 
-const Card = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(CARD_FRAME, className)}
-    {...props}
-  />
-));
+export const CARD_HERO = "rounded-panel shadow-raised";
+
+export const CARD_CLICKABLE =
+  "cursor-pointer transition-shadow duration-(--dur-fast) hover:shadow-raised focus-within:shadow-raised";
+
+export type CardVariant = { hero?: false; clickable?: boolean } | { hero: true; clickable?: never };
+
+type CardProps = React.HTMLAttributes<HTMLDivElement> & CardVariant;
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, hero = false, clickable = false, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn(CARD_FRAME, hero && CARD_HERO, clickable && CARD_CLICKABLE, className)}
+      {...props}
+    />
+  ),
+);
 Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<
@@ -28,17 +36,12 @@ const CardHeader = React.forwardRef<
 CardHeader.displayName = "CardHeader";
 
 const CardTitle = React.forwardRef<
-  HTMLParagraphElement,
+  HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h3
-    ref={ref}
-    className={cn(
-      "text-2xl font-semibold leading-none tracking-tight",
-      className
-    )}
-    {...props}
-  />
+>(({ className, children, ...props }, ref) => (
+  <h2 ref={ref} className={cn("text-h2", className)} {...props}>
+    {children}
+  </h2>
 ));
 CardTitle.displayName = "CardTitle";
 

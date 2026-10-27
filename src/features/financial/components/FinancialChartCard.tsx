@@ -3,7 +3,7 @@
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
 import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
-import { CARD_FRAME, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import { CARD_FRAME, LuxBlockSkeleton, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
 import { CHART_FRAME } from "@/shared/ui/charts";
 
 interface ChartStateProps {
@@ -33,7 +33,7 @@ export function FinancialChartCard({
       </div>
 
       <div className={cn("flex flex-col justify-center", CHART_FRAME)}>
-        <ChartState {...state} />
+        <ChartState {...state} loadingLabel={`Carregando o gráfico de ${title.toLowerCase()}`} />
       </div>
     </section>
   );
@@ -46,7 +46,8 @@ function ChartState({
   error,
   onRetry,
   children,
-}: Readonly<ChartStateProps>) {
+  loadingLabel,
+}: Readonly<ChartStateProps & { loadingLabel: string }>) {
   if (isError) {
     return (
       <LuxLoadFailed
@@ -62,7 +63,7 @@ function ChartState({
   }
 
   if (isPending || children == null) {
-    return <div className={cn("w-full animate-pulse rounded-md bg-neutral-100", CHART_FRAME)} />;
+    return <LuxBlockSkeleton label={loadingLabel} className={cn("w-full", CHART_FRAME)} />;
   }
 
   return children;

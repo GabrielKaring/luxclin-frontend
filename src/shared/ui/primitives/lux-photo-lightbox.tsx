@@ -42,7 +42,7 @@ export function LuxPhotoLightbox({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         motion="fade"
-        className="grid h-[92vh] w-[96vw] max-w-none grid-rows-[minmax(0,1fr)_auto] gap-3 bg-neutral-900 p-4 [&>button]:text-white">
+        className="grid h-[92dvh] w-[96vw] max-w-none grid-rows-[minmax(0,1fr)_auto] gap-3 bg-neutral-900 p-4 [--color-ring:var(--color-ink-text)] [&>button]:text-white">
         <DialogTitle className="sr-only">{alt}</DialogTitle>
         <DialogDescription className="sr-only">
           Use a rolagem ou o gesto de pinça para ampliar a foto. Com ela ampliada,

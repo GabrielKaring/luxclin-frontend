@@ -22,8 +22,8 @@ import { ROLE_LABELS, type UserRole } from "@/shared/types/user";
 
 function FallbackShell({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <header className="border-b border-neutral-200 bg-white">
+    <div className="min-h-dvh bg-canvas">
+      <header className="border-b border-neutral-200 bg-surface">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <span className="flex items-center gap-2">
             <LuxclinMark size="sm" />

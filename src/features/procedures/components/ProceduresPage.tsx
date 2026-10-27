@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardList, SearchX } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { isAccessDenied } from "@/shared/lib/http-error";
+import { useCan } from "@/shared/providers/permissions-provider";
 import {
+  AccessDeniedNotice,
   Button,
   Input,
   LuxCardGridSkeleton,
@@ -25,14 +28,20 @@ import {
 import { ProcedureCard } from "./ProcedureCard";
 import { ProcedureFormDrawer } from "./ProcedureFormDrawer";
 
+const TITLE = "Procedimentos";
+
 export function ProceduresPage() {
   const hydrated = useHydrated();
+  const canCreate = useCan("settings.manage-services");
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawer, setDrawer] = useState<{ procedure?: Procedure } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Procedure | null>(null);
 
-  const { data, isLoading, isError, isFetching, refetch } = useProcedures(debouncedSearch, page);
+  const { data, error, isLoading, isError, isFetching, refetch } = useProcedures(
+    debouncedSearch,
+    page,
+  );
   const deactivate = useDeactivateProcedure();
   const activate = useActivateProcedure();
   const deleteProcedure = useDeleteProcedure();
@@ -53,15 +62,29 @@ export function ProceduresPage() {
     } catch {}
   }
 
+  if (isError && isAccessDenied(error)) {
+    return (
+      <div>
+        <LuxPageHeader title={TITLE} />
+        <AccessDeniedNotice
+          error={error}
+          message="Seu perfil não tem acesso aos procedimentos da clínica. Fale com um administrador se precisar dele."
+        />
+      </div>
+    );
+  }
+
   return (
     <div>
       <LuxPageHeader
-        title="Procedimentos"
+        title={TITLE}
         subtitle="Gerencie os procedimentos oferecidos pela clínica."
         actions={
-          <Button disabled={!hydrated} onClick={() => setDrawer({})}>
-            Novo procedimento
-          </Button>
+          canCreate && (
+            <Button disabled={!hydrated} onClick={() => setDrawer({})}>
+              Novo procedimento
+            </Button>
+          )
         }
       />
 
@@ -85,21 +108,28 @@ export function ProceduresPage() {
           data?.data.length === 0 &&
           (debouncedSearch ? (
             <LuxEmptyState
-              icon={<SearchX className="size-6" />}
+              variant="no-results"
               title="Nenhum procedimento encontrado"
               message={`Nenhum procedimento corresponde a “${debouncedSearch}”.`}
-              action={
-                <Button variant="outline" onClick={clearSearch}>
-                  Limpar busca
-                </Button>
-              }
+              onClearSearch={clearSearch}
             />
           ) : (
             <LuxEmptyState
-              icon={<ClipboardList className="size-6" />}
-              title="Nenhum procedimento cadastrado"
-              message="Os procedimentos são o que a clínica oferece: eles alimentam a agenda, o preço cobrado e a comissão do profissional."
-              action={<Button onClick={() => setDrawer({})}>Novo procedimento</Button>}
+              variant="first-use"
+              icon={<ClipboardList />}
+              title={
+                canCreate
+                  ? "Cadastre um procedimento e vincule quem o realiza para agendar"
+                  : "A clínica ainda não tem procedimentos cadastrados"
+              }
+              message="Cada procedimento leva para o atendimento o preço cobrado."
+              action={
+                canCreate ? (
+                  <Button disabled={!hydrated} onClick={() => setDrawer({})}>
+                    Novo procedimento
+                  </Button>
+                ) : undefined
+              }
             />
           ))}
 

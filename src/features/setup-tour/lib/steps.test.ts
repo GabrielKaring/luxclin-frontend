@@ -33,7 +33,24 @@ describe("tourSteps", () => {
       usesCommission: false,
     });
 
-    expect(steps.map((step) => step.target)).toEqual(["/settings", "/patients", "/dashboard", "help"]);
+    expect(steps.map((step) => step.target)).toEqual(["/settings", "/patients", "/appointments", "/dashboard", "help"]);
+  });
+
+  it.each([
+    {
+      permissions: ["appointments.view-all", "appointments.view-own"],
+      description:
+        "Agende os atendimentos. A agenda usa tudo o que foi configurado antes: profissionais, salas, procedimentos e pacientes.",
+    },
+    {
+      permissions: ["appointments.view-own"],
+      description:
+        "Veja os seus atendimentos no dia, na semana e no mês. A agenda mostra só os agendamentos marcados com você.",
+    },
+  ])("no passo Agenda só fala de agendar a quem vê a agenda da clínica $permissions", ({ permissions, description }) => {
+    const agenda = tourSteps(permissions).find((step) => step.target === "/appointments");
+
+    expect(agenda?.description).toBe(description);
   });
 
   it("fala da seção Clínica em Configurações só para quem pode ver a clínica", () => {
@@ -42,6 +59,50 @@ describe("tourSteps", () => {
 
     expect(withClinic.description).toMatch(/seção Clínica/);
     expect(withoutClinic.description).not.toMatch(/Clínica/);
+  });
+
+  it.each([
+    {
+      permissions: ["users.view"],
+      description:
+        "Ajustes disponíveis para o seu perfil, como as preferências e a segurança da sua conta. Em Equipe você vê as pessoas da clínica e o papel de cada uma.",
+    },
+    {
+      permissions: ["users.view", "users.manage"],
+      description:
+        "Ajustes disponíveis para o seu perfil, como as preferências e a segurança da sua conta. Em Equipe você convida as pessoas da clínica e escolhe o papel de cada uma.",
+    },
+    {
+      permissions: ["settings.view-clinic", "settings.manage-team"],
+      description:
+        "Comece pela seção Clínica: confira os dados da clínica e salve. É de lá que a agenda tira o fuso e os horários de funcionamento. Em Permissões você define o que cada papel pode fazer.",
+    },
+  ])("soma ao passo Configurações a frase de Equipe ou de Permissões conforme a permissão $permissions", ({ permissions, description }) => {
+    const [settings] = tourSteps(permissions);
+
+    expect(settings.description).toBe(description);
+  });
+
+  it.each([
+    {
+      permissions: ["professionals.view"],
+      description:
+        "Veja a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+    },
+    {
+      permissions: ["professionals.view", "professionals.manage"],
+      description:
+        "Cadastre a equipe que atende na clínica. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+    },
+    {
+      permissions: ["professionals.view", "professionals.manage", "users.manage", "settings.manage-team"],
+      description:
+        "Cadastre a equipe que atende na clínica. Ao cadastrar, você escolhe o papel de cada pessoa. O que cada papel pode fazer se ajusta em Configurações > Permissões. Vem antes de Salas e Procedimentos porque o procedimento escolhe os profissionais habilitados.",
+    },
+  ])("no passo Profissionais só fala de cadastrar, escolher o papel e ajustar Permissões a quem pode $permissions", ({ permissions, description }) => {
+    const professionals = tourSteps(permissions).find((step) => step.target === "/professionals");
+
+    expect(professionals?.description).toBe(description);
   });
 
   it("explica no passo Pacientes que ele vem antes da Agenda porque o agendamento escolhe um paciente cadastrado", () => {
@@ -60,5 +121,23 @@ describe("tourSteps", () => {
 
     expect(financial?.title).toBe(label);
     expect(financial?.description).toMatch(text);
+  });
+
+  it.each([
+    { target: "/appointments", role: "quem só vê a própria agenda, mesmo podendo criar", permissions: ["appointments.view-own", "appointments.create"] },
+    { target: "/appointments", role: "quem vê a agenda da clínica sem poder criar", permissions: ["appointments.view-all"] },
+    { target: "/patients", role: "quem vê pacientes sem poder cadastrar", permissions: ["patients.view"] },
+  ])("não liga o passo $target ao progresso da configuração para $role", ({ target, permissions }) => {
+    const step = tourSteps(permissions).find((candidate) => candidate.target === target);
+
+    expect(step).toBeDefined();
+    expect(step?.setupKey).toBeUndefined();
+  });
+
+  it("liga os passos Pacientes e Agenda ao progresso da configuração para quem cadastra paciente e agenda pela clínica", () => {
+    const steps = tourSteps([...ALL_AREAS, "patients.create", "appointments.create"]);
+
+    expect(steps.find((step) => step.target === "/patients")?.setupKey).toBe("patients");
+    expect(steps.find((step) => step.target === "/appointments")?.setupKey).toBe("appointments");
   });
 });

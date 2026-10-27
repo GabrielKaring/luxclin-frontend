@@ -25,8 +25,6 @@ import type { ClinicSettings } from "@/shared/types/clinic";
 import { clinicProfileSchema, type ClinicProfileSchema } from "../schemas";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
-const FORM_ID = "clinic-profile-form";
-
 const FIELDS: ReadonlyArray<{
   name: FieldPath<ClinicProfileSchema>;
   label: string;
@@ -131,16 +129,9 @@ export function ClinicProfileSection() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-4">
-        <div>
-          <CardTitle>Dados da clínica</CardTitle>
-          <CardDescription>Estas informações aparecem em recibos e comunicações</CardDescription>
-        </div>
-        {data && canManage && (
-          <Button form={FORM_ID} type="submit" disabled={!hydrated || update.isPending}>
-            {update.isPending ? "Salvando..." : "Salvar alterações"}
-          </Button>
-        )}
+      <CardHeader>
+        <CardTitle>Dados da clínica</CardTitle>
+        <CardDescription>Estas informações aparecem em recibos e comunicações</CardDescription>
       </CardHeader>
       <CardContent>
         {isPending && <LuxLinesSkeleton label="Carregando dados da clínica" />}
@@ -153,12 +144,7 @@ export function ClinicProfileSection() {
         )}
 
         {data && (
-          <form
-            id={FORM_ID}
-            method="post"
-            noValidate
-            onSubmit={form.handleSubmit(onSubmit)}
-          >
+          <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <fieldset disabled={!canManage} className="grid min-w-0 gap-4 sm:grid-cols-2">
               {FIELDS.map((field) => {
                 const error = fieldError(field.name);
@@ -178,6 +164,18 @@ export function ClinicProfileSection() {
                 );
               })}
             </fieldset>
+
+            {canManage && (
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="submit"
+                  className="w-full sm:w-auto"
+                  disabled={!hydrated || update.isPending}
+                >
+                  {update.isPending ? "Salvando…" : "Salvar alterações"}
+                </Button>
+              </div>
+            )}
           </form>
         )}
       </CardContent>

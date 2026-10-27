@@ -8,8 +8,6 @@ import {
   isForbidden,
   isUserRetryable,
 } from "@/shared/lib/http-error";
-import { formatPeriod } from "@/shared/lib/period";
-import { formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
 import {
   AccessRestrictionNotice,
@@ -19,25 +17,18 @@ import {
   LuxPageHeader,
   LuxRefreshFailed,
   LuxRetryButton,
-  LuxStatCard,
 } from "@/shared/ui";
 import { useClinicDashboard } from "../hooks/useClinicDashboard";
 import { appointmentsLabel } from "../lib/header";
-import {
-  occupancySub,
-  occupancyValue,
-  pendingDelta,
-  percentDelta,
-  pointsDelta,
-  totalDelta,
-} from "../lib/indicators";
 import { ClinicActivity } from "./ClinicActivity";
-import { ClinicFinancialCards } from "./ClinicFinancialCards";
+import { AGENDA_AND_CHART_GRID } from "./ClinicKpiLayout";
+import { ClinicKpis, ClinicMoreKpis } from "./ClinicKpis";
 import { ClinicInactiveResources } from "./ClinicInactiveResources";
 import { ClinicPanelSkeleton } from "./ClinicPanelSkeleton";
 import { ClinicRevenueChart } from "./ClinicRevenueChart";
 import { ClinicReviewBanner } from "./ClinicReviewBanner";
 import { ClinicUpcoming } from "./ClinicUpcoming";
+import { UnfinishedNotice } from "./UnfinishedNotice";
 
 interface ClinicPanelProps {
   greeting: string;
@@ -70,7 +61,12 @@ export function ClinicPanel({
   const { data, isPending, isFetching, isError, error, refetch } = useClinicDashboard();
 
   const header = (subtitle: string) => (
-    <LuxPageHeader title={greeting} subtitle={subtitle} actions={<NewAppointmentAction />} />
+    <LuxPageHeader
+      title={greeting}
+      subtitle={subtitle}
+      actions={<NewAppointmentAction />}
+      hero
+    />
   );
 
   if (isPending) {
@@ -120,12 +116,6 @@ export function ClinicPanel({
   }
 
   const { today: day, month } = data;
-  const agendamentos = totalDelta(day.comparison);
-  const pendentes = pendingDelta(day.by_status.scheduled, day.comparison);
-  const ocupacao = pointsDelta(day.occupancy?.comparison?.delta_points);
-  const procedimentos = percentDelta(month.comparison?.delta_percent);
-  const faturamentoDoDia = percentDelta(day.revenue?.delta_percent);
-  const periodoDoMes = formatPeriod(month.period);
 
   return (
     <div>
@@ -138,61 +128,23 @@ export function ClinicPanel({
           detail={failureMessage(error)}
           action={retry}
         />
+        <UnfinishedNotice scope="clinic" timeZone={timeZone} />
         <ClinicReviewBanner />
         <ClinicInactiveResources resources={data.inactive_resources} />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <LuxStatCard
-            label="Agendamentos hoje"
-            value={day.total}
-            sub={formatDate(day.date)}
-            delta={agendamentos?.label}
-            deltaDir={agendamentos?.dir}
-          />
-          <LuxStatCard
-            label="Taxa de ocupação"
-            value={occupancyValue(day.occupancy)}
-            sub={occupancySub(day.occupancy)}
-            delta={ocupacao?.label}
-            deltaDir={ocupacao?.dir}
-          />
-          <LuxStatCard
-            label="Confirmações pendentes"
-            value={day.by_status.scheduled}
-            delta={pendentes?.label}
-            deltaDir={pendentes?.dir}
-            lowerIsBetter
-          />
-          <LuxStatCard
-            label="Procedimentos realizados"
-            value={month.procedures_completed}
-            sub={
-              procedimentos ? `${periodoDoMes} · vs. mesmo período do mês anterior` : periodoDoMes
-            }
-            delta={procedimentos?.label}
-            deltaDir={procedimentos?.dir}
-          />
-          {showsFinancial && (
-            <ClinicFinancialCards
-              date={day.date}
-              period={month.period}
-              dayDelta={faturamentoDoDia}
-              usesCommission={usesCommission}
-            />
-          )}
-        </div>
+        <ClinicKpis data={data} showsFinancial={showsFinancial} usesCommission={usesCommission} />
 
         {(showsAgenda || showsFinancial) && (
-          <div
-            className={
-              showsFinancial && showsAgenda
-                ? "grid items-stretch gap-4 xl:grid-cols-[1.4fr_1fr]"
-                : "space-y-6"
-            }
-          >
+          <div className={showsFinancial && showsAgenda ? AGENDA_AND_CHART_GRID : "space-y-6"}>
             {showsAgenda && <ClinicUpcoming date={day.date} timeZone={timeZone} />}
             {showsFinancial && <ClinicRevenueChart period={month.period} />}
           </div>
         )}
+
+        <ClinicMoreKpis
+          data={data}
+          showsFinancial={showsFinancial}
+          usesCommission={usesCommission}
+        />
 
         <ClinicActivity timeZone={timeZone} />
       </div>

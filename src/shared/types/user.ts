@@ -6,6 +6,7 @@ export interface User {
   roles: string[];
   permissions: string[];
   is_active: boolean;
+  is_professional: boolean;
   pending_activation: boolean;
   email_verified_at: string | null;
   pending_email?: string | null;
@@ -43,7 +44,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Administrador",
   professional: "Profissional",
   receptionist: "Recepcionista",
-  client: "Cliente",
+  client: "Paciente",
 };
 
 export function roleLabel(role?: string): string {

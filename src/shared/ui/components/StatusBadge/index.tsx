@@ -1,27 +1,51 @@
-import { LuxBadge, type LuxBadgeVariant } from "../../primitives/lux-badge";
-import type { Appointment } from "@/shared/types/appointment";
+import { cn } from "@/shared/lib/utils";
+import { LuxBadge } from "../../primitives/lux-badge";
+import { appointmentStatusTone, type AppointmentStatus } from "./statusTones";
 
-export type AppointmentStatus = Appointment["status"];
+export { appointmentStatusTone, type AppointmentStatus, type AppointmentStatusTone } from "./statusTones";
 
-const statusMap: Record<AppointmentStatus, { variant: LuxBadgeVariant; label: string }> = {
-  scheduled:   { variant: "info",    label: "Pendente" },
-  confirmed:   { variant: "success", label: "Confirmado" },
-  in_progress: { variant: "primary", label: "Em andamento" },
-  completed:   { variant: "neutral", label: "Concluído" },
-  cancelled:   { variant: "danger",  label: "Cancelado" },
-  no_show:     { variant: "warning", label: "Falta" },
-};
+interface LuxStatusIconProps {
+  status: AppointmentStatus;
+  className?: string;
+}
 
-export function statusLabel(status: AppointmentStatus): string {
-  return (statusMap[status] ?? statusMap.scheduled).label;
+export function LuxStatusIcon({ status, className }: Readonly<LuxStatusIconProps>) {
+  const { icon: Icon } = appointmentStatusTone(status);
+
+  if (!Icon) {
+    return (
+      <span
+        aria-hidden
+        className={cn("inline-flex size-icon-sm shrink-0 items-center justify-center", className)}
+      >
+        <span className="lux-pulse size-2 rounded-full bg-brand text-brand" />
+      </span>
+    );
+  }
+
+  return <Icon aria-hidden className={cn("size-icon-sm shrink-0", className)} />;
 }
 
 interface LuxStatusBadgeProps {
   status: AppointmentStatus;
-  dot?: boolean;
+  onTint?: boolean;
+  className?: string;
 }
 
-export function LuxStatusBadge({ status, dot = true }: Readonly<LuxStatusBadgeProps>) {
-  const s = statusMap[status] ?? statusMap.scheduled;
-  return <LuxBadge variant={s.variant} dot={dot}>{s.label}</LuxBadge>;
+export function LuxStatusBadge({ status, onTint, className }: Readonly<LuxStatusBadgeProps>) {
+  const tone = appointmentStatusTone(status);
+
+  return (
+    <LuxBadge
+      icon={<LuxStatusIcon status={status} />}
+      className={cn(
+        "gap-1 whitespace-nowrap",
+        onTint ? "bg-surface" : tone.fill,
+        tone.text,
+        className,
+      )}
+    >
+      {tone.label}
+    </LuxBadge>
+  );
 }

@@ -18,12 +18,13 @@ export function PhotoSession({ entry, timeZone, onOpen, onAddPhotos }: Readonly<
   const photos = entry.photos ?? [];
   const altTexts = photoAltTexts(photos);
   const label = entry.procedure_name ?? "Atendimento";
+  const formattedDate = formatDate(calendarDate(entry.date, timeZone));
 
   return (
     <section className="flex flex-col gap-2">
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3 className="text-body-sm font-medium text-neutral-800">{label}</h3>
-        <span className="text-caption">{formatDate(calendarDate(entry.date, timeZone))}</span>
+        <span className="text-caption">{formattedDate}</span>
         {onAddPhotos && (
           <Button
             variant="outline"
@@ -48,6 +49,7 @@ export function PhotoSession({ entry, timeZone, onOpen, onAddPhotos }: Readonly<
               label={PHOTO_TYPE_LABELS[type]}
               photos={photos.filter((photo) => photo.type === type)}
               altTexts={altTexts}
+              sessionDate={formattedDate}
               onOpen={onOpen}
             />
           ))}
@@ -61,11 +63,13 @@ function PhotoGroup({
   label,
   photos,
   altTexts,
+  sessionDate,
   onOpen,
 }: Readonly<{
   label: string;
   photos: RecordPhoto[];
   altTexts: Record<string, string>;
+  sessionDate: string;
   onOpen: () => void;
 }>) {
   if (photos.length === 0) return null;
@@ -79,7 +83,8 @@ function PhotoGroup({
             key={photo.id}
             src={photo.thumbnail_url}
             alt={altTexts[photo.id]}
-            className="size-20"
+            label={`Abrir fotos do atendimento de ${sessionDate}, ${altTexts[photo.id].toLowerCase()}`}
+            className="size-30 focus-visible:ring-ink"
             onClick={onOpen}
           />
         ))}

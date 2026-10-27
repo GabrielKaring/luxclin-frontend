@@ -1,11 +1,9 @@
 import { TextEncoder } from "util";
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PatientConfirmPage from "./page";
 import { renderWithProviders } from "../../../../../../tests/support/render";
 
-// Dublê da server action: devolve o resultado já traduzido. A leitura do status, do `code` e a gravação
-// dos cookies acontecem no servidor e são exercitadas no teste da própria action.
 const confirmPatientRegistrationAction = jest.fn();
 jest.mock("../../../../../features/auth/actions", () => ({
   confirmPatientRegistrationAction: (...args: unknown[]) => confirmPatientRegistrationAction(...args),
@@ -58,6 +56,20 @@ describe("confirmação do cadastro do paciente pelo link do e-mail", () => {
     expect(screen.getByText(/Este link está incompleto/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Já tenho conta — entrar" })).toHaveAttribute("href", "/login");
+  });
+
+  it("sem token, esconde a volta para o login de baixo quando o próprio aviso já leva ao login", async () => {
+    await renderPage();
+
+    const content = screen.getByRole("main").querySelector('[class~="group/auth-content"]');
+    const noticeLogin = screen.getByRole("link", { name: "Já tenho conta — entrar" });
+    const backBelowForm = within(screen.getByRole("main")).getByRole("link", { name: "Voltar para o login" });
+
+    expect(content).toContainElement(noticeLogin);
+    expect(noticeLogin).toHaveAttribute("data-login-link");
+    expect(content).toContainElement(
+      backBelowForm.closest<HTMLElement>('[class~="group-has-[[data-login-link]]/auth-content:hidden"]'),
+    );
   });
 
   it("envia o token do link com a senha e entra no portal quando a sessão é criada", async () => {

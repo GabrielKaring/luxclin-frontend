@@ -12,7 +12,7 @@ export function AuthSwitchLink({ prompt, href, children }: Readonly<AuthSwitchLi
       {prompt && `${prompt} `}
       <Link
         href={href}
-        className="font-semibold text-primary-600 underline-offset-4 hover:text-primary-800 hover:underline"
+        className="font-semibold text-action underline-offset-4 hover:underline pointer-coarse:inline-block pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:leading-11"
       >
         {children}
       </Link>

@@ -3,26 +3,30 @@
 import type { CSSProperties, Ref } from "react";
 import { cn } from "@/shared/lib/utils";
 
-interface LuxSignedImageProps {
+interface LuxSignedImageBaseProps {
   src: string;
   alt: string;
   className?: string;
+  imageClassName?: string;
   style?: CSSProperties;
-  onClick?: () => void;
   imageRef?: Ref<HTMLImageElement>;
 }
+
+type LuxSignedImageProps = LuxSignedImageBaseProps &
+  ({ onClick: () => void; label?: string } | { onClick?: undefined; label?: never });
 
 export function LuxSignedImage({
   src,
   alt,
   className,
+  imageClassName,
+  label,
   style,
   onClick,
   imageRef,
 }: Readonly<LuxSignedImageProps>) {
   if (!onClick) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         ref={imageRef}
         src={src}
@@ -30,7 +34,7 @@ export function LuxSignedImage({
         loading="lazy"
         draggable={false}
         style={style}
-        className={cn("object-cover", className)}
+        className={cn("object-cover", className, imageClassName)}
       />
     );
   }
@@ -38,6 +42,7 @@ export function LuxSignedImage({
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={onClick}
       className={cn(
         "overflow-hidden rounded-md ring-offset-background transition-opacity hover:opacity-80",
@@ -45,7 +50,6 @@ export function LuxSignedImage({
         className
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imageRef}
         src={src}
@@ -53,7 +57,7 @@ export function LuxSignedImage({
         loading="lazy"
         draggable={false}
         style={style}
-        className="size-full object-cover"
+        className={cn("size-full object-cover", imageClassName)}
       />
     </button>
   );

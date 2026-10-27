@@ -18,7 +18,7 @@ export function PortalNav() {
     <nav
       aria-label="Navegação do portal"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-white",
+        "fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-surface",
         "pb-[env(safe-area-inset-bottom)]",
         "sm:static sm:mb-6 sm:gap-1 sm:rounded-md sm:border sm:border-neutral-200 sm:p-1 sm:pb-1"
       )}
@@ -33,7 +33,7 @@ export function PortalNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 transition-colors",
+              "flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 transition-colors pointer-coarse:min-h-11",
               "text-caption leading-tight",
               "sm:flex-none sm:flex-row sm:gap-2 sm:rounded-md sm:px-3 sm:text-body-sm",
               active

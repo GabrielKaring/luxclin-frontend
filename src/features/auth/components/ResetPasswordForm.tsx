@@ -126,7 +126,6 @@ export function ResetPasswordForm() {
             id="password"
             type="password"
             autoComplete="new-password"
-            placeholder="••••••••"
             className="h-11"
             aria-invalid={!!errors.password}
             aria-describedby={errors.password ? "password-hint password-error" : "password-hint"}
@@ -148,7 +147,6 @@ export function ResetPasswordForm() {
             id="confirmPassword"
             type="password"
             autoComplete="new-password"
-            placeholder="••••••••"
             className="h-11"
             aria-invalid={!!errors.confirmPassword}
             aria-describedby={errors.confirmPassword ? "confirm-error" : undefined}

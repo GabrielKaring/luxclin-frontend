@@ -6,7 +6,7 @@ import { useClientNextProcedure } from "./useClientNextProcedure";
 const CLIENT_ID = "01900000-0000-7000-8000-000000000010";
 
 describe("useClientNextProcedure", () => {
-  it("só consulta com a paciente escolhida, e então devolve a resposta dela normalizada", async () => {
+  it("só consulta com o paciente escolhido, e então devolve a resposta dele normalizada", async () => {
     const calls = mockFetch([
       {
         path: `/api/v1/analytics/next-procedure/clients/${CLIENT_ID}`,

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Button,
   Checkbox,
+  FormAlert,
   Label,
   Select,
   SelectContent,
@@ -67,67 +68,73 @@ export function PreferencesStep() {
       </div>
 
       <StepField label="Fuso horário" htmlFor="timezone" error={errors.timezone?.message}>
-        <Controller
-          control={control}
-          name="timezone"
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="timezone">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CLINIC_TIMEZONES.map((timezone) => (
-                  <SelectItem key={timezone.value} value={timezone.value}>
-                    {timezone.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-      </StepField>
-
-      <div className="grid grid-cols-2 gap-3">
-        <StepField label="Abre às" htmlFor="opening_time" error={errors.opening_time?.message}>
+        {(fieldProps) => (
           <Controller
             control={control}
-            name="opening_time"
+            name="timezone"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="opening_time">
-                  <SelectValue placeholder="Selecione" />
+                <SelectTrigger {...fieldProps} ref={field.ref}>
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {TIME_OPTIONS.map((time) => (
-                    <SelectItem key={time} value={time}>
-                      {time}
+                  {CLINIC_TIMEZONES.map((timezone) => (
+                    <SelectItem key={timezone.value} value={timezone.value}>
+                      {timezone.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
           />
+        )}
+      </StepField>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <StepField label="Abre às" htmlFor="opening_time" error={errors.opening_time?.message}>
+          {(fieldProps) => (
+            <Controller
+              control={control}
+              name="opening_time"
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger {...fieldProps} ref={field.ref}>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIME_OPTIONS.map((time) => (
+                      <SelectItem key={time} value={time}>
+                        {time}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          )}
         </StepField>
 
         <StepField label="Fecha às" htmlFor="closing_time" error={errors.closing_time?.message}>
-          <Controller
-            control={control}
-            name="closing_time"
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="closing_time">
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIME_OPTIONS.map((time) => (
-                    <SelectItem key={time} value={time}>
-                      {time}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
+          {(fieldProps) => (
+            <Controller
+              control={control}
+              name="closing_time"
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger {...fieldProps} ref={field.ref}>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIME_OPTIONS.map((time) => (
+                      <SelectItem key={time} value={time}>
+                        {time}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          )}
         </StepField>
       </div>
 
@@ -151,7 +158,7 @@ export function PreferencesStep() {
         </div>
       </div>
 
-      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
+      {generalError && <FormAlert>{generalError}</FormAlert>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Concluir cadastro"}

@@ -131,7 +131,7 @@ export function normalizeClientRecommendation(
   const payload = requireObject("dados", data);
 
   return {
-    client_id: requireText("identificador da paciente", payload.client_id),
+    client_id: requireText("identificador do paciente", payload.client_id),
     age_band: optionalText("faixa etária", payload.age_band),
     missing_age: payload.missing_age === true,
     below_minimum_age: payload.below_minimum_age === true,

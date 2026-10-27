@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ImageOff } from "lucide-react";
-import { CARD_FRAME, Checkbox, LuxAvatar, LuxBadge, LuxSignedImage } from "@/shared/ui";
+import { CARD_FRAME, Checkbox, LuxAvatar, LuxBadge } from "@/shared/ui";
 import { cn, formatDate } from "@/shared/lib/utils";
 import { calendarDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { TimelineEntry } from "@/shared/types/medicalRecord";
-import { photoAltTexts } from "../lib/photoLabels";
 import { PhotoGalleryDialog } from "./PhotoGalleryDialog";
-import { TimelineEntryDetails } from "./TimelineEntryDetails";
+import { RecordNotesText, TimelineEntryDetails } from "./TimelineEntryDetails";
+import { TimelinePhotoStrip } from "./TimelinePhotoStrip";
 import { TimelineTagList } from "./TimelineTagList";
 
-const VISIBLE_THUMBNAILS = 4;
 const VISIBLE_PRODUCTS = 6;
 
 interface TimelineEntryCardProps {
@@ -35,9 +33,6 @@ export function TimelineEntryCard({
   const formattedDate = formatDate(calendarDate(entry.date, timeZone));
   const procedure = entry.procedure_name ?? "Atendimento";
   const photos = entry.photos ?? [];
-  const thumbnails = photos.slice(0, VISIBLE_THUMBNAILS);
-  const hiddenCount = photos.length - thumbnails.length;
-  const altTexts = photoAltTexts(photos);
 
   const summary = entry.notes_summary ?? entry.notes;
   const hasLongerNotes = Boolean(entry.notes) && entry.notes !== summary;
@@ -50,7 +45,7 @@ export function TimelineEntryCard({
       className={cn(
         CARD_FRAME,
         "p-4",
-        selected && "border-primary-600 bg-primary-50/40"
+        selected && "bg-blush ring-1 ring-brand"
       )}
     >
       <header className="flex items-start justify-between gap-3">
@@ -94,61 +89,32 @@ export function TimelineEntryCard({
         variant="neutral"
       />
 
-      {(summary || canExpand) && (
-        <div className="mt-3">
-          {detailsExpanded ? (
-            <TimelineEntryDetails notes={entry.notes} addenda={addenda} />
-          ) : (
-            summary && (
-              <p className="text-body-sm leading-relaxed text-neutral-800">{summary}</p>
-            )
-          )}
-          {canExpand && (
-            <div className="mt-1 flex items-center gap-2">
-              {addenda.length > 0 && (
-                <LuxBadge variant="info">
-                  {addenda.length} {addenda.length === 1 ? "adendo" : "adendos"}
-                </LuxBadge>
-              )}
-              <button
-                type="button"
-                aria-expanded={detailsExpanded}
-                onClick={() => setDetailsExpanded((expanded) => !expanded)}
-                className="text-caption font-medium text-primary-600 hover:underline"
-              >
-                {detailsExpanded ? "ver menos" : "ver detalhes"}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {photos.length > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {thumbnails.map((photo) => (
-            <LuxSignedImage
-              key={photo.id}
-              src={photo.thumbnail_url}
-              alt={altTexts[photo.id]}
-              className="size-14"
-              onClick={() => setGalleryOpen(true)}
-            />
-          ))}
-          {hiddenCount > 0 && (
+      <div className="mt-3">
+        {detailsExpanded ? (
+          <TimelineEntryDetails notes={entry.notes} addenda={addenda} />
+        ) : (
+          <RecordNotesText text={summary} />
+        )}
+        {canExpand && (
+          <div className="mt-1 flex items-center gap-2">
+            {addenda.length > 0 && (
+              <LuxBadge variant="info">
+                {addenda.length} {addenda.length === 1 ? "adendo" : "adendos"}
+              </LuxBadge>
+            )}
             <button
               type="button"
-              onClick={() => setGalleryOpen(true)}
-              className="size-14 rounded-md bg-neutral-100 text-caption font-medium hover:bg-neutral-200"
+              aria-expanded={detailsExpanded}
+              onClick={() => setDetailsExpanded((expanded) => !expanded)}
+              className="text-caption font-medium text-action hover:underline"
             >
-              + {hiddenCount} foto{hiddenCount > 1 ? "s" : ""}
+              {detailsExpanded ? "ver menos" : "ver detalhes"}
             </button>
-          )}
-        </div>
-      ) : (
-        <p className="mt-3 flex items-center gap-1 text-caption">
-          <ImageOff className="size-3.5" /> Sem fotos
-        </p>
-      )}
+          </div>
+        )}
+      </div>
+
+      <TimelinePhotoStrip photos={photos} onOpen={() => setGalleryOpen(true)} />
 
       {photos.length > 0 && (
         <PhotoGalleryDialog

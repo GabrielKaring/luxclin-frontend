@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarCheck } from "lucide-react";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { agendaAppointmentHref } from "@/shared/lib/appointments/links";
 import { formatTime, withinNextHours } from "@/shared/lib/datetime";
@@ -85,9 +84,9 @@ function UpcomingList({
   if (appointments.length === 0) {
     return (
       <LuxEmptyState
-        icon={<CalendarCheck className="size-6" />}
-        title="Nenhum atendimento nas próximas horas"
-        message={`Nada marcado para as próximas ${WINDOW_HOURS} horas na agenda de hoje.`}
+        variant="all-clear"
+        title={`Agenda livre nas próximas ${WINDOW_HOURS} horas`}
+        message="Nenhum atendimento para começar até lá na agenda de hoje."
       />
     );
   }

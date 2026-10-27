@@ -45,6 +45,10 @@ const eslintConfig = [
     files: ["src/shared/ui/**"],
     rules: { "@typescript-eslint/no-restricted-imports": "off" },
   },
+  {
+    files: ["src/shared/ui/primitives/lux-signed-image.tsx"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
 ];
 
 export default eslintConfig;

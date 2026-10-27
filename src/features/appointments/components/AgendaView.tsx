@@ -11,7 +11,7 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { useEquipmentOptions } from "@/shared/api/lookups";
+import { useEquipmentOptions, type LookupOption } from "@/shared/api/lookups";
 import { useAgenda } from "@/shared/hooks/useAgenda";
 import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
 import { useAgendaFilters } from "../hooks/useAgendaFilters";
@@ -20,6 +20,7 @@ import { useConfirmPresence } from "../hooks/useConfirmPresence";
 import { todayDate } from "@/shared/lib/datetime";
 import { describeInReview, describePeriod } from "../lib/labels";
 import { agendaPeriod, type AgendaRange } from "../lib/period";
+import { filterAgenda } from "../lib/filters";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
@@ -34,16 +35,21 @@ interface AgendaViewProps {
   initialDate?: string;
   initialAppointmentId?: string;
   initialProfessionalId?: string;
+  viewer: LookupOption;
 }
 
 export function AgendaView({
   initialDate,
   initialAppointmentId,
   initialProfessionalId,
+  viewer,
 }: Readonly<AgendaViewProps>) {
-  const canCreate = useCan("appointments.create");
+  const viewsAll = useCan("appointments.view-all");
+  const viewsOwn = useCan("appointments.view-own");
+  const ownAgenda = !viewsAll && viewsOwn;
+  const canCreate = useCan("appointments.create") && !ownAgenda;
   const canEdit = useCan("appointments.edit");
-  const canFilterProfessionals = useCan("professionals.view");
+  const canFilterProfessionals = useCan("professionals.view") && !ownAgenda;
   const canFilterResources = useCan("resources.manage");
   const timeZone = useClinicTimezone();
   const [date, setDate] = useState(() => initialDate ?? todayDate(timeZone));
@@ -67,11 +73,8 @@ export function AgendaView({
     period.last,
     { enabled: !confirmingProfessional },
   );
-  const appointments = useMemo(
-    () =>
-      (data ?? []).filter(
-        (a) => (!roomId || a.room_id === roomId) && (!equipmentId || a.equipment_ids.includes(equipmentId)),
-      ),
+  const { appointments, count } = useMemo(
+    () => filterAgenda(data, { roomId, equipmentId }),
     [data, roomId, equipmentId],
   );
   const { data: inReview } = useAppointmentsInReview(professionalId, {
@@ -87,10 +90,11 @@ export function AgendaView({
     close: closeDetails,
   } = useAppointmentSelection(appointments, Boolean(data), date, initialAppointmentId);
 
-  const columns = useMemo(
-    () => (professionalId ? professionals.filter((p) => p.id === professionalId) : professionals),
-    [professionals, professionalId],
-  );
+  const columns = useMemo(() => {
+    if (ownAgenda) return [viewer];
+
+    return professionalId ? professionals.filter((p) => p.id === professionalId) : professionals;
+  }, [ownAgenda, viewer, professionals, professionalId]);
 
   function openCreate(next?: AppointmentPrefill) {
     setPrefill(next);
@@ -151,7 +155,9 @@ export function AgendaView({
             filters={filters}
             onFiltersChange={setFilters}
             professionals={professionals}
+            showsProfessionalFilter={canFilterProfessionals}
             equipment={equipment}
+            count={count}
           />
 
           {isPending && <LuxListSkeleton label="Carregando a agenda" rows={8} />}
@@ -195,7 +201,7 @@ export function AgendaView({
         open={selected !== null}
         onOpenChange={(open) => !open && closeDetails()}
         onEdit={openEdit}
-        onReschedule={openReschedule}
+        onReschedule={canCreate ? openReschedule : undefined}
       />
       <EditAppointmentDrawer
         appointment={editing}

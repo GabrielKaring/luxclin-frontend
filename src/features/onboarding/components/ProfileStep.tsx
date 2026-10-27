@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Input } from "@/shared/ui";
+import { Button, FormAlert, Input } from "@/shared/ui";
 import { maskCpf, onlyDigits } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
 import { useHydrated } from "@/shared/hooks/useHydrated";
@@ -47,44 +47,50 @@ export function ProfileStep() {
       </div>
 
       <StepField label="Nome completo" htmlFor="name" error={errors.name?.message}>
-        <Input id="name" placeholder="Ex: Maria Silva" {...register("name")} />
+        {(fieldProps) => (
+          <Input {...fieldProps} placeholder="Ex: Maria Silva" {...register("name")} />
+        )}
       </StepField>
 
       <StepField label="CPF" htmlFor="cpf" error={errors.cpf?.message}>
-        <Controller
-          control={control}
-          name="cpf"
-          render={({ field }) => (
-            <Input
-              {...field}
-              id="cpf"
-              inputMode="numeric"
-              placeholder="000.000.000-00"
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(maskCpf(event.target.value))}
-            />
-          )}
-        />
+        {(fieldProps) => (
+          <Controller
+            control={control}
+            name="cpf"
+            render={({ field }) => (
+              <Input
+                {...field}
+                {...fieldProps}
+                inputMode="numeric"
+                placeholder="000.000.000-00"
+                value={field.value ?? ""}
+                onChange={(event) => field.onChange(maskCpf(event.target.value))}
+              />
+            )}
+          />
+        )}
       </StepField>
 
       <StepField label="Telefone" htmlFor="phone" error={errors.phone?.message}>
-        <Controller
-          control={control}
-          name="phone"
-          render={({ field }) => (
-            <Input
-              {...field}
-              id="phone"
-              inputMode="tel"
-              placeholder="(00) 00000-0000"
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(maskPhone(event.target.value))}
-            />
-          )}
-        />
+        {(fieldProps) => (
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <Input
+                {...field}
+                {...fieldProps}
+                inputMode="tel"
+                placeholder="(00) 00000-0000"
+                value={field.value ?? ""}
+                onChange={(event) => field.onChange(maskPhone(event.target.value))}
+              />
+            )}
+          />
+        )}
       </StepField>
 
-      {generalError && <p className="text-body-sm text-danger-fg">{generalError}</p>}
+      {generalError && <FormAlert>{generalError}</FormAlert>}
 
       <Button type="submit" className="w-full" disabled={!hydrated || isSaving}>
         {isSaving ? "Salvando..." : "Continuar"}

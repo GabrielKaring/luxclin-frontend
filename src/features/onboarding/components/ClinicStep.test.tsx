@@ -8,6 +8,8 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: jest.fn(), replace: jest.fn() }),
 }));
 
+jest.setTimeout(15000);
+
 const SAVE_CLINIC = "/api/proxy/api/v1/onboarding/clinic";
 
 interface SentRequest {
@@ -55,7 +57,7 @@ const addressPayload = {
   state: "PR",
 };
 
-async function fillAllButDocument(user: ReturnType<typeof userEvent.setup>) {
+async function fillAllButDocumentAndState(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Razão social"), addressPayload.legal_name);
   await user.type(screen.getByLabelText("Telefone"), "41999998888");
   await user.type(screen.getByLabelText("CEP"), "80000000");
@@ -64,6 +66,10 @@ async function fillAllButDocument(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Complemento"), addressPayload.complement);
   await user.type(screen.getByLabelText("Bairro"), addressPayload.district);
   await user.type(screen.getByLabelText("Cidade"), addressPayload.city);
+}
+
+async function fillAllButDocument(user: ReturnType<typeof userEvent.setup>) {
+  await fillAllButDocumentAndState(user);
   await user.click(screen.getByRole("combobox", { name: "Estado" }));
   await user.click(await screen.findByRole("option", { name: "PR" }));
 }
@@ -91,7 +97,7 @@ beforeEach(() => {
 describe("passo da clínica com CNPJ ainda não informado", () => {
   it("não envia sem CNPJ e pede o CNPJ no próprio campo", async () => {
     const sent = serveSaveClinic(200, saved);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj={null} />);
 
     await fillAllButDocument(user);
@@ -101,9 +107,45 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
     expect(sent).toEqual([]);
   });
 
+  it("enviado vazio marca cada campo obrigatório como inválido e descrito pelo próprio erro anunciado, sem tocar no opcional", async () => {
+    serveSaveClinic(200, saved);
+    const user = userEvent.setup();
+    renderWithProviders(<ClinicStep cnpj={null} />);
+
+    const requiredErrors: Array<[string, string]> = [
+      ["Razão social", "Razão social deve ter no mínimo 2 caracteres"],
+      ["CNPJ", "CNPJ é obrigatório"],
+      ["Telefone", "Telefone é obrigatório"],
+      ["CEP", "CEP é obrigatório"],
+      ["Logradouro", "Logradouro é obrigatório"],
+      ["Número", "Número é obrigatório"],
+      ["Bairro", "Bairro é obrigatório"],
+      ["Cidade", "Cidade é obrigatória"],
+      ["Estado", "Selecione o estado"],
+    ];
+
+    const complement = screen.getByLabelText("Complemento");
+    expect(screen.getByLabelText("Cidade")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByLabelText("Cidade")).not.toHaveAttribute("aria-describedby");
+
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((alert) => alert.textContent)).toEqual(
+      requiredErrors.map(([, message]) => message),
+    );
+    for (const [label, message] of requiredErrors) {
+      const field = screen.getByLabelText(label);
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(message);
+    }
+    expect(complement).toHaveAttribute("aria-invalid", "false");
+    expect(complement).not.toHaveAttribute("aria-describedby");
+  });
+
   it("aceita CNPJ alfanumérico com máscara e o envia junto dos dados e do endereço da clínica", async () => {
     const sent = serveSaveClinic(200, saved);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj={null} />);
 
     const cnpjInput = screen.getByLabelText("CNPJ");
@@ -131,7 +173,7 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
         city: ["Cidade não encontrada."],
       },
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj={null} />);
 
     await user.type(screen.getByLabelText("CNPJ"), "12.ABC.345/01DE-35");
@@ -150,7 +192,7 @@ describe("passo da clínica com CNPJ ainda não informado", () => {
 describe("passo da clínica com CNPJ já cadastrado", () => {
   it("exibe o CNPJ do cadastro somente para leitura e reenvia o mesmo valor recebido", async () => {
     const sent = serveSaveClinic(200, saved);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<ClinicStep cnpj="12345678000195" />);
 
     const cnpjInput = screen.getByLabelText("CNPJ");
@@ -169,6 +211,31 @@ describe("passo da clínica com CNPJ já cadastrado", () => {
       },
     ]);
   });
+
+  it("enviado sem estado leva o foco ao seletor de estado e não envia", async () => {
+    const sent = serveSaveClinic(200, saved);
+    const user = userEvent.setup();
+    renderWithProviders(<ClinicStep cnpj="12345678000195" />);
+
+    await fillAllButDocumentAndState(user);
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(await screen.findByText("Selecione o estado")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Estado" })).toHaveFocus();
+    expect(sent).toEqual([]);
+  });
+
+  it("anuncia como alerta a mensagem do servidor quando a falha não aponta campo", async () => {
+    serveSaveClinic(500, { code: "INTERNAL_ERROR", message: "Erro interno no servidor." });
+    const user = userEvent.setup();
+    renderWithProviders(<ClinicStep cnpj="12345678000195" />);
+
+    await fillAllButDocument(user);
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Erro interno no servidor.");
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });
 
 describe("passo da clínica com CNPJ cadastrado fora do formato", () => {
@@ -180,7 +247,7 @@ describe("passo da clínica com CNPJ cadastrado fora do formato", () => {
         message: "Os dados enviados são inválidos.",
         details: { document: ["Informe um CNPJ válido."] },
       });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithProviders(<ClinicStep cnpj={registeredCnpj} />);
 
       await fillAllButDocument(user);

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateRoomSchema, UpdateRoomSchema } from "../schemas";
 
@@ -14,11 +15,12 @@ export function useRooms(search = "", page = 1) {
     queryKey: ["rooms", search, page],
     queryFn: async () => {
       const response = await api(`/api/proxy/api/v1/rooms?${params}`);
-      if (!response.ok) throw new Error("Erro ao carregar salas.");
+      if (!response.ok) throw await httpLoadError(response, "Erro ao carregar salas.");
       return response.json();
     },
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === search ? previous : undefined,
+    retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 }
 

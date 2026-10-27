@@ -10,6 +10,6 @@ export function reviewMessage(count: number, firstDate: string): string {
   const when = formatDate(firstDate);
 
   return count === 1
-    ? `Ele é em ${when}. Combine um novo horário com o cliente.`
-    : `O primeiro é em ${when}. Combine um novo horário com os clientes.`;
+    ? `Ele é em ${when}. Combine um novo horário com o paciente.`
+    : `O primeiro é em ${when}. Combine um novo horário com os pacientes.`;
 }

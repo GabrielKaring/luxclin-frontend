@@ -62,24 +62,16 @@ describe("normalizeClinicDashboard", () => {
 });
 
 describe("normalizeProfessionalDashboard", () => {
-  const upcoming = {
-    id: "a1",
-    starts_at: "2026-10-08T13:00:00Z",
-    ends_at: "2026-10-08T14:00:00Z",
-    status: "confirmed",
-    client: null,
-    procedure: { name: "Limpeza" },
-  };
+  const month = { period: "2026-10", procedures_completed: 4 };
 
-  test("paciente ou procedimento ausente vira null, mas presente sem nome é recusado", () => {
-    const payload = { today: today(), month: { period: "2026-10", procedures_completed: 4 } };
+  test.each([
+    ["decimal em texto vira número", { commission_amount: "150.00" }, 150],
+    ["null continua null", { commission_amount: null }, null],
+    ["ausente vira null", {}, null],
+    ["não numérico vira null", { commission_amount: "abc" }, null],
+  ])("a comissão do dia: %s, sem exigir a lista de próximos atendimentos", (_, overrides, expected) => {
+    const dashboard = normalizeProfessionalDashboard({ today: today(overrides), month });
 
-    expect(normalizeProfessionalDashboard({ ...payload, upcoming: [upcoming] }).upcoming[0]).toMatchObject({
-      client_name: null,
-      procedure_name: "Limpeza",
-    });
-    expect(() =>
-      normalizeProfessionalDashboard({ ...payload, upcoming: [{ ...upcoming, client: { name: "" } }] }),
-    ).toThrow("o nome do paciente de um atendimento");
+    expect(dashboard.today.commission_amount).toBe(expected);
   });
 });

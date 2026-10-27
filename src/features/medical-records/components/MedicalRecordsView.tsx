@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Download, FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useClientSummary } from "@/shared/hooks/useClientSummary";
+import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
@@ -17,7 +18,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/ui";
-import { RecordFormDrawer } from "./RecordFormDrawer";
 import { PatientFinancialTab } from "./PatientFinancialTab";
 import { PatientPhotosTab } from "./PatientPhotosTab";
 import { ClientAlertsPanel } from "./ClientAlertsPanel";
@@ -25,14 +25,9 @@ import { ClinicalNotesTab } from "./ClinicalNotesTab";
 import { PatientDocumentsTab } from "./PatientDocumentsTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
-import {
-  useClinicProductVocabulary,
-  usePatientRecordForAppointment,
-  usePatientTimeline,
-} from "../hooks/useMedicalRecords";
+import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { useMedicalRecordExport } from "../hooks/useMedicalRecordExport";
 import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
-import { mergeProductSuggestions, productSuggestions } from "../lib/productSuggestions";
 
 interface MedicalRecordsViewProps {
   patientId: string;
@@ -40,13 +35,9 @@ interface MedicalRecordsViewProps {
 }
 
 export function MedicalRecordsView({ patientId, appointmentId }: Readonly<MedicalRecordsViewProps>) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const hydrated = useHydrated();
   const canManageLgpd = useCan("privacy.manage");
-  const canCreateRecord = useCan("medical-records.create");
-  const canUpdateRecord = useCan("medical-records.update");
-
-  const { data: existingRecord } = usePatientRecordForAppointment(patientId, appointmentId);
+  const canViewPrices = useCanViewPrices();
 
   const { data: timeline } = usePatientTimeline(patientId);
 
@@ -56,20 +47,7 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
 
   const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
-  const { data: clinicProducts } = useClinicProductVocabulary(drawerOpen && Boolean(appointmentId));
-
   const exportRecord = useMedicalRecordExport();
-
-  const suggestedProducts = useMemo(
-    () =>
-      mergeProductSuggestions(
-        productSuggestions(
-          (timeline?.entries ?? []).filter((entry) => entry.appointment_id !== appointmentId)
-        ),
-        clinicProducts ?? []
-      ),
-    [timeline, appointmentId, clinicProducts]
-  );
 
   if (patientError instanceof ClientNotFoundError) {
     return (
@@ -84,11 +62,11 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
     );
   }
 
-  const opensRecord = canCreateRecord || (Boolean(existingRecord) && canUpdateRecord);
-
-  const recordAction = appointmentId && opensRecord ? (
-    <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setDrawerOpen(true)}>
-      <FileText className="size-4" /> Prontuário
+  const recordAction = appointmentId ? (
+    <Button asChild variant="secondary" size="sm">
+      <Link href={`/appointments/${encodeURIComponent(appointmentId)}/session`}>
+        <FileText className="size-4" /> Prontuário
+      </Link>
     </Button>
   ) : undefined;
 
@@ -128,7 +106,7 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
           <TabsTrigger value="notes">Anotações clínicas</TabsTrigger>
           <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
           <TabsTrigger value="documents">Documentos</TabsTrigger>
-          <TabsTrigger value="financial">Financeiro</TabsTrigger>
+          {canViewPrices && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
           {canManageLgpd && (
             <TabsTrigger value="lgpd">
               LGPD
@@ -158,9 +136,11 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
           <PatientDocumentsTab patientId={patientId} />
         </TabsContent>
 
-        <TabsContent value="financial" className="pt-5">
-          <PatientFinancialTab patientId={patientId} />
-        </TabsContent>
+        {canViewPrices && (
+          <TabsContent value="financial" className="pt-5">
+            <PatientFinancialTab patientId={patientId} />
+          </TabsContent>
+        )}
 
         {canManageLgpd && (
           <TabsContent value="lgpd" className="pt-5">
@@ -168,16 +148,6 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
           </TabsContent>
         )}
       </Tabs>
-
-      {appointmentId && (
-        <RecordFormDrawer
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
-          appointmentId={appointmentId}
-          existingRecord={existingRecord ?? undefined}
-          suggestedProducts={suggestedProducts}
-        />
-      )}
     </div>
   );
 }

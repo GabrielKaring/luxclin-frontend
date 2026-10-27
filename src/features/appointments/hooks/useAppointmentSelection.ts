@@ -3,7 +3,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { failureMessage, isNotFound } from "@/shared/lib/http-error";
 import type { Appointment } from "@/shared/types/appointment";
+import { useAppointment } from "@/shared/hooks/useAppointment";
+
+function warnLinkFailure(error: unknown) {
+  if (isNotFound(error)) {
+    toast.warning("Agendamento não encontrado. Ele pode não existir ou ser de outra profissional.");
+    return;
+  }
+
+  toast.error("Não foi possível abrir o agendamento do link.", {
+    description: failureMessage(error),
+  });
+}
 
 export function useAppointmentSelection(
   appointments: Appointment[],
@@ -15,21 +28,24 @@ export function useAppointmentSelection(
   const [selectedId, setSelectedId] = useState<string | null>(initialAppointmentId ?? null);
   const [openedFromLink, setOpenedFromLink] = useState(Boolean(initialAppointmentId));
 
-  const selected = useMemo(
+  const listed = useMemo(
     () => appointments.find((a) => a.id === selectedId) ?? null,
     [appointments, selectedId],
   );
+  const linked = useAppointment(selectedId ?? "", {
+    enabled: openedFromLink && loaded && listed === null,
+  });
+  const selected = listed ?? (openedFromLink ? (linked.data ?? null) : null);
+  const linkError = openedFromLink && !linked.data ? linked.error : null;
 
   useEffect(() => {
-    if (!openedFromLink || !selectedId || !loaded || selected) return;
+    if (!linkError) return;
 
-    toast.warning(
-      "O agendamento do link não está entre os carregados. Ele pode ter sido remarcado ou cancelado.",
-    );
+    warnLinkFailure(linkError);
     setOpenedFromLink(false);
     setSelectedId(null);
     router.replace(`/appointments?date=${date}`, { scroll: false });
-  }, [openedFromLink, selectedId, loaded, selected, router, date]);
+  }, [linkError, router, date]);
 
   function close() {
     if (openedFromLink) {

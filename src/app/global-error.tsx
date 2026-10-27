@@ -19,7 +19,7 @@ export default function GlobalError({ error, reset }: Readonly<GlobalErrorProps>
   return (
     <html lang="pt-BR" className={fontVariables}>
       <body className="antialiased">
-        <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
+        <div className="min-h-dvh flex items-center justify-center bg-canvas px-4">
           <div className="w-full max-w-md">
             <LuxLoadFailed
               title="Algo deu errado"

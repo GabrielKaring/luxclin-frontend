@@ -193,12 +193,6 @@ export function withinNextHours(instant: string, hours: number, now = Date.now()
   return at >= now && at <= now + hours * HOUR_IN_MS;
 }
 
-export function durationLabel(startsAt: string, endsAt: string): string {
-  const minutes = Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000);
-
-  return Number.isFinite(minutes) ? `${minutes}min` : "";
-}
-
 export function startOfWeek(date: string): string {
   if (!CALENDAR_DATE.test(date)) return date;
 

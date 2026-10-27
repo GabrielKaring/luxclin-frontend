@@ -12,27 +12,23 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import type {
-  PrivacyRequest,
+  ClinicPrivacyRequest,
   PrivacyRequestStatus,
-  PrivacyRequestType,
 } from "@/shared/types/privacyRequest";
 import {
   useExecuteAnonymize,
   useExecuteExport,
   usePrivacyRequests,
 } from "../hooks/usePrivacyRequests";
+import { PRIVACY_REQUEST_CHANNEL_LABELS, PRIVACY_REQUEST_TYPE_LABELS } from "../schemas";
 import { ConfirmAnonymizeDialog } from "./ConfirmAnonymizeDialog";
+import { RegisterPrivacyRequestDialog } from "./RegisterPrivacyRequestDialog";
 import { safeTimeZone } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 
 interface Props {
   patientId: string;
 }
-
-const TYPE_LABELS: Record<PrivacyRequestType, string> = {
-  export: "Exportação",
-  deletion: "Exclusão",
-};
 
 const STATUS_META: Record<PrivacyRequestStatus, { label: string; variant: "warning" | "success" }> = {
   pending: { label: "Pendente", variant: "warning" },
@@ -48,25 +44,50 @@ function formatDate(value: string, timeZone?: string): string {
   });
 }
 
+function originLabel(request: ClinicPrivacyRequest, timeZone?: string): string {
+  const createdAt = formatDate(request.created_at, timeZone);
+  if (request.origin !== "clinic") return `Solicitado pelo titular em ${createdAt}`;
+
+  const author = request.registered_by_name ? ` por ${request.registered_by_name}` : "";
+  const channel = request.channel ? ` (${PRIVACY_REQUEST_CHANNEL_LABELS[request.channel]})` : "";
+
+  return `Registrada${author}${channel} em ${createdAt}`;
+}
+
 export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
   const timeZone = useClinicTimezone();
   const { data, isLoading, isError, isFetching, refetch } = usePrivacyRequests(patientId);
   const exportRequest = useExecuteExport(patientId);
   const anonymize = useExecuteAnonymize(patientId);
-  const [anonymizeTarget, setAnonymizeTarget] = useState<PrivacyRequest | null>(null);
+  const [anonymizeTarget, setAnonymizeTarget] = useState<ClinicPrivacyRequest | null>(null);
+  const [registering, setRegistering] = useState(false);
 
   const requests = data?.data ?? [];
+  const pendingTypes = [
+    ...new Set(requests.filter((request) => request.status === "pending").map((r) => r.type)),
+  ];
+  const canRegister =
+    Boolean(data) && pendingTypes.length < Object.keys(PRIVACY_REQUEST_TYPE_LABELS).length;
 
   return (
     <section className={CARD_FRAME}>
-      <header className="flex items-center gap-2 border-b border-neutral-200 px-5 py-4">
+      <header className="flex flex-wrap items-center gap-2 border-b border-neutral-200 px-5 py-4">
         <ShieldCheck className="size-5 text-primary-600" />
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-h3">Solicitações LGPD</h2>
           <p className="text-caption">
-            Exportação (portabilidade) e exclusão (anonimização) solicitadas pelo titular.
+            Exportação (portabilidade) e exclusão (anonimização), solicitadas pelo titular ou
+            registradas pela clínica.
           </p>
         </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setRegistering(true)}
+          disabled={!canRegister}
+        >
+          Registrar solicitação do paciente
+        </Button>
       </header>
 
       {isLoading && (
@@ -84,7 +105,7 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
         <LuxEmptyState
           icon={<ShieldCheck className="size-6" />}
           title="Nenhuma solicitação LGPD"
-          message="O titular ainda não registrou solicitações de exportação ou exclusão dos prontuários."
+          message="Nenhuma solicitação foi registrada para este paciente."
         />
       )}
 
@@ -99,18 +120,25 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
               <li key={request.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">{TYPE_LABELS[request.type]}</span>
+                    <span className="text-sm font-medium">
+                      {PRIVACY_REQUEST_TYPE_LABELS[request.type]}
+                    </span>
                     <LuxBadge variant={status.variant} dot>
                       {status.label}
                     </LuxBadge>
                   </div>
                   <span className="text-caption">
-                    Solicitado pelo titular em {formatDate(request.created_at, timeZone)}
+                    {originLabel(request, timeZone)}
                     {request.executed_at &&
                       ` · Executada em ${formatDate(request.executed_at, timeZone)}${
                         request.executed_by_name ? ` por ${request.executed_by_name}` : ""
                       }`}
                   </span>
+                  {request.notes && (
+                    <p className="whitespace-pre-line break-words text-body-sm text-neutral-700">
+                      {request.notes}
+                    </p>
+                  )}
                 </div>
 
                 {isPending && request.type === "export" && (
@@ -144,6 +172,14 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
           isPending={anonymize.isPending}
           onConfirm={() => anonymize.mutateAsync(anonymizeTarget.id).then(() => undefined)}
           onClose={() => setAnonymizeTarget(null)}
+        />
+      )}
+
+      {registering && (
+        <RegisterPrivacyRequestDialog
+          patientId={patientId}
+          pendingTypes={pendingTypes}
+          onClose={() => setRegistering(false)}
         />
       )}
     </section>

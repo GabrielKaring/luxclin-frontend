@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { ClinicProfileSection } from "@/features/clinic-settings/components/ClinicProfileSection";
@@ -36,16 +37,26 @@ const clinicSection = (
   </>
 );
 
-function teamSection(managesUsers: boolean) {
+function teamSection(managesUsers: boolean, managesTeam: boolean) {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-h3">Gestão de usuários</h2>
+        <h2 className="text-h2">Gestão de usuários</h2>
         <p className="text-body-sm text-neutral-600">
           {managesUsers
             ? "Convide, edite e desative colaboradores da clínica."
             : "Colaboradores da clínica e o papel de cada um."}
         </p>
+        {managesTeam && (
+          <Link
+            href="/settings?section=permissions"
+            replace
+            scroll={false}
+            className="inline-flex items-center text-body-sm font-semibold text-action underline-offset-4 hover:underline pointer-coarse:min-h-11"
+          >
+            Ver o que cada papel pode fazer
+          </Link>
+        )}
       </div>
       <UsersTable />
     </section>
@@ -56,7 +67,12 @@ function sectionsFor({ permissions, billing, access, plan }: CurrentUser) {
   const sections: Partial<Record<SettingsSection, ReactNode>> = {};
 
   if (can(permissions, "settings.view-clinic")) sections.clinic = clinicSection;
-  if (can(permissions, "users.view")) sections.team = teamSection(can(permissions, "users.manage"));
+  if (can(permissions, "users.view")) {
+    sections.team = teamSection(
+      can(permissions, "users.manage"),
+      can(permissions, "settings.manage-team"),
+    );
+  }
   if (can(permissions, "settings.manage-team")) sections.permissions = <PermissionMatrixSection />;
   if (billing?.canManage) {
     sections.subscription = <SubscriptionSummary access={access} plan={plan} />;

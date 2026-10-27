@@ -21,7 +21,7 @@ export function useClientNextProcedure(clientId: string | null) {
       if (!response.ok) {
         throw await analyticsLoadError(
           response,
-          "Erro ao carregar os próximos procedimentos da paciente.",
+          "Erro ao carregar os próximos procedimentos do paciente.",
         );
       }
 

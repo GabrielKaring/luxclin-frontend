@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Ban, UserX, FileText, Sparkles } from "lucide-react";
+import { ArrowLeft, Pencil, Ban, UserX, FileText, Sparkles, Trash2 } from "lucide-react";
 import {
   Button,
   LuxEmptyState,
@@ -24,6 +24,7 @@ import { useClientAppointments } from "@/shared/hooks/useClientAppointments";
 import { useClientSummary } from "@/shared/hooks/useClientSummary";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
+import { ConfirmDeleteClientDialog } from "./ConfirmDeleteClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
 
 const GENDER_LABELS: Record<Gender, string> = {
@@ -34,11 +35,12 @@ const GENDER_LABELS: Record<Gender, string> = {
 
 export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
   const canEdit = useCan("patients.edit");
-  const canDeactivate = useCan("patients.delete");
+  const canRemove = useCan("patients.delete");
   const canViewRecord = useCan("medical-records.view");
   const canViewRecommendations = useCan("analytics.view");
   const [editOpen, setEditOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const { data, isLoading, isError, error, isFetching, refetch } = useClient(clientId);
   const { data: appointments } = useClientAppointments(clientId);
   const summary = useClientSummary(clientId);
@@ -104,11 +106,20 @@ export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
                 Editar
               </Button>
             )}
-            {canDeactivate && client.is_active && (
+            {canRemove && client.is_active && (
               <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
                 <Ban className="size-4" />
                 Inativar
               </Button>
+            )}
+            {canRemove && !client.is_active && (
+              <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="size-4" />
+                Excluir paciente
+              </Button>
+            )}
+            {canRemove && client.is_active && (
+              <p className="w-0 min-w-full text-caption">Inative o paciente para poder excluí-lo.</p>
             )}
           </>
         }
@@ -134,6 +145,9 @@ export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
       {canEdit && <ClientFormDrawer open={editOpen} onOpenChange={setEditOpen} client={client} />}
       {deactivateOpen && (
         <ConfirmDeactivateClientDialog client={client} onClose={() => setDeactivateOpen(false)} />
+      )}
+      {deleteOpen && (
+        <ConfirmDeleteClientDialog client={client} onClose={() => setDeleteOpen(false)} />
       )}
     </div>
   );

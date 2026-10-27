@@ -3,6 +3,7 @@ import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { MyAppointmentsView } from "./MyAppointmentsView";
 import { MyHistoryTimeline } from "./MyHistoryTimeline";
+import { MyProfileView } from "./MyProfileView";
 import { PortalHome } from "./PortalHome";
 
 const NEUTRAL = "Portal indisponível no momento. Fale com a clínica.";
@@ -48,5 +49,19 @@ describe("portal do paciente com a clínica indisponível", () => {
 
     expect(await screen.findByText(NEUTRAL)).toBeInTheDocument();
     expect(container).not.toHaveTextContent(PLAN_DATA);
+  });
+});
+
+describe("títulos do portal do paciente", () => {
+  it.each([
+    { titulo: "Seus agendamentos", ui: <MyAppointmentsView /> },
+    { titulo: "Seu histórico", ui: <MyHistoryTimeline /> },
+    { titulo: "Seu perfil", ui: <MyProfileView name="Ana Souza" email="ana@exemplo.com" /> },
+  ])("a tela fala com o paciente em segunda pessoa: $titulo", async ({ titulo, ui }) => {
+    mockFetch([]);
+
+    renderWithProviders(ui);
+
+    expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
   });
 });

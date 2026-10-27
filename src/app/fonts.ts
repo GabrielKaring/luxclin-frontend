@@ -6,10 +6,4 @@ const plusJakartaSans = localFont({
   weight: "400 700",
 });
 
-const jetBrainsMono = localFont({
-  src: "./fonts/jetbrains-mono-latin.woff2",
-  variable: "--font-mono",
-  weight: "400 500",
-});
-
-export const fontVariables = `${plusJakartaSans.variable} ${jetBrainsMono.variable}`;
+export const fontVariables = plusJakartaSans.variable;

@@ -3,19 +3,32 @@
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2, FileText, Pencil, PlayCircle, UserX, XCircle } from "lucide-react";
 import { Button } from "@/shared/ui";
+import type { Appointment } from "@/shared/types/appointment";
+
+const SESSION_LABELS: Partial<Record<Appointment["status"], string>> = {
+  scheduled: "Abrir atendimento",
+  confirmed: "Abrir atendimento",
+  in_progress: "Continuar atendimento",
+  completed: "Ver registro",
+};
 
 interface AppointmentDetailsActionsProps {
-  recordHref?: string;
+  status: Appointment["status"];
+  sessionHref?: string;
   showCheckIn: boolean;
   showEdit: boolean;
   showConfirm: boolean;
   showReschedule: boolean;
+  showCancel: boolean;
+  showNoShow: boolean;
   confirming: boolean;
   checkingIn: boolean;
   onEdit: () => void;
   onConfirm: () => void;
   onReschedule: () => void;
   onCheckIn: () => void;
+  onNoShow: () => void;
+  onCancel: () => void;
   onClose: () => void;
 }
 
@@ -27,26 +40,39 @@ interface AppointmentDestructiveActionsProps {
 }
 
 export function AppointmentDetailsActions({
-  recordHref,
+  status,
+  sessionHref,
   showCheckIn,
   showEdit,
   showConfirm,
   showReschedule,
+  showCancel,
+  showNoShow,
   confirming,
   checkingIn,
   onEdit,
   onConfirm,
   onReschedule,
   onCheckIn,
+  onNoShow,
+  onCancel,
   onClose,
 }: Readonly<AppointmentDetailsActionsProps>) {
+  const confirmButton = (
+    <Button variant={showCheckIn ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
+      <CheckCircle2 className="size-4" />
+      Confirmar presença
+    </Button>
+  );
+  const sessionLabel = SESSION_LABELS[status];
+
   return (
     <>
-      {recordHref && (
+      {sessionHref && sessionLabel && (
         <Button variant="outline" asChild>
-          <Link href={recordHref}>
+          <Link href={sessionHref}>
             <FileText className="size-4" />
-            Prontuário
+            {sessionLabel}
           </Link>
         </Button>
       )}
@@ -65,12 +91,14 @@ export function AppointmentDetailsActions({
         </Button>
       )}
 
-      {showConfirm && (
-        <Button variant={showCheckIn ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
-          <CheckCircle2 className="size-4" />
-          Confirmar presença
-        </Button>
-      )}
+      {showConfirm && showCheckIn && confirmButton}
+
+      <AppointmentDestructiveActions
+        showCancel={showCancel}
+        showNoShow={showNoShow}
+        onNoShow={onNoShow}
+        onCancel={onCancel}
+      />
 
       {showCheckIn && (
         <Button onClick={onCheckIn} disabled={checkingIn}>
@@ -79,12 +107,14 @@ export function AppointmentDetailsActions({
         </Button>
       )}
 
-      {!showCheckIn && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
+      {showConfirm && !showCheckIn && confirmButton}
+
+      {!showCheckIn && !showConfirm && <Button variant="ghost" onClick={onClose}>Fechar</Button>}
     </>
   );
 }
 
-export function AppointmentDestructiveActions({
+function AppointmentDestructiveActions({
   showCancel,
   showNoShow,
   onNoShow,

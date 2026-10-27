@@ -31,7 +31,7 @@ export function AppointmentCancelForm({
         <Button variant="ghost" size="sm" onClick={onBack}>Voltar</Button>
         <Button
           size="sm"
-          className="bg-danger-fg hover:bg-danger-fg/90"
+          variant="destructive"
           disabled={reason.trim().length === 0 || pending}
           onClick={onConfirm}
         >

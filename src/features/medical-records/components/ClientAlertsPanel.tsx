@@ -6,7 +6,7 @@ import {
   Button,
   Card,
   LuxConfirmDialog,
-  LuxListSkeleton,
+  LuxLinesSkeleton,
   LuxLoadFailed,
   LuxRetryButton,
 } from "@/shared/ui";
@@ -28,7 +28,7 @@ interface AlertRowProps {
   onDelete?: () => void;
 }
 
-function AlertRow({ alert, onEdit, onDelete }: Readonly<AlertRowProps>) {
+export function AlertRow({ alert, onEdit, onDelete }: Readonly<AlertRowProps>) {
   const Icon = alert.type === "allergy" ? AlertTriangle : Info;
 
   return (
@@ -86,7 +86,7 @@ export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>
 
   return (
     <Card className="p-5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 xl:flex-nowrap">
         <h3 className="text-h3">Alertas e contraindicações</h3>
         {canAdd && !adding && data && (
           <Button variant="ghost" size="sm" disabled={!hydrated} onClick={startAdding}>
@@ -95,7 +95,7 @@ export function ClientAlertsPanel({ patientId }: Readonly<{ patientId: string }>
         )}
       </div>
 
-      {isPending && <LuxListSkeleton label="Carregando os alertas" rows={2} />}
+      {isPending && <LuxLinesSkeleton label="Carregando os alertas" className="mt-3" />}
 
       {!isPending && isError && (
         <LuxLoadFailed

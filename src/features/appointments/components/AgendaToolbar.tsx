@@ -16,6 +16,7 @@ import { useCan } from "@/shared/providers/permissions-provider";
 import type { AgendaFilters } from "../hooks/useAgendaFilters";
 import { shiftPeriod, type AgendaRange } from "../lib/period";
 import { AgendaRoomFilter } from "./AgendaRoomFilter";
+import { filterChipClass, filterChipLabel, filterChipSuffix } from "./filterChip";
 import { StatusLegend } from "./StatusLegend";
 
 interface Option {
@@ -31,7 +32,9 @@ interface AgendaToolbarProps {
   filters: AgendaFilters;
   onFiltersChange: (filters: AgendaFilters) => void;
   professionals: Option[];
+  showsProfessionalFilter: boolean;
   equipment: Option[];
+  count?: number;
 }
 
 const ALL = "all";
@@ -54,6 +57,7 @@ interface FilterSelectProps {
   value: string;
   allLabel: string;
   options: Option[];
+  count?: number;
   onChange: (value: string) => void;
 }
 
@@ -63,12 +67,26 @@ function FilterSelect({
   value,
   allLabel,
   options,
+  count,
   onChange,
 }: Readonly<FilterSelectProps>) {
+  const suffix = count !== undefined && <span aria-hidden>{filterChipSuffix(count)}</span>;
+  const selected = options.find((option) => option.id === value);
+
   return (
     <Select value={value} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
-      <SelectTrigger className="w-full sm:w-44" aria-label={label}>
-        <SelectValue placeholder={placeholder} />
+      <SelectTrigger className={filterChipClass(value !== "")} aria-label={filterChipLabel(label, count)}>
+        <SelectValue
+          placeholder={
+            <>
+              {placeholder}
+              {suffix}
+            </>
+          }
+        >
+          {selected?.name ?? ""}
+          {suffix}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{allLabel}</SelectItem>
@@ -90,9 +108,10 @@ export function AgendaToolbar({
   filters,
   onFiltersChange,
   professionals,
+  showsProfessionalFilter,
   equipment,
+  count,
 }: Readonly<AgendaToolbarProps>) {
-  const showsProfessionalFilter = useCan("professionals.view");
   const showsResourceFilters = useCan("resources.manage");
   const timeZone = useClinicTimezone();
   const nav = NAV_LABELS[range];
@@ -135,6 +154,7 @@ export function AgendaToolbar({
           value={filters.professionalId}
           allLabel="Todos os profissionais"
           options={professionals}
+          count={count}
           onChange={(professionalId) => onFiltersChange({ ...filters, professionalId })}
         />
       )}
@@ -142,6 +162,7 @@ export function AgendaToolbar({
         <>
           <AgendaRoomFilter
             value={filters.roomId}
+            count={count}
             onChange={(roomId) => onFiltersChange({ ...filters, roomId })}
           />
           <FilterSelect
@@ -150,6 +171,7 @@ export function AgendaToolbar({
             value={filters.equipmentId}
             allLabel="Todos os equipamentos"
             options={equipment}
+            count={count}
             onChange={(equipmentId) => onFiltersChange({ ...filters, equipmentId })}
           />
         </>

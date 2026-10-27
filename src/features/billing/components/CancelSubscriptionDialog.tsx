@@ -100,7 +100,7 @@ function CancelSubscriptionForm({ periodEnd, onDone }: Readonly<CancelSubscripti
         </Button>
         <Button
           type="submit"
-          className="bg-danger-fg hover:bg-danger-fg/90"
+          variant="destructive"
           disabled={cancel.isPending}
         >
           {cancel.isPending ? "Cancelando…" : "Cancelar assinatura"}

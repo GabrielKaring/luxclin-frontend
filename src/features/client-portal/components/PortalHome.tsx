@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { CalendarPlus, CalendarX } from "lucide-react";
-import { Button, LuxEmptyState, LuxLoadFailed, LuxPageHeader, LuxRetryButton } from "@/shared/ui";
+import {
+  Button,
+  LuxCardSkeleton,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxPageHeader,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { usePortalAppointments } from "../hooks/usePortalAppointments";
 import { nextAppointment } from "../lib/appointments";
 import { portalLoadMessage } from "../lib/unavailable";
@@ -27,7 +34,7 @@ function NextAppointmentSection() {
   });
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-md border border-neutral-200 bg-white" />;
+    return <LuxCardSkeleton label="Carregando o próximo agendamento" className="h-40" />;
   }
 
   if (isError) {

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
 import type { ClinicBilling } from "@/shared/types/billing";
 import { mockFetch } from "../../../../tests/support/fetch";
@@ -11,18 +11,20 @@ jest.mock("../../../shared/lib/require-session", () => ({
 }));
 
 const router = { replace: jest.fn(), refresh: jest.fn(), push: jest.fn() };
+let mockQuery = "section=subscription";
 jest.mock("next/navigation", () => ({
   ...jest.requireActual("next/navigation"),
   useRouter: () => router,
-  useSearchParams: () => new URLSearchParams("section=subscription"),
+  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
 
-function signedIn(billing: ClinicBilling) {
+function signedIn(billing: ClinicBilling, permissions: string[] = []) {
   const user: CurrentUser = {
+    id: "u1",
     name: "Ana",
     email: "ana@clinica.com",
     roles: [],
-    permissions: [],
+    permissions,
     usesCommission: false,
     onboardingCompleted: true,
     onboardingStep: "completed",
@@ -65,7 +67,10 @@ function detail(term: string) {
   return screen.getByText(term, { selector: "dt" }).nextElementSibling?.textContent;
 }
 
-beforeEach(() => requireSession.mockReset());
+beforeEach(() => {
+  requireSession.mockReset();
+  mockQuery = "section=subscription";
+});
 
 describe("Configurações, seção Assinatura", () => {
   it("mostra a quem gerencia o plano, o ciclo e a situação do /me, com o caminho para a assinatura, sem consultar a cobrança", async () => {
@@ -89,4 +94,80 @@ describe("Configurações, seção Assinatura", () => {
     expect(screen.queryByRole("button", { name: "Assinatura" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Gerenciar assinatura" })).not.toBeInTheDocument();
   });
+});
+
+describe("Configurações, seção Equipe", () => {
+  it("leva quem gerencia a equipe da seção Equipe à seção Permissões, por um link com 44px de altura no toque", async () => {
+    mockQuery = "section=team";
+    signedIn({ canManage: false, contactName: "Ana" }, ["users.view", "settings.manage-team"]);
+
+    await renderPage();
+
+    const link = await screen.findByRole("link", { name: "Ver o que cada papel pode fazer" });
+    expect(link).toHaveAttribute("href", "/settings?section=permissions");
+    expect(link).toHaveClass("pointer-coarse:min-h-11");
+  });
+
+  it("não mostra o caminho para Permissões a quem só vê a equipe", async () => {
+    mockQuery = "section=team";
+    signedIn({ canManage: false, contactName: "Ana" }, ["users.view"]);
+
+    await renderPage();
+
+    expect(await screen.findByRole("button", { name: "Equipe" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "Ver o que cada papel pode fazer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Configurações, padrão das seções", () => {
+  const ALL = ["settings.view-clinic", "settings.manage-clinic", "users.view", "users.manage", "settings.manage-team"];
+
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  });
+
+  it.each([
+    ["clinic", ["Dados da clínica", "Dias e horários de atendimento", "Modelo de remuneração"]],
+    ["team", ["Gestão de usuários"]],
+    ["permissions", ["Permissões da equipe"]],
+    ["subscription", ["Assinatura"]],
+    ["security", ["E-mail de acesso", "Trocar minha senha", "Sessões ativas"]],
+  ])("na seção %s, cada título é um heading de nível 2 na escala text-h2", async (section, titles) => {
+    mockQuery = `section=${section}`;
+    signedIn({ canManage: true, contactName: "Ana" }, ALL);
+
+    await renderPage();
+
+    const headings = await screen.findAllByRole("heading", { level: 2 });
+    expect(headings.map((heading) => heading.textContent)).toEqual(titles);
+    for (const heading of headings) expect(heading).toHaveClass("text-h2");
+  });
+
+  it("na seção da clínica, com os dados carregados, não mostra nenhum select nativo", async () => {
+    mockQuery = "section=clinic";
+    signedIn({ canManage: false, contactName: "Ana" }, ALL);
+    mockFetch([
+      {
+        path: "/api/proxy/api/v1/clinic/settings",
+        body: {
+          data: {
+            id: "c1",
+            name: "Clínica Bela",
+            timezone: "America/Sao_Paulo",
+            uses_commission: false,
+            business_hours: [{ weekday: 1, is_open: true, opening_time: "08:00", closing_time: "18:00" }],
+          },
+        },
+      },
+    ]);
+    const { container } = renderWithProviders(await SettingsPage(), { permissions: ALL });
+
+    await screen.findByLabelText("Nome fantasia *");
+    await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(16));
+    expect(container.ownerDocument.querySelectorAll('select:not([aria-hidden="true"])')).toHaveLength(0);
+  }, 15000);
 });

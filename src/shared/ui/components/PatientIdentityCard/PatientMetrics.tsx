@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { calendarDate, formatTime, monthYearLabel } from "@/shared/lib/datetime";
-import { formatCurrency, formatDate } from "@/shared/lib/utils";
+import { cn, formatCurrency, formatDate } from "@/shared/lib/utils";
+import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { ClientSummary } from "@/shared/types/client";
 import { LuxSkeleton } from "../../primitives/lux-skeleton";
@@ -17,32 +18,41 @@ export interface PatientSummaryState {
 
 export function PatientMetrics({ summary }: Readonly<{ summary: PatientSummaryState }>) {
   const timeZone = useClinicTimezone();
+  const canViewPrices = useCanViewPrices();
 
   if (summary.isLoading) {
     return (
-      <output className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <output className={metricsGrid(canViewPrices)}>
         <span className="sr-only">Carregando os números do paciente</span>
         <LuxSkeleton className="h-11 w-40" />
         <LuxSkeleton className="h-11 w-40" />
         <LuxSkeleton className="h-11 w-40" />
-        <LuxSkeleton className="h-11 w-40" />
+        {canViewPrices && <LuxSkeleton className="h-11 w-40" />}
       </output>
     );
   }
 
   const data = summary.isError ? undefined : summary.data;
+  const investment = data?.total_investment;
+  const showsInvestment = canViewPrices && investment !== null;
 
   return (
-    <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className={metricsGrid(showsInvestment)}>
       <Metric label="Sessões totais" value={data ? data.completed_sessions : NO_DATA} />
       <Metric label="Última visita" value={data ? lastVisitLabel(data, timeZone) : NO_DATA} />
       <Metric label="Próxima" value={data ? nextAppointmentLabel(data, timeZone) : NO_DATA} />
-      <Metric
-        label="Investimento total"
-        value={data ? formatCurrency(data.total_investment) : NO_DATA}
-      />
+      {showsInvestment && (
+        <Metric
+          label="Investimento total"
+          value={investment === undefined ? NO_DATA : formatCurrency(investment)}
+        />
+      )}
     </dl>
   );
+}
+
+function metricsGrid(fourMetrics: boolean): string {
+  return cn("grid gap-5 sm:grid-cols-2", fourMetrics ? "lg:grid-cols-4" : "lg:grid-cols-3");
 }
 
 export function PatientSince({ summary }: Readonly<{ summary: PatientSummaryState }>) {

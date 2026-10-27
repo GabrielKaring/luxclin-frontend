@@ -1,6 +1,5 @@
 "use client";
 
-import { SearchX } from "lucide-react";
 import { Button, LuxEmptyState } from "@/shared/ui";
 import type { Professional } from "@/shared/types/professional";
 import type { TeamMetrics } from "../hooks/useTeamMetrics";
@@ -13,8 +12,16 @@ interface ProfessionalsGridProps {
   metrics: TeamMetrics["current"];
   usesCommission: boolean;
   search: string;
+  filterLabel?: string;
   onClearSearch: () => void;
   actions: ProfessionalActions;
+}
+
+function noResultsMessage(term: string, filterLabel?: string): string | undefined {
+  if (term) return `Nenhum profissional corresponde a “${term}”.`;
+  if (filterLabel) return `Nenhum profissional em “${filterLabel}”.`;
+
+  return undefined;
 }
 
 export function ProfessionalsGrid({
@@ -22,6 +29,7 @@ export function ProfessionalsGrid({
   metrics,
   usesCommission,
   search,
+  filterLabel,
   onClearSearch,
   actions,
 }: Readonly<ProfessionalsGridProps>) {
@@ -30,13 +38,14 @@ export function ProfessionalsGrid({
 
     return (
       <LuxEmptyState
-        icon={<SearchX className="size-6" />}
+        variant="no-results"
         title="Nenhum profissional encontrado"
-        message={term ? `Nenhum profissional corresponde a “${term}”.` : undefined}
+        message={noResultsMessage(term, filterLabel)}
+        onClearSearch={term ? onClearSearch : undefined}
         action={
-          term ? (
-            <Button variant="outline" onClick={onClearSearch}>
-              Limpar busca
+          filterLabel ? (
+            <Button variant="outline" size="sm" onClick={onClearSearch}>
+              Limpar filtros
             </Button>
           ) : undefined
         }

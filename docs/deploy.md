@@ -17,8 +17,14 @@ em dois documentos, e não é repetido aqui.
   `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` (variáveis do GitHub) e o secret
   `SENTRY_AUTH_TOKEN` ligam o navegador e o envio de source maps. Sem nenhum deles o front sobe e
   publica igual.
+- **Aviso em tempo real no build:** `NEXT_PUBLIC_REVERB_KEY`, `NEXT_PUBLIC_REVERB_HOST`,
+  `NEXT_PUBLIC_REVERB_PORT` e `NEXT_PUBLIC_REVERB_SCHEME` (variáveis do GitHub) ligam o websocket do
+  Reverb. Entram no build, então mudar qualquer uma pede uma imagem nova, e trocar a chave pede
+  publicar o front junto com o backend. O primeiro release com o botão "Exportar pacientes" precisa
+  delas definidas; sem a chave ou sem o host, o aviso fica desligado e a tela consulta o pedido a
+  cada 15s. Os valores estão no [documento 10](arquitetura/10-imagem-e-deploy.md#aviso-em-tempo-real-no-build).
 - **Atrás do mesmo nginx da API:** o front roda como o serviço `web` da pilha do backend e responde
-  em `app.luxclin.app.br`.
+  em `web.luxclin.app.br`.
 
 ## Onde está cada parte
 
@@ -34,7 +40,7 @@ No backend, a seção 14 do [`docs/deploy.md`][deploy-backend], dona da pilha e 
 | Seção | O que tem |
 |---|---|
 | 14.1 A pilha | os serviços do Compose de produção, o `web` entre eles, e o diretório da pilha |
-| 14.5 nginx | os hosts, o proxy de `app.luxclin.app.br` para `web:3000` e o certificado |
+| 14.5 nginx | os hosts, o proxy de `web.luxclin.app.br` para `web:3000` e o certificado |
 | 14.6 IP do cliente e `TRUSTED_PROXIES` | a topologia que faz os tetos por IP contarem por cliente |
 | 14.9 VPS nova | do DNS ao primeiro deploy |
 | 14.10 Operação | os comandos do dia a dia na VPS, o cron do host e os scripts de manutenção |

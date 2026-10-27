@@ -37,8 +37,8 @@ const PLANS = {
       modules: [],
       recommended: false,
       prices: [
-        { interval: "monthly", amount_cents: 14700 },
-        { interval: "annual", amount_cents: 147000 },
+        { interval: "monthly", amount_cents: 12700 },
+        { interval: "annual", amount_cents: 127200 },
       ],
     },
     {
@@ -47,10 +47,21 @@ const PLANS = {
       modules: ["financial", "client_portal"],
       recommended: true,
       prices: [
-        { interval: "monthly", amount_cents: 24700 },
-        { interval: "annual", amount_cents: 247000 },
+        { interval: "monthly", amount_cents: 17700 },
+        { interval: "annual", amount_cents: 177600 },
       ],
     },
+  ],
+};
+
+const PREMIUM = {
+  code: "premium",
+  name: "Premium",
+  modules: ["financial", "client_portal", "predictive_analytics"],
+  recommended: false,
+  prices: [
+    { interval: "monthly", amount_cents: 49700 },
+    { interval: "annual", amount_cents: 496800 },
   ],
 };
 
@@ -443,12 +454,14 @@ describe("SubscriptionView", () => {
       expect(router.refresh).toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledTimes(1);
       expect(toast.success).toHaveBeenCalledWith(
-        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Cliente deixam de valer nessa data: exporte os dados antes.",
+        "Troca de plano agendada para 09/11/2026. Financeiro e comissões e Portal do Paciente deixam de valer nessa data: exporte os dados antes.",
       );
     });
 
-    it("conta os três módulos do Premium, que não está à venda, ao avisar o que a clínica perde trocando dele", async () => {
-      const calls = serveBilling(subscription({ plan: "premium" }));
+    it("avisa, pelos módulos do Premium no catálogo, o que a clínica perde trocando dele para o Profissional", async () => {
+      const calls = serveBilling(subscription({ plan: "premium" }), {}, () =>
+        fakeResponse(200, { data: [...PLANS.data, PREMIUM] }),
+      );
       const user = userEvent.setup();
       renderView();
 
@@ -459,6 +472,22 @@ describe("SubscriptionView", () => {
       expect(warning).toHaveTextContent(MODULE_LABELS.predictive_analytics);
       expect(warning).not.toHaveTextContent(MODULE_LABELS.financial);
       expect(writesOf(calls)).toEqual([]);
+    });
+
+    it("mostra em cada opção o preço por mês e, no anual, o valor por mês arredondado e o total cobrado por ano", async () => {
+      serveBilling(subscription({ plan: "essencial" }));
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Trocar de plano");
+      const option = () => within(dialog).getByRole("radio", { name: /Profissional/ }).closest("label");
+      await within(dialog).findByRole("radio", { name: /Profissional/ });
+
+      expect(option()).toHaveTextContent(/^Profissional\s*R\$\s177\/mês$/);
+
+      await user.click(within(dialog).getByRole("button", { name: "Anual" }));
+
+      expect(option()).toHaveTextContent(/R\$\s148\/mês, cobrado R\$\s1\.776 por ano$/);
     });
 
     it("trocar o ciclo desfaz o plano escolhido e só deixa confirmar depois de escolher de novo", async () => {
@@ -706,6 +735,16 @@ describe("SubscriptionView", () => {
   });
 
   describe("cancelamento", () => {
+    it("confirma o cancelamento com o botão destrutivo", async () => {
+      serveBilling(subscription());
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, "Cancelar assinatura");
+
+      expect(within(dialog).getByRole("button", { name: "Cancelar assinatura" })).toHaveClass("bg-destructive");
+    });
+
     it("lembra até quando a clínica mantém o acesso e não envia sem o motivo", async () => {
       const calls = serveBilling(subscription());
       const user = userEvent.setup();

@@ -35,7 +35,7 @@ export function LuxPeriodPicker({
   const select = (candidate: string) => onChange(candidate > maxPeriod ? maxPeriod : candidate);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full items-center gap-1 sm:w-auto sm:flex-wrap sm:gap-2">
       <Button
         variant="outline"
         size="icon"
@@ -51,7 +51,10 @@ export function LuxPeriodPicker({
         disabled={disabled}
         onValueChange={(next) => select(toPeriod(year, Number(next)))}
       >
-        <SelectTrigger className="w-40 capitalize" aria-label="Mês">
+        <SelectTrigger
+          className="min-w-0 flex-1 px-1.5 capitalize sm:w-40 sm:flex-none sm:px-3"
+          aria-label="Mês"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -73,7 +76,7 @@ export function LuxPeriodPicker({
         disabled={disabled}
         onValueChange={(next) => select(toPeriod(Number(next), month))}
       >
-        <SelectTrigger className="w-28" aria-label="Ano">
+        <SelectTrigger className="w-18 shrink-0 px-1.5 sm:w-28 sm:px-3" aria-label="Ano">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

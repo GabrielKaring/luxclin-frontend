@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SearchX, Users } from "lucide-react";
-import { toast } from "sonner";
+import { Users } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -21,14 +20,16 @@ import {
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
 import { useCan } from "@/shared/providers/permissions-provider";
-import { isOwner, toStaffRole, type User } from "@/shared/types/user";
-import { useUpdateUser, useUsers } from "../hooks/useUsers";
+import { isOwner, type User } from "@/shared/types/user";
+import { useUserActions } from "../hooks/useUserActions";
+import { useUsers } from "../hooks/useUsers";
 import { useMe } from "@/shared/hooks/useMe";
+import { ConfirmDeleteUserDialog } from "./ConfirmDeleteUserDialog";
 import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
 import { UserCard, UserRow, type UserRowProps } from "./UserRow";
 
-const READ_COLUMNS = ["Nome", "E-mail", "Papel", "Ativo"];
+const READ_COLUMNS = ["Usuário", "Papel", "Ativo"];
 
 const MANAGE_COLUMNS = [...READ_COLUMNS, "Ações"];
 
@@ -43,39 +44,20 @@ export function UsersTable() {
     useSearchFilter();
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [togglingIds, setTogglingIds] = useState<string[]>([]);
+  const [editActive, setEditActive] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useUsers(debouncedSearch, page);
-  const updateUser = useUpdateUser();
-
-  async function toggleActive(user: User) {
-    const activating = !user.is_active;
-    setTogglingIds((ids) => [...ids, user.id]);
-
-    try {
-      await updateUser.mutateAsync({
-        id: user.id,
-        data: {
-          name: user.name,
-          role: toStaffRole(user.roles[0]),
-          is_active: activating,
-        },
-      });
-      toast.success(`${user.name} foi ${activating ? "reativado" : "desativado"}.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao atualizar usuário.");
-    } finally {
-      setTogglingIds((ids) => ids.filter((id) => id !== user.id));
-    }
-  }
+  const actions = useUserActions(openEdit);
 
   function openCreate() {
     setSelectedUser(null);
     setModalMode("create");
   }
 
-  function openEdit(user: User) {
+  function openEdit(user: User, isActive = user.is_active) {
     setSelectedUser(user);
+    setEditActive(isActive);
     setModalMode("edit");
   }
 
@@ -91,9 +73,11 @@ export function UsersTable() {
     currentUserId,
     actorLoaded: !!meData,
     actorIsOwner,
-    busy: togglingIds.includes(user.id),
+    busy: actions.isBusy(user),
     onEdit: () => openEdit(user),
-    onToggleActive: () => toggleActive(user),
+    onToggleActive: () => actions.toggleActive(user),
+    onResendInvite: () => actions.resend(user),
+    onDelete: () => setDeleteTarget(user),
   });
 
   return (
@@ -115,7 +99,7 @@ export function UsersTable() {
       {hasUsers && (
         <ul
           aria-label="Usuários da clínica"
-          className={cn(CARD_FRAME, "divide-y divide-neutral-100 md:hidden")}
+          className={cn(CARD_FRAME, "divide-y divide-neutral-100 xl:hidden")}
         >
           {users.map((user) => (
             <UserCard key={user.id} {...itemProps(user)} />
@@ -123,9 +107,9 @@ export function UsersTable() {
         </ul>
       )}
 
-      <div className={cn(hasUsers && "hidden md:block")}>
+      <div className={cn(hasUsers && "hidden xl:block")}>
         <LuxTable label="Usuários da clínica">
-          <thead className="hidden md:table-header-group">
+          <thead className="hidden xl:table-header-group">
             <tr>
               {columns.map((column, index) => (
                 <LuxTh
@@ -156,20 +140,21 @@ export function UsersTable() {
                 <LuxTd colSpan={columns.length} className="p-0">
                   {debouncedSearch ? (
                     <LuxEmptyState
-                      icon={<SearchX className="size-6" />}
+                      variant="no-results"
                       title="Nenhum usuário encontrado"
                       message={`Nenhum usuário corresponde a “${debouncedSearch}”.`}
-                      action={
-                        <Button variant="outline" onClick={clearSearch}>
-                          Limpar busca
-                        </Button>
-                      }
+                      onClearSearch={clearSearch}
                     />
                   ) : (
                     <LuxEmptyState
-                      icon={<Users className="size-6" />}
-                      title="Nenhum usuário cadastrado"
-                      message="Convide a equipe para que cada pessoa entre com o próprio acesso e o registro do que faz."
+                      variant="first-use"
+                      icon={<Users />}
+                      title={
+                        canManage
+                          ? "Convide a equipe e cada pessoa entra com o próprio acesso"
+                          : "A clínica ainda não tem usuários cadastrados"
+                      }
+                      message="O que cada um faz no sistema fica registrado no nome de quem fez."
                       action={
                         canManage ? (
                           <Button onClick={openCreate}>Convidar usuário</Button>
@@ -202,7 +187,10 @@ export function UsersTable() {
 
       {modalMode === "create" && <CreateUserModal onClose={closeModal} />}
       {modalMode === "edit" && selectedUser && (
-        <EditUserModal user={selectedUser} onClose={closeModal} />
+        <EditUserModal user={selectedUser} isActive={editActive} onClose={closeModal} />
+      )}
+      {deleteTarget && (
+        <ConfirmDeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} />
       )}
     </div>
   );

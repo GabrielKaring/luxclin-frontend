@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarPlus, CalendarX, History } from "lucide-react";
 import {
   Button,
-  CARD_FRAME,
+  LuxCardSkeleton,
   LuxConfirmDialog,
   LuxEmptyState,
   LuxLoadFailed,
@@ -23,7 +23,6 @@ import {
   type PortalAppointmentScope,
 } from "../hooks/usePortalAppointments";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
-import { cn } from "@/shared/lib/utils";
 import { formatWhenAtClinic } from "../lib/format";
 import { portalLoadMessage } from "../lib/unavailable";
 import { AppointmentListItem } from "./AppointmentListItem";
@@ -50,12 +49,7 @@ function AppointmentList({
     usePortalAppointmentList(scope);
 
   if (isLoading) {
-    return (
-      <div className="space-y-3">
-        <div className={cn(CARD_FRAME, "h-32 animate-pulse")} />
-        <div className={cn(CARD_FRAME, "h-32 animate-pulse")} />
-      </div>
-    );
+    return <LuxCardSkeleton label="Carregando os agendamentos" rows={2} className="h-32" />;
   }
 
   const appointments = data?.appointments ?? [];
@@ -119,7 +113,7 @@ export function MyAppointmentsView() {
   return (
     <div>
       <LuxPageHeader
-        title="Meus agendamentos"
+        title="Seus agendamentos"
         subtitle="Acompanhe o que está marcado e o que já passou."
       />
 

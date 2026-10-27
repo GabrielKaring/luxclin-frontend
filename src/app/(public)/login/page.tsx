@@ -10,11 +10,11 @@ export default function LoginPage() {
           Cadastre sua clínica
         </AuthSwitchLink>
       }
+      bottomSlot={
+        <AuthSwitchLink href="/register/patient">Sou paciente — criar conta</AuthSwitchLink>
+      }
     >
       <LoginForm />
-      <p className="text-body-sm mt-6 text-center text-neutral-600">
-        <AuthSwitchLink href="/register/patient">Sou paciente — criar conta</AuthSwitchLink>
-      </p>
     </SignInLayout>
   );
 }

@@ -25,6 +25,16 @@ export function toRoleErrors(
   return { role, cells };
 }
 
+export function hasSaveErrors(errors: RoleErrors | undefined): boolean {
+  return Boolean(errors?.role) || Object.keys(errors?.cells ?? {}).length > 0;
+}
+
+export function failedCellsMessage(roleLabel: string, failedCells: number): string {
+  return failedCells === 1
+    ? `${roleLabel} não foi salvo: 1 permissão com erro.`
+    : `${roleLabel} não foi salvo: ${failedCells} permissões com erro.`;
+}
+
 export function saveFailureCode(body: unknown): string | undefined {
   return body && typeof body === "object" ? (body as ApiErrorBody).code : undefined;
 }
