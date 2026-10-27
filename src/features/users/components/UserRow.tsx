@@ -27,8 +27,14 @@ export function UserRow(props: Readonly<UserRowProps>) {
 
   return (
     <LuxTr className="hover:bg-neutral-50">
-      <LuxTd className="font-medium">{user.name}</LuxTd>
-      <LuxTd className="text-neutral-600">{user.email}</LuxTd>
+      <LuxTd>
+        <div className="min-w-0 max-w-xs">
+          <p className="font-medium">{user.name}</p>
+          <p title={user.email} className="truncate text-neutral-600">
+            {user.email}
+          </p>
+        </div>
+      </LuxTd>
       <LuxTd>{roleLabel(user.roles?.[0])}</LuxTd>
       <LuxTd>
         <UserActiveToggle {...props} {...item} />

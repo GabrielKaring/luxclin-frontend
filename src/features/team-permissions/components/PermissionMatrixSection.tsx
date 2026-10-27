@@ -18,7 +18,8 @@ import {
   useUpdateRolePermissions,
 } from "../hooks/useUpdateRolePermissions";
 import { saveFailureCode, saveFailureMessage, toRoleErrors } from "../lib/roleErrors";
-import { PermissionMatrixTable } from "./PermissionMatrixTable";
+import { PermissionMatrixRoleList } from "./PermissionMatrixRoleList";
+import { PermissionMatrixTable, type PermissionMatrixTableProps } from "./PermissionMatrixTable";
 
 function inDisplayOrder(matrix: PermissionMatrix, selected: readonly string[]): string[] {
   return matrix.modules
@@ -55,6 +56,19 @@ export function PermissionMatrixSection() {
 
       showError(saveFailureCode(body), saveFailureMessage(body, label), record(body)?.status);
     }
+  }
+
+  function matrixProps(loaded: PermissionMatrix): PermissionMatrixTableProps {
+    return {
+      matrix: loaded,
+      locked: !hydrated || update.isPending,
+      savingRole: update.isPending ? update.variables?.role : undefined,
+      selectedFor: drafts.selectedFor,
+      isDirty: drafts.isDirty,
+      errorsFor: drafts.errorsFor,
+      onToggle: drafts.toggle,
+      onSave: save,
+    };
   }
 
   return (
@@ -98,16 +112,12 @@ export function PermissionMatrixSection() {
       )}
 
       {matrix && (
-        <PermissionMatrixTable
-          matrix={matrix}
-          locked={!hydrated || update.isPending}
-          savingRole={update.isPending ? update.variables?.role : undefined}
-          selectedFor={drafts.selectedFor}
-          isDirty={drafts.isDirty}
-          errorsFor={drafts.errorsFor}
-          onToggle={drafts.toggle}
-          onSave={save}
-        />
+        <>
+          <PermissionMatrixRoleList {...matrixProps(matrix)} />
+          <div className="hidden md:block">
+            <PermissionMatrixTable {...matrixProps(matrix)} />
+          </div>
+        </>
       )}
     </section>
   );

@@ -154,3 +154,18 @@ describe("RoomsView, lista vazia", () => {
     },
   );
 });
+
+describe("RoomsView, abas", () => {
+  it("as abas atendem pelo nome e o contador de cada uma só aparece a partir de telas pequenas", async () => {
+    serve({ rooms: { body: { ...EMPTY, meta: { ...EMPTY.meta, total: 7 } } } });
+    renderView(null, [MANAGE]);
+
+    const roomsTab = await screen.findByRole("tab", { name: /^Salas/ });
+    const counter = await screen.findByText("7");
+
+    expect(roomsTab).toContainElement(counter);
+    expect(counter).toHaveClass("hidden", "sm:inline");
+    expect(screen.getByRole("tab", { name: /^Equipamentos/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Manutenções" })).toBeInTheDocument();
+  });
+});
