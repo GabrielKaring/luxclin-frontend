@@ -20,10 +20,16 @@ import {
   LuxRetryButton,
   LuxSkeleton,
 } from "@/shared/ui";
+import { useCan } from "@/shared/providers/permissions-provider";
+import type { Appointment } from "@/shared/types/appointment";
+import { useStartAttendance } from "../hooks/useStartAttendance";
 import { useTickingNow } from "../hooks/useTickingNow";
 import { attendancesLabel } from "../lib/header";
+import { actionKind, pickHero } from "../lib/myDay";
+import { MyDayAction } from "./MyDayAction";
 import { MyDayGroups } from "./MyDayGroups";
 import { MyDayHeader } from "./MyDayHeader";
+import { MyDayHero } from "./MyDayHero";
 import { MyDayMonth } from "./MyDayMonth";
 
 const REFRESH_IN_MS = 60_000;
@@ -58,6 +64,19 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
     undefined,
     { refetchInterval: REFRESH_IN_MS, refetchOnWindowFocus: "always" },
   );
+  const permissions = {
+    checkIn: useCan("appointments.check-in"),
+    openRecord: useCan("medical-records.view"),
+  };
+  const attendance = useStartAttendance(() => void refetch(), permissions.openRecord);
+
+  const actionFor = (appointment: Appointment, hero = false) => {
+    const kind = actionKind(appointment, permissions);
+
+    return kind ? (
+      <MyDayAction kind={kind} appointmentId={appointment.id} attendance={attendance} hero={hero} />
+    ) : undefined;
+  };
 
   const header = (subtitle: string) => <MyDayHeader greeting={greeting} subtitle={subtitle} />;
 
@@ -112,6 +131,8 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
     );
   }
 
+  const hero = pickHero(data);
+
   return (
     <div>
       {header(`${today} · ${attendancesLabel(data.length)}`)}
@@ -123,10 +144,13 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
           detail={failureMessage(error)}
           action={retry}
         />
+        {hero && (
+          <MyDayHero pick={hero} action={actionFor(hero.appointment, true)} timeZone={timeZone} />
+        )}
         {data.length === 0 ? (
           <EmptyDay />
         ) : (
-          <MyDayGroups appointments={data} now={now} timeZone={timeZone} />
+          <MyDayGroups appointments={data} now={now} timeZone={timeZone} actionFor={actionFor} />
         )}
         <MyDayMonth />
       </div>

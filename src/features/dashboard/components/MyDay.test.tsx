@@ -1,9 +1,20 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider, focusManager } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { type FakeRoute, mockFetch } from "../../../../tests/support/fetch";
 import { createTestQueryClient, renderWithProviders } from "../../../../tests/support/render";
 import { MyDay } from "./MyDay";
+
+const mockPush = jest.fn();
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), refresh: jest.fn(), back: jest.fn(), prefetch: jest.fn() }),
+}));
+
+jest.mock("sonner", () => ({
+  toast: { success: jest.fn(), info: jest.fn(), warning: jest.fn(), error: jest.fn() },
+}));
 
 const NOW = "2026-10-27T14:00:00Z";
 const TODAY_AGENDA = "/api/proxy/api/v1/appointments?date=2026-10-27";
@@ -47,11 +58,14 @@ function agenda(visits: unknown[], status = 200): FakeRoute {
   return { path: TODAY_AGENDA, status, body: status === 200 ? { data: visits } : visits[0] };
 }
 
-function renderMyDay() {
+const PROFESSIONAL = ["appointments.view-own", "appointments.check-in", "medical-records.view"];
+
+function renderMyDay(permissions: string[] = PROFESSIONAL) {
   return renderWithProviders(
     <ClinicBillingProvider billing={{ canManage: false, contactName: "Emiliano" }}>
       <MyDay greeting="Bom dia, Ana" today="Terça, 27 de outubro" timeZone={TIME_ZONE} />
     </ClinicBillingProvider>,
+    { permissions },
   );
 }
 
@@ -67,11 +81,24 @@ function patientsUnder(title: string, patients: string[]) {
 }
 
 function cardOf(patient: string) {
-  return screen.getByText(patient).closest<HTMLElement>(".rounded-control") as HTMLElement;
+  const inList = screen.getAllByText(patient).find((name) => !name.closest("section[aria-label]"));
+
+  return inList?.closest<HTMLElement>(".rounded-control") as HTMLElement;
 }
 
+function findCard(patient: string) {
+  return waitFor(() => {
+    const card = cardOf(patient);
+    expect(card).toBeInTheDocument();
+    return card;
+  });
+}
+
+const REAL_TIMERS = ["setTimeout", "clearTimeout", "setImmediate", "queueMicrotask", "nextTick"] as const;
+
 beforeEach(() => {
-  jest.useFakeTimers({ doNotFake: ["setTimeout", "clearTimeout", "setImmediate", "queueMicrotask", "nextTick"] });
+  jest.clearAllMocks();
+  jest.useFakeTimers({ doNotFake: [...REAL_TIMERS] });
   jest.setSystemTime(new Date(NOW));
 });
 
@@ -95,7 +122,7 @@ describe("Meu dia", () => {
 
     renderMyDay();
 
-    await screen.findByText("Fabiana");
+    await screen.findByRole("heading", { level: 2, name: "Em atendimento" });
     expect(groupTitles()).toEqual(["Em atendimento", "A seguir", "Concluídos", "Faltas e cancelados (2)"]);
     expect(patientsUnder("A seguir", ["Débora", "Gabriela", "Íris"])).toEqual(["Íris", "Gabriela", "Débora"]);
     expect(patientsUnder("Concluídos", ["Elisa", "Joana"])).toEqual(["Joana", "Elisa"]);
@@ -123,7 +150,7 @@ describe("Meu dia", () => {
 
     renderMyDay();
 
-    await screen.findByText("Gabriela");
+    await screen.findByRole("heading", { level: 2, name: "Em atendimento" });
     const late = cardOf("Gabriela");
     expect(late).toHaveTextContent("10:00");
     expect(late).toHaveTextContent("até 10:30");
@@ -183,7 +210,7 @@ describe("Meu dia", () => {
     fails = false;
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
-    expect(await screen.findByText("Débora")).toBeInTheDocument();
+    expect(await findCard("Débora")).toBeInTheDocument();
   });
 
   it.each([
@@ -220,18 +247,208 @@ describe("Meu dia", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByText("Débora");
+    await findCard("Débora");
 
     await act(async () => {
       jest.advanceTimersByTime(60_000);
     });
-    expect(await screen.findByText("Lívia")).toBeInTheDocument();
+    expect(await findCard("Lívia")).toBeInTheDocument();
 
     act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
-    expect(await screen.findByText("Marta")).toBeInTheDocument();
+    expect(await findCard("Marta")).toBeInTheDocument();
     focusManager.setFocused(undefined);
+  });
+});
+
+describe("ações do Meu dia", () => {
+  it("Iniciar atendimento faz um único check-in mesmo com dois toques e, aceito, abre a tela de atendimento", async () => {
+    jest.useFakeTimers({ doNotFake: [...REAL_TIMERS, "setInterval", "clearInterval"] }).setSystemTime(new Date(NOW));
+    const calls = mockFetch([
+      agenda([visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora")]),
+      MONTH,
+      { method: "PATCH", path: "/api/proxy/api/v1/appointments/a1/check-in", body: { data: {} } },
+    ]);
+
+    renderMyDay();
+
+    const start = within(await findCard("Débora")).getByRole("button", { name: "Iniciar atendimento" });
+    fireEvent.click(start);
+    fireEvent.click(start);
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/appointments/a1/session"));
+    expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem ver prontuário, Iniciar atendimento faz o check-in, fica no Meu dia com a lista recarregada e libera os botões", async () => {
+    const responses = [
+      [visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora"), visit("a2", "confirmed", "2026-10-27T15:30:00Z", "Lívia")],
+      [visit("a1", "in_progress", "2026-10-27T15:00:00Z", "Débora"), visit("a2", "confirmed", "2026-10-27T15:30:00Z", "Lívia")],
+    ];
+    let served = 0;
+    const calls = mockFetch([
+      { path: TODAY_AGENDA, body: () => ({ data: responses[Math.min(served++, 1)] }) },
+      MONTH,
+      { method: "PATCH", path: "/api/proxy/api/v1/appointments/a1/check-in", body: { data: {} } },
+    ]);
+
+    renderMyDay(["appointments.view-own", "appointments.check-in"]);
+
+    fireEvent.click(within(await findCard("Débora")).getByRole("button", { name: "Iniciar atendimento" }));
+    const next = within(cardOf("Lívia")).getByRole("button", { name: "Iniciar atendimento" });
+    expect(next).toBeDisabled();
+
+    await screen.findByRole("heading", { level: 2, name: "Em atendimento" });
+    await waitFor(() => expect(next).toBeEnabled());
+    expect(toast.success).toHaveBeenCalledWith("Atendimento iniciado.");
+    expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("em atendimento continua e concluído abre o registro, ambos pela tela de atendimento; falta e cancelado ficam sem ação", async () => {
+    mockFetch([
+      agenda([
+        visit("a1", "in_progress", "2026-10-27T13:30:00Z", "Fabiana"),
+        visit("a2", "completed", "2026-10-27T12:00:00Z", "Elisa"),
+        visit("a3", "cancelled", "2026-10-27T17:00:00Z", "Carla"),
+        visit("a4", "no_show", "2026-10-27T11:00:00Z", "Helena"),
+      ]),
+      MONTH,
+    ]);
+
+    renderMyDay();
+
+    expect(within(await findCard("Fabiana")).getByRole("link", { name: "Continuar atendimento" })).toHaveAttribute(
+      "href",
+      "/appointments/a1/session",
+    );
+    expect(within(cardOf("Elisa")).getByRole("link", { name: "Ver registro" })).toHaveAttribute(
+      "href",
+      "/appointments/a2/session",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Faltas e cancelados (2)" }));
+
+    for (const patient of ["Carla", "Helena"]) {
+      expect(within(cardOf(patient)).queryByRole("link")).not.toBeInTheDocument();
+      expect(within(cardOf(patient)).queryByRole("button")).not.toBeInTheDocument();
+    }
+  });
+
+  it.each([
+    [
+      "422 de status desatualizado mostra a mensagem da API",
+      422,
+      { error: true, code: "VALIDATION_ERROR", message: "Dados inválidos.", details: { status: ["Este atendimento já foi iniciado."] } },
+      "Este atendimento já foi iniciado.",
+    ],
+    [
+      "404 avisa que o atendimento saiu da agenda",
+      404,
+      { error: true, code: "NOT_FOUND", message: "Agendamento não encontrado." },
+      "Este atendimento não está mais na sua agenda.",
+    ],
+  ])("no check-in, o %s, refaz a lista e não navega", async (_, status, body, shown) => {
+    const responses = [
+      [visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora")],
+      [visit("a2", "confirmed", "2026-10-27T15:30:00Z", "Lívia")],
+    ];
+    let served = 0;
+    mockFetch([
+      { path: TODAY_AGENDA, body: () => ({ data: responses[served++] ?? [] }) },
+      MONTH,
+      { method: "PATCH", path: "/api/proxy/api/v1/appointments/a1/check-in", status, body },
+    ]);
+
+    renderMyDay();
+
+    fireEvent.click(within(await findCard("Débora")).getByRole("button", { name: "Iniciar atendimento" }));
+
+    expect(await findCard("Lívia")).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith(shown);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "Agora, com o atendimento em andamento mais antigo",
+      [
+        visit("a1", "scheduled", "2026-10-27T11:00:00Z", "Gabriela"),
+        visit("a2", "in_progress", "2026-10-27T13:30:00Z", "Fabiana"),
+        visit("a3", "in_progress", "2026-10-27T12:00:00Z", "Elisa"),
+      ],
+      "Atendimento atual",
+      "Agora",
+      "Elisa",
+    ],
+    [
+      "A seguir, sem atendimento em andamento, com o primeiro agendado ou confirmado mesmo atrasado",
+      [
+        visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora"),
+        visit("a2", "completed", "2026-10-27T11:00:00Z", "Joana"),
+        visit("a3", "scheduled", "2026-10-27T13:00:00Z", "Gabriela"),
+      ],
+      "Próximo atendimento",
+      "A seguir",
+      "Gabriela",
+    ],
+  ])("o destaque do topo é %s", async (_, visits, region, eyebrow, patient) => {
+    mockFetch([agenda(visits), MONTH]);
+
+    renderMyDay();
+
+    await screen.findByRole("heading", { level: 2, name: "A seguir" });
+    const hero = screen.getByRole("region", { name: region });
+    expect(within(hero).getByText(eyebrow)).toBeInTheDocument();
+    expect(hero).toHaveTextContent(patient);
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+  });
+
+  it("sem atendimento em andamento, agendado ou confirmado, não há destaque no topo", async () => {
+    mockFetch([
+      agenda([
+        visit("a1", "completed", "2026-10-27T12:00:00Z", "Elisa"),
+        visit("a2", "cancelled", "2026-10-27T17:00:00Z", "Carla"),
+      ]),
+      MONTH,
+    ]);
+
+    renderMyDay();
+
+    await findCard("Elisa");
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "check-in, não há Iniciar atendimento",
+      ["appointments.view-own", "medical-records.view"],
+      ["Iniciar atendimento"],
+      "Continuar atendimento",
+    ],
+    [
+      "ver prontuário, não há Continuar atendimento nem Ver registro",
+      ["appointments.view-own", "appointments.check-in"],
+      ["Continuar atendimento", "Ver registro"],
+      "Iniciar atendimento",
+    ],
+  ])("sem a permissão de %s", async (_, permissions, absent, present) => {
+    mockFetch([
+      agenda([
+        visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora"),
+        visit("a2", "in_progress", "2026-10-27T13:30:00Z", "Fabiana"),
+        visit("a3", "completed", "2026-10-27T12:00:00Z", "Elisa"),
+      ]),
+      MONTH,
+    ]);
+
+    renderMyDay(permissions);
+
+    await findCard("Elisa");
+    expect(screen.getAllByText(present).length).toBeGreaterThan(0);
+    for (const label of absent) expect(screen.queryByText(label)).not.toBeInTheDocument();
   });
 });

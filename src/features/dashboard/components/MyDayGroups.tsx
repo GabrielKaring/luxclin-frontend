@@ -8,10 +8,13 @@ import type { Appointment } from "@/shared/types/appointment";
 import { Button, LuxAppointmentCard, LuxBadge } from "@/shared/ui";
 import { type MyDayGroup, groupMyDay, isLate } from "../lib/myDay";
 
+export type MyDayActionFor = (appointment: Appointment) => React.ReactNode;
+
 interface MyDayGroupsProps {
   appointments: Appointment[];
   now: number;
   timeZone?: string;
+  actionFor: MyDayActionFor;
 }
 
 function endLabel(appointment: Appointment, timeZone?: string): string {
@@ -20,7 +23,7 @@ function endLabel(appointment: Appointment, timeZone?: string): string {
   return `${appointment.duration_minutes}min`;
 }
 
-function CardList({ appointments, now, timeZone }: Readonly<MyDayGroupsProps>) {
+function CardList({ appointments, now, timeZone, actionFor }: Readonly<MyDayGroupsProps>) {
   return (
     <div className="flex flex-col gap-2">
       {appointments.map((appointment) => (
@@ -35,6 +38,7 @@ function CardList({ appointments, now, timeZone }: Readonly<MyDayGroupsProps>) {
           flag={
             isLate(appointment, now) ? <LuxBadge variant="warning">Atrasado</LuxBadge> : undefined
           }
+          action={actionFor(appointment)}
         />
       ))}
     </div>
@@ -45,9 +49,10 @@ interface CollapsedGroupProps {
   group: MyDayGroup;
   now: number;
   timeZone?: string;
+  actionFor: MyDayActionFor;
 }
 
-function CollapsedGroup({ group, now, timeZone }: Readonly<CollapsedGroupProps>) {
+function CollapsedGroup({ group, now, timeZone, actionFor }: Readonly<CollapsedGroupProps>) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
 
@@ -67,23 +72,39 @@ function CollapsedGroup({ group, now, timeZone }: Readonly<CollapsedGroupProps>)
       </h2>
       {expanded && (
         <div id={listId} className="mt-1">
-          <CardList appointments={group.appointments} now={now} timeZone={timeZone} />
+          <CardList
+            appointments={group.appointments}
+            now={now}
+            timeZone={timeZone}
+            actionFor={actionFor}
+          />
         </div>
       )}
     </section>
   );
 }
 
-export function MyDayGroups({ appointments, now, timeZone }: Readonly<MyDayGroupsProps>) {
+export function MyDayGroups({ appointments, now, timeZone, actionFor }: Readonly<MyDayGroupsProps>) {
   return (
     <div className="flex flex-col gap-6">
       {groupMyDay(appointments).map((group) =>
         group.key === "missed" ? (
-          <CollapsedGroup key={group.key} group={group} now={now} timeZone={timeZone} />
+          <CollapsedGroup
+            key={group.key}
+            group={group}
+            now={now}
+            timeZone={timeZone}
+            actionFor={actionFor}
+          />
         ) : (
           <section key={group.key}>
             <h2 className="text-caption mb-2">{group.title}</h2>
-            <CardList appointments={group.appointments} now={now} timeZone={timeZone} />
+            <CardList
+              appointments={group.appointments}
+              now={now}
+              timeZone={timeZone}
+              actionFor={actionFor}
+            />
           </section>
         ),
       )}

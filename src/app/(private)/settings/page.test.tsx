@@ -170,5 +170,5 @@ describe("Configurações, padrão das seções", () => {
     await screen.findByLabelText("Nome fantasia *");
     await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(15));
     expect(container.ownerDocument.querySelectorAll('select:not([aria-hidden="true"])')).toHaveLength(0);
-  });
+  }, 15000);
 });

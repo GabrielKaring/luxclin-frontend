@@ -6,7 +6,15 @@ import { api } from "@/shared/api";
 import { AGENDA_KEY, CLIENT_APPOINTMENTS_KEY, CLIENT_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import { throwAppointmentError } from "@/shared/lib/appointments/errors";
 
-export function useCheckInAppointment() {
+interface CheckInOptions {
+  onError?: (error: Error) => void;
+}
+
+function notifyFailure(error: Error) {
+  toast.error(error.message);
+}
+
+export function useCheckInAppointment({ onError = notifyFailure }: Readonly<CheckInOptions> = {}) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -23,6 +31,6 @@ export function useCheckInAppointment() {
       queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
       toast.success("Atendimento iniciado.");
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError,
   });
 }
