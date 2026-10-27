@@ -76,7 +76,7 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 ### Para o Gabriel decidir
 
-- **Achado fora do mobile (recepcionista), resolvido no código:** em `/procedures`, `/rooms` e `/equipment` a API responde 403 para a recepcionista, e a tela mostrava "O servidor não respondeu. Verifique a conexão e tente de novo." com "Tentar novamente", junto dos botões "Novo procedimento", "Nova sala" e "Agendar manutenção". Agora a página confere a permissão antes de abrir a tela, como em `/professionals`: sem `settings.manage-services`, `/procedures` mostra o título e "Seu perfil não tem acesso à gestão de procedimentos."; sem `resources.manage`, `/rooms` mostra o título e "Seu perfil não tem acesso à gestão de salas e equipamentos.", e `/equipment` cai nela pelo redirecionamento. Nos dois casos, sem chamar a API e sem os botões de criar. Medição pendente.
+- **Achado fora do mobile (recepcionista), resolvido no código:** em `/procedures`, `/rooms` e `/equipment` a API responde 403 para a recepcionista, e a tela mostrava "O servidor não respondeu. Verifique a conexão e tente de novo." com "Tentar novamente", junto dos botões "Novo procedimento", "Nova sala" e "Agendar manutenção". Agora a página confere a permissão antes de abrir a tela, como em `/professionals`: sem `settings.manage-services`, `/procedures` mostra o título e "Seu perfil não tem acesso aos procedimentos da clínica."; sem `resources.manage`, `/rooms` mostra o título e "Seu perfil não tem acesso às salas e aos equipamentos da clínica.", e `/equipment` cai nela pelo redirecionamento. Nos dois casos, sem chamar a API e sem os botões de criar. Medição pendente.
 
 ## Tour de configuração
 

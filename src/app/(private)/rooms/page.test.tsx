@@ -39,7 +39,7 @@ describe("rota de salas e equipamentos", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Salas e equipamentos" })).toBeInTheDocument();
     expect(screen.getByText("Sem permissão de acesso")).toBeInTheDocument();
-    expect(screen.getByText(/não tem acesso à gestão de salas e equipamentos/)).toBeInTheDocument();
+    expect(screen.getByText(/não tem acesso às salas e aos equipamentos da clínica/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nova sala" })).not.toBeInTheDocument();
     expect(calls).toEqual([]);
   });

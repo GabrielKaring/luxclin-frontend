@@ -29,7 +29,7 @@ describe("rota de procedimentos", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Procedimentos" })).toBeInTheDocument();
     expect(screen.getByText("Sem permissão de acesso")).toBeInTheDocument();
-    expect(screen.getByText(/não tem acesso à gestão de procedimentos/)).toBeInTheDocument();
+    expect(screen.getByText(/não tem acesso aos procedimentos da clínica/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Novo procedimento" })).not.toBeInTheDocument();
     expect(calls).toEqual([]);
   });

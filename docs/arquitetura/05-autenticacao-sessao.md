@@ -105,10 +105,12 @@ agenda, financeiro, recomendações, profissionais, procedimentos, salas, pacien
 a mesma regra, sem flag de papel recebida por prop. No painel, em recomendações, em profissionais, em
 procedimentos (`settings.manage-services`), em salas e equipamentos (`resources.manage`, que vale
 também para `/equipment`, um redirecionamento para `/rooms`), em pacientes e no prontuário, a página
-server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com
-`dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
-decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
-`useCan` ou ao `useCanAny`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
+server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com `dashboard.view` vence o
+do profissional, que pede `appointments.view-own`); agenda e financeiro decidem dentro do client
+component. Em todas, as ações de criar dentro do client component perguntam ao `useCan` ou ao
+`useCanAny`. Em salas, equipamentos e procedimentos, editar, excluir e os interruptores de ativo não
+perguntam: só ficam alcançáveis com a permissão da rota, porque a página e a API barram antes. Na
+agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
 `appointments.edit`, `appointments.check-in`), como nas rotas. Com `medical-records.view`, a gaveta
 do agendamento leva à tela de atendimento: o check-in navega para ela, e o rodapé tem o link
 "Abrir atendimento", "Continuar atendimento" ou "Ver registro", conforme o status; "Abrir

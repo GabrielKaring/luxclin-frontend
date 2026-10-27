@@ -39,7 +39,7 @@ export default async function Page() {
     return (
       <div>
         <LuxPageHeader title={TITLE} />
-        <LuxAccessDenied message="Seu perfil não tem acesso à gestão de salas e equipamentos. Fale com um administrador da clínica se precisar dele." />
+        <LuxAccessDenied message="Seu perfil não tem acesso às salas e aos equipamentos da clínica. Fale com um administrador se precisar dele." />
       </div>
     );
   }
