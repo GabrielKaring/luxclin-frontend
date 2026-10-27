@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { FieldSaveError } from "@/shared/api";
 import { errorCode, failureMessage } from "@/shared/lib/http-error";
-import type { MedicalRecord } from "@/shared/types/medicalRecord";
+import type { FinalizedRecord } from "@/shared/types/medicalRecord";
 import type { DraftSeal } from "../lib/recordDraftSaver";
 import { finalizeRecordSchema, type SaveRecordSchema } from "../schemas";
 import { useFinalizeRecord } from "./useMedicalRecords";
@@ -18,7 +18,7 @@ interface SessionFinalizeOptions {
   seal: () => Promise<DraftSeal>;
   release: () => void;
   lock: () => void;
-  onFinalized: (record: MedicalRecord) => void;
+  onFinalized: (record: FinalizedRecord) => void;
 }
 
 export function useSessionFinalize({ form, seal, release, lock, onFinalized }: Readonly<SessionFinalizeOptions>) {

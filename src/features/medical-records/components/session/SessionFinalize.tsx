@@ -2,7 +2,7 @@
 
 import type { UseFormReturn } from "react-hook-form";
 import { CheckCircle2 } from "lucide-react";
-import type { MedicalRecord } from "@/shared/types/medicalRecord";
+import type { FinalizedRecord } from "@/shared/types/medicalRecord";
 import { Button } from "@/shared/ui";
 import { useSessionFinalize } from "../../hooks/useSessionFinalize";
 import type { DraftSeal } from "../../lib/recordDraftSaver";
@@ -15,7 +15,7 @@ interface SessionFinalizeProps {
   release: () => void;
   lock: () => void;
   commissionFor?: string;
-  onFinalized: (record: MedicalRecord) => void;
+  onFinalized: (record: FinalizedRecord) => void;
 }
 
 export function SessionFinalize({ commissionFor, ...options }: Readonly<SessionFinalizeProps>) {

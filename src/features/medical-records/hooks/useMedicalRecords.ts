@@ -8,9 +8,11 @@ import {
   APPLIED_PRODUCTS_KEY,
   CLIENT_APPOINTMENTS_KEY,
   CLIENT_SUMMARY_KEY,
+  PROFESSIONAL_DASHBOARD_KEY,
 } from "@/shared/lib/queryKeys";
 import type {
   AppliedProduct,
+  FinalizedRecord,
   MedicalRecord,
   PhotoType,
   RecordAddendum,
@@ -237,20 +239,22 @@ export function useUploadPhotos() {
 export function useFinalizeRecord() {
   const queryClient = useQueryClient();
 
-  return useMutation<MedicalRecord, Error, string>({
+  return useMutation<FinalizedRecord, Error, string>({
     mutationFn: async (recordId) => {
       const response = await api(`/api/proxy/api/v1/records/${recordId}/finalize`, { method: "POST" });
       if (response.status === 422) {
         throw await fieldSaveError(response, ["notes"], { fallback: "Erro ao finalizar o prontuário." });
       }
       if (!response.ok) throw await readError(response, "Erro ao finalizar o prontuário.");
-      return (await response.json()).data;
+      const { data } = (await response.json()) as { data: FinalizedRecord };
+      return { ...data, commission: data.commission ?? null };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       queryClient.invalidateQueries({ queryKey: [CLIENT_APPOINTMENTS_KEY] });
       queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
+      queryClient.invalidateQueries({ queryKey: [PROFESSIONAL_DASHBOARD_KEY] });
     },
     onError: (error) => {
       if (errorCode(error) !== "RESOURCE_CONFLICT") return;

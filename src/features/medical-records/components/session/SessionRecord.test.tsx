@@ -154,16 +154,15 @@ function serveRecordApi({ record = null, history = [], clinicProducts = ["Ácido
 interface RenderOptions {
   permissions?: string[];
   status?: Appointment["status"];
-  usesCommission?: boolean;
+  generatesCommission?: boolean;
 }
 
-function renderRecord({ permissions = WRITER, status = "in_progress", usesCommission = false }: RenderOptions = {}) {
+function renderRecord({ permissions = WRITER, status = "in_progress", generatesCommission }: RenderOptions = {}) {
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const onFinalized = jest.fn();
   const view = renderWithProviders(
     <SessionRecord
-      appointment={appointment({ status, professional_name: "Bia Costa" })}
-      usesCommission={usesCommission}
+      appointment={appointment({ status, professional_name: "Bia Costa", generates_commission: generatesCommission })}
       onFinalized={onFinalized}
     />,
     { permissions, timezone: "America/Sao_Paulo" },
@@ -176,7 +175,7 @@ function remountRecord(client: QueryClient) {
     <QueryClientProvider client={client}>
       <ClinicTimezoneProvider timezone="America/Sao_Paulo">
         <PermissionsProvider permissions={WRITER}>
-          <SessionRecord appointment={appointment({ status: "in_progress" })} usesCommission={false} onFinalized={jest.fn()} />
+          <SessionRecord appointment={appointment({ status: "in_progress" })} onFinalized={jest.fn()} />
         </PermissionsProvider>
       </ClinicTimezoneProvider>
     </QueryClientProvider>,
@@ -585,9 +584,10 @@ describe("finalizar o atendimento", () => {
   it.each([
     [true, ["O registro fica somente leitura. Complementos entram por adendo.", "O atendimento é concluído.", "A comissão é lançada para Bia Costa."]],
     [false, ["O registro fica somente leitura. Complementos entram por adendo.", "O atendimento é concluído."]],
-  ])("a confirmação com comissão na clínica = %s avisa o que acontece ao finalizar", async (usesCommission, lines) => {
+    [undefined, ["O registro fica somente leitura. Complementos entram por adendo.", "O atendimento é concluído."]],
+  ])("a confirmação com o agendamento gerando comissão = %s avisa o que acontece ao finalizar", async (generatesCommission, lines) => {
     serveRecordApi({ record: SAVED_NOTES });
-    const { user } = renderRecord({ usesCommission });
+    const { user } = renderRecord({ generatesCommission });
 
     await requestFinalize(user);
 

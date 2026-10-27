@@ -36,7 +36,7 @@ describe("useMedicalRecords", () => {
     expect(calls.filter((call) => call.url.includes("/clients/p404/"))).toHaveLength(1);
   });
 
-  it("ao finalizar, marca como desatualizados a linha do tempo, a agenda, os atendimentos e o resumo do paciente", async () => {
+  it("ao finalizar, marca como desatualizados a linha do tempo, a agenda, os atendimentos, o resumo do paciente e o painel da profissional", async () => {
     mockFetch([{ method: "POST", path: "/records/r1/finalize", body: { data: {} } }]);
     const client = createTestQueryClient();
     const keys = [
@@ -44,13 +44,14 @@ describe("useMedicalRecords", () => {
       ["appointments", "2026-10-07"],
       ["client-appointments", "p1"],
       ["client-summary", "p1"],
+      ["professional-dashboard"],
     ];
     for (const key of keys) client.setQueryData(key, {});
     const { result } = renderHook(() => useFinalizeRecord(), { wrapper: queryWrapper(client) });
 
     await act(() => result.current.mutateAsync("r1"));
 
-    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true, true, true]);
+    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true, true, true, true]);
   });
 
   const FINALIZED_RECORD = {

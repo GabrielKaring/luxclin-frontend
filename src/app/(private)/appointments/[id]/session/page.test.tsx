@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
+import type { FinalizedCommission } from "@/shared/types/medicalRecord";
 import { fakeResponse, mockFetch, type FetchCall } from "../../../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../../../tests/support/render";
 import SessionPage from "./page";
@@ -11,6 +12,7 @@ jest.mock("../../../../../shared/lib/require-session", () => ({
 }));
 
 const PROFESSIONAL = ["medical-records.view", "appointments.check-in", "appointments.view-own"];
+const VIEWS_ALL = "appointments.view-all";
 const APPOINTMENT_PATH = "/api/proxy/api/v1/appointments/a1";
 
 function apiAppointment(status: string) {
@@ -36,14 +38,14 @@ function apiAppointment(status: string) {
   };
 }
 
-function signedIn(permissions: string[], usesCommission = false) {
+function signedIn(permissions: string[]) {
   const user: CurrentUser = {
     id: "u1",
     name: "Ana",
     email: "ana@clinica.com",
     roles: ["professional"],
     permissions,
-    usesCommission,
+    usesCommission: false,
     onboardingCompleted: true,
     onboardingStep: "completed",
     clinicDocument: null,
@@ -56,8 +58,8 @@ function signedIn(permissions: string[], usesCommission = false) {
   requireSession.mockResolvedValue({ status: "ok", user });
 }
 
-async function renderSession(permissions: string[], usesCommission = false) {
-  signedIn(permissions, usesCommission);
+async function renderSession(permissions: string[]) {
+  signedIn(permissions);
   const page = await SessionPage({ params: Promise.resolve({ id: "a1" }) });
   return renderWithProviders(page, { permissions, timezone: "America/Sao_Paulo" });
 }
@@ -92,15 +94,21 @@ describe("acesso à tela de atendimento", () => {
     ).toBeInTheDocument();
   });
 
-  it("no agendamento inexistente mostra que o atendimento não foi encontrado com link para a Agenda", async () => {
-    mockFetch([{ path: APPOINTMENT_PATH, status: 404, body: { code: "NOT_FOUND", message: "Não encontrado." } }]);
+  it.each([
+    ["só a própria agenda", PROFESSIONAL, "Voltar para o Meu dia", "/dashboard"],
+    ["a agenda da clínica", [...PROFESSIONAL, VIEWS_ALL], "Voltar para a Agenda", "/appointments"],
+  ])(
+    "no agendamento inexistente, para quem vê %s, mostra que o atendimento não foi encontrado com o link de volta",
+    async (_who, permissions, label, href) => {
+      mockFetch([{ path: APPOINTMENT_PATH, status: 404, body: { code: "NOT_FOUND", message: "Não encontrado." } }]);
 
-    await renderSession(PROFESSIONAL);
+      await renderSession(permissions);
 
-    expect(await screen.findByText("Atendimento não encontrado")).toBeInTheDocument();
-    expect(screen.getByText("Ele pode não existir ou ser de outra profissional.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voltar para a Agenda" })).toHaveAttribute("href", "/appointments");
-  });
+      expect(await screen.findByText("Atendimento não encontrado")).toBeInTheDocument();
+      expect(screen.getByText("Ele pode não existir ou ser de outra profissional.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href);
+    },
+  );
 
   it("na falha do servidor oferece nova tentativa que carrega o atendimento", async () => {
     mockFetch([{ path: APPOINTMENT_PATH, status: 500, body: { message: "Erro interno." } }]);
@@ -446,7 +454,10 @@ const FINALIZED_PHOTO = {
   created_at: "2026-10-08T13:05:00Z",
 };
 
-function serveFinalizableSession() {
+const COMMISSION_WITH_AMOUNT: FinalizedCommission = { professional: { id: "p1", name: "Ana Souza" }, amount: "150.00" };
+const COMMISSION_WITHOUT_AMOUNT: FinalizedCommission = { professional: { id: "p1", name: "Ana Souza" }, amount: null };
+
+function serveFinalizableSession(commission: FinalizedCommission | null) {
   const state = { finalized: false };
   const { calls } = serveSession({
     status: "in_progress",
@@ -464,7 +475,7 @@ function serveFinalizableSession() {
     if (method === "POST" && url.pathname === "/api/proxy/api/v1/records/aberta/finalize") {
       state.finalized = true;
       return fakeResponse(200, {
-        data: { ...OPEN_SESSION, status: "finalized", notes: "Pele oleosa na zona T", photos: [FINALIZED_PHOTO] },
+        data: { ...OPEN_SESSION, status: "finalized", notes: "Pele oleosa na zona T", photos: [FINALIZED_PHOTO], commission },
       });
     }
     if (method === "GET" && url.pathname === APPOINTMENT_PATH) {
@@ -484,17 +495,16 @@ async function finalizeSession() {
 }
 
 describe("resumo do atendimento finalizado", () => {
-  it("troca a tela pelo resumo com procedimento, miniaturas, a quem vai a comissão sem valor e a próxima paciente na Agenda, e continua nele quando o atendimento é recarregado concluído", async () => {
-    const { calls } = serveFinalizableSession();
-    await renderSession(WRITER, true);
+  it("troca a tela pelo resumo com procedimento, miniaturas, o valor da comissão e a quem foi lançada e a próxima paciente na Agenda, e continua nele quando o atendimento é recarregado concluído", async () => {
+    const { calls } = serveFinalizableSession(COMMISSION_WITH_AMOUNT);
+    await renderSession([...WRITER, VIEWS_ALL]);
 
     await finalizeSession();
 
     const summary = await screen.findByRole("region", { name: "Atendimento finalizado" });
     expect(within(summary).getByText("Limpeza de pele")).toBeInTheDocument();
     expect(within(summary).getByRole("img", { name: "Foto antes 1" })).toHaveAttribute("src", "https://s3.test/f9-t.jpg");
-    expect(within(summary).getByText(/Comissão lançada para/)).toHaveTextContent("Comissão lançada para Ana");
-    expect(within(summary).queryByText(/R\$/)).not.toBeInTheDocument();
+    expect(within(summary).getByText(/Comissão/)).toHaveTextContent("Comissão de R$ 150,00 lançada para Ana Souza");
     expect(within(summary).getByRole("link", { name: "Próxima paciente" })).toHaveAttribute(
       "href",
       "/appointments?date=2026-10-08&appointment=a1",
@@ -505,13 +515,25 @@ describe("resumo do atendimento finalizado", () => {
     expect(screen.queryByRole("region", { name: "Registro do atendimento" })).not.toBeInTheDocument();
   });
 
-  it("na clínica sem comissão o resumo não fala de comissão", async () => {
-    serveFinalizableSession();
-    await renderSession(WRITER, false);
+  it("com a comissão lançada sem valor o resumo diz só a quem ela foi lançada", async () => {
+    serveFinalizableSession(COMMISSION_WITHOUT_AMOUNT);
+    await renderSession(WRITER);
+
+    await finalizeSession();
+
+    const summary = await screen.findByRole("region", { name: "Atendimento finalizado" });
+    expect(within(summary).getByText(/Comissão/)).toHaveTextContent("Comissão lançada para Ana Souza");
+    expect(within(summary).queryByText(/R\$/)).not.toBeInTheDocument();
+  });
+
+  it("sem comissão lançada o resumo não fala de comissão e, para quem só vê a própria agenda, a próxima paciente leva ao Meu dia", async () => {
+    serveFinalizableSession(null);
+    await renderSession(WRITER);
 
     await finalizeSession();
 
     const summary = await screen.findByRole("region", { name: "Atendimento finalizado" });
     expect(within(summary).queryByText(/Comissão/)).not.toBeInTheDocument();
+    expect(within(summary).getByRole("link", { name: "Próxima paciente" })).toHaveAttribute("href", "/dashboard");
   });
 });
