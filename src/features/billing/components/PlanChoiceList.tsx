@@ -1,6 +1,5 @@
-import { formatCurrency } from "@/shared/lib/utils";
 import type { BillingPlan, PlanCode, PlanInterval } from "@/shared/types/billing";
-import { INTERVAL_SUFFIX, priceFor } from "../lib/plans";
+import { formatPlanAmount, monthlyShareOf, PER_MONTH, priceFor } from "../lib/plans";
 
 interface PlanChoiceListProps {
   plans: readonly BillingPlan[];
@@ -42,9 +41,10 @@ export function PlanChoiceList({
             />
             <span className="text-body-sm flex-1 font-medium text-neutral-800">{plan.name}</span>
             {amountCents !== null && (
-              <span className="lux-num text-body-sm text-neutral-600">
-                {formatCurrency(amountCents, true)}
-                {INTERVAL_SUFFIX[interval]}
+              <span className="lux-num text-body-sm text-right text-neutral-600">
+                {interval === "annual"
+                  ? `${formatPlanAmount(monthlyShareOf(amountCents))}${PER_MONTH}, cobrado ${formatPlanAmount(amountCents)} por ano`
+                  : `${formatPlanAmount(amountCents)}${PER_MONTH}`}
               </span>
             )}
           </label>
