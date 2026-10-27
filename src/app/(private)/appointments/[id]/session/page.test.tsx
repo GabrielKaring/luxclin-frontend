@@ -13,6 +13,7 @@ jest.mock("../../../../../shared/lib/require-session", () => ({
 
 const PROFESSIONAL = ["medical-records.view", "appointments.check-in", "appointments.view-own"];
 const VIEWS_ALL = "appointments.view-all";
+const VIEWS_DASHBOARD = "dashboard.view";
 const APPOINTMENT_PATH = "/api/proxy/api/v1/appointments/a1";
 
 function apiAppointment(status: string) {
@@ -95,10 +96,10 @@ describe("acesso à tela de atendimento", () => {
   });
 
   it.each([
-    ["só a própria agenda", PROFESSIONAL, "Voltar para o Meu dia", "/dashboard"],
-    ["a agenda da clínica", [...PROFESSIONAL, VIEWS_ALL], "Voltar para a Agenda", "/appointments"],
+    ["sem o painel da clínica, mesmo vendo a agenda da clínica", [...PROFESSIONAL, VIEWS_ALL], "Voltar para o Meu dia", "/dashboard"],
+    ["com o painel da clínica", [...PROFESSIONAL, VIEWS_DASHBOARD], "Voltar para a Agenda", "/appointments"],
   ])(
-    "no agendamento inexistente, para quem vê %s, mostra que o atendimento não foi encontrado com o link de volta",
+    "no agendamento inexistente, para quem vê a própria agenda %s, mostra que o atendimento não foi encontrado com o link de volta",
     async (_who, permissions, label, href) => {
       mockFetch([{ path: APPOINTMENT_PATH, status: 404, body: { code: "NOT_FOUND", message: "Não encontrado." } }]);
 
@@ -495,9 +496,9 @@ async function finalizeSession() {
 }
 
 describe("resumo do atendimento finalizado", () => {
-  it("troca a tela pelo resumo com procedimento, miniaturas, o valor da comissão e a quem foi lançada e a próxima paciente na Agenda, e continua nele quando o atendimento é recarregado concluído", async () => {
+  it("troca a tela pelo resumo com procedimento, miniaturas, o valor da comissão e a quem foi lançada e, para quem vê o painel da clínica, a próxima paciente na Agenda, e continua nele quando o atendimento é recarregado concluído", async () => {
     const { calls } = serveFinalizableSession(COMMISSION_WITH_AMOUNT);
-    await renderSession([...WRITER, VIEWS_ALL]);
+    await renderSession([...WRITER, VIEWS_DASHBOARD]);
 
     await finalizeSession();
 

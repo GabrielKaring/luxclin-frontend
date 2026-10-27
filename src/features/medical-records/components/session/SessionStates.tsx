@@ -16,14 +16,14 @@ export function SessionAppointmentDenied() {
   );
 }
 
-export function SessionNotFound({ ownAgenda }: Readonly<{ ownAgenda: boolean }>) {
+export function SessionNotFound({ toMyDay }: Readonly<{ toMyDay: boolean }>) {
   return (
     <LuxEmptyState
       icon={<SearchX className="size-6" />}
       title="Atendimento não encontrado"
       message="Ele pode não existir ou ser de outra profissional."
       action={
-        ownAgenda ? (
+        toMyDay ? (
           <BackLink href="/dashboard" label="Voltar para o Meu dia" />
         ) : (
           <BackLink href="/appointments" label="Voltar para a Agenda" />

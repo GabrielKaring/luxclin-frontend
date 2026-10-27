@@ -29,7 +29,7 @@ import { attendancesLabel } from "../lib/header";
 import { actionKind, pickHero } from "../lib/myDay";
 import { MyDayAction } from "./MyDayAction";
 import { MyDayAllClear } from "./MyDayAllClear";
-import { MyDayCommission } from "./MyDayCommission";
+import { MyDayCommission, MyDayCommissionSkeleton } from "./MyDayCommission";
 import { MyDayGroups } from "./MyDayGroups";
 import { MyDayHeader } from "./MyDayHeader";
 import { MyDayHero } from "./MyDayHero";
@@ -73,7 +73,8 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
     openRecord: useCan("medical-records.view"),
   };
   const attendance = useStartAttendance(() => void refetch(), permissions.openRecord);
-  const commission = useProfessionalDashboard().data?.today.commission_amount ?? null;
+  const professional = useProfessionalDashboard();
+  const commission = professional.data?.today.commission_amount ?? null;
 
   const actionFor = (appointment: Appointment, hero = false) => {
     const kind = actionKind(appointment, permissions);
@@ -137,8 +138,8 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
   }
 
   const hero = pickHero(data);
-  const allClear = data.length > 0 && hero === null;
   const completed = data.filter((appointment) => appointment.status === "completed").length;
+  const allClear = completed > 0 && hero === null;
 
   return (
     <div>
@@ -161,6 +162,7 @@ export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
         ) : (
           <MyDayGroups appointments={data} now={now} timeZone={timeZone} actionFor={actionFor} />
         )}
+        {!allClear && professional.isPending && <MyDayCommissionSkeleton />}
         {!allClear && commission !== null && <MyDayCommission amount={commission} />}
         <MyDayMonth />
       </div>

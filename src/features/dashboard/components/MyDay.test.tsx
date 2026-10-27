@@ -73,6 +73,10 @@ function renderMyDay(permissions: string[] = PROFESSIONAL) {
   );
 }
 
+function commissionPlaceholder(container: HTMLElement) {
+  return container.querySelector(".text-stat .lux-shimmer");
+}
+
 function groupTitles() {
   return screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
 }
@@ -192,20 +196,34 @@ describe("Meu dia", () => {
 
     renderMyDay();
 
-    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect((await screen.findByText("em comissão hoje")).closest("p")).toHaveTextContent(shown);
+  });
+
+  it("reserva o lugar do valor da comissão enquanto os indicadores carregam", async () => {
+    mockFetch([agenda([visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora")])]);
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/dashboard/professional") ? new Promise<Response>(() => {}) : answered(input, init),
+    ) as typeof fetch;
+
+    const { container } = renderMyDay();
+
+    await findCard("Débora");
+    expect(commissionPlaceholder(container)).toBeInTheDocument();
   });
 
   it.each([
     ["nula", professionalDashboard({ commission_amount: null })],
     ["ausente", MONTH],
-  ])("com comissão do dia %s não há bloco de comissão", async (_, dashboard) => {
+  ])("com comissão do dia %s não há bloco de comissão nem lugar reservado para ele", async (_, dashboard) => {
     mockFetch([agenda([visit("a1", "confirmed", "2026-10-27T15:00:00Z", "Débora")]), dashboard]);
 
-    renderMyDay();
+    const { container } = renderMyDay();
 
     await screen.findByText("Procedimentos no mês");
     await findCard("Débora");
     expect(screen.queryByText(/em comissão hoje/)).not.toBeInTheDocument();
+    expect(commissionPlaceholder(container)).toBeNull();
   });
 
   it("mostra o esqueleto enquanto a lista do dia carrega", () => {
@@ -457,6 +475,22 @@ describe("ações do Meu dia", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
     expect(patientsUnder("Concluídos", ["Elisa", "Joana"])).toEqual(["Elisa", "Joana"]);
+  });
+
+  it("dia só com faltas e cancelados não diz que está tudo finalizado nem tem destaque no topo, só a lista", async () => {
+    mockFetch([
+      agenda([
+        visit("a1", "cancelled", "2026-10-27T17:00:00Z", "Carla"),
+        visit("a2", "no_show", "2026-10-27T11:00:00Z", "Helena"),
+      ]),
+      MONTH,
+    ]);
+
+    renderMyDay();
+
+    expect(await screen.findByRole("button", { name: "Faltas e cancelados (2)" })).toBeInTheDocument();
+    expect(screen.queryByText(ALL_CLEAR)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 
   it("se os indicadores não carregam, some só a comissão e o mês; a lista e o tudo finalizado seguem", async () => {

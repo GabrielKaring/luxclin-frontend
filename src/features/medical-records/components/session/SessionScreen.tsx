@@ -39,11 +39,11 @@ function withoutAttendance(appointment: Appointment): boolean {
   return appointment.status === "cancelled" || appointment.status === "no_show";
 }
 
-function useOwnAgendaOnly(): boolean {
-  const viewsAll = useCan("appointments.view-all");
+function useReturnsToMyDay(): boolean {
+  const viewsDashboard = useCan("dashboard.view");
   const viewsOwn = useCan("appointments.view-own");
 
-  return !viewsAll && viewsOwn;
+  return !viewsDashboard && viewsOwn;
 }
 
 function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string }>) {
@@ -67,7 +67,7 @@ function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string 
 function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>) {
   const timeZone = useClinicTimezone();
   const canCheckIn = useCan("appointments.check-in");
-  const ownAgenda = useOwnAgendaOnly();
+  const toMyDay = useReturnsToMyDay();
   const startable = canCheckIn && isOpen(appointment);
   const [finalized, setFinalized] = useState<FinalizedRecord | null>(null);
   const agendaHref = agendaAppointmentHref(appointment.id, appointment.scheduled_at, timeZone);
@@ -77,7 +77,7 @@ function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>)
       <SessionSummary
         appointment={appointment}
         record={finalized}
-        nextHref={ownAgenda ? "/dashboard" : agendaHref}
+        nextHref={toMyDay ? "/dashboard" : agendaHref}
       />
     );
   }
@@ -114,9 +114,9 @@ interface RetryProps {
 }
 
 function SessionLoadError({ error, isFetching, onRetry }: Readonly<RetryProps>) {
-  const ownAgenda = useOwnAgendaOnly();
+  const toMyDay = useReturnsToMyDay();
 
-  if (isNotFound(error)) return <SessionNotFound ownAgenda={ownAgenda} />;
+  if (isNotFound(error)) return <SessionNotFound toMyDay={toMyDay} />;
   if (isForbidden(error)) return <SessionAppointmentDenied />;
 
   return (

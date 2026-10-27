@@ -70,6 +70,10 @@ describe("normalizeProfessionalDashboard", () => {
     ["null continua null", { commission_amount: null }, null],
     ["ausente vira null", {}, null],
     ["não numérico vira null", { commission_amount: "abc" }, null],
+    ["hexadecimal vira null", { commission_amount: "0x10" }, null],
+    ["notação científica vira null", { commission_amount: "1e3" }, null],
+    ["com espaço em volta vira null", { commission_amount: " 150.00" }, null],
+    ["negativo vira null", { commission_amount: "-5.00" }, null],
   ])("a comissão do dia: %s, sem exigir a lista de próximos atendimentos", (_, overrides, expected) => {
     const dashboard = normalizeProfessionalDashboard({ today: today(overrides), month });
 

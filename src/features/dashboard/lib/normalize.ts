@@ -221,8 +221,10 @@ export function normalizeClinicDashboard(data: unknown): ClinicDashboard {
   };
 }
 
+const DECIMAL_AMOUNT = /^\d+(\.\d+)?$/;
+
 function optionalAmount(value: unknown): number | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
+  if (typeof value !== "string" || !DECIMAL_AMOUNT.test(value)) return null;
 
   return optionalCount(Number(value));
 }
