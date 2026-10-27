@@ -52,4 +52,33 @@ describe("useMedicalRecords", () => {
 
     expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true, true, true]);
   });
+
+  const FINALIZED_RECORD = {
+    id: "r1",
+    appointment_id: "a1",
+    client_id: "c1",
+    professional_id: "p1",
+    notes: "Evolução do atendimento.",
+    skin_observations: [],
+    applied_products: [],
+    status: "finalized",
+    finalized_at: "2026-10-26T21:00:00Z",
+    photos: [],
+    addenda: [],
+    created_at: "2026-10-26T20:05:00Z",
+    updated_at: "2026-10-26T21:00:00Z",
+  };
+
+  it.each([
+    { caso: "sem comissão", commission: null },
+    { caso: "com comissão e valor", commission: { professional: { id: "p1", name: "Ana Lima" }, amount: "150.00" } },
+    { caso: "com comissão sem valor", commission: { professional: { id: "p1", name: "Ana Lima" }, amount: null } },
+  ])("ao finalizar com a resposta $caso, entrega o prontuário finalizado com os campos de sempre", async ({ commission }) => {
+    mockFetch([{ method: "POST", path: "/api/proxy/api/v1/records/r1/finalize", body: { data: { ...FINALIZED_RECORD, commission } } }]);
+    const { result } = renderHook(() => useFinalizeRecord(), { wrapper: queryWrapper(createTestQueryClient()) });
+
+    const record = await act(() => result.current.mutateAsync("r1"));
+
+    expect(record).toMatchObject(FINALIZED_RECORD);
+  });
 });

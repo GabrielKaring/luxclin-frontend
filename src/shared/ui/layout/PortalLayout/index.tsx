@@ -19,7 +19,7 @@ export function PortalLayout({
   return (
     <div className="min-h-dvh bg-canvas">
       <header className="sticky top-0 z-40 border-b border-neutral-200 bg-surface">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
           <Link href="/portal" aria-label="Seu portal" className="flex shrink-0 items-center gap-2 text-primary-600 pointer-coarse:min-h-11 pointer-coarse:min-w-11">
             <ShieldCheck className="size-5 shrink-0" />
             <span className="text-h2 hidden sm:inline">Seu portal</span>
@@ -41,7 +41,7 @@ export function PortalLayout({
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-4 pt-6 pb-24 sm:pb-10">
+      <div className="mx-auto max-w-3xl pt-6 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-10">
         {showNav && <PortalNav />}
         <main>{children}</main>
       </div>

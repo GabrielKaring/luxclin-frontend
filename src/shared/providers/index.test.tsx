@@ -48,4 +48,16 @@ describe("Providers", () => {
     expect(error.querySelector("[data-icon] svg")).toHaveClass("lucide-circle-x");
     expect(success.querySelector("[data-icon] svg")).toHaveClass("lucide-circle-check");
   });
+
+  it("afasta o aviso das bordas laterais pela área segura, com 24px no mínimo", async () => {
+    render(<Providers>conteúdo</Providers>);
+
+    act(() => {
+      toast("Aviso.");
+    });
+
+    const toaster = (await screen.findByText("Aviso.")).closest<HTMLElement>("[data-sonner-toaster]")!;
+    expect(toaster.style.getPropertyValue("--offset-right")).toBe("max(24px, env(safe-area-inset-right))");
+    expect(toaster.style.getPropertyValue("--offset-left")).toBe("max(24px, env(safe-area-inset-left))");
+  });
 });
