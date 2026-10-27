@@ -108,6 +108,17 @@ describe("UsersTable no card do celular", () => {
     expect(email).toHaveAttribute("title", "u2@clinica.com");
   });
 
+  it("mostra o nome longo inteiro, quebrando linha em vez de truncar", async () => {
+    const longName = "Maria Aparecida dos Santos Albuquerque de Oliveira";
+    renderUsers([], { others: [staff("u2", longName, "receptionist")] });
+
+    const cards = await screen.findByRole("list", { name: "Usuários da clínica" });
+    const name = await within(cards).findByText(longName);
+
+    expect(name).not.toHaveClass("truncate");
+    expect(name).toHaveClass("break-words");
+  });
+
   it("com users.manage edita o colega pelo card e trava a própria desativação com o motivo", async () => {
     const user = userEvent.setup();
     renderUsers(["users.manage"]);

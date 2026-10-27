@@ -30,7 +30,7 @@ export function SettingsNav({ active, available, onSelect }: Readonly<SettingsNa
 
   return (
     <nav aria-label="Seções das configurações">
-      <div className="lg:hidden">
+      <div className="xl:hidden">
         <Select value={active} onValueChange={handleChange}>
           <SelectTrigger aria-label="Seção das configurações">
             <SelectValue />
@@ -52,7 +52,7 @@ export function SettingsNav({ active, available, onSelect }: Readonly<SettingsNa
         </Select>
       </div>
 
-      <div className="hidden gap-1 lg:flex lg:flex-col">
+      <div className="hidden gap-1 xl:flex xl:flex-col">
         {sections.map((section) => {
           const Icon = section.icon;
           const current = section.id === active;

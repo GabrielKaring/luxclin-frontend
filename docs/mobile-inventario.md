@@ -55,13 +55,13 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 ### LUX-268: gestão e configurações
 
 - **Medição pendente:** o backend local não respondia quando a LUX-268 foi feita, e nenhuma tela com sessão foi aberta no navegador. Cada item abaixo diz o que mudou e, onde houve, a conta de largura feita fora da tela; os números medidos entram aqui quando as rotas forem abertas com dados a 320, 375, 390, 768 e 1280px.
-- **Matriz de permissões abaixo de 768px, resolvido no código:** a matriz mostra um papel por vez. No topo, o seletor "Papel", que começa no primeiro papel editável e marca "(alteração não salva)" no papel com rascunho; abaixo dele, o aviso com os outros papéis que têm alteração não salva. As permissões ficam em cartões por módulo, com o aviso do plano no módulo indisponível, cada uma com a sua caixa e o nome ao lado. "Salvar" fica fixo no pé da área rolável, com os mesmos erros de papel e de célula da tabela. Papel não editável aparece sem "Salvar", com o aviso de que não é editável. A partir de 768px, a tabela de antes. Deixa de ser rolagem aceita abaixo de 768px.
-- **Extrato de comissões abaixo de 768px, resolvido no código:** uma lista de cartões com procedimento, data, profissional (só para quem vê os relatórios), valor cobrado, comissão combinada e valor creditado, com carregamento, vazio (com e sem filtro de profissional) e o total ("Total" ou "Total desta página") num cartão no fim. A partir de 768px, a tabela de antes. Deixa de ser rolagem aceita abaixo de 768px.
-- **Navegação das seções de `/settings`, resolvido no código:** abaixo de 1024px, um seletor "Seção das configurações" com as seções que o papel vê; escolher troca a seção como antes. A partir de 1024px, a coluna de botões de antes. Antes, a 320, 375 e 390px, a lista de botões rolava dentro de si (543 para 288, 343 e 358 no owner; 427 no admin).
+- **Matriz de permissões abaixo de 768px, resolvido no código:** a matriz mostra um papel por vez. No topo, o seletor "Papel", que começa no primeiro papel editável e marca "(alteração não salva)" no papel com rascunho; abaixo dele, o aviso com os outros papéis que têm alteração não salva. As permissões ficam em cartões por módulo, com o aviso do plano no módulo indisponível, cada uma com a sua caixa e o nome ao lado. "Salvar" fica fixo no pé da área rolável, com os mesmos erros de papel e de célula da tabela. Papel não editável aparece sem "Salvar", com o aviso de que não é editável. A partir de 768px, a tabela de antes. Deixa de ser rolagem aceita abaixo de 768px. De 768 a 1279px, sem a coluna das seções ao lado (ver a navegação das seções), a tabela ocupa a largura do conteúdo: pela conta, os 685px da matriz cabem nos 726 da largura útil a 1024 (os 494 de antes, mais a coluna de 208 e o espaço de 24px). Deixa de ser rolagem aceita a 1024px; medição pendente.
+- **Extrato de comissões abaixo de 768px, resolvido no código:** uma lista de cartões com procedimento, data, profissional (só para quem vê os relatórios), valor cobrado, comissão combinada e valor creditado, com carregamento, vazio (com e sem filtro de profissional) e o total ("Total" ou "Total desta página") num cartão no fim. A partir de 768px, a tabela de antes. De 768 a 1023px, as células e os cabeçalhos da tabela têm 12px de recuo lateral em vez de 16: pela conta, com a coluna do profissional (seis colunas), a tabela perde 48px e passa de 758 para 710, dentro dos 734 do quadro a 768. A partir de 1024px, o recuo de antes. Deixa de ser rolagem aceita a 768px; medição pendente.
+- **Navegação das seções de `/settings`, resolvido no código:** abaixo de 1280px, um seletor "Seção das configurações" com as seções que o papel vê; escolher troca a seção como antes. A partir de 1280px, a coluna de botões de antes. O seletor ia até 1024px na primeira rodada; passou a ir até 1280px para a matriz de permissões caber a 1024 sem a coluna ao lado. Antes, a 320, 375 e 390px, a lista de botões rolava dentro de si (543 para 288, 343 e 358 no owner; 427 no admin).
 - **Navegação de período de `/financial`, resolvido no código:** abaixo de 640px, os quatro controles ficam numa linha que ocupa a largura: "Mês anterior" e "Próximo mês" com 44px, "Ano" com 72px e "Mês" com o resto, 4px entre eles e 6px de recuo interno nos dois seletores. A partir de 640px, "Mês" com 160px e "Ano" com 112px, como antes. Antes, a 320px a navegação quebrava em duas linhas, e a 375 e a 390px "Próximo mês" caía sozinho na segunda. Conta feita numa réplica das classes com a fonte do app, a 288px de largura útil e com toque: o mês mais largo ("Novembro", 81px) cabe nos 116px de "Mês" sem reticências, e "2026" (40px) cabe em "Ano".
 - **Abas de `/rooms` abaixo de 640px, resolvido no código:** as abas ficam só com o nome (o contador some), com 8px de recuo lateral, e dividem a largura. Na mesma réplica, a 288px, as três ocupam 288px sem rolar, com qualquer uma ativa. A partir de 640px, iguais a antes, com o contador. Antes, a 320px, rolavam de lado (325 para 288).
 - **"Ver o que cada papel pode fazer", resolvido no código:** com toque, o link tem 44px de altura (era 200x16); com mouse, continua com a altura do texto.
-- **Equipe de `/settings`, resolvido no código:** a lista de cartões passa a valer abaixo de 1280px (era abaixo de 768px), então a 768 e a 1024px a Equipe fica em cartões, com todas as ações à vista. A partir de 1280px, a tabela junta nome e e-mail na coluna "Usuário", com o e-mail embaixo do nome, em reticências quando passa de 320px e com o endereço inteiro no `title`; as colunas ficam "Usuário", "Papel", "Ativo" e "Ações". Antes, a tabela passava da largura do quadro a 768px (757 para 734 com os dados do banco, 828 para 734 com a resposta ajustada), a 1024px (673 e 690 para 494) e a 1280px (824 para 750 com a resposta ajustada), com botões além da borda. Falta medir se a tabela nova cabe a 1280 e a 1440px com a resposta ajustada.
+- **Equipe de `/settings`, resolvido no código:** a lista de cartões passa a valer abaixo de 1280px (era abaixo de 768px), então a 768 e a 1024px a Equipe fica em cartões, com todas as ações à vista. A partir de 1280px, a tabela junta nome e e-mail na coluna "Usuário", com o e-mail embaixo do nome, em reticências quando passa de 320px e com o endereço inteiro no `title`; as colunas ficam "Usuário", "Papel", "Ativo" e "Ações". No cartão, o nome longo quebra linha, como na tabela, em vez de terminar em reticências; o e-mail continua em reticências, com o endereço inteiro no `title`. Antes, a tabela passava da largura do quadro a 768px (757 para 734 com os dados do banco, 828 para 734 com a resposta ajustada), a 1024px (673 e 690 para 494) e a 1280px (824 para 750 com a resposta ajustada), com botões além da borda. Falta medir se a tabela nova cabe a 1280 e a 1440px com a resposta ajustada.
 - **Planos de `/billing/plans`:** sem mudança no código. A grade já empilha abaixo de 640px; "Assinar" visível em cada plano a 320px falta medir.
 
 ### LUX-269: portal do cliente
@@ -76,7 +76,7 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 ### Para o Gabriel decidir
 
-- **Achado fora do mobile (recepcionista):** em `/procedures`, `/rooms` e `/equipment` a API responde 403 para a recepcionista, e a tela mostra "O servidor não respondeu. Verifique a conexão e tente de novo." com "Tentar novamente", junto dos botões "Novo procedimento", "Nova sala" e "Agendar manutenção". A recepcionista não tem esses itens no menu; chega neles pela URL. Não é quebra de layout e não entra em nenhum dos quatro cards de tela.
+- **Achado fora do mobile (recepcionista), resolvido no código:** em `/procedures`, `/rooms` e `/equipment` a API responde 403 para a recepcionista, e a tela mostrava "O servidor não respondeu. Verifique a conexão e tente de novo." com "Tentar novamente", junto dos botões "Novo procedimento", "Nova sala" e "Agendar manutenção". Agora a página confere a permissão antes de abrir a tela, como em `/professionals`: sem `settings.manage-services`, `/procedures` mostra o título e "Seu perfil não tem acesso à gestão de procedimentos."; sem `resources.manage`, `/rooms` mostra o título e "Seu perfil não tem acesso à gestão de salas e equipamentos.", e `/equipment` cai nela pelo redirecionamento. Nos dois casos, sem chamar a API e sem os botões de criar. Medição pendente.
 
 ## Tour de configuração
 
@@ -248,8 +248,8 @@ O cabeçalho espremido vai de 360 a 480px (título com 4, 19, 34, 58 e 124px a 3
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
 | 320, 375, 768 | owner, admin | Nenhuma. Interruptor "Procedimento ativo" com área de toque de 44x44. | LUX-268 |
-| 320, 375, 768 | professional | Nenhuma de layout. | LUX-268 |
-| 320, 375, 768 | receptionist | Nenhuma de layout. A tela abre em estado de erro (ver "Para o Gabriel decidir"). | LUX-268 |
+| 320, 375, 768 | professional | Sem `settings.manage-services`, que o papel não tem por padrão, a tela de acesso negado (ver "Para o Gabriel decidir"), medição pendente. Com a permissão dada ao papel pela matriz, a tela é a do owner e do admin, com o interruptor "Procedimento ativo"; a medição de antes registrou só "nenhuma quebra de layout", sem dizer se a tela abriu com dados, então esse caso também fica com a medição pendente. | LUX-268 |
+| 320, 375, 768 | receptionist | Nenhuma de layout. A tela abria em estado de erro; resolvido no código, com a tela de acesso negado (ver "Para o Gabriel decidir"), medição pendente. | LUX-268 |
 
 ### `/professionals`
 
@@ -264,11 +264,10 @@ O cabeçalho espremido vai de 360 a 480px (título com 4, 19, 34, 58 e 124px a 3
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional | Abas "Salas", "Equipamentos" e "Manutenções" rolavam de lado (325 para 288); resolvido no código, só com o nome e dividindo a largura, medição pendente (ver o resumo da LUX-268). Interruptor "Sala ativa" com área de toque de 44x44 (o profissional não vê). | LUX-268 |
+| 320 | owner, admin | Abas "Salas", "Equipamentos" e "Manutenções" rolavam de lado (325 para 288); resolvido no código, só com o nome e dividindo a largura, medição pendente (ver o resumo da LUX-268). Interruptor "Sala ativa" com área de toque de 44x44. | LUX-268 |
 | 375, 768 | owner, admin | Nenhuma. | LUX-268 |
-| 375, 768 | professional | Nenhuma. | LUX-268 |
-| 320 | receptionist | Abas rolavam de lado (297 para 288); resolvido no código, medição pendente. A tela abre em estado de erro (ver "Para o Gabriel decidir"). | LUX-268 |
-| 375, 768 | receptionist | Nenhuma de layout; estado de erro. | LUX-268 |
+| 320, 375, 768 | professional | Sem `resources.manage`, que o papel não tem por padrão, a tela de acesso negado (ver "Para o Gabriel decidir"), medição pendente. Com a permissão dada ao papel pela matriz, a tela é a do owner e do admin, com o interruptor "Sala ativa"; esse caso também fica com a medição pendente. | LUX-268 |
+| 320, 375, 768 | receptionist | Abas rolavam de lado a 320 (297 para 288) e a tela abria em estado de erro; resolvido no código, com a tela de acesso negado no lugar das abas (ver "Para o Gabriel decidir"), medição pendente. | LUX-268 |
 
 ### `/equipment`
 
@@ -276,12 +275,11 @@ Redireciona para `/rooms?tab=equipment`; medida na aba de equipamentos.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional | Abas rolavam de lado (325 para 288); resolvido no código, medição pendente. Interruptor "Equipamento ativo" com área de toque de 44x44 (o profissional não vê). | LUX-268 |
+| 320 | owner, admin | Abas rolavam de lado (325 para 288); resolvido no código, medição pendente. Interruptor "Equipamento ativo" com área de toque de 44x44. | LUX-268 |
 | 375 | owner, admin | Nenhuma. | LUX-268 |
 | 768 | owner, admin | Nenhuma. A tabela de equipamentos rola dentro do próprio quadro (883 para 734), rolagem aceita; ver "Rolagens horizontais aceitas". | LUX-268 |
-| 375, 768 | professional | Nenhuma. | LUX-268 |
-| 320 | receptionist | Abas rolavam de lado (297 para 288); resolvido no código, medição pendente. Estado de erro (ver "Para o Gabriel decidir"). | LUX-268 |
-| 375, 768 | receptionist | Nenhuma de layout; estado de erro. | LUX-268 |
+| 320, 375, 768 | professional | Sem `resources.manage`, que o papel não tem por padrão, a tela de acesso negado de `/rooms` (ver "Para o Gabriel decidir"), medição pendente. Com a permissão dada ao papel pela matriz, a tela é a do owner e do admin, com o interruptor "Equipamento ativo"; esse caso também fica com a medição pendente. | LUX-268 |
+| 320, 375, 768 | receptionist | Abas rolavam de lado a 320 (297 para 288) e a tela abria em estado de erro; resolvido no código, com a tela de acesso negado de `/rooms` (ver "Para o Gabriel decidir"), medição pendente. | LUX-268 |
 
 ### `/financial`
 
@@ -289,7 +287,7 @@ Redireciona para `/rooms?tab=equipment`; medida na aba de equipamentos.
 |---|---|---|---|
 | 320 | owner, admin | Navegação de período quebrava em duas linhas e a tabela do extrato rolava dentro do quadro (758 para 286); resolvido no código, com a navegação numa linha e o extrato em cartões, medição pendente (ver o resumo da LUX-268). Seletores "Mês", "Ano" e "Filtrar por profissional" com 44px. | LUX-268 |
 | 375 | owner, admin | Navegação de período quebrava em duas linhas, com "Próximo mês" sozinho na segunda (também a 390), e a tabela rolava dentro do quadro (758 para 341); resolvido no código, medição pendente. | LUX-268 |
-| 768 | owner, admin | Nenhuma. Tabela rola dentro do quadro (758 para 734), rolagem aceita. | LUX-268 |
+| 768 | owner, admin | Tabela rolava dentro do quadro (758 para 734); resolvido no código, com 12px de recuo nas células de 768 a 1023px (ver o resumo da LUX-268), medição pendente. | LUX-268 |
 | 320 | professional | Navegação de período quebrava em duas linhas e a tabela rolava dentro do quadro (625 para 286); resolvido no código, com a navegação numa linha e o extrato em cartões, medição pendente. Seletores "Mês" e "Ano" com 44px. | LUX-268 |
 | 375 | professional | Navegação de período quebrava em duas linhas, com "Próximo mês" sozinho na segunda, e a tabela rolava dentro do quadro (625 para 341); resolvido no código, medição pendente. | LUX-268 |
 | 768 | professional | Nenhuma. | LUX-268 |
@@ -388,9 +386,7 @@ O topo e a navegação do portal não têm quebra nas seis rotas: com toque, o l
 
 | Onde | Larguras | Motivo |
 |---|---|---|
-| `/financial`, tabela do extrato de comissões | 768 | Abaixo de 768px o extrato é uma lista de cartões (LUX-268). A partir de 768px fica a tabela, que com a coluna do profissional passava do quadro a 768 (758 para 734, medição de antes da LUX-268) e rola dentro dele, com o resto da página parado. |
 | `/rooms?tab=equipment`, tabela de equipamentos | 768 | Tabela de seis colunas (nome, modelo, número de série, sala, sessões, ocupação); rola dentro do próprio quadro. |
-| `/settings?section=permissions`, matriz de permissões | 1024 | Abaixo de 768px a matriz mostra um papel por vez (LUX-268). A partir de 768px fica a tabela de papéis: a 768 cabe; a 1024, com a navegação das seções ao lado, rolava dentro do quadro (685 para 494, medição de antes da LUX-268), com o resto da página parado. |
 
 Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não entram como aceitas: ficam com o card da tela.
 

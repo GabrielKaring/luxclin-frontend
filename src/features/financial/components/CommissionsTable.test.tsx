@@ -66,3 +66,18 @@ describe("CommissionsTable em cartões", () => {
     expect(screen.getAllByText(message)).toHaveLength(2);
   });
 });
+
+describe("CommissionsTable na tabela", () => {
+  it("de md a lg todas as células e cabeçalhos do extrato, inclusive o total, usam o recuo lateral menor", () => {
+    render(<CommissionsTable commissions={COMMISSIONS} showProfessional isLoading={false} />);
+
+    const table = screen.getByRole("table", { name: "Comissões do período" });
+    const cells = within(table).getAllByRole("columnheader");
+    cells.push(...within(table).getAllByRole("rowheader"), ...within(table).getAllByRole("cell"));
+
+    expect(cells.length).toBeGreaterThan(6);
+    for (const cell of cells) {
+      expect(cell).toHaveClass("md:max-lg:px-3");
+    }
+  });
+});

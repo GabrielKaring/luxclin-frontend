@@ -56,7 +56,7 @@ export function UserCard(props: Readonly<UserRowProps>) {
     <li className="space-y-2 px-4 py-3.5 text-body-sm">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{user.name}</p>
+          <p className="font-medium break-words">{user.name}</p>
           <p title={user.email} className="truncate text-neutral-600">
             {user.email}
           </p>

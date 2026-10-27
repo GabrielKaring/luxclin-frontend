@@ -101,9 +101,11 @@ que servem ao servidor e ao cliente, e `useCan(chave)` e `useCanAny(chaves)` par
 lidos do `PermissionsProvider` que o layout privado monta com as permissões do `/me`
 (`src/shared/providers/permissions-provider.tsx`). O menu lateral decide cada item por permissão:
 cada entrada de `nav-config.ts` declara as permissões que a liberam, e qualquer uma basta. Painel,
-agenda, financeiro, recomendações, profissionais, pacientes e prontuário seguem a mesma regra, sem
-flag de papel recebida por prop. No painel, em recomendações, em profissionais, em pacientes e no
-prontuário, a página server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com
+agenda, financeiro, recomendações, profissionais, procedimentos, salas, pacientes e prontuário seguem
+a mesma regra, sem flag de papel recebida por prop. No painel, em recomendações, em profissionais, em
+procedimentos (`settings.manage-services`), em salas e equipamentos (`resources.manage`, que vale
+também para `/equipment`, um redirecionamento para `/rooms`), em pacientes e no prontuário, a página
+server escolhe a tela com `can()` ou `canAny()` (o painel da clínica com
 `dashboard.view` vence o do profissional, que pede `appointments.view-own`); agenda e financeiro
 decidem dentro do client component. Em todas, cada ação dentro do client component pergunta ao
 `useCan` ou ao `useCanAny`. Na agenda, criar, editar e fazer check-in são permissões separadas (`appointments.create`,
