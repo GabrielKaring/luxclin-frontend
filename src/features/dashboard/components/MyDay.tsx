@@ -43,6 +43,7 @@ const SKELETON_ROWS = [0, 1, 2];
 interface MyDayProps {
   greeting: string;
   today: string;
+  professionalId: string;
   timeZone?: string;
 }
 
@@ -60,13 +61,13 @@ function EmptyDay() {
   );
 }
 
-export function MyDay({ greeting, today, timeZone }: Readonly<MyDayProps>) {
+export function MyDay({ greeting, today, professionalId, timeZone }: Readonly<MyDayProps>) {
   const now = useTickingNow(REFRESH_IN_MS);
   const hydrated = useHydrated();
   const dateLabel = hydrated ? todayLabel(timeZone, now) : today;
   const { data, isPending, isFetching, isError, error, refetch } = useAgenda(
     calendarDate(now, timeZone),
-    undefined,
+    professionalId,
     undefined,
     undefined,
     { refetchInterval: REFRESH_IN_MS, refetchOnWindowFocus: "always" },

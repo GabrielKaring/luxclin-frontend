@@ -40,11 +40,13 @@ describe("shell do painel da clínica", () => {
     [["appointments.view-own"], "Meu dia"],
     [["dashboard.view", "appointments.view-own"], "Dashboard"],
     [["dashboard.view"], "Dashboard"],
-  ])("com as permissões %j chama o item do painel de %s no menu", (permissions, label) => {
+  ])("com as permissões %j chama o item do painel de %s no menu e o marca como página atual em /dashboard", (permissions, label) => {
     renderLayout(permissions);
 
     const sidebar = within(screen.getByRole("complementary"));
 
-    expect(sidebar.getByRole("link", { name: label })).toHaveAttribute("href", "/dashboard");
+    const item = sidebar.getByRole("link", { name: label });
+    expect(item).toHaveAttribute("href", "/dashboard");
+    expect(item).toHaveAttribute("aria-current", "page");
   });
 });

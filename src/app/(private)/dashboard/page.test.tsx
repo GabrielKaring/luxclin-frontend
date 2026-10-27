@@ -46,13 +46,14 @@ function signedIn(permissions: string[]) {
 
 async function renderDashboard(permissions: string[]) {
   signedIn(permissions);
-  mockFetch([
+  const calls = mockFetch([
     { path: "/api/proxy/api/v1/dashboard/professional", body: { data: { today: TODAY, upcoming: [], month: MONTH } } },
     { path: "/api/proxy/api/v1/dashboard/activity", body: { data: [] } },
     { path: "/api/proxy/api/v1/dashboard", body: { data: { today: TODAY, month: MONTH, inactive_resources: [] } } },
     { path: "/api/proxy/api/v1/appointments?", body: { data: [] } },
   ]);
   renderWithProviders(await DashboardPage(), { permissions });
+  return calls;
 }
 
 beforeEach(() => requireSession.mockReset());
@@ -63,6 +64,15 @@ describe("página inicial", () => {
 
     expect(await screen.findByText("Nenhum atendimento seu hoje.")).toBeInTheDocument();
     expect(screen.queryByText("Agendamentos hoje")).not.toBeInTheDocument();
+  });
+
+  it("pede ao Meu dia só os agendamentos do usuário logado, mesmo quando ele pode ver a agenda inteira", async () => {
+    const calls = await renderDashboard(["appointments.view-own", "appointments.view-all"]);
+
+    expect(await screen.findByText("Nenhum atendimento seu hoje.")).toBeInTheDocument();
+    const agendaUrls = calls.filter(({ url }) => url.includes("/api/proxy/api/v1/appointments?")).map(({ url }) => url);
+    expect(agendaUrls.length).toBeGreaterThan(0);
+    expect(agendaUrls.every((url) => new URL(url, "http://localhost").searchParams.get("professional_id") === "u1")).toBe(true);
   });
 
   it("mantém o painel da clínica a quem vê o dashboard, mesmo com acesso aos próprios agendamentos", async () => {

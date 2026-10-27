@@ -67,7 +67,7 @@ const PROFESSIONAL = ["appointments.view-own", "appointments.check-in", "medical
 function renderMyDay(permissions: string[] = PROFESSIONAL) {
   return renderWithProviders(
     <ClinicBillingProvider billing={{ canManage: false, contactName: "Emiliano" }}>
-      <MyDay greeting="Bom dia, Ana" today="Terça, 27 de outubro" timeZone={TIME_ZONE} />
+      <MyDay greeting="Bom dia, Ana" today="Terça, 27 de outubro" professionalId="p1" timeZone={TIME_ZONE} />
     </ClinicBillingProvider>,
     { permissions },
   );
@@ -293,7 +293,7 @@ describe("Meu dia", () => {
 
     render(
       <QueryClientProvider client={client}>
-        <MyDay greeting="Bom dia, Ana" today="Terça, 27 de outubro" timeZone={TIME_ZONE} />
+        <MyDay greeting="Bom dia, Ana" today="Terça, 27 de outubro" professionalId="p1" timeZone={TIME_ZONE} />
       </QueryClientProvider>,
     );
 

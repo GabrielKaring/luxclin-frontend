@@ -23,8 +23,15 @@ export default async function DashboardPage() {
     );
   }
 
-  if (can(user?.permissions, "appointments.view-own")) {
-    return <MyDay greeting={greeting} today={today} timeZone={timeZone} />;
+  if (user && can(user.permissions, "appointments.view-own")) {
+    return (
+      <MyDay
+        greeting={greeting}
+        today={today}
+        professionalId={user.id}
+        timeZone={timeZone}
+      />
+    );
   }
 
   return (
