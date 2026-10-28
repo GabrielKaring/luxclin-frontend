@@ -60,18 +60,36 @@ export interface MonthComparison {
   delta_percent: number | null;
 }
 
+export interface NoShowComparison {
+  period: string;
+  count: number;
+  amount: number | null;
+  delta_percent: number | null;
+}
+
+export interface MonthNoShow {
+  count: number;
+  amount: number | null;
+  comparison: NoShowComparison | null;
+}
+
 export interface ClinicMonth extends DashboardMonth {
   comparison: MonthComparison | null;
   conflicts_blocked: number | null;
+  no_show: MonthNoShow | null;
 }
 
 export interface ProfessionalToday extends DashboardToday {
   commission_amount: number | null;
 }
 
+export interface ProfessionalMonth extends DashboardMonth {
+  commission_amount: number | null;
+}
+
 export interface ProfessionalDashboard {
   today: ProfessionalToday;
-  month: DashboardMonth;
+  month: ProfessionalMonth;
 }
 
 export type ClinicResourceType = "room" | "equipment" | "procedure";

@@ -8,7 +8,7 @@ import { AGENDA_AND_CHART_GRID, ClinicKpiTop, KPI_MORE_GRID } from "./ClinicKpiL
 
 const SUPPORT_CARDS = [0, 1, 2];
 const MORE_FINANCIAL_CARDS = 2;
-const MORE_CONFLICTS_CARDS = 1;
+const MORE_OPERATIONAL_CARDS = 2;
 const ROWS = [0, 1, 2];
 
 interface ClinicPanelSkeletonProps {
@@ -43,7 +43,7 @@ export function ClinicPanelSkeleton({ usesCommission }: Readonly<ClinicPanelSkel
   const showsAgenda = useCan("appointments.view-all");
   const commissionCards = usesCommission ? 1 : 0;
   const financialCards = showsFinancial ? MORE_FINANCIAL_CARDS + commissionCards : 0;
-  const moreCards = MORE_CONFLICTS_CARDS + financialCards;
+  const moreCards = MORE_OPERATIONAL_CARDS + financialCards;
 
   return (
     <output className="block">

@@ -1,7 +1,7 @@
 "use client";
 
 import { percentDelta } from "../lib/indicators";
-import { conflictsKpi, operationalKpis } from "../lib/kpis";
+import { conflictsKpi, noShowKpi, operationalKpis } from "../lib/kpis";
 import { type FinancialKpi, useFinancialKpis } from "../hooks/useFinancialKpis";
 import type { ClinicDashboard } from "@/shared/types/dashboard";
 import { LuxRetryButton, LuxStatCard, LuxStatCardSkeleton } from "@/shared/ui";
@@ -60,6 +60,12 @@ function FinancialTop(props: Readonly<ClinicKpisProps>) {
   );
 }
 
+function NoShowKpi({ data }: Readonly<{ data: ClinicDashboard }>) {
+  const noShow = noShowKpi(data.month);
+
+  return noShow && <Kpi kpi={noShow} />;
+}
+
 function ConflictsKpi({ data }: Readonly<{ data: ClinicDashboard }>) {
   const conflicts = conflictsKpi(data.month);
 
@@ -67,10 +73,11 @@ function ConflictsKpi({ data }: Readonly<{ data: ClinicDashboard }>) {
 }
 
 function OperationalMore({ data }: Readonly<{ data: ClinicDashboard }>) {
-  if (!conflictsKpi(data.month)) return null;
+  if (!noShowKpi(data.month) && !conflictsKpi(data.month)) return null;
 
   return (
     <ClinicKpiMore>
+      <NoShowKpi data={data} />
       <ConflictsKpi data={data} />
     </ClinicKpiMore>
   );
@@ -88,6 +95,7 @@ function FinancialMore(props: Readonly<ClinicKpisProps>) {
         <Kpi kpi={procedures} />
         <LuxStatCardSkeleton />
         {props.usesCommission && <LuxStatCardSkeleton />}
+        <NoShowKpi data={props.data} />
         <ConflictsKpi data={props.data} />
       </ClinicKpiMore>
     );
@@ -98,6 +106,7 @@ function FinancialMore(props: Readonly<ClinicKpisProps>) {
       <Kpi kpi={procedures} />
       <Kpi kpi={financial.monthly} />
       {financial.commissions && <Kpi kpi={financial.commissions} />}
+      <NoShowKpi data={props.data} />
       <ConflictsKpi data={props.data} />
     </ClinicKpiMore>
   );

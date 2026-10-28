@@ -43,13 +43,16 @@ function visit(id: string, status: string, startsAt: string, patient: string) {
   };
 }
 
-function professionalDashboard(commission: Record<string, unknown> = {}): FakeRoute {
+function professionalDashboard(
+  commission: Record<string, unknown> = {},
+  monthCommission: Record<string, unknown> = {},
+): FakeRoute {
   return {
     path: "/api/proxy/api/v1/dashboard/professional",
     body: {
       data: {
         today: { date: "2026-10-27", total: 0, by_status: {}, comparison: null, occupancy: null, revenue: null, ...commission },
-        month: { period: "2026-10", procedures_completed: 17, comparison: null },
+        month: { period: "2026-10", procedures_completed: 17, comparison: null, ...monthCommission },
       },
     },
   };
@@ -197,6 +200,19 @@ describe("Meu dia", () => {
     renderMyDay();
 
     expect((await screen.findByText("em comissão hoje")).closest("p")).toHaveTextContent(shown);
+  });
+
+  it.each([
+    ["1250.00", "outubro de 2026 · Comissão do mês até agora: R$ 1.250,00"],
+    ["0.00", "outubro de 2026 · Comissão do mês até agora: R$ 0,00"],
+    [null, "outubro de 2026"],
+  ])("com comissão do mês %p o cartão de procedimentos no mês mostra %p", async (amount, shown) => {
+    mockFetch([agenda([]), professionalDashboard({}, { commission_amount: amount })]);
+
+    renderMyDay();
+
+    const card = (await screen.findByText("Procedimentos no mês")).parentElement!;
+    expect(within(card).getByText(shown)).toBeInTheDocument();
   });
 
   it("reserva o lugar do valor da comissão enquanto os indicadores carregam", async () => {

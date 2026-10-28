@@ -13,9 +13,9 @@ describe("ClinicPanelSkeleton", () => {
   });
 
   it.each([
-    [["appointments.view-all"], 1],
-    [["financial.view-reports", "appointments.view-all"], 4],
-  ])("com as permissões %j reserva %i cards em Outros indicadores, incluindo o de conflitos evitados", (permissions, cards) => {
+    [["appointments.view-all"], 2],
+    [["financial.view-reports", "appointments.view-all"], 5],
+  ])("com as permissões %j reserva %i cards em Outros indicadores, incluindo os de faltas no mês e de conflitos evitados", (permissions, cards) => {
     renderWithProviders(<ClinicPanelSkeleton usesCommission />, { permissions });
 
     const moreGrid = screen.getByText("Outros indicadores").nextElementSibling;
