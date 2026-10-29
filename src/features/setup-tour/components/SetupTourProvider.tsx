@@ -46,8 +46,7 @@ export function SetupTourProvider({ permissions, features, tourCompletedAt, chil
   return (
     <SetupTourContext.Provider value={launcher}>
       {children}
-      {viewsClinic &&
-        slot &&
+      {slot &&
         createPortal(<SetupStepProgress setupKey={slot.setupKey} tourKeys={slot.tourKeys} guide={guide} />, slot.element)}
     </SetupTourContext.Provider>
   );

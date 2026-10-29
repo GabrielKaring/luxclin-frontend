@@ -105,13 +105,12 @@ function describe(href: TourHref, permissions: readonly string[] | undefined, fe
 }
 
 const SETUP_PERMISSIONS: Partial<Record<TourHref, readonly PermissionKey[]>> = {
-  "/settings": ["settings.view-clinic"],
   "/patients": ["patients.create"],
   "/appointments": ["appointments.view-all", "appointments.create"],
 };
 
 function setupKey(href: TourHref, permissions: readonly string[] | undefined): SetupStepKey | undefined {
-  const required = SETUP_PERMISSIONS[href] ?? [];
+  const required: PermissionKey[] = ["settings.view-clinic", ...(SETUP_PERMISSIONS[href] ?? [])];
   if (!required.every((key) => can(permissions, key))) return undefined;
 
   return SETUP_KEYS[href];
@@ -120,7 +119,7 @@ function setupKey(href: TourHref, permissions: readonly string[] | undefined): S
 const HELP_STEP: TourStep = {
   target: HELP_TARGET,
   title: "Ajuda",
-  description: "Este é o fim do tour. Reabra quando quiser por aqui.",
+  description: "Você pode refazer este tour quando quiser em Configurações > Ajuda.",
 };
 
 export function tourSteps(

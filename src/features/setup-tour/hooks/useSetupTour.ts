@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { driver, type Driver, type DriveStep, type PopoverDOM } from "driver.js";
 import type { NavFeatures } from "@/shared/ui";
 import type { SetupStepKey } from "../lib/setupGuide";
-import { MENU_TARGET, tourSteps, type TourStep } from "../lib/steps";
+import { HELP_TARGET, MENU_TARGET, tourSteps, type TourStep } from "../lib/steps";
 
 interface ProgressSlot {
   element: HTMLElement;
@@ -24,6 +24,8 @@ function renderedTarget(target: string): Element | undefined {
 }
 
 function stepElement(target: string): () => Element {
+  if (target === HELP_TARGET) return () => renderedTarget(target) as Element;
+
   return () => (renderedTarget(target) ?? renderedTarget(MENU_TARGET)) as Element;
 }
 

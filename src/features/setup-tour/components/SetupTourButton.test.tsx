@@ -141,6 +141,23 @@ describe("SetupTourButton", () => {
     );
   });
 
+  it("sem o botão do topo, mostra o último passo centralizado na tela, sem cair no menu", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderLayout();
+    expect(document.querySelector('[data-tour="help"]')).toBeNull();
+
+    openFromPage();
+    await waitForStep("Configurações");
+    await user.click(button("Prosseguir"));
+    await waitForStep("Pacientes");
+    await user.click(button("Prosseguir"));
+    await waitForStep("Dashboard");
+    await user.click(button("Prosseguir"));
+    await waitForStep("Ajuda");
+
+    await waitFor(() => expect(document.getElementById("driver-dummy-element")).toHaveClass("driver-active-element"));
+  });
+
   it("reabre um único tour, do primeiro passo, quando a página abre o tour de novo no meio dele", async () => {
     const user = userEvent.setup({ delay: null });
     renderLayout();
