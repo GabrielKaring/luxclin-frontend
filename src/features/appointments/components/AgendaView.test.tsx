@@ -449,3 +449,34 @@ describe("AgendaView, chips de filtro com contador", () => {
     consoleError.mockRestore();
   });
 });
+
+describe("AgendaView, mês sem agendamentos", () => {
+  async function showEmptyMonth(permissions: string[], viewer = RECEPTION) {
+    mockFetch([
+      { path: "/api/v1/appointments?", body: { data: [] } },
+      { path: "/api/v1/professionals", body: { data: [] } },
+    ]);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={viewer} />, { permissions });
+    await user.click(await screen.findByRole("button", { name: "Mês" }));
+    const message = await screen.findByText("Nenhum agendamento neste mês.");
+    return { user, emptyState: message.parentElement as HTMLElement };
+  }
+
+  it("com appointments.create oferece Novo agendamento no estado vazio, que abre a gaveta de novo agendamento", async () => {
+    const { user, emptyState } = await showEmptyMonth(["appointments.create", "professionals.view"]);
+
+    await user.click(within(emptyState).getByRole("button", { name: /Novo agendamento/ }));
+
+    expect(await screen.findByRole("dialog", { name: "Novo agendamento" })).toBeInTheDocument();
+  });
+
+  it.each([
+    { who: "sem appointments.create", permissions: ["professionals.view"], viewer: RECEPTION },
+    { who: "na agenda própria do profissional", permissions: ["appointments.view-own", "appointments.create"], viewer: { id: "p1", name: "Dra. Bia" } },
+  ])("$who mostra o estado vazio sem Novo agendamento", async ({ permissions, viewer }) => {
+    const { emptyState } = await showEmptyMonth(permissions, viewer);
+
+    expect(within(emptyState).queryByRole("button")).not.toBeInTheDocument();
+  });
+});

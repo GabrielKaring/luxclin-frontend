@@ -1,14 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
 import { CARD_FRAME, LuxStatusIcon, appointmentStatusTone } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { calendarDate, dayOfMonth, formatTime, weekdayLabel } from "@/shared/lib/datetime";
+import { dayOfMonth, formatTime, weekdayLabel } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
+import { useAppointmentsByDay } from "../hooks/useAppointmentsByDay";
 import { fullDate } from "../lib/labels";
 
 const VISIBLE_PER_DAY = 3;
+
+function moreLabel(hidden: number): string {
+  return `+${hidden} ${hidden === 1 ? "agendamento" : "agendamentos"}`;
+}
 
 interface AgendaMonthGridProps {
   days: string[];
@@ -28,25 +32,11 @@ export function AgendaMonthGrid({
   onSelectAppointment,
 }: Readonly<AgendaMonthGridProps>) {
   const timeZone = useClinicTimezone();
-
-  const byDay = useMemo(() => {
-    const grouped = new Map<string, Appointment[]>();
-    const sorted = [...appointments].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
-
-    for (const appointment of sorted) {
-      const key = calendarDate(appointment.scheduled_at, timeZone);
-      const current = grouped.get(key);
-
-      if (current) current.push(appointment);
-      else grouped.set(key, [appointment]);
-    }
-
-    return grouped;
-  }, [appointments, timeZone]);
+  const byDay = useAppointmentsByDay(appointments);
 
   return (
-    <div className={cn(CARD_FRAME, "overflow-x-auto")}>
-      <div className="grid min-w-180 grid-cols-7">
+    <div className={cn(CARD_FRAME, "hidden md:block")}>
+      <div className="grid grid-cols-7">
         {days.slice(0, 7).map((day) => (
           <div
             key={day}
@@ -65,7 +55,7 @@ export function AgendaMonthGrid({
             <div
               key={day}
               className={cn(
-                "min-h-28 space-y-1 border-b border-neutral-100 p-1.5",
+                "@container min-h-28 space-y-1 border-b border-neutral-100 p-1.5",
                 index % 7 !== 0 && "border-l",
                 outside && "bg-neutral-50",
               )}
@@ -113,10 +103,19 @@ export function AgendaMonthGrid({
               {hidden > 0 && (
                 <button
                   type="button"
+                  aria-label={moreLabel(hidden)}
                   onClick={() => onSelectDay(day)}
-                  className="px-1 text-body-sm text-action hover:underline"
+                  className="whitespace-nowrap px-1 text-body-sm text-action hover:underline"
                 >
-                  +{hidden} {hidden === 1 ? "agendamento" : "agendamentos"}
+                  <span aria-hidden className={hidden < 10 ? "@[7.5rem]:hidden" : "@[8.5rem]:hidden"}>
+                    +{hidden}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={cn("hidden", hidden < 10 ? "@[7.5rem]:inline" : "@[8.5rem]:inline")}
+                  >
+                    {moreLabel(hidden)}
+                  </span>
                 </button>
               )}
             </div>

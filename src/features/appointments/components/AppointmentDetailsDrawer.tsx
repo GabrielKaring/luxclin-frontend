@@ -133,25 +133,27 @@ export function AppointmentDetailsDrawer({
       subtitle={formatRange(appointment, timeZone)}
       footerGrid
       footer={
-        <AppointmentDetailsActions
-          status={appointment.status}
-          sessionHref={showSession ? sessionHref : undefined}
-          showCheckIn={showCheckIn}
-          showEdit={showEdit}
-          showConfirm={showConfirm}
-          showReschedule={showReschedule}
-          showCancel={showCancel}
-          showNoShow={showNoShow}
-          confirming={confirm.isPending}
-          checkingIn={checkIn.isPending}
-          onEdit={() => onEdit?.(appointment)}
-          onConfirm={handleConfirm}
-          onReschedule={() => onReschedule?.(appointment)}
-          onCheckIn={handleCheckIn}
-          onNoShow={() => setMarkingNoShow(true)}
-          onCancel={() => setCancelling(true)}
-          onClose={() => onOpenChange(false)}
-        />
+        !cancelling && (
+          <AppointmentDetailsActions
+            status={appointment.status}
+            sessionHref={showSession ? sessionHref : undefined}
+            showCheckIn={showCheckIn}
+            showEdit={showEdit}
+            showConfirm={showConfirm}
+            showReschedule={showReschedule}
+            showCancel={showCancel}
+            showNoShow={showNoShow}
+            confirming={confirm.isPending}
+            checkingIn={checkIn.isPending}
+            onEdit={() => onEdit?.(appointment)}
+            onConfirm={handleConfirm}
+            onReschedule={() => onReschedule?.(appointment)}
+            onCheckIn={handleCheckIn}
+            onNoShow={() => setMarkingNoShow(true)}
+            onCancel={() => setCancelling(true)}
+            onClose={() => onOpenChange(false)}
+          />
+        )
       }
     >
       <div className="flex items-center gap-2">
