@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, CreditCard, KeyRound, ShieldCheck, Users } from "lucide-react";
+import { Building2, CreditCard, HelpCircle, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
@@ -10,6 +10,7 @@ export const SETTINGS_SECTIONS = [
   { id: "permissions", label: "Permissões", icon: KeyRound },
   { id: "subscription", label: "Assinatura", icon: CreditCard },
   { id: "security", label: "Segurança", icon: ShieldCheck },
+  { id: "help", label: "Ajuda", icon: HelpCircle },
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];

@@ -5,9 +5,10 @@ import { api } from "@/shared/api";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { normalizeSetupGuide, type SetupGuide } from "../lib/setupGuide";
 
-export function useSetupGuide() {
+export function useSetupGuide(enabled: boolean) {
   return useQuery<SetupGuide>({
     queryKey: ["clinic-setup-guide"],
+    enabled,
     queryFn: async () => {
       const response = await api("/api/proxy/api/v1/clinic/setup-guide");
       if (!response.ok) {

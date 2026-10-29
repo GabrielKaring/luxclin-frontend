@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
@@ -13,7 +13,7 @@ const SAVE_PREFERENCES = "/api/proxy/api/v1/onboarding/preferences";
 
 async function chooseTime(user: ReturnType<typeof userEvent.setup>, label: string, time: string) {
   await user.click(screen.getByRole("combobox", { name: label }));
-  await user.click(await screen.findByRole("option", { name: time }));
+  await user.click(within(await screen.findByRole("listbox")).getByRole("option", { name: time }));
 }
 
 beforeAll(() => {
@@ -35,7 +35,7 @@ beforeEach(() => {
 describe("passo de preferências", () => {
   it("enviado sem horários leva o foco à abertura e marca os dois horários como inválidos, descritos pelo próprio erro", async () => {
     const calls = mockFetch([{ method: "POST", path: SAVE_PREFERENCES, body: {} }]);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<PreferencesStep />);
 
     await user.click(screen.getByRole("button", { name: "Concluir cadastro" }));
@@ -52,7 +52,7 @@ describe("passo de preferências", () => {
 
   it("fechamento antes da abertura leva o foco ao fechamento e não envia", async () => {
     const calls = mockFetch([{ method: "POST", path: SAVE_PREFERENCES, body: {} }]);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<PreferencesStep />);
 
     await chooseTime(user, "Abre às", "18:00");
@@ -76,7 +76,7 @@ describe("passo de preferências", () => {
         body: { code: "INTERNAL_ERROR", message: "Erro interno no servidor." },
       },
     ]);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<PreferencesStep />);
 
     await chooseTime(user, "Abre às", "08:00");

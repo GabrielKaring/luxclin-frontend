@@ -10,6 +10,7 @@ import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordFor
 import { EmailAccessSection } from "@/features/auth/components/EmailAccessSection";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
 import { SubscriptionSummary } from "@/features/billing/components/SubscriptionSummary";
+import { SetupTourHelpSection } from "@/features/setup-tour/components/SetupTourHelpSection";
 import { PermissionMatrixSection } from "@/features/team-permissions/components/PermissionMatrixSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { can } from "@/shared/lib/can";
@@ -80,6 +81,7 @@ function sectionsFor({ permissions, billing, access, plan }: CurrentUser) {
     sections.subscription = <SubscriptionSummary access={access} plan={plan} />;
   }
   sections.security = securitySection;
+  sections.help = <SetupTourHelpSection />;
 
   return sections;
 }
