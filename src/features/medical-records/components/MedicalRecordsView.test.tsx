@@ -60,6 +60,63 @@ function servePatientRecord() {
   ]);
 }
 
+function serveRecordWithCounters() {
+  mockFetch([
+    { path: "/api/v1/clients/c1/summary", body: { data: summary } },
+    { path: "/api/v1/clients/c1/timeline", body: { data: [], meta: { current_page: 1, last_page: 1, total: 7 } } },
+    { path: "/api/v1/privacy/requests/clients/c1", body: { data: [{ id: "r1" }, { id: "r2" }] } },
+    { path: "/api/v1/clients/c1/", status: 404, body: {} },
+    { path: "/api/v1/clients/c1", body: { data: patient } },
+  ]);
+}
+
+const OWNER_PERMISSIONS = [...PROFESSIONAL_PERMISSIONS, "financial.view-reports", "privacy.manage"];
+
+describe("seletor de seção do prontuário", () => {
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.setPointerCapture ??= () => {};
+    Element.prototype.releasePointerCapture ??= () => {};
+    Element.prototype.scrollIntoView ??= () => {};
+  });
+
+  it.each([
+    ["com preço e privacidade", OWNER_PERMISSIONS, ["Histórico7", "Anotações clínicas", "Antes & depois", "Documentos", "Financeiro", "LGPD2"]],
+    ["sem ver preço", [...PROFESSIONAL_PERMISSIONS, "privacy.manage"], ["Histórico7", "Anotações clínicas", "Antes & depois", "Documentos", "LGPD2"]],
+    ["sem gerenciar privacidade", [...PROFESSIONAL_PERMISSIONS, "financial.view-reports"], ["Histórico7", "Anotações clínicas", "Antes & depois", "Documentos", "Financeiro"]],
+  ])("%s, lista só as seções do papel, com os contadores do histórico e das solicitações", async (_role, permissions, expected) => {
+    serveRecordWithCounters();
+    const user = userEvent.setup();
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="" />, { permissions });
+    await screen.findByRole("tab", { name: /^Histórico\s*7$/ });
+    if (expected.includes("LGPD2")) await screen.findByRole("tab", { name: /^LGPD\s*2$/ });
+
+    await user.click(screen.getByRole("combobox", { name: "Seção do prontuário" }));
+
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(expected);
+  });
+
+  it("escolher a seção no seletor troca o painel e a aba, e trocar pela aba atualiza o seletor", async () => {
+    serveRecordWithCounters();
+    const user = userEvent.setup();
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="" />, { permissions: OWNER_PERMISSIONS });
+    const selector = await screen.findByRole("combobox", { name: "Seção do prontuário" });
+
+    await user.click(selector);
+    await user.click(await screen.findByRole("option", { name: "Documentos" }));
+
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Documentos");
+    expect(screen.getByRole("tab", { name: "Documentos" })).toHaveAttribute("aria-selected", "true");
+
+    await user.click(screen.getByRole("tab", { name: "Antes & depois" }));
+
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Antes & depois");
+    expect(selector).toHaveTextContent("Antes & depois");
+  });
+});
+
 describe("MedicalRecordsView", () => {
   it("não mostra a aba Financeiro nem o investimento total a quem não vê preço", async () => {
     servePatientRecord();

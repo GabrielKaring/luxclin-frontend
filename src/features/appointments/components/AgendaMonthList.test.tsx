@@ -45,6 +45,30 @@ describe("AgendaMonthList", () => {
     expect(screen.queryByText("Davi Dezembro")).not.toBeInTheDocument();
   });
 
+  it("o cartão do agendamento aberto com lembrete não enviado mostra o aviso, e o cartão sem esse lembrete não", () => {
+    const withoutReminder = appointment({ id: "ok", patient_name: "Olga Avisada", scheduled_at: "2026-11-10T12:00:00Z" });
+    const reminderFailed = appointment({
+      id: "failed",
+      status: "scheduled",
+      patient_name: "Fabio Sem Aviso",
+      scheduled_at: "2026-11-10T14:00:00Z",
+      reminder: { status: "not_sent", reason: "quota_exhausted" },
+    });
+
+    renderWithProviders(
+      <AgendaMonthList
+        days={["2026-11-10"]}
+        month="2026-11"
+        today="2026-11-10"
+        appointments={[withoutReminder, reminderFailed]}
+        onSelectAppointment={jest.fn()}
+      />,
+    );
+
+    expect(within(screen.getByRole("button", { name: /Fabio Sem Aviso/ })).getByText("Lembrete não enviado")).toBeInTheDocument();
+    expect(within(screen.getByRole("button", { name: /Olga Avisada/ })).queryByText("Lembrete não enviado")).not.toBeInTheDocument();
+  });
+
   it("abre os detalhes do agendamento tocado", async () => {
     const onSelectAppointment = renderNovember();
 

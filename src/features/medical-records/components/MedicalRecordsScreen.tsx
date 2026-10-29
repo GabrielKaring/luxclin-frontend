@@ -35,7 +35,7 @@ function BackToPatient({ patientId }: Readonly<{ patientId: string }>) {
   return (
     <Link
       href={`/patients/${patientId}`}
-      className="mb-6 inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
+      className="mb-6 inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800 pointer-coarse:min-h-11"
     >
       <ArrowLeft className="size-4" />
       Voltar para o paciente

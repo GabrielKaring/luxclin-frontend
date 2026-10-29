@@ -71,14 +71,16 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
 
   return (
     <section className={CARD_FRAME}>
-      <header className="flex flex-wrap items-center gap-2 border-b border-neutral-200 px-5 py-4">
-        <ShieldCheck className="size-5 text-primary-600" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-h3">Solicitações LGPD</h2>
-          <p className="text-caption">
-            Exportação (portabilidade) e exclusão (anonimização), solicitadas pelo titular ou
-            registradas pela clínica.
-          </p>
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-200 px-5 py-4">
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-2">
+          <ShieldCheck className="size-5 shrink-0 text-primary-600" />
+          <div className="min-w-0">
+            <h2 className="text-h3">Solicitações LGPD</h2>
+            <p className="text-caption">
+              Exportação (portabilidade) e exclusão (anonimização), solicitadas pelo titular ou
+              registradas pela clínica.
+            </p>
+          </div>
         </div>
         <Button
           size="sm"
@@ -117,9 +119,12 @@ export function PrivacyRequestsSection({ patientId }: Readonly<Props>) {
             const isExporting = exportRequest.isPending && exportRequest.variables === request.id;
 
             return (
-              <li key={request.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex items-center gap-2">
+              <li
+                key={request.id}
+                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-medium">
                       {PRIVACY_REQUEST_TYPE_LABELS[request.type]}
                     </span>

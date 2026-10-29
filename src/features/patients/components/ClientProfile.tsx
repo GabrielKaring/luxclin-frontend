@@ -181,7 +181,7 @@ function BackToPatients() {
   return (
     <Link
       href="/patients"
-      className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
+      className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800 pointer-coarse:min-h-11"
     >
       <ArrowLeft className="size-4" />
       Voltar para pacientes

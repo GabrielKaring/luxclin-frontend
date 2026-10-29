@@ -91,7 +91,8 @@ export function ClientsPage() {
           <div className="relative w-full sm:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-500 pointer-events-none" />
             <Input
-              placeholder="Buscar por nome, CPF ou telefone..."
+              aria-label="Buscar paciente por nome, CPF ou telefone"
+              placeholder="Nome, CPF ou telefone"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"

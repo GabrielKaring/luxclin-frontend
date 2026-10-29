@@ -59,7 +59,7 @@ describe("ClientsPage", () => {
     renderWithProviders(<ClientsPage />, { permissions: ["patients.create", "patients.view"] });
     await screen.findByRole("button", { name: /Cadastrar paciente/ });
 
-    await userEvent.type(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone..."), "Zuleica");
+    await userEvent.type(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" }), "Zuleica");
 
     expect(await screen.findByText("Nenhum paciente corresponde a “Zuleica”.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cadastrar paciente/ })).not.toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("ClientsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
 
     expect(await screen.findByRole("button", { name: /Cadastrar paciente/ })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone...")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" })).toHaveValue("");
   });
 
   it("só com o filtro de situação, a lista vazia cita o filtro, e Limpar filtros volta a Todos e ao primeiro uso", async () => {
@@ -92,7 +92,7 @@ describe("ClientsPage", () => {
     await screen.findByRole("button", { name: /Cadastrar paciente/ });
 
     await userEvent.click(screen.getByRole("button", { name: "Inativos" }));
-    await userEvent.type(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone..."), "Zuleica");
+    await userEvent.type(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" }), "Zuleica");
 
     expect(await screen.findByText("Nenhum paciente corresponde a “Zuleica”.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Limpar busca" })).not.toBeInTheDocument();
@@ -100,7 +100,7 @@ describe("ClientsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
     expect(await screen.findByRole("button", { name: /Cadastrar paciente/ })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone...")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
   });
 
