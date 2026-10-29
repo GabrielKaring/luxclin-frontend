@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { NewAppointmentDrawer, type AppointmentPrefill } from "./NewAppointmentDrawer";
 
@@ -229,8 +229,275 @@ describe("NewAppointmentDrawer", () => {
     await user.click(screen.getByRole("button", { name: "Selecionar horário 16:30" }));
 
     expect(screen.getByLabelText("Data *")).toHaveValue("08/10/2026");
-    expect(await screen.findByRole("combobox", { name: "Horário *" })).toHaveTextContent("16:30");
+    const slots = await screen.findByRole("group", { name: "Horário *" });
+    expect(within(slots).getByRole("button", { name: "16:30" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByText("Laser 1 está reservado das 15:00 às 16:00.")).not.toBeInTheDocument();
+  });
+
+  describe("horário", () => {
+    const emptyPage = { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } };
+
+    function serveSlots(slotRoutes: FakeRoute[], extra: FakeRoute[] = []) {
+      return mockFetch([
+        ...extra,
+        ...slotRoutes,
+        { path: "/api/v1/procedures/x1/professionals", body: { data: [{ id: "p1", name: "Dra. Bia" }] } },
+        { path: "/api/v1/procedures/x1/rooms", body: { data: [{ id: "r1", name: "Sala 1" }] } },
+        { path: "/api/v1/clients?", body: emptyPage },
+        { path: "/api/v1/procedures?", body: emptyPage },
+      ]);
+    }
+
+    function slotGroup() {
+      return screen.findByRole("group", { name: "Horário *" });
+    }
+
+    async function chooseRoom(user: ReturnType<typeof userEvent.setup>) {
+      const roomSelect = await screen.findByRole("combobox", { name: "Sala *" });
+      await waitFor(() => expect(roomSelect).toBeEnabled());
+      await user.click(roomSelect);
+      await user.click(await screen.findByRole("option", { name: "Sala 1" }));
+    }
+
+    it("os campos seguem a ordem paciente, procedimento, profissional, sala, data e horário", async () => {
+      serveSlots([{ path: "/api/v1/appointments/availability?", body: { data: [] } }]);
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} />);
+
+      await screen.findByRole("button", { name: "Paciente *" });
+      const labels = screen
+        .getAllByText(/^(Paciente|Procedimento|Profissional|Sala|Data|Horário) \*$/)
+        .map((label) => label.textContent);
+
+      expect(labels).toEqual(["Paciente *", "Procedimento *", "Profissional *", "Sala *", "Data *", "Horário *"]);
+    });
+
+    it("sem procedimento, profissional e data pede os campos que faltam e não oferece horário para digitar", async () => {
+      const calls = serveSlots([{ path: "/api/v1/appointments/availability?", body: { data: [] } }]);
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} />);
+
+      expect(
+        await screen.findByText("Escolha procedimento, profissional e data para ver os horários livres."),
+      ).toBeInTheDocument();
+      expect(document.querySelector("input[type=time]")).toBeNull();
+      expect(screen.queryByRole("group", { name: "Horário *" })).not.toBeInTheDocument();
+      expect(calls.some((call) => call.url.includes("/availability?"))).toBe(false);
+    });
+
+    it("enquanto os horários carregam mostra o carregamento e, sem horário livre, sugere escolher outra data", async () => {
+      serveSlots([{ path: "/api/v1/appointments/availability?", body: { data: [] } }]);
+      const served = globalThis.fetch;
+      let release!: () => void;
+      const answer = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes("/availability?")) await answer;
+        return served(input, init);
+      }) as typeof fetch;
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+      expect(await screen.findByText("Carregando horários")).toBeInTheDocument();
+      expect(screen.queryByText("Nenhum horário livre neste dia.")).not.toBeInTheDocument();
+
+      act(() => release());
+
+      expect(await screen.findByText("Nenhum horário livre neste dia.")).toBeInTheDocument();
+      expect(screen.getByText("Escolha outra data para ver outros horários.")).toBeInTheDocument();
+      expect(screen.queryByText("Carregando horários")).not.toBeInTheDocument();
+    });
+
+    it("quando os horários não carregam oferece nova tentativa que refaz a consulta e o horário digitado como alternativa", async () => {
+      serveSlots([{ path: "/api/v1/appointments/availability?", status: 500, body: { message: "falhou" } }]);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+      expect(await screen.findByText("Não foi possível carregar os horários.")).toBeInTheDocument();
+      expect(screen.getByLabelText("Horário *")).toHaveAttribute("type", "time");
+
+      serveSlots([{ path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T18:00:00Z"] } }]);
+      await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+      expect(within(await slotGroup()).getByRole("button", { name: "15:00" })).toBeInTheDocument();
+      expect(screen.queryByText("Não foi possível carregar os horários.")).not.toBeInTheDocument();
+    });
+
+    it("tocar num horário livre o seleciona e o agendamento é enviado nesse horário", async () => {
+      serveSlots(
+        [{ path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T18:00:00Z", "2026-10-07T19:30:00Z"] } }],
+        [{ method: "POST", path: "/api/v1/appointments", status: 201, body: { data: { id: "a1" } } }],
+      );
+      const onOpenChange = jest.fn();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={onOpenChange} prefill={prefill} />);
+
+      await chooseRoom(user);
+      const slots = await slotGroup();
+      await user.click(within(slots).getByRole("button", { name: "16:30" }));
+
+      expect(within(slots).getByRole("button", { name: "16:30" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(slots).getByRole("button", { name: "15:00" })).toHaveAttribute("aria-pressed", "false");
+
+      await user.click(screen.getByRole("button", { name: /Confirmar agendamento/ }));
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      const posted = jest
+        .mocked(globalThis.fetch)
+        .mock.calls.filter(([, init]) => init?.method === "POST")
+        .map(([, init]) => JSON.parse(String(init?.body)) as { starts_at: string });
+      expect(posted.map((body) => new Date(body.starts_at).toISOString())).toEqual(["2026-10-07T19:30:00.000Z"]);
+    });
+
+    it("o horário vindo da agenda chega selecionado depois do carregamento e a grade anda pelas setas e seleciona com Enter", async () => {
+      serveSlots([
+        {
+          path: "/api/v1/appointments/availability?",
+          body: { data: ["2026-10-07T18:00:00Z", "2026-10-07T19:00:00Z", "2026-10-07T19:30:00Z"] },
+        },
+      ]);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+      const slots = await slotGroup();
+      const prefilled = within(slots).getByRole("button", { name: "15:00" });
+      const next = within(slots).getByRole("button", { name: "16:00" });
+      expect(prefilled).toHaveAttribute("aria-pressed", "true");
+      expect(prefilled).toHaveAttribute("tabindex", "0");
+      expect(next).toHaveAttribute("tabindex", "-1");
+
+      act(() => prefilled.focus());
+      await user.keyboard("{ArrowRight}");
+      expect(next).toHaveFocus();
+      await user.keyboard("{Enter}");
+
+      expect(next).toHaveAttribute("aria-pressed", "true");
+      expect(prefilled).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("depois de andar pelas setas, sair com Tab e voltar com Shift+Tab devolve o foco ao último horário focado", async () => {
+      serveSlots([
+        {
+          path: "/api/v1/appointments/availability?",
+          body: { data: ["2026-10-07T18:00:00Z", "2026-10-07T19:00:00Z", "2026-10-07T19:30:00Z"] },
+        },
+      ]);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+      const slots = await slotGroup();
+      const prefilled = within(slots).getByRole("button", { name: "15:00" });
+      const next = within(slots).getByRole("button", { name: "16:00" });
+      act(() => prefilled.focus());
+      await user.keyboard("{ArrowRight}");
+
+      expect(next).toHaveAttribute("tabindex", "0");
+      expect(prefilled).toHaveAttribute("tabindex", "-1");
+
+      await user.tab();
+      expect(slots).not.toContainElement(document.activeElement as HTMLElement);
+      await user.tab({ shift: true });
+
+      expect(next).toHaveFocus();
+      expect(prefilled).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("depois de criar com sucesso, reabrir o mesmo dia refaz a consulta e o horário agendado não aparece livre", async () => {
+      let created = false;
+      serveSlots(
+        [
+          {
+            path: "/api/v1/appointments/availability?",
+            body: () => ({ data: created ? ["2026-10-07T19:30:00Z"] : ["2026-10-07T18:00:00Z", "2026-10-07T19:30:00Z"] }),
+          },
+        ],
+        [
+          {
+            method: "POST",
+            path: "/api/v1/appointments",
+            status: 201,
+            body: () => {
+              created = true;
+              return { data: { id: "a1" } };
+            },
+          },
+        ],
+      );
+      let reopen!: () => void;
+      function ReopenableDrawer() {
+        const [open, setOpen] = useState(true);
+        reopen = () => setOpen(true);
+        return <NewAppointmentDrawer open={open} onOpenChange={setOpen} prefill={prefill} />;
+      }
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const { client } = renderWithProviders(<ReopenableDrawer />);
+      client.setDefaultOptions({ queries: { retry: false, staleTime: 60_000 } });
+
+      await chooseRoom(user);
+      expect(within(await slotGroup()).getByRole("button", { name: "15:00" })).toHaveAttribute("aria-pressed", "true");
+      await user.click(screen.getByRole("button", { name: /Confirmar agendamento/ }));
+      await waitFor(() => expect(screen.queryByText("Novo agendamento")).not.toBeInTheDocument());
+
+      act(() => reopen());
+
+      const slots = await slotGroup();
+      await waitFor(() => expect(within(slots).queryByRole("button", { name: "15:00" })).not.toBeInTheDocument());
+      expect(within(slots).getByRole("button", { name: "16:30" })).toBeInTheDocument();
+    });
+
+    it("trocar a data limpa o horário que não está livre no novo dia e o envio acusa o horário obrigatório", async () => {
+      const calls = serveSlots([
+        { path: "date=2026-10-08", body: { data: ["2026-10-08T19:30:00Z"] } },
+        { path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T18:00:00Z"] } },
+      ]);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+      expect(within(await slotGroup()).getByRole("button", { name: "15:00" })).toHaveAttribute("aria-pressed", "true");
+
+      const date = screen.getByLabelText("Data *");
+      await user.clear(date);
+      await user.type(date, "08102026");
+      expect(await screen.findByRole("button", { name: "16:30" })).toHaveAttribute("aria-pressed", "false");
+      await user.click(screen.getByRole("button", { name: /Confirmar agendamento/ }));
+
+      expect(await screen.findByText("Informe o horário")).toBeInTheDocument();
+      expect(calls.some((call) => call.method === "POST")).toBe(false);
+    });
+
+    it("no conflito ao criar a grade é recarregada e o horário que ficou ocupado sai da lista", async () => {
+      let conflicted = false;
+      serveSlots(
+        [
+          {
+            path: "/api/v1/appointments/availability?",
+            body: () => ({
+              data: conflicted ? ["2026-10-07T19:30:00Z"] : ["2026-10-07T18:00:00Z", "2026-10-07T19:30:00Z"],
+            }),
+          },
+        ],
+        [
+          {
+            method: "POST",
+            path: "/api/v1/appointments",
+            status: 409,
+            body: () => {
+              conflicted = true;
+              return { error: true, code: "RESOURCE_CONFLICT", conflict: "room", message: "Sala ocupada.", suggestions: [] };
+            },
+          },
+        ],
+      );
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<NewAppointmentDrawer open onOpenChange={jest.fn()} prefill={prefill} />);
+
+      await chooseRoom(user);
+      const slots = await slotGroup();
+      expect(within(slots).getByRole("button", { name: "15:00" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Confirmar agendamento/ }));
+
+      expect(await screen.findByText("Sala ocupada.")).toBeInTheDocument();
+      await waitFor(() => expect(within(slots).queryByRole("button", { name: "15:00" })).not.toBeInTheDocument());
+      expect(within(slots).getByRole("button", { name: "16:30" })).toBeInTheDocument();
+    });
   });
 
   describe("reaberta com o conteúdo anterior ainda montado pela animação de saída", () => {
@@ -281,6 +548,31 @@ describe("NewAppointmentDrawer", () => {
       await waitFor(() => expect(screen.getByLabelText("Data *")).toHaveValue(""));
       expect(screen.getByLabelText("Observações")).toHaveValue("");
       expect(screen.getByRole("button", { name: "Paciente *" })).not.toHaveTextContent("Ana Lima");
+    });
+
+    it("com horário fora da lista já em cache, o horário é limpo e o envio acusa o horário obrigatório", async () => {
+      const emptyPage = { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } };
+      const calls = mockFetch([
+        { path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T18:00:00Z"] } },
+        { path: "/api/v1/procedures/x1/professionals", body: { data: [{ id: "p1", name: "Dra. Bia" }] } },
+        { path: "/api/v1/procedures/x1/rooms", body: { data: [] } },
+        { path: "/api/v1/clients?", body: emptyPage },
+        { path: "/api/v1/procedures?", body: emptyPage },
+      ]);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderWithProviders(<ReopenableDrawer />);
+      const slotGroup = () => screen.findByRole("group", { name: "Horário *" });
+
+      expect(within(await slotGroup()).getByRole("button", { name: "15:00" })).toHaveAttribute("aria-pressed", "true");
+      act(() => show({ open: false, prefill }));
+      act(() => show({ open: true, prefill: { ...prefill, time: "14:00" } }));
+
+      expect(within(await slotGroup()).getByRole("button", { name: "15:00" })).toHaveAttribute("aria-pressed", "false");
+      await user.click(screen.getByRole("button", { name: /Confirmar agendamento/ }));
+
+      expect(await screen.findByText("Informe o horário")).toBeInTheDocument();
+      expect(calls.filter((call) => call.url.includes("/availability?"))).toHaveLength(1);
+      expect(calls.some((call) => call.method === "POST")).toBe(false);
     });
   });
 });

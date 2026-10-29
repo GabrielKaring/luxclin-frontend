@@ -89,6 +89,21 @@ describe("EditAppointmentDrawer", () => {
     expect(screen.queryByText("Escolha hoje ou uma data futura.")).not.toBeInTheDocument();
   });
 
+  it("ao editar, o horário atual aparece selecionado na grade mesmo fora dos horários livres devolvidos", async () => {
+    mockFetch([
+      { path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T14:00:00Z"] } },
+      { path: "/api/v1/procedures/x1/professionals", body: { data: [{ id: "p1", name: "Dra. Bia" }] } },
+      { path: "/api/v1/procedures/x1/rooms", body: { data: [{ id: "r1", name: "Sala 1" }] } },
+      { path: "/api/v1/procedures?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
+    ]);
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    const slots = await screen.findByRole("group", { name: "Horário *" });
+
+    expect(within(slots).getByRole("button", { name: "10:00" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(slots).getByRole("button", { name: "11:00" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it.each([
     {
       caso: "sala ocupada com a reserva que bloqueia",
