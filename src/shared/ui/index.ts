@@ -130,6 +130,7 @@ export { AuthLayout } from "./layout/AuthLayout";
 export type { AuthLayoutProps } from "./layout/AuthLayout";
 export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";
+export { RouteContent } from "./layout/RouteContent";
 export { Sidebar } from "./layout/AppLayout/Sidebar";
 export { TopBar } from "./layout/AppLayout/TopBar";
 export { NavLink } from "./layout/AppLayout/NavLink";
