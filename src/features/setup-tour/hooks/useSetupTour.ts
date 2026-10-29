@@ -60,7 +60,7 @@ export function useSetupTour(
 
   useEffect(() => () => tour.current?.destroy(), []);
 
-  function start() {
+  const start = useCallback(() => {
     const steps = tourSteps(permissions, features);
     const tourKeys = steps.flatMap((step) => (step.setupKey ? [step.setupKey] : []));
 
@@ -96,7 +96,7 @@ export function useSetupTour(
       },
     });
     tour.current.drive();
-  }
+  }, [permissions, features]);
 
   const refresh = useCallback(() => tour.current?.refresh(), []);
 

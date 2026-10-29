@@ -5,6 +5,7 @@ import { AppLayout } from "@/shared/ui";
 import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { SetupTourButton } from "./SetupTourButton";
+import { SetupTourProvider, useSetupTourLauncher } from "./SetupTourProvider";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
 
@@ -22,14 +23,30 @@ function guide(completedAt: string | null, pending: string[]): FakeRoute {
   };
 }
 
-const FINISHED_GUIDE = guide("2026-10-08T14:03:12.000000Z", []);
+const COMPLETED_AT = "2026-10-08T14:03:12.000000Z";
+const FINISHED_GUIDE = guide(COMPLETED_AT, []);
 
-function renderLayout(permissions = PERMISSIONS) {
-  renderWithProviders(
-    <AppLayout permissions={permissions} help={<SetupTourButton permissions={permissions} tourCompletedAt="2026-10-08T14:03:12.000000Z" />}>
-      <p>conteúdo</p>
-    </AppLayout>,
+function PageTourLauncher() {
+  const { start } = useSetupTourLauncher();
+  return (
+    <button type="button" onClick={start}>
+      Abrir o tour pela página
+    </button>
   );
+}
+
+function renderLayout(permissions = PERMISSIONS, tourCompletedAt: string | null = COMPLETED_AT) {
+  renderWithProviders(
+    <SetupTourProvider permissions={permissions} tourCompletedAt={tourCompletedAt}>
+      <AppLayout permissions={permissions} help={<SetupTourButton />}>
+        <PageTourLauncher />
+      </AppLayout>
+    </SetupTourProvider>,
+  );
+}
+
+function openFromPage() {
+  fireEvent.click(button("Abrir o tour pela página"));
 }
 
 function popoverTitle() {
@@ -76,11 +93,12 @@ afterEach(() => {
 });
 
 describe("SetupTourButton", () => {
-  it("abre o tour pelo Ajuda e navega com Prosseguir e Voltar até Concluir, sem deixar o overlay", async () => {
+  it("abre o tour pelo botão do topo e navega com Prosseguir e Voltar até Concluir, sem deixar o overlay", async () => {
+    mockFetch([guide(null, ["patients"])]);
     const user = userEvent.setup({ delay: null });
-    renderLayout();
+    renderLayout(WITH_CLINIC);
 
-    await user.click(button("Ajuda"));
+    await user.click(await screen.findByRole("button", { name: /Configure sua clínica/ }));
 
     await waitForStep("Configurações");
     expect(screen.getByRole("link", { name: /Configurações/ })).toHaveAttribute("aria-expanded", "true");
@@ -98,7 +116,7 @@ describe("SetupTourButton", () => {
     await waitForStep("Dashboard");
     await user.click(button("Prosseguir"));
     await waitForStep("Ajuda");
-    expect(button("Ajuda")).toHaveAttribute("aria-expanded", "true");
+    expect(helpButton()).toHaveAttribute("aria-expanded", "true");
 
     await user.click(button("Concluir"));
     await waitFor(() => expect(tourClosed()).toBe(true));
@@ -110,7 +128,7 @@ describe("SetupTourButton", () => {
     const sidebar = screen.getByRole("complementary");
     sidebar.style.display = "none";
 
-    await user.click(button("Ajuda"));
+    openFromPage();
     await waitForStep("Configurações");
     expect(button("Abrir menu")).toHaveClass("driver-active-element");
 
@@ -123,16 +141,16 @@ describe("SetupTourButton", () => {
     );
   });
 
-  it("reabre um único tour quando o Ajuda é clicado de novo", async () => {
+  it("reabre um único tour, do primeiro passo, quando a página abre o tour de novo no meio dele", async () => {
     const user = userEvent.setup({ delay: null });
     renderLayout();
 
-    await user.click(button("Ajuda"));
+    openFromPage();
     await waitForStep("Configurações");
     await user.click(button("Prosseguir"));
     await waitForStep("Pacientes");
 
-    fireEvent.click(button("Ajuda"));
+    openFromPage();
 
     await waitForStep("Configurações");
     expect(document.querySelectorAll(".driver-popover")).toHaveLength(1);
@@ -140,13 +158,13 @@ describe("SetupTourButton", () => {
 
   describe("progresso da clínica", () => {
     it("marca como próximo passo o primeiro pendente com selo entre os passos visíveis e deixa sem selo os demais", async () => {
-      mockFetch([guide(null, ["clinic", "team", "patients", "appointments"])]);
+      mockFetch([guide(null, ["team", "patients", "appointments"])]);
       const user = userEvent.setup({ delay: null });
-      renderLayout();
+      renderLayout(WITH_CLINIC);
 
-      await user.click(helpButton());
+      await user.click(await screen.findByRole("button", { name: /Configure sua clínica/ }));
       await waitForStep("Configurações");
-      expect(badges()).toEqual([]);
+      await waitFor(() => expect(badges()).toEqual(["Concluído"]));
 
       await user.click(button("Prosseguir"));
       await waitForStep("Pacientes");
@@ -161,15 +179,19 @@ describe("SetupTourButton", () => {
       expect(badges()).toEqual([]);
     });
 
-    it("mostra o selo de Configurações a quem vê a clínica, sem a marca de próximo passo quando ele está concluído", async () => {
-      mockFetch([guide(null, ["patients"])]);
+    it("sem ver a clínica, não busca o progresso e nenhum passo mostra selo nem carregando", async () => {
+      const calls = mockFetch([guide(null, ["clinic", "patients"])]);
       const user = userEvent.setup({ delay: null });
-      renderLayout(WITH_CLINIC);
+      renderLayout(PERMISSIONS);
 
-      await user.click(helpButton());
+      openFromPage();
       await waitForStep("Configurações");
+      await user.click(button("Prosseguir"));
+      await waitForStep("Pacientes");
 
-      await waitFor(() => expect(badges()).toEqual(["Concluído"]));
+      expect(badges()).toEqual([]);
+      expect(popover().queryByText("Carregando o progresso")).not.toBeInTheDocument();
+      expect(calls.filter((call) => call.url.includes(SETUP_GUIDE_PATH))).toEqual([]);
     });
 
     it("mostra o selo carregando enquanto o progresso não chega, sem impedir o tour de avançar", async () => {
@@ -177,7 +199,7 @@ describe("SetupTourButton", () => {
       const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
-      await user.click(button("Ajuda"));
+      openFromPage();
       await waitForStep("Configurações");
       await waitFor(() => expect(popover().getByText("Carregando o progresso")).toBeInTheDocument());
 
@@ -190,7 +212,7 @@ describe("SetupTourButton", () => {
       const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
-      await user.click(button("Ajuda"));
+      openFromPage();
       await waitForStep("Configurações");
       await waitFor(() => expect(popover().getByText("Não foi possível carregar o progresso")).toBeInTheDocument());
       expect(badges()).toEqual([]);
@@ -210,7 +232,7 @@ describe("SetupTourButton", () => {
       const user = userEvent.setup({ delay: null });
       renderLayout(WITH_CLINIC);
 
-      await user.click(button("Ajuda"));
+      openFromPage();
       await waitForStep("Configurações");
       await waitFor(() => expect(popover().getByText("Não foi possível carregar o progresso")).toBeInTheDocument());
       expect(popover().queryByText(TERMINAL_MESSAGE)).not.toBeInTheDocument();
@@ -299,9 +321,8 @@ describe("SetupTourButton", () => {
       it("acompanha o Ajuda no recorte do overlay quando ele cresce com o progresso chegando durante o tour", async () => {
         let release: (response: Response) => void = () => undefined;
         globalThis.fetch = jest.fn(() => new Promise<Response>((resolve) => (release = resolve))) as typeof fetch;
-        renderLayout(WITH_CLINIC);
+        renderLayout(WITH_CLINIC, null);
 
-        fireEvent.click(button("Ajuda"));
         await waitForStep("Configurações");
         next();
         await waitForStep("Pacientes");
@@ -328,17 +349,9 @@ describe("SetupTourButton", () => {
       });
     });
 
-    it("destaca o Ajuda como Configure sua clínica enquanto a configuração não termina", async () => {
-      mockFetch([guide(null, ["patients"])]);
-      renderLayout();
-
-      expect(await screen.findByRole("button", { name: /Configure sua clínica/ })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Ajuda" })).not.toBeInTheDocument();
-    });
-
     it("abaixo de 375px tira o texto só da vista, mantendo o nome acessível e o ponto sem encolher", async () => {
       mockFetch([guide(null, ["patients"])]);
-      renderLayout();
+      renderLayout(WITH_CLINIC);
 
       const help = await screen.findByRole("button", { name: /Configure sua clínica/ });
       const label = within(help).getByText("Configure sua clínica");

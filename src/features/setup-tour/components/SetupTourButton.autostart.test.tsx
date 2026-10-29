@@ -3,12 +3,17 @@ import type { FakeRoute, FetchCall } from "../../../../tests/support/fetch";
 jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
 
 const PERMISSIONS = ["patients.view", "dashboard.view"];
+const WITH_CLINIC = ["settings.view-clinic", ...PERMISSIONS];
 const COMPLETED_AT = "2026-10-08T14:03:12.000000Z";
 const COMPLETE_PATH = "/api/v1/me/setup-tour/complete";
 
 const FINISHED_GUIDE: FakeRoute = {
   path: "/api/v1/clinic/setup-guide",
   body: { data: { completed_at: COMPLETED_AT, steps: [] } },
+};
+const PENDING_GUIDE: FakeRoute = {
+  path: "/api/v1/clinic/setup-guide",
+  body: { data: { completed_at: null, steps: [] } },
 };
 const COMPLETE_OK: FakeRoute = {
   method: "POST",
@@ -25,12 +30,25 @@ const COMPLETE_THROTTLED: FakeRoute = {
 type Rtl = typeof import("@testing-library/react");
 
 let rtl: Rtl;
-let mount: (tourCompletedAt: string | null) => ReturnType<Rtl["render"]>;
+let mount: (tourCompletedAt: string | null, permissions?: string[]) => ReturnType<Rtl["render"]>;
 let calls: FetchCall[];
 
 async function load(routes: FakeRoute[]) {
   const support = await import("../../../../tests/support/fetch");
-  calls = support.mockFetch([FINISHED_GUIDE, ...routes]);
+  calls = support.mockFetch([...routes, FINISHED_GUIDE]);
+}
+
+async function holdGuide() {
+  const support = await import("../../../../tests/support/fetch");
+  support.holdRequests("GET");
+}
+
+function guideCalls() {
+  return calls.filter((call) => call.url.includes("/api/v1/clinic/setup-guide"));
+}
+
+function helpButton() {
+  return document.querySelector<HTMLElement>('button[data-tour="help"]');
 }
 
 function completeCalls() {
@@ -80,11 +98,22 @@ beforeEach(async () => {
   const { renderWithProviders } = await import("../../../../tests/support/render");
   const { AppLayout } = await import("@/shared/ui");
   const { SetupTourButton } = await import("./SetupTourButton");
-  mount = (tourCompletedAt) =>
+  const { SetupTourProvider, useSetupTourLauncher } = await import("./SetupTourProvider");
+  function PageTourLauncher() {
+    const { start } = useSetupTourLauncher();
+    return (
+      <button type="button" onClick={start}>
+        Abrir o tour pela página
+      </button>
+    );
+  }
+  mount = (tourCompletedAt, permissions = PERMISSIONS) =>
     renderWithProviders(
-      <AppLayout permissions={PERMISSIONS} help={<SetupTourButton permissions={PERMISSIONS} tourCompletedAt={tourCompletedAt} />}>
-        <p>conteúdo</p>
-      </AppLayout>,
+      <SetupTourProvider permissions={permissions} tourCompletedAt={tourCompletedAt}>
+        <AppLayout permissions={permissions} help={<SetupTourButton />}>
+          <PageTourLauncher />
+        </AppLayout>
+      </SetupTourProvider>,
     );
 });
 
@@ -128,26 +157,29 @@ describe("SetupTourButton, abertura automática e conclusão do tour", () => {
     expect(completeCalls()).toEqual([]);
   });
 
-  it("não abre sozinho para quem já concluiu o tour, e concluir pelo Ajuda não grava de novo", async () => {
+  it("não abre sozinho para quem já concluiu o tour, e concluir o tour aberto pela página não grava de novo", async () => {
     await load([COMPLETE_OK]);
     mount(COMPLETED_AT);
 
     await afterAutoStartWindow();
     expect(tourClosed()).toBe(true);
 
-    rtl.fireEvent.click(button("Ajuda"));
+    rtl.fireEvent.click(button("Abrir o tour pela página"));
     await finishTour();
     expect(completeCalls()).toEqual([]);
   });
 
-  it("concluir no último passo grava a conclusão uma única vez e fecha, e o Ajuda segue reabrindo o tour", async () => {
+  it("concluir no último passo grava a conclusão uma única vez, tira o botão do topo sem reabrir sozinho, e concluir de novo pela página não grava", async () => {
     await load([COMPLETE_OK]);
     mount(null);
 
     await finishTour();
     await rtl.waitFor(() => expect(completeCalls()).toEqual([{ method: "POST", url: expect.stringContaining(COMPLETE_PATH) }]));
+    await rtl.waitFor(() => expect(helpButton()).toBeNull());
+    await afterAutoStartWindow();
+    expect(tourClosed()).toBe(true);
 
-    rtl.fireEvent.click(button("Ajuda"));
+    rtl.fireEvent.click(button("Abrir o tour pela página"));
     await finishTour();
     expect(completeCalls()).toHaveLength(1);
   });
@@ -179,5 +211,50 @@ describe("SetupTourButton, abertura automática e conclusão do tour", () => {
 
     expect(tourClosed()).toBe(true);
     expect(rtl.screen.queryByText(/Não foi possível|Muitas tentativas/)).not.toBeInTheDocument();
+  });
+});
+
+describe("SetupTourButton, quando o botão do topo aparece", () => {
+  it("aparece como Ajuda para quem não concluiu o tour, mesmo sem ver a clínica", async () => {
+    await load([]);
+    mount(null);
+
+    expect(button("Ajuda")).toBe(helpButton());
+  });
+
+  it("aparece como Configure sua clínica com o ponto para quem já concluiu o tour e vê a clínica ainda pendente", async () => {
+    await load([PENDING_GUIDE]);
+    mount(COMPLETED_AT, WITH_CLINIC);
+
+    const help = await rtl.screen.findByRole("button", { name: /Configure sua clínica/ });
+    expect(help).toBe(helpButton());
+    expect(help.querySelector("[aria-hidden].rounded-full")).toBeInTheDocument();
+  });
+
+  it.each([
+    { who: "não vê a clínica, mesmo com a clínica pendente", permissions: PERMISSIONS, routes: [PENDING_GUIDE], fetchesGuide: false },
+    { who: "vê a clínica já configurada", permissions: WITH_CLINIC, routes: [], fetchesGuide: true },
+  ])("não aparece para quem já concluiu o tour e $who", async ({ permissions, routes, fetchesGuide }) => {
+    await load(routes);
+    mount(COMPLETED_AT, permissions);
+
+    if (fetchesGuide) await rtl.waitFor(() => expect(guideCalls()).toHaveLength(1));
+    await afterAutoStartWindow();
+
+    expect(helpButton()).toBeNull();
+    expect(guideCalls()).toHaveLength(fetchesGuide ? 1 : 0);
+  });
+
+  it("não aparece enquanto o progresso da clínica carrega para quem já concluiu o tour", async () => {
+    await load([PENDING_GUIDE]);
+    await holdGuide();
+    mount(COMPLETED_AT, WITH_CLINIC);
+
+    await afterAutoStartWindow();
+
+    expect(jest.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url))).toEqual([
+      expect.stringContaining("/api/v1/clinic/setup-guide"),
+    ]);
+    expect(helpButton()).toBeNull();
   });
 });
