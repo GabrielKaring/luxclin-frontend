@@ -102,18 +102,22 @@ A saída é sempre mais curta que a entrada.
 Na troca de tela, só a entrada anima: o `template.tsx` do painel (`app/(private)`), do portal
 (`app/(client)/portal`) e das telas públicas (`app/(public)`) envolve a tela no `RouteContent`
 (`src/shared/ui/layout/RouteContent/`), um `div` com `data-slot="route-content"` que entra com
-`lux-rise`, `--dur-fast` e `--ease-lux`. Cabeçalho, menu e aviso ficam no layout, fora dele, e não
-animam. O template remonta quando muda o segmento logo abaixo dele, então a entrada acontece entre
-itens do menu, e não ao abrir uma tela dentro do mesmo item (de `/patients` para `/patients/123`).
+`lux-rise`, `--dur-fast` e `--ease-lux`. No painel, o cabeçalho, o menu e o aviso (o `AccessBanner`,
+pelo `notice`) ficam no layout, fora dele, e não animam; no portal, ficam o cabeçalho e o menu. Nas
+telas públicas, o layout é só um fragmento: a moldura de cada tela (o `AuthLayout` ou o contêiner
+`min-h-dvh`) fica dentro da página e entra animada junto com ela. O template remonta quando muda o
+segmento logo abaixo dele, então a entrada acontece entre itens do menu, e não ao abrir uma tela
+dentro do mesmo item (de `/patients` para `/patients/123`).
 Não há animação de saída nem View Transitions: o clique navega na hora. O `fill-mode` é
 `backwards`, para o `transform` sair do `div` quando a entrada termina e ele não prender um
 `position: fixed` de dentro da tela.
 
 Com `prefers-reduced-motion`, tudo vira troca imediata, por três caminhos: entrada e saída de
-gaveta, overlay, diálogo, select e aba, e a entrada de tela, caem para 1ms (`globals.css`); os laços param com `animation: none` (o
-pulso `lux-pulse` do em atendimento e o shimmer `lux-shimmer` do skeleton, que fica liso em
-`neutral-100`); e as transições de cor saem com `motion-reduce:transition-none` (o tingimento do
-bloco e do card de agendamento). O Toaster já desliga as transições dele com a mesma preferência.
+gaveta, overlay, diálogo, select e aba, e a entrada de tela, caem para 1ms (`globals.css`); os
+laços param com `animation: none` (o pulso `lux-pulse` do em atendimento e o shimmer `lux-shimmer`
+do skeleton, que fica liso em `neutral-100`); e as transições de cor saem com
+`motion-reduce:transition-none` (o tingimento do bloco e do card de agendamento). O Toaster já
+desliga as transições dele com a mesma preferência.
 
 **Tema.** Só o claro. O provider força `forcedTheme="light"`, e com o sistema operacional em modo
 escuro o `<html>` recebe `light` e `color-scheme: light`. Um `dark:` escrito em componente não
