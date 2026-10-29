@@ -335,12 +335,17 @@
   animation: lux-rise var(--dur-fast) var(--ease-lux) both;
 }
 
+[data-slot="route-content"] {
+  animation: lux-rise var(--dur-fast) var(--ease-lux) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot="sheet-content"][data-state],
   [data-slot="overlay"][data-state],
   [data-slot="dialog-content"][data-state],
   [data-slot="select-content"][data-state],
-  [data-slot="tabs-content"][data-state="active"] {
+  [data-slot="tabs-content"][data-state="active"],
+  [data-slot="route-content"] {
     animation-duration: 1ms;
   }
 }
