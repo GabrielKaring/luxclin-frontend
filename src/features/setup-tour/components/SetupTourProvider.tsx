@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { can } from "@/shared/lib/can";
 import type { NavFeatures } from "@/shared/ui";
 import { useAutoStartSetupTour } from "../hooks/useAutoStartSetupTour";
@@ -35,8 +36,17 @@ export function SetupTourProvider({ permissions, features, tourCompletedAt, chil
   const viewsClinic = can(permissions, "settings.view-clinic");
   const guide = useSetupGuide(viewsClinic);
   const setupPending = guide.data?.completed_at === null;
+  const { refetch: refetchGuide } = guide;
+  const pathname = usePathname();
+  const visitedPath = useRef(pathname);
 
-  const helpVisible = tourPending || setupPending;
+  useEffect(() => {
+    if (visitedPath.current === pathname) return;
+    visitedPath.current = pathname;
+    if (setupPending) void refetchGuide();
+  }, [pathname, setupPending, refetchGuide]);
+
+  const helpVisible = tourPending || setupPending || (viewsClinic && guide.isError);
   const launcher = useMemo(() => ({ start, helpVisible, setupPending }), [start, helpVisible, setupPending]);
 
   useEffect(() => {

@@ -245,6 +245,18 @@ describe("SetupTourButton, quando o botão do topo aparece", () => {
     expect(guideCalls()).toHaveLength(fetchesGuide ? 1 : 0);
   });
 
+  it.each([
+    { status: 500, code: "INTERNAL_ERROR" },
+    { status: 403, code: "FORBIDDEN" },
+  ])("aparece como Ajuda, sem Configure sua clínica, para quem já concluiu o tour e vê a clínica quando o progresso falha com $status", async ({ status, code }) => {
+    await load([{ path: "/api/v1/clinic/setup-guide", status, body: { error: true, code } }]);
+    mount(COMPLETED_AT, WITH_CLINIC);
+
+    const help = await rtl.screen.findByRole("button", { name: "Ajuda" }, { timeout: 3000 });
+    expect(help).toBe(helpButton());
+    expect(rtl.screen.queryByText("Configure sua clínica")).not.toBeInTheDocument();
+  });
+
   it("não aparece enquanto o progresso da clínica carrega para quem já concluiu o tour", async () => {
     await load([PENDING_GUIDE]);
     await holdGuide();

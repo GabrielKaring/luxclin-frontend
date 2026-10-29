@@ -83,6 +83,7 @@ export function useSetupTour(
 
   const end = useCallback((active: Driver | null) => {
     active?.destroy();
+    if (tour.current === active) tour.current = null;
     setSlot(null);
     setHighlighted(false);
     drawerInUse.current = false;

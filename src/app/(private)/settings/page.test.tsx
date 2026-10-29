@@ -151,6 +151,7 @@ describe("Configurações, seção Ajuda", () => {
 
     expect(await screen.findByRole("button", { name: "Ajuda" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "Refazer o tour" })).toBeInTheDocument();
+    expect(screen.getByText("O tour mostra as áreas que você acessa e o que dá para fazer em cada uma.")).toBeInTheDocument();
   });
 
   it("refazer o tour abre, no primeiro passo, o tour com as áreas do papel", async () => {

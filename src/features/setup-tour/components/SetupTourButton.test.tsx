@@ -1,13 +1,14 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TERMINAL_MESSAGE } from "@/shared/lib/http-error";
 import { AppLayout } from "@/shared/ui";
 import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
-import { renderWithProviders } from "../../../../tests/support/render";
+import { createTestQueryClient, queryWrapper, renderWithProviders } from "../../../../tests/support/render";
 import { SetupTourButton } from "./SetupTourButton";
 import { SetupTourProvider, useSetupTourLauncher } from "./SetupTourProvider";
 
-jest.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+let mockPathname = "/dashboard";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
 
 jest.setTimeout(15000);
 
@@ -85,6 +86,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  mockPathname = "/dashboard";
   mockFetch([FINISHED_GUIDE]);
 });
 
@@ -171,6 +173,53 @@ describe("SetupTourButton", () => {
 
     await waitForStep("Configurações");
     expect(document.querySelectorAll(".driver-popover")).toHaveLength(1);
+  });
+
+  describe("progresso da clínica ao trocar de tela", () => {
+    function renderNavigable(permissions: string[]) {
+      const layout = () => (
+        <SetupTourProvider permissions={permissions} tourCompletedAt={COMPLETED_AT}>
+          <AppLayout permissions={permissions} help={<SetupTourButton />}>
+            <PageTourLauncher />
+          </AppLayout>
+        </SetupTourProvider>
+      );
+      const view = render(layout(), { wrapper: queryWrapper(createTestQueryClient()) });
+      return (pathname: string) => {
+        mockPathname = pathname;
+        view.rerender(layout());
+      };
+    }
+
+    function guideCalls(calls: { url: string }[]) {
+      return calls.filter((call) => call.url.includes(SETUP_GUIDE_PATH));
+    }
+
+    it("com a clínica pendente, busca o progresso de novo e tira o Configure sua clínica quando ele volta concluído", async () => {
+      const answers = [guide(null, ["patients"]).body, FINISHED_GUIDE.body];
+      const calls = mockFetch([{ path: SETUP_GUIDE_PATH, body: () => answers.shift() ?? FINISHED_GUIDE.body }]);
+      const navigate = renderNavigable(WITH_CLINIC);
+      await screen.findByText("Configure sua clínica");
+
+      navigate("/patients");
+
+      await waitFor(() => expect(screen.queryByText("Configure sua clínica")).not.toBeInTheDocument());
+      expect(guideCalls(calls)).toHaveLength(2);
+    });
+
+    it.each([
+      { who: "a clínica já está configurada", permissions: WITH_CLINIC, route: FINISHED_GUIDE, fetches: 1 },
+      { who: "o usuário não vê a clínica", permissions: PERMISSIONS, route: guide(null, ["patients"]), fetches: 0 },
+    ])("não busca o progresso de novo quando $who", async ({ permissions, route, fetches }) => {
+      const calls = mockFetch([route]);
+      const navigate = renderNavigable(permissions);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      navigate("/patients");
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      expect(guideCalls(calls)).toHaveLength(fetches);
+    });
   });
 
   describe("progresso da clínica", () => {
