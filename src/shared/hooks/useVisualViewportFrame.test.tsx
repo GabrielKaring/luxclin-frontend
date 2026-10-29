@@ -50,6 +50,16 @@ describe("useVisualViewportFrame", () => {
     act(() => viewport.resizeTo(800, 0));
     expect(result.current).toBeUndefined();
   });
+
+  it("inativo não assina a área visível nem devolve recorte, mesmo com o teclado aberto", () => {
+    const viewport = installViewport(new FakeVisualViewport(450, 30));
+    const subscribe = jest.spyOn(viewport, "addEventListener");
+
+    const { result } = renderHook(() => useVisualViewportFrame(false));
+
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(result.current).toBeUndefined();
+  });
 });
 
 describe("LuxDrawer com o teclado aberto", () => {
@@ -63,5 +73,20 @@ describe("LuxDrawer com o teclado aberto", () => {
     );
 
     expect(screen.getByRole("dialog")).toHaveStyle({ top: "30px", height: "450px", bottom: "auto" });
+  });
+});
+
+describe("LuxDrawer fechado", () => {
+  it("não assina a área visível", () => {
+    const viewport = installViewport(new FakeVisualViewport(450, 30));
+    const subscribe = jest.spyOn(viewport, "addEventListener");
+
+    render(
+      <LuxDrawer open={false} onOpenChange={jest.fn()} title="Paciente">
+        <p>detalhes</p>
+      </LuxDrawer>,
+    );
+
+    expect(subscribe).not.toHaveBeenCalled();
   });
 });
