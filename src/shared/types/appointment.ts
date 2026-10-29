@@ -1,3 +1,14 @@
+export type ReminderNotSentReason =
+  | "quota_exhausted"
+  | "missing_email"
+  | "undeliverable_address"
+  | "delivery_failed";
+
+export type AppointmentReminder =
+  | { status: "queued" }
+  | { status: "sent"; sentAt: string | null }
+  | { status: "not_sent"; reason: ReminderNotSentReason | null };
+
 export interface Appointment {
   id: string;
   patient_id: string;
@@ -12,6 +23,7 @@ export interface Appointment {
   notes?: string;
   review_reason?: string;
   generates_commission?: boolean;
+  reminder: AppointmentReminder | null;
   created_at: string;
   updated_at: string;
 

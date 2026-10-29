@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
+import { Clock, User, DoorOpen, Mail, Stethoscope } from "lucide-react";
 import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { isOpen } from "@/shared/lib/appointments/eligibility";
 import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
+import { reminderLabel } from "../lib/reminder";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
 import {
   useCancelAppointment,
@@ -170,6 +171,7 @@ export function AppointmentDetailsDrawer({
         <AppointmentDetailRow icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
         <AppointmentDetailRow icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
         <AppointmentDetailRow icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
+        {appointment.reminder && <AppointmentDetailRow icon={<Mail className="size-4" />} label="Lembrete" value={reminderLabel(appointment.reminder, timeZone)} />}
       </dl>
 
       {appointment.notes && (

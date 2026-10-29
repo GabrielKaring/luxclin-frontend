@@ -7,3 +7,7 @@ export function isOpen(appointment: Appointment): boolean {
 export function needsReview(appointment: Appointment): boolean {
   return !!appointment.review_reason && isOpen(appointment);
 }
+
+export function reminderNotSent(appointment: Appointment): boolean {
+  return appointment.reminder?.status === "not_sent" && isOpen(appointment);
+}

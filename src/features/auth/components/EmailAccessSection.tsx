@@ -13,7 +13,7 @@ import {
   LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
-import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
+import { useRetryAfterCountdown } from "@/shared/hooks/useRetryAfterCountdown";
 import { EmailChangeForm } from "./EmailChangeForm";
 import { PendingEmailNotice } from "./PendingEmailNotice";
 

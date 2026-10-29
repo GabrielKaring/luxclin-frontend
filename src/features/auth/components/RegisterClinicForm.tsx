@@ -4,11 +4,10 @@ import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Building2, Mail, UserRound } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { EXTERNAL_LINK_PROPS, PRIVACY_URL, TERMS_URL } from "@/shared/lib/legalLinks";
-import { Button, Checkbox, FormAlert, Label } from "@/shared/ui";
+import { Button, Checkbox, FormAlert, Label, TooManyAttemptsNotice } from "@/shared/ui";
 import type { RegisterClinicSchema } from "../schemas";
 import { AuthPanelHeader } from "./AuthPanelHeader";
 import { RegisterTextField } from "./RegisterTextField";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 export const REGISTER_FAILURE_MESSAGE =
   "Não foi possível concluir o cadastro agora. Tente novamente em instantes.";

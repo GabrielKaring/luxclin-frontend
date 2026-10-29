@@ -7,15 +7,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { DEFAULT_WAIT_SECONDS } from "@/shared/lib/throttle";
-import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
+import { useRetryAfterCountdown } from "@/shared/hooks/useRetryAfterCountdown";
 import { loginSchema, type LoginSchema } from "../schemas";
 import { signInAction, type LoginFailureCode } from "../actions";
 import { LockedAccountNotice } from "./LockedAccountNotice";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 import { AuthPanelHeader } from "./AuthPanelHeader";
 import { InputWithIcon } from "./InputWithIcon";
 import { PasswordInput } from "./PasswordInput";
-import { Button, FormAlert, Label } from "@/shared/ui";
+import { Button, FormAlert, Label, TooManyAttemptsNotice } from "@/shared/ui";
 
 type PlainFailureCode = Exclude<LoginFailureCode, "TOO_MANY_REQUESTS" | "ACCOUNT_LOCKED">;
 

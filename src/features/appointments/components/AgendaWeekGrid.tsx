@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
 import { CARD_FRAME, LuxAppointmentBlock, LuxAppointmentCard, LuxEmptyState } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { needsReview } from "@/shared/lib/appointments/eligibility";
+import { needsReview, reminderNotSent } from "@/shared/lib/appointments/eligibility";
 import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
 import { nowPosition } from "../lib/now";
 import { useAgendaNow } from "../hooks/useAgendaNow";
@@ -58,6 +58,7 @@ export function AgendaWeekGrid({
         service={[a.professional_name, a.room_name].filter(Boolean).join(" · ")}
         status={a.status}
         inReview={needsReview(a)}
+        reminderNotSent={reminderNotSent(a)}
         density={blockDensity(height)}
         onClick={() => onSelectAppointment(a)}
         action={
@@ -141,6 +142,7 @@ export function AgendaWeekGrid({
                 room={a.room_name}
                 status={a.status}
                 inReview={needsReview(a)}
+                reminderNotSent={reminderNotSent(a)}
                 onClick={() => onSelectAppointment(a)}
                 action={
                   <ConfirmPresenceButton

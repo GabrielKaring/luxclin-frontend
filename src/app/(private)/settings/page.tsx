@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { ClinicProfileSection } from "@/features/clinic-settings/components/ClinicProfileSection";
 import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
+import { NotificationsSection } from "@/features/clinic-settings/components/NotificationsSection";
 import type { SettingsSection } from "@/features/clinic-settings/components/SettingsNav";
 import { SettingsSections } from "@/features/clinic-settings/components/SettingsSections";
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
@@ -34,6 +35,7 @@ const clinicSection = (
     <ClinicProfileSection />
     <BusinessHoursSection />
     <CommissionModeSection />
+    <NotificationsSection />
   </>
 );
 
