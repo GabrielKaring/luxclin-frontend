@@ -98,6 +98,22 @@ describe("Lembretes por e-mail em Configurações", () => {
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
+  it("com o GET sem notifications, mostra os dois interruptores desligados e travados, sem o aviso de falha e sem a dica de depender do lembrete", async () => {
+    const withoutNotifications = { ...ALL_ON, notifications: undefined };
+    mockFetch([{ method: "GET", path: SETTINGS_PATH, body: { data: withoutNotifications } }]);
+
+    renderWithProviders(<NotificationsSection />, { permissions: MANAGE });
+
+    const reminder = await screen.findByRole("switch", { name: REMINDER });
+    const confirmation = screen.getByRole("switch", { name: CONFIRMATION });
+    expect(reminder).not.toBeChecked();
+    expect(reminder).toBeDisabled();
+    expect(confirmation).not.toBeChecked();
+    expect(confirmation).toBeDisabled();
+    expect(screen.queryByText("Não foi possível carregar os lembretes por e-mail")).not.toBeInTheDocument();
+    expect(screen.queryByText("Só vale com o lembrete ligado")).not.toBeInTheDocument();
+  });
+
   it("sem permissão de gerenciar a clínica, os dois interruptores aparecem só para leitura", async () => {
     mockFetch([{ method: "GET", path: SETTINGS_PATH, body: { data: ALL_ON } }]);
 

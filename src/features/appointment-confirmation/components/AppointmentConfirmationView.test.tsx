@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { holdRequests, mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
+import { fakeResponse, holdRequests, mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { AppointmentConfirmationView } from "./AppointmentConfirmationView";
 
@@ -131,6 +131,18 @@ describe("página pública de confirmação de presença, link que não serve ma
       title: "Este link expirou",
       message: "Este link expirou.",
     },
+    {
+      code: "CONFIRMATION_UNDER_REVIEW",
+      route: apiError("GET", 422, "CONFIRMATION_UNDER_REVIEW", "Este horário precisa ser revisto pela clínica. Aguarde o contato dela."),
+      title: "Horário em revisão",
+      message: "Este horário precisa ser revisto pela clínica. Aguarde o contato dela.",
+    },
+    {
+      code: "CONFIRMATION_UNDER_REVIEW",
+      route: apiError("POST", 422, "CONFIRMATION_UNDER_REVIEW", "Este horário precisa ser revisto pela clínica. Aguarde o contato dela."),
+      title: "Horário em revisão",
+      message: "Este horário precisa ser revisto pela clínica. Aguarde o contato dela.",
+    },
   ])("o $code no $route.method vira o estado final $title, com a mensagem e sem botão", async ({ route, title, message }) => {
     mockFetch([route, getConfirmation("pending")]);
     const user = userEvent.setup();
@@ -141,6 +153,16 @@ describe("página pública de confirmação de presença, link que não serve ma
     expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(message);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("o CONFIRMATION_UNDER_REVIEW sem mensagem do servidor mostra o texto padrão da revisão", async () => {
+    mockFetch([apiError("GET", 422, "CONFIRMATION_UNDER_REVIEW", "   ")]);
+    renderWithProviders(<AppointmentConfirmationView />);
+
+    expect(await screen.findByRole("heading", { name: "Horário em revisão" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Este horário precisa ser revisto pela clínica. Aguarde o contato dela.",
+    );
   });
 
   it("sem token na URL, mostra Link inválido sem chamar a API", async () => {
@@ -163,6 +185,72 @@ describe("página pública de confirmação de presença, link que não serve ma
 
     expect(await screen.findByText("Você poderá tentar novamente em 1 minuto e 30 segundos.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeDisabled();
+  });
+
+  it("no 429, o primeiro quadro do erro já sai com o Tentar de novo travado e sem dizer que já pode tentar", async () => {
+    mockFetch([
+      { method: "GET", path: PATH, status: 429, headers: { "Retry-After": "90" }, body: { code: "TOO_MANY_REQUESTS" } },
+    ]);
+    const textsEverShown: string[] = [];
+    const retryEnabledAtSomePoint: boolean[] = [];
+    function collect(records: MutationRecord[]) {
+      for (const record of records) {
+        if (record.oldValue !== null && record.type === "characterData") textsEverShown.push(record.oldValue);
+        record.removedNodes.forEach((node) => textsEverShown.push(node.textContent ?? ""));
+        if (record.type === "attributes" && record.attributeName === "disabled" && record.oldValue === null) {
+          retryEnabledAtSomePoint.push(true);
+        }
+      }
+    }
+    const observer = new MutationObserver(collect);
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      characterDataOldValue: true,
+      attributes: true,
+      attributeOldValue: true,
+    });
+
+    renderWithProviders(<AppointmentConfirmationView />);
+
+    expect(await screen.findByText("Você poderá tentar novamente em 1 minuto e 30 segundos.")).toBeInTheDocument();
+    collect(observer.takeRecords());
+    observer.disconnect();
+    expect(textsEverShown.join(" | ")).not.toContain("Você já pode tentar novamente.");
+    expect(retryEnabledAtSomePoint).toEqual([]);
+  });
+
+  describe("com o relógio controlado", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("no 429 que volta depois da espera, o Tentar de novo trava outra vez com a espera nova", async () => {
+      const throttled = (retryAfter: string) =>
+        fakeResponse(429, { code: "TOO_MANY_REQUESTS" }, { "Retry-After": retryAfter });
+      globalThis.fetch = jest
+        .fn()
+        .mockResolvedValueOnce(throttled("5"))
+        .mockResolvedValueOnce(throttled("90")) as typeof fetch;
+      const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) });
+      renderWithProviders(<AppointmentConfirmationView />);
+
+      expect(await screen.findByText("Você poderá tentar novamente em 5 segundos.")).toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(5_000));
+      const retry = screen.getByRole("button", { name: "Tentar de novo" });
+      expect(retry).toBeEnabled();
+
+      await user.click(retry);
+
+      expect(await screen.findByText("Você poderá tentar novamente em 1 minuto e 30 segundos.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeDisabled();
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("na falha de rede, mostra o aviso genérico e o Tentar de novo carrega o atendimento", async () => {

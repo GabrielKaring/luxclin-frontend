@@ -10,6 +10,9 @@ const CANCELLED_MESSAGE = "Este atendimento foi cancelado. Para remarcar, fale c
 
 const EXPIRED_MESSAGE = "Este link expirou.";
 
+const UNDER_REVIEW_MESSAGE =
+  "Este horário precisa ser revisto pela clínica. Aguarde o contato dela.";
+
 export const UNAVAILABLE_MESSAGE =
   "Não foi possível falar com o servidor agora. Verifique a conexão e tente de novo.";
 
@@ -45,13 +48,13 @@ export class AppointmentConfirmationError extends Error {
 export interface DeadLink {
   title: string;
   message: string;
-  cancelled: boolean;
+  kind: "link" | "cancelled" | "review";
 }
 
 export const INVALID_LINK: DeadLink = {
   title: "Link inválido",
   message: INVALID_LINK_MESSAGE,
-  cancelled: false,
+  kind: "link",
 };
 
 export function deadLinkFrom(error: unknown): DeadLink | null {
@@ -66,13 +69,19 @@ export function deadLinkFrom(error: unknown): DeadLink | null {
       return {
         title: "Atendimento cancelado",
         message: error.serverMessage ?? CANCELLED_MESSAGE,
-        cancelled: true,
+        kind: "cancelled",
       };
     case "CONFIRMATION_LINK_EXPIRED":
       return {
         title: "Este link expirou",
         message: error.serverMessage ?? EXPIRED_MESSAGE,
-        cancelled: false,
+        kind: "link",
+      };
+    case "CONFIRMATION_UNDER_REVIEW":
+      return {
+        title: "Horário em revisão",
+        message: error.serverMessage ?? UNDER_REVIEW_MESSAGE,
+        kind: "review",
       };
     default:
       return null;

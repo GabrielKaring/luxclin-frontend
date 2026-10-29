@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarCheck, CalendarX, LinkIcon } from "lucide-react";
+import { CalendarCheck, CalendarClock, CalendarX, LinkIcon, type LucideIcon } from "lucide-react";
 import { useRetryAfterCountdown } from "@/shared/hooks/useRetryAfterCountdown";
 import {
   Button,
@@ -50,8 +50,14 @@ function ConfirmationCard({ title, icon, description, live, children }: Readonly
   );
 }
 
+const DEAD_LINK_ICONS: Record<DeadLink["kind"], LucideIcon> = {
+  link: LinkIcon,
+  cancelled: CalendarX,
+  review: CalendarClock,
+};
+
 function DeadLinkCard({ deadLink }: Readonly<{ deadLink: DeadLink }>) {
-  const Icon = deadLink.cancelled ? CalendarX : LinkIcon;
+  const Icon = DEAD_LINK_ICONS[deadLink.kind];
 
   return (
     <ConfirmationCard
@@ -74,12 +80,15 @@ export function AppointmentConfirmationView() {
   const { waitSeconds, isWaiting, start: startWait } = useRetryAfterCountdown();
   const sending = useRef(false);
 
+  const [countedError, setCountedError] = useState<Error | null>(null);
+
   const error = confirm.error ?? confirmation.error;
   const throttleSeconds = throttleSecondsOf(error);
 
-  useEffect(() => {
-    if (throttleSeconds !== undefined) startWait(throttleSeconds);
-  }, [error, throttleSeconds, startWait]);
+  if (throttleSeconds !== undefined && error !== countedError) {
+    setCountedError(error);
+    startWait(throttleSeconds);
+  }
 
   function handleConfirm() {
     if (sending.current) return;

@@ -9,5 +9,5 @@ export function needsReview(appointment: Appointment): boolean {
 }
 
 export function reminderNotSent(appointment: Appointment): boolean {
-  return appointment.reminder?.status === "not_sent";
+  return appointment.reminder?.status === "not_sent" && isOpen(appointment);
 }

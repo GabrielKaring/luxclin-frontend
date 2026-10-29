@@ -25,6 +25,11 @@ const LABELS: Record<ReminderKey, string> = {
   appointment_confirmation: "Botão Confirmar presença",
 };
 
+const REMINDERS_OFF: Record<ReminderKey, boolean> = {
+  appointment_reminder: false,
+  appointment_confirmation: false,
+};
+
 interface NotificationRowProps {
   label: string;
   description: string;
@@ -75,8 +80,9 @@ export function NotificationsSection() {
   const [draft, setDraft] = useState<ClinicNotifications | null>(null);
 
   const saved = settings?.notifications;
-  const shown = draft ?? saved;
-  const locked = !canManage || update.isPending;
+  const shown: Record<ReminderKey, boolean> | undefined =
+    draft ?? saved ?? (settings && REMINDERS_OFF);
+  const locked = !canManage || !saved || update.isPending;
 
   function handleChange(key: ReminderKey, checked: boolean) {
     if (!settings || !saved) return;
@@ -137,7 +143,7 @@ export function NotificationsSection() {
               description="O lembrete leva um botão para a paciente confirmar a presença sem entrar no sistema."
               checked={shown.appointment_confirmation}
               disabled={locked || !shown.appointment_reminder}
-              hint={shown.appointment_reminder ? undefined : "Só vale com o lembrete ligado"}
+              hint={saved && !shown.appointment_reminder ? "Só vale com o lembrete ligado" : undefined}
               onCheckedChange={(checked) => handleChange("appointment_confirmation", checked)}
             />
           </div>
