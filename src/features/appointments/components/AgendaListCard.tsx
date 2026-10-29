@@ -2,7 +2,7 @@
 
 import { LuxAppointmentCard } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { needsReview } from "@/shared/lib/appointments/eligibility";
+import { needsReview, reminderNotSent } from "@/shared/lib/appointments/eligibility";
 import { formatTime } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
@@ -32,6 +32,7 @@ export function AgendaListCard({
       room={appointment.room_name}
       status={appointment.status}
       inReview={needsReview(appointment)}
+      reminderNotSent={reminderNotSent(appointment)}
       onClick={() => onSelect(appointment)}
       action={
         <ConfirmPresenceButton

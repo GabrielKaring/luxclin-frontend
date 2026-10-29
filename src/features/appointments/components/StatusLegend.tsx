@@ -1,4 +1,9 @@
-import { LuxReviewMarker, LuxStatusBadge, type AppointmentStatus } from "@/shared/ui";
+import {
+  LuxReminderMarker,
+  LuxReviewMarker,
+  LuxStatusBadge,
+  type AppointmentStatus,
+} from "@/shared/ui";
 
 const STATUSES: AppointmentStatus[] = [
   "scheduled",
@@ -19,6 +24,7 @@ export function StatusLegend() {
         <LuxStatusBadge key={status} status={status} />
       ))}
       <LuxReviewMarker />
+      <LuxReminderMarker />
     </fieldset>
   );
 }

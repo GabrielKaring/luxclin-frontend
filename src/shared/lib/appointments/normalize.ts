@@ -1,4 +1,15 @@
-import { toAppointmentStatus, type Appointment } from "@/shared/types/appointment";
+import {
+  toAppointmentStatus,
+  type Appointment,
+  type AppointmentReminder,
+  type ReminderNotSentReason,
+} from "@/shared/types/appointment";
+
+export interface ApiAppointmentReminder {
+  status: string;
+  reason?: string | null;
+  sent_at?: string | null;
+}
 
 export interface ApiAppointment {
   id: string;
@@ -17,7 +28,34 @@ export interface ApiAppointment {
   procedure?: { id: string; name: string; duration_minutes: number } | null;
   room?: { id: string; name: string } | null;
   generates_commission?: boolean;
+  reminder?: ApiAppointmentReminder | null;
   created_at: string;
+}
+
+const NOT_SENT_REASONS: readonly ReminderNotSentReason[] = [
+  "quota_exhausted",
+  "missing_email",
+  "undeliverable_address",
+  "delivery_failed",
+];
+
+function notSentReason(reason: string | null | undefined): ReminderNotSentReason | null {
+  return NOT_SENT_REASONS.find((known) => known === reason) ?? null;
+}
+
+function normalizeReminder(
+  reminder: ApiAppointmentReminder | null | undefined,
+): AppointmentReminder | null {
+  switch (reminder?.status) {
+    case "queued":
+      return { status: "queued" };
+    case "sent":
+      return { status: "sent", sentAt: reminder.sent_at ?? null };
+    case "not_sent":
+      return { status: "not_sent", reason: notSentReason(reminder.reason) };
+    default:
+      return null;
+  }
 }
 
 function durationMinutes(startsAt: string, endsAt: string | null): number {
@@ -40,6 +78,7 @@ export function normalizeAppointment(dto: ApiAppointment): Appointment {
     notes: dto.notes ?? undefined,
     review_reason: dto.review_reason ?? undefined,
     generates_commission: dto.generates_commission,
+    reminder: normalizeReminder(dto.reminder),
     created_at: dto.created_at,
     updated_at: dto.created_at,
     patient_name: dto.client?.name,

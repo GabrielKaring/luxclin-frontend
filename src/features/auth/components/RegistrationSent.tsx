@@ -1,7 +1,6 @@
-import { Button, FormAlert } from "@/shared/ui";
+import { Button, FormAlert, TooManyAttemptsNotice } from "@/shared/ui";
 import { EmailSentPanel, SentAddress } from "./EmailSentPanel";
 import { REGISTER_FAILURE_MESSAGE, type RegisterFormFailure } from "./RegisterClinicForm";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 const DEFAULT_NOTE =
   "O link tem validade limitada e só pode ser usado uma vez. Não encontrou? Verifique a caixa de spam ou promoções.";

@@ -5,12 +5,11 @@ import { IdCard, Mail, Phone, UserRound } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { maskCpf } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
-import { Button, FormAlert } from "@/shared/ui";
+import { Button, FormAlert, TooManyAttemptsNotice } from "@/shared/ui";
 import type { RegisterPatientSchema } from "../schemas";
 import { AuthPanelHeader } from "./AuthPanelHeader";
 import { REGISTER_FAILURE_MESSAGE, type RegisterFormFailure } from "./RegisterClinicForm";
 import { RegisterTextField } from "./RegisterTextField";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 interface PatientRegistrationFormProps {
   form: UseFormReturn<RegisterPatientSchema>;

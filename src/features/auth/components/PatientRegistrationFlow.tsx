@@ -11,7 +11,7 @@ import {
   useRegisterPatient,
   type RegisterPatientError,
 } from "../hooks/useRegisterPatient";
-import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
+import { useRetryAfterCountdown } from "@/shared/hooks/useRetryAfterCountdown";
 import { applyFieldErrors } from "../lib/fieldErrors";
 import { AuthSwitchLink } from "./AuthSwitchLink";
 import { SentAddress } from "./EmailSentPanel";

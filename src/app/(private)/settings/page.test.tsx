@@ -131,7 +131,7 @@ describe("Configurações, padrão das seções", () => {
   });
 
   it.each([
-    ["clinic", ["Dados da clínica", "Dias e horários de atendimento", "Modelo de remuneração"]],
+    ["clinic", ["Dados da clínica", "Dias e horários de atendimento", "Modelo de remuneração", "Lembretes por e-mail"]],
     ["team", ["Gestão de usuários"]],
     ["permissions", ["Permissões da equipe"]],
     ["subscription", ["Assinatura"]],

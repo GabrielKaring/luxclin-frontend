@@ -13,12 +13,12 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
+  TooManyAttemptsNotice,
 } from "@/shared/ui";
+import { useRetryAfterCountdown } from "@/shared/hooks/useRetryAfterCountdown";
 import { useConfirmEmailChange } from "../hooks/useConfirmEmailChange";
-import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
 import { EmailChangeError, throttleSecondsOf } from "../lib/emailChange";
 import { signOutAction } from "../actions";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 const INVALID_LINK_MESSAGE =
   "Este link de confirmação é inválido. Peça a troca de e-mail de novo em Configurações.";

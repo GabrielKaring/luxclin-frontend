@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { appointment } from "../../../../tests/support/factories";
+import type { Appointment } from "@/shared/types/appointment";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 
 const mockPush = jest.fn();
@@ -223,5 +224,34 @@ describe("link da gaveta para a tela de atendimento", () => {
     });
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
+
+describe("linha do lembrete na gaveta", () => {
+  function reminderRow() {
+    return screen.queryByText("Lembrete", { selector: "dt" })?.nextElementSibling?.textContent;
+  }
+
+  function renderDrawer(reminder: Appointment["reminder"]) {
+    renderWithProviders(
+      <AppointmentDetailsDrawer appointment={appointment({ reminder })} open onOpenChange={jest.fn()} onEdit={jest.fn()} onReschedule={jest.fn()} />,
+      { timezone: "America/Manaus" },
+    );
+  }
+
+  it.each([
+    { reminder: { status: "sent", sentAt: "2026-10-07T13:30:00Z" }, row: /^Enviado em 07\/10\/2026,? 09:30$/ },
+    { reminder: { status: "queued" }, row: /^Na fila de envio$/ },
+  ] as const)("com o lembrete $reminder.status, mostra $row", ({ reminder, row }) => {
+    renderDrawer(reminder);
+
+    expect(reminderRow()).toMatch(row);
+  });
+
+  it("sem rotina de lembrete, a linha não aparece", () => {
+    renderDrawer(null);
+
+    expect(screen.getByText("Procedimento", { selector: "dt" })).toBeInTheDocument();
+    expect(reminderRow()).toBeUndefined();
   });
 });

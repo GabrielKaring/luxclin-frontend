@@ -34,6 +34,7 @@ describe("normalizeAppointment", () => {
       status: "scheduled",
       notes: undefined,
       review_reason: undefined,
+      reminder: null,
       created_at: "2026-10-01T10:00:00Z",
       updated_at: "2026-10-01T10:00:00Z",
       patient_name: "Maria",
@@ -41,6 +42,20 @@ describe("normalizeAppointment", () => {
       procedure_name: "Limpeza",
       room_name: undefined,
     });
+  });
+
+  test.each([
+    { reminder: { status: "queued", reason: null, sent_at: null }, expected: { status: "queued" } },
+    {
+      reminder: { status: "sent", reason: null, sent_at: "2026-10-07T13:30:00Z" },
+      expected: { status: "sent", sentAt: "2026-10-07T13:30:00Z" },
+    },
+    {
+      reminder: { status: "not_sent", reason: "missing_email", sent_at: null },
+      expected: { status: "not_sent", reason: "missing_email" },
+    },
+  ])("traduz o lembrete $reminder.status com o que a agenda precisa dele", ({ reminder, expected }) => {
+    expect(normalizeAppointment({ ...dto, reminder }).reminder).toEqual(expected);
   });
 
   test("sem horário de término, a duração é zero", () => {
