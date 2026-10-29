@@ -3,7 +3,9 @@ import {
   formatTime,
   hourAt,
   instantAt,
+  maskDisplayDate,
   monthYearLabel,
+  parseDisplayDate,
   relativeTimeLabel,
   shiftCalendarDate,
   startOfWeek,
@@ -65,6 +67,34 @@ describe("datas de calendário", () => {
     expect(shiftCalendarDate("2026-10-31", 1)).toBe("2026-11-01");
     expect(shiftCalendarDate("2026-03-01", -1)).toBe("2026-02-28");
     expect(shiftCalendarDate("08/10/2026", 1)).toBe("08/10/2026");
+  });
+});
+
+describe("data digitada em dd/mm/aaaa", () => {
+  test("maskDisplayDate põe as barras conforme os dígitos chegam, descarta o que não é dígito e para em oito dígitos", () => {
+    expect(maskDisplayDate("0")).toBe("0");
+    expect(maskDisplayDate("081")).toBe("08/1");
+    expect(maskDisplayDate("08/10/2")).toBe("08/10/2");
+    expect(maskDisplayDate("08a10b2026")).toBe("08/10/2026");
+    expect(maskDisplayDate("081020261")).toBe("08/10/2026");
+    expect(maskDisplayDate("")).toBe("");
+  });
+
+  test("parseDisplayDate devolve YYYY-MM-DD só para data completa que existe no calendário", () => {
+    expect(parseDisplayDate("08/10/2026")).toBe("2026-10-08");
+    expect(parseDisplayDate("29/02/2028")).toBe("2028-02-29");
+    expect(parseDisplayDate("29/02/2027")).toBeUndefined();
+    expect(parseDisplayDate("31/02/2026")).toBeUndefined();
+    expect(parseDisplayDate("31/04/2026")).toBeUndefined();
+    expect(parseDisplayDate("00/10/2026")).toBeUndefined();
+    expect(parseDisplayDate("08/13/2026")).toBeUndefined();
+    expect(parseDisplayDate("08/10/202")).toBeUndefined();
+  });
+
+  test("parseDisplayDate recusa ano antes de 1900 e aceita a partir dele", () => {
+    expect(parseDisplayDate("31/12/1899")).toBeUndefined();
+    expect(parseDisplayDate("01/01/0026")).toBeUndefined();
+    expect(parseDisplayDate("01/01/1900")).toBe("1900-01-01");
   });
 });
 

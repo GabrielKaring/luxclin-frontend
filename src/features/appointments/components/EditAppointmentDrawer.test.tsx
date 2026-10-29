@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { mockFetch } from "../../../../tests/support/fetch";
@@ -62,6 +62,31 @@ describe("EditAppointmentDrawer", () => {
     expect(patient).toBeDisabled();
     expect(screen.getByRole("button", { name: "Procedimento *" })).toHaveTextContent("Limpeza de pele");
     expect(calls.some((call) => call.url.includes("/api/v1/clients"))).toBe(false);
+  });
+
+  it("ao editar, os dias antes de hoje ficam habilitados no calendário", async () => {
+    serveUpdateConflict({});
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Abrir calendário" }));
+    const grid = await screen.findByRole("grid");
+
+    expect(within(grid).getByRole("button", { name: /\b6 de outubro de 2026/ })).toBeEnabled();
+  });
+
+  it("ao editar, data passada digitada é aceita sem aviso no campo", async () => {
+    serveUpdateConflict({});
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    const date = await screen.findByLabelText("Data *");
+    await user.clear(date);
+    await user.type(date, "01102026");
+
+    expect(date).toHaveValue("01/10/2026");
+    expect(date).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Escolha hoje ou uma data futura.")).not.toBeInTheDocument();
   });
 
   it.each([

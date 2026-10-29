@@ -2,20 +2,21 @@
 
 import { useEffect, useMemo } from "react";
 import {
+  Controller,
   useWatch,
   type Control,
   type FieldErrors,
   type UseFormRegister,
   type UseFormSetValue,
 } from "react-hook-form";
-import { ControlledSelect, Input, Label, Textarea } from "@/shared/ui";
+import { ControlledSelect, Label, LuxDatePicker, Textarea } from "@/shared/ui";
 import type { AppointmentForm } from "../schemas";
 import {
   useAvailability,
   useProcedureProfessionals,
   useProcedureRooms,
 } from "../hooks/useProcedureLookups";
-import { calendarDate, formatTime } from "@/shared/lib/datetime";
+import { calendarDate, formatTime, todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { TimeSlotField } from "./TimeSlotField";
 import { PatientSelect, ProcedureSelect } from "./AppointmentLookupFields";
@@ -119,8 +120,24 @@ export function AppointmentFormFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="date">Data *</Label>
-          <Input id="date" type="date" {...register("date")} />
-          {errors.date && <p className="text-body-sm text-danger-fg">{errors.date.message}</p>}
+          <Controller
+            control={control}
+            name="date"
+            render={({ field }) => (
+              <LuxDatePicker
+                id="date"
+                ref={field.ref}
+                name={field.name}
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                timeZone={timeZone}
+                minDate={editing ? undefined : todayDate(timeZone)}
+                error={errors.date?.message}
+                minDateMessage="Escolha hoje ou uma data futura."
+              />
+            )}
+          />
         </div>
         <TimeSlotField
           control={control}

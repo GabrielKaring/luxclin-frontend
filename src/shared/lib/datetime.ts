@@ -45,6 +45,51 @@ export function shiftCalendarDate(date: string, days: number): string {
   ].join("-");
 }
 
+export function localDate(date: string): Date | undefined {
+  if (!CALENDAR_DATE.test(date)) return undefined;
+
+  const [year, month, day] = date.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
+}
+
+const DISPLAY_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+const MIN_DISPLAY_YEAR = 1900;
+
+export function maskDisplayDate(text: string): string {
+  const digits = text.replace(/\D/g, "").slice(0, 8);
+
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("/");
+}
+
+export function displayDate(date: string): string {
+  if (!CALENDAR_DATE.test(date)) return "";
+
+  const [year, month, day] = date.split("-");
+
+  return `${day}/${month}/${year}`;
+}
+
+export function parseDisplayDate(text: string): string | undefined {
+  const match = DISPLAY_DATE.exec(text.trim());
+  if (!match) return undefined;
+
+  const [, day, month, year] = match;
+  if (Number(year) < MIN_DISPLAY_YEAR) return undefined;
+
+  const candidate = new Date(Number(year), Number(month) - 1, Number(day));
+
+  if (
+    candidate.getFullYear() !== Number(year) ||
+    candidate.getMonth() !== Number(month) - 1 ||
+    candidate.getDate() !== Number(day)
+  ) {
+    return undefined;
+  }
+
+  return `${year}-${month}-${day}`;
+}
+
 export function todayDate(timeZone?: string): string {
   return calendarDate(Date.now(), timeZone);
 }
