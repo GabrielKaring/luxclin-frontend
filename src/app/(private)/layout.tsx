@@ -7,6 +7,7 @@ import {
   LuxclinMark,
   LuxclinWordmark,
   LuxProfileUnavailable,
+  MobileNavProvider,
 } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { AccessBanner } from "@/features/billing/components/AccessBanner";
@@ -82,28 +83,30 @@ export default async function PrivateLayout({
 
   return (
     <PermissionsProvider permissions={user.permissions}>
-      <SetupTourProvider
-        permissions={user.permissions}
-        features={features}
-        tourCompletedAt={user.setupTourCompletedAt}
-      >
-        <AppLayout
-          user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
+      <MobileNavProvider>
+        <SetupTourProvider
           permissions={user.permissions}
           features={features}
-          onLogout={signOutAction}
-          help={<SetupTourButton />}
-          notice={
-            <AccessBanner
-              banner={accessBanner(user.access, user.billing, safeTimeZone(user.clinicTimezone))}
-            />
-          }
+          tourCompletedAt={user.setupTourCompletedAt}
         >
-          <ClinicTimezoneProvider timezone={user.clinicTimezone}>
-            <ClinicBillingProvider billing={user.billing}>{children}</ClinicBillingProvider>
-          </ClinicTimezoneProvider>
-        </AppLayout>
-      </SetupTourProvider>
+          <AppLayout
+            user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
+            permissions={user.permissions}
+            features={features}
+            onLogout={signOutAction}
+            help={<SetupTourButton />}
+            notice={
+              <AccessBanner
+                banner={accessBanner(user.access, user.billing, safeTimeZone(user.clinicTimezone))}
+              />
+            }
+          >
+            <ClinicTimezoneProvider timezone={user.clinicTimezone}>
+              <ClinicBillingProvider billing={user.billing}>{children}</ClinicBillingProvider>
+            </ClinicTimezoneProvider>
+          </AppLayout>
+        </SetupTourProvider>
+      </MobileNavProvider>
     </PermissionsProvider>
   );
 }
