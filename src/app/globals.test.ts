@@ -218,6 +218,29 @@ describe("saída e movimento reduzido dos painéis", () => {
   )("com prefers-reduced-motion, $slot em $state anima em 1ms", ({ slot, state }) => {
     expect(cascaded(panel(slot, state), "animation-duration", insideReducedMotion)).toBe("1ms");
   });
+
+  describe("entrada da tela na troca de rota", () => {
+    function routeContent(): HTMLElement {
+      const element = document.createElement("div");
+      element.dataset.slot = "route-content";
+      return element;
+    }
+
+    it("anima lux-rise com --ease-lux e um token --dur-* de no máximo 200ms, sem milissegundos fixos", () => {
+      const animation = cascaded(routeContent(), "animation", outsideReducedMotion) ?? "";
+      const duration = /var\(--dur-[\w-]+\)/.exec(animation);
+
+      expect(animation).toMatch(/^lux-rise\s/);
+      expect(animation).toContain("var(--ease-lux)");
+      expect(animation).not.toMatch(/\d+m?s\b/);
+      expect(duration).not.toBeNull();
+      expect(milliseconds(duration![0])).toBeLessThanOrEqual(200);
+    });
+
+    it("com prefers-reduced-motion, anima em 1ms", () => {
+      expect(cascaded(routeContent(), "animation-duration", insideReducedMotion)).toBe("1ms");
+    });
+  });
 });
 
 describe("traço dos ícones lucide", () => {
