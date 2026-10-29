@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { UserCheck, DoorOpen } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { LuxReminderMarker } from "../ReminderMarker";
 import { LuxReviewMarker } from "../ReviewMarker";
 import { LuxStatusBadge, appointmentStatusTone, type AppointmentStatus } from "../StatusBadge";
 
@@ -13,6 +14,7 @@ interface LuxAppointmentCardProps {
   room?: string;
   status?: AppointmentStatus;
   inReview?: boolean;
+  reminderNotSent?: boolean;
   flag?: React.ReactNode;
   href?: string;
   onClick?: () => void;
@@ -24,7 +26,7 @@ export const APPOINTMENT_FRAME =
 
 export function LuxAppointmentCard({
   time, duration, patient, service, professional, room,
-  status = "confirmed", inReview, flag, href, onClick, action,
+  status = "confirmed", inReview, reminderNotSent, flag, href, onClick, action,
 }: Readonly<LuxAppointmentCardProps>) {
   const tone = appointmentStatusTone(status);
 
@@ -42,6 +44,7 @@ export function LuxAppointmentCard({
           <span className={cn("text-sm font-semibold", tone.name)}>{patient}</span>
           <LuxStatusBadge status={status} onTint />
           {inReview && <LuxReviewMarker />}
+          {reminderNotSent && <LuxReminderMarker />}
           {flag}
         </div>
         <div className="text-sm">{service}</div>

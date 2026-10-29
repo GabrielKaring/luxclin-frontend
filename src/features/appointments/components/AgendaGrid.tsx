@@ -9,7 +9,7 @@ import {
   LuxEmptyState,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { needsReview } from "@/shared/lib/appointments/eligibility";
+import { needsReview, reminderNotSent } from "@/shared/lib/appointments/eligibility";
 import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
 import { nowPosition } from "../lib/now";
 import { useAgendaNow } from "../hooks/useAgendaNow";
@@ -74,6 +74,7 @@ export function AgendaGrid({
         service={a.procedure_name}
         status={a.status}
         inReview={needsReview(a)}
+        reminderNotSent={reminderNotSent(a)}
         density={blockDensity(height)}
         onClick={() => onSelectAppointment(a)}
         action={
@@ -162,6 +163,7 @@ export function AgendaGrid({
                 room={a.room_name}
                 status={a.status}
                 inReview={needsReview(a)}
+                reminderNotSent={reminderNotSent(a)}
                 onClick={() => onSelectAppointment(a)}
                 action={
                   <ConfirmPresenceButton

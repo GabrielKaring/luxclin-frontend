@@ -103,6 +103,7 @@ export type { AppointmentStatus, AppointmentStatusTone } from "./components/Stat
 export { LuxAppointmentCard } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
 export { LuxReviewMarker } from "./components/ReviewMarker";
+export { LuxReminderMarker } from "./components/ReminderMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 export { ControlledSelect } from "./components/ControlledSelect";
@@ -116,6 +117,7 @@ export type { ProfileFieldsProps } from "./components/ProfileFields";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
 export { FormAlert } from "./components/FormAlert";
+export { TooManyAttemptsNotice } from "./components/TooManyAttemptsNotice";
 export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
 export { AccessDeniedNotice } from "./components/AccessRestrictionNotice/AccessDeniedNotice";
 export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";

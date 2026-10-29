@@ -120,4 +120,14 @@ describe("proxy de sessão", () => {
     expect(anonymous.headers.get("location")).toBeNull();
     expect(anonymous.headers.get("x-middleware-request-x-pathname")).toBe("/forgot-password?q=a");
   });
+
+  test("o link de confirmação de presença abre sem redirecionar, com sessão, sem sessão ou só com refresh, e sem tentar renovar a sessão", async () => {
+    for (const cookies of [{}, { access_token: "A" }, { refresh_token: "R" }] as Record<string, string>[]) {
+      const response = await runMiddleware(request("/confirm-appointment?token=abc", cookies));
+
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
 });

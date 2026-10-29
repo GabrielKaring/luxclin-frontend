@@ -6,15 +6,14 @@ import { useForm, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { PASSWORD_HINT } from "@/shared/lib/password";
-import { Button, FormAlert, Label } from "@/shared/ui";
+import { useRetryAfterCountdown } from "@/shared/hooks/useRetryAfterCountdown";
+import { Button, FormAlert, Label, TooManyAttemptsNotice } from "@/shared/ui";
 import { confirmPatientRegistrationAction } from "../actions";
-import { useRetryAfterCountdown } from "../hooks/useRetryAfterCountdown";
 import { applyFieldErrors } from "../lib/fieldErrors";
 import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
 import { AuthPanelHeader } from "./AuthPanelHeader";
 import { PasswordInput } from "./PasswordInput";
 import { PatientLinkNotice } from "./PatientLinkNotice";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 const MISSING_TOKEN_MESSAGE =
   "Este link está incompleto. Abra o link do e-mail de confirmação do cadastro.";

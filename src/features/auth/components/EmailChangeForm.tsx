@@ -6,12 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button, Input, Label } from "@/shared/ui";
+import { Button, Input, Label, TooManyAttemptsNotice } from "@/shared/ui";
 import { emailChangeSchema, type EmailChangeSchema } from "../schemas";
 import { useRequestEmailChange } from "../hooks/useRequestEmailChange";
 import { EmailChangeError, throttleSecondsOf } from "../lib/emailChange";
 import { applyFieldErrors } from "../lib/fieldErrors";
-import { TooManyAttemptsNotice } from "./TooManyAttemptsNotice";
 
 const FIELD_BY_API_KEY: Record<string, keyof EmailChangeSchema> = {
   email: "email",
