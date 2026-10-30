@@ -140,4 +140,14 @@ describe("tourSteps", () => {
     expect(steps.find((step) => step.target === "/patients")?.setupKey).toBe("patients");
     expect(steps.find((step) => step.target === "/appointments")?.setupKey).toBe("appointments");
   });
+
+  it("termina no passo Ajuda dizendo onde refazer o tour", () => {
+    const steps = tourSteps([]);
+
+    expect(steps.at(-1)).toMatchObject({
+      target: "help",
+      title: "Ajuda",
+      description: "Você pode refazer este tour quando quiser em Configurações > Ajuda.",
+    });
+  });
 });

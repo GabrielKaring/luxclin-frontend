@@ -1,4 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SetupTourProvider } from "@/features/setup-tour/components/SetupTourProvider";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
 import type { ClinicBilling } from "@/shared/types/billing";
 import { mockFetch } from "../../../../tests/support/fetch";
@@ -53,9 +55,15 @@ function signedIn(billing: ClinicBilling, permissions: string[] = []) {
   requireSession.mockResolvedValue({ status: "ok", user });
 }
 
-async function renderPage() {
+const TOUR_COMPLETED_AT = "2026-10-08T14:03:12.000000Z";
+
+async function renderPage(permissions: string[] = []) {
   const calls = mockFetch([]);
-  renderWithProviders(await SettingsPage());
+  renderWithProviders(
+    <SetupTourProvider permissions={permissions} tourCompletedAt={TOUR_COMPLETED_AT}>
+      {await SettingsPage()}
+    </SetupTourProvider>,
+  );
   return calls;
 }
 
@@ -119,6 +127,47 @@ describe("Configurações, seção Equipe", () => {
   });
 });
 
+describe("Configurações, seção Ajuda", () => {
+  const RECEPTION = ["patients.view", "patients.create", "appointments.view-all", "appointments.create"];
+  const ADMIN = ["settings.view-clinic", "settings.manage-clinic", "users.view", "users.manage", "settings.manage-team", ...RECEPTION];
+
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it.each([
+    { role: "sem permissão nenhuma", permissions: [] },
+    { role: "da recepção", permissions: RECEPTION },
+    { role: "de administrador", permissions: ADMIN },
+  ])("lista a seção Ajuda e a abre pela URL com o botão de refazer o tour para quem é $role", async ({ permissions }) => {
+    mockQuery = "section=help";
+    signedIn({ canManage: false, contactName: "Ana" }, permissions);
+
+    await renderPage(permissions);
+
+    expect(await screen.findByRole("button", { name: "Ajuda" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Refazer o tour" })).toBeInTheDocument();
+    expect(screen.getByText("O tour mostra as áreas que você acessa e o que dá para fazer em cada uma.")).toBeInTheDocument();
+  });
+
+  it("refazer o tour abre, no primeiro passo, o tour com as áreas do papel", async () => {
+    mockQuery = "section=help";
+    signedIn({ canManage: false, contactName: "Ana" }, RECEPTION);
+    await renderPage(RECEPTION);
+
+    await userEvent.setup({ delay: null }).click(await screen.findByRole("button", { name: "Refazer o tour" }));
+
+    await waitFor(() => {
+      expect(document.querySelector(".driver-popover-title")?.textContent).toBe("Configurações");
+      expect(document.querySelector(".driver-popover-progress-text")?.textContent).toBe("1 de 4");
+    });
+  });
+});
+
 describe("Configurações, padrão das seções", () => {
   const ALL = ["settings.view-clinic", "settings.manage-clinic", "users.view", "users.manage", "settings.manage-team"];
 
@@ -136,6 +185,7 @@ describe("Configurações, padrão das seções", () => {
     ["permissions", ["Permissões da equipe"]],
     ["subscription", ["Assinatura"]],
     ["security", ["E-mail de acesso", "Trocar minha senha", "Sessões ativas"]],
+    ["help", ["Ajuda"]],
   ])("na seção %s, cada título é um heading de nível 2 na escala text-h2", async (section, titles) => {
     mockQuery = `section=${section}`;
     signedIn({ canManage: true, contactName: "Ana" }, ALL);

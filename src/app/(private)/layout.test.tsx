@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
 import { normalizeClinicAccess, normalizeClinicBilling } from "@/shared/lib/billing/normalize";
 import { mockFetch } from "../../../tests/support/fetch";
@@ -56,5 +56,20 @@ describe("shell privado", () => {
     expect(subscribe).toHaveAttribute("href", "/billing/plans");
     expect(notice).not.toContainElement(subscribe);
     expect(screen.getByText("Conteúdo da página")).toBeInTheDocument();
+  });
+
+  it("no celular, o tour aberto no primeiro acesso abre a gaveta do menu e destaca nela o item do passo", async () => {
+    Element.prototype.scrollIntoView = jest.fn();
+    const user = { ...ownerWithTrialExpired(), permissions: ["patients.view"], setupTourCompletedAt: null };
+    requireSession.mockResolvedValue({ status: "ok", user });
+    mockFetch([]);
+
+    renderWithProviders(await PrivateLayout({ children: <p>Conteúdo da página</p> }));
+    screen.getByRole("complementary").style.display = "none";
+
+    const drawer = await screen.findByRole("dialog", { name: "Menu" });
+    await waitFor(() =>
+      expect(within(drawer).getByRole("link", { name: /Configurações/ })).toHaveClass("driver-active-element"),
+    );
   });
 });

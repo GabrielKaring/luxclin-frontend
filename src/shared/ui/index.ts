@@ -129,6 +129,7 @@ export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 export { LuxclinSparkle } from "./primitives/lux-sparkle";
 
 export { AppLayout } from "./layout/AppLayout";
+export { MobileNavProvider, useMobileNav } from "./layout/AppLayout/MobileNavProvider";
 export { AuthLayout } from "./layout/AuthLayout";
 export type { AuthLayoutProps } from "./layout/AuthLayout";
 export { PortalLayout } from "./layout/PortalLayout";
