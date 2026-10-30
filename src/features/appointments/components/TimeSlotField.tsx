@@ -23,13 +23,15 @@ const SLOT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2";
 const SKELETON_SLOTS = 8;
 const HINT = "text-body-sm text-neutral-600";
 
-function focusNeighbor(event: KeyboardEvent<HTMLDivElement>) {
-  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
-  const current = buttons.findIndex((button) => button === document.activeElement);
+function focusNeighbor(event: KeyboardEvent<HTMLButtonElement>) {
+  const grid = event.currentTarget.parentElement;
+  if (!grid) return;
+
+  const buttons = [...grid.querySelectorAll<HTMLButtonElement>("button")];
+  const current = buttons.indexOf(event.currentTarget);
   if (current < 0) return;
 
-  const columns =
-    getComputedStyle(event.currentTarget).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
   const steps: Record<string, number> = {
     ArrowRight: 1,
     ArrowLeft: -1,
@@ -61,12 +63,10 @@ function TimeSlotGrid({ times, value, onSelect, fieldRef, describedBy }: Readonl
   const tabbable = focused >= 0 ? focused : Math.max(selected, 0);
 
   return (
-    <div
-      role="group"
+    <fieldset
       aria-labelledby="time-label"
       aria-describedby={describedBy}
-      className={SLOT_GRID}
-      onKeyDown={focusNeighbor}
+      className={cn(SLOT_GRID, "m-0 min-w-0 border-0 p-0")}
     >
       {times.map((time, index) => (
         <Button
@@ -79,12 +79,13 @@ function TimeSlotGrid({ times, value, onSelect, fieldRef, describedBy }: Readonl
           tabIndex={index === tabbable ? 0 : -1}
           onFocus={() => setFocusedTime(time)}
           onClick={() => onSelect(time)}
+          onKeyDown={focusNeighbor}
           className="px-2 tabular-nums"
         >
           {time}
         </Button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

@@ -7,8 +7,7 @@ export interface ViewportFrame {
   height: number;
 }
 
-function listen(onChange: () => void): () => void {
-  const viewport = window.visualViewport;
+function listen(viewport: VisualViewport | null | undefined, onChange: () => void): () => void {
   viewport?.addEventListener("resize", onChange);
   viewport?.addEventListener("scroll", onChange);
 
@@ -20,7 +19,7 @@ function listen(onChange: () => void): () => void {
 
 function snapshot(): string {
   const viewport = window.visualViewport;
-  if (!viewport || viewport.scale !== 1 || viewport.height >= window.innerHeight) return "";
+  if (viewport?.scale !== 1 || viewport.height >= window.innerHeight) return "";
 
   return `${viewport.offsetTop}:${viewport.height}`;
 }
@@ -29,11 +28,9 @@ function serverSnapshot(): string {
   return "";
 }
 
-function ignore(): void {}
-
 export function useVisualViewportFrame(active = true): ViewportFrame | undefined {
   const subscribe = useCallback(
-    (onChange: () => void) => (active ? listen(onChange) : ignore),
+    (onChange: () => void) => listen(active ? window.visualViewport : null, onChange),
     [active],
   );
   const frame = useSyncExternalStore(subscribe, active ? snapshot : serverSnapshot, serverSnapshot);
