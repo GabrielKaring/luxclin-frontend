@@ -80,14 +80,14 @@ export function CompareModal({
         )}
 
         {data && (
-          <div className="flex min-h-0 flex-col gap-3">
+          <div className="flex flex-col gap-3 md:min-h-0">
             {isError && (
               <p className="flex items-center gap-2 rounded-lg bg-warning-bg p-2 text-caption text-warning-fg">
                 <AlertTriangle className="size-4 shrink-0" />
                 Não foi possível atualizar a comparação. As fotos podem expirar em breve.
               </p>
             )}
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-4 md:min-h-0 md:grid-cols-2">
               <ComparePane session={data.session_a} />
               <ComparePane session={data.session_b} />
             </div>

@@ -150,6 +150,30 @@ describe("ClientsPage", () => {
     expect(within(card).getByText("ana@exemplo.com")).toBeInTheDocument();
   });
 
+  it("na linha da tabela, o nome e o e-mail cortados com reticências mostram o texto inteiro no título, e o link segue nomeado pelo nome inteiro", async () => {
+    const longName = "Maria Aparecida dos Santos Vasconcelos de Albuquerque";
+    const longEmail = "maria.aparecida.vasconcelos.albuquerque@clinica-exemplo.com.br";
+    mockFetch([
+      {
+        path: "/api/v1/clients?",
+        body: {
+          data: [{ ...anaLima, full_name: longName, email: longEmail }],
+          meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+        },
+      },
+    ]);
+
+    renderWithProviders(<ClientsPage />, { permissions: ["patients.view"] });
+
+    const table = screen.getByRole("table", { name: "Pacientes" });
+    const link = await within(table).findByRole("link", { name: longName });
+    expect(link).toHaveAttribute("title", longName);
+    expect(link).toHaveClass("truncate");
+    const email = within(table).getByText(longEmail);
+    expect(email).toHaveAttribute("title", longEmail);
+    expect(email).toHaveClass("truncate");
+  });
+
   it("oferece Exportar pacientes no cabeçalho a quem tem patients.export", async () => {
     mockFetch([
       { path: "/api/v1/clients?", body: emptyPage },

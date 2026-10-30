@@ -303,7 +303,8 @@ apaga o indicador e nenhum teste percebe.
 ## Layout das telas de acesso — `src/shared/ui/layout/AuthLayout/`
 
 `AuthLayout` é a moldura de login, recuperação e redefinição de senha (pelo `SignInLayout` da
-feature `auth`) e do cadastro público em `/register`. Divide a tela em duas colunas: à esquerda o
+feature `auth`), do cadastro público em `/register` (pelo `RegisterClinicFlow`) e do cadastro do
+paciente em `/register/patient` (pelo `PatientRegistrationFlow`). Divide a tela em duas colunas: à esquerda o
 painel de marca na família `ink`, com a frase `quote` (um `<em>` dentro dela sai em
 `primary-200`), o `subtitle` e os selos de segurança; à direita o cabeçalho com o `topSlot` (o link
 que alterna entre entrar e cadastrar, ou volta para o login), o `children` centralizado, o

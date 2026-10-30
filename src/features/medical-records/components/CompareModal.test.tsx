@@ -83,7 +83,7 @@ function shownPhoto(date: string) {
 }
 
 describe("comparador de sessões", () => {
-  it("mostra as duas sessões sobre fundo escuro, com a data em cada foto, empilhadas no celular e lado a lado do md em diante", async () => {
+  it("mostra as duas sessões sobre fundo escuro, com a data em cada foto, empilhadas no celular sem encolher a altura das fotos e lado a lado do md em diante", async () => {
     serve();
     const user = userEvent.setup();
     const dialog = await openCompare(user);
@@ -97,6 +97,10 @@ describe("comparador de sessões", () => {
     const grid = pane("01/09/2026").parentElement!;
     expect(grid).toContainElement(pane("12/10/2026"));
     expect(grid).toHaveClass("grid-cols-1", "md:grid-cols-2");
+    for (const box of [grid, grid.parentElement!]) {
+      expect(box).toHaveClass("md:min-h-0");
+      expect(box).not.toHaveClass("min-h-0");
+    }
   });
 
   it("as setas trocam a foto só do lado focado e param nas pontas com o botão da ponta desabilitado", async () => {

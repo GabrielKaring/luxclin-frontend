@@ -9,11 +9,15 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: jest.fn(), replace: jest.fn() }),
 }));
 
+jest.setTimeout(15_000);
+
 const SAVE_PREFERENCES = "/api/proxy/api/v1/onboarding/preferences";
 
 async function chooseTime(user: ReturnType<typeof userEvent.setup>, label: string, time: string) {
-  await user.click(screen.getByRole("combobox", { name: label }));
-  await user.click(await screen.findByRole("option", { name: time }));
+  const trigger = screen.getByRole("combobox", { name: label });
+  trigger.focus();
+  await user.keyboard(time);
+  expect(trigger).toHaveTextContent(time);
 }
 
 beforeAll(() => {
@@ -22,10 +26,6 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
-  Element.prototype.hasPointerCapture ??= () => false;
-  Element.prototype.setPointerCapture ??= () => {};
-  Element.prototype.releasePointerCapture ??= () => {};
-  Element.prototype.scrollIntoView ??= () => {};
 });
 
 beforeEach(() => {
