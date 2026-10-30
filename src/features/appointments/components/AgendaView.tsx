@@ -183,6 +183,7 @@ export function AgendaView({
               appointments={appointments}
               professionals={columns}
               onSelectSlot={canCreate ? openCreate : undefined}
+              onCreate={canCreate ? () => openCreate() : undefined}
               onSelectDay={(day) => {
                 setDate(day);
                 setRange("day");

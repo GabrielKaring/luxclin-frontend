@@ -5,6 +5,7 @@ import type { LookupOption } from "@/shared/api/lookups";
 import type { AgendaRange } from "../lib/period";
 import { AgendaGrid } from "./AgendaGrid";
 import { AgendaMonthGrid } from "./AgendaMonthGrid";
+import { AgendaMonthList } from "./AgendaMonthList";
 import { AgendaWeekGrid } from "./AgendaWeekGrid";
 import type { AppointmentPrefill } from "./NewAppointmentDrawer";
 
@@ -20,6 +21,7 @@ interface AgendaCalendarProps {
   onSelectAppointment: (appointment: Appointment) => void;
   onConfirmPresence?: (appointment: Appointment) => void;
   confirmingIds?: ReadonlySet<string>;
+  onCreate?: () => void;
 }
 
 export function AgendaCalendar({
@@ -34,17 +36,30 @@ export function AgendaCalendar({
   onSelectAppointment,
   onConfirmPresence,
   confirmingIds,
+  onCreate,
 }: Readonly<AgendaCalendarProps>) {
   if (range === "month") {
     return (
-      <AgendaMonthGrid
-        days={days}
-        month={date.slice(0, 7)}
-        today={today}
-        appointments={appointments}
-        onSelectDay={onSelectDay}
-        onSelectAppointment={onSelectAppointment}
-      />
+      <>
+        <AgendaMonthGrid
+          days={days}
+          month={date.slice(0, 7)}
+          today={today}
+          appointments={appointments}
+          onSelectDay={onSelectDay}
+          onSelectAppointment={onSelectAppointment}
+        />
+        <AgendaMonthList
+          days={days}
+          month={date.slice(0, 7)}
+          today={today}
+          appointments={appointments}
+          onSelectAppointment={onSelectAppointment}
+          onConfirmPresence={onConfirmPresence}
+          confirmingIds={confirmingIds}
+          onCreate={onCreate}
+        />
+      </>
     );
   }
 

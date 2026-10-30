@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Download, FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
@@ -15,8 +16,6 @@ import {
   LuxPatientIdentityCard,
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
 } from "@/shared/ui";
 import { PatientFinancialTab } from "./PatientFinancialTab";
 import { PatientPhotosTab } from "./PatientPhotosTab";
@@ -25,6 +24,7 @@ import { ClinicalNotesTab } from "./ClinicalNotesTab";
 import { PatientDocumentsTab } from "./PatientDocumentsTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
+import { RecordSectionNav, type RecordSection } from "./RecordSectionNav";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { useMedicalRecordExport } from "../hooks/useMedicalRecordExport";
 import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
@@ -49,6 +49,8 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
 
   const exportRecord = useMedicalRecordExport();
 
+  const [section, setSection] = useState("history");
+
   if (patientError instanceof ClientNotFoundError) {
     return (
       <div>
@@ -69,6 +71,15 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
       </Link>
     </Button>
   ) : undefined;
+
+  const sections: RecordSection[] = [
+    { value: "history", label: "Histórico", count: timeline?.total },
+    { value: "notes", label: "Anotações clínicas" },
+    { value: "photos", label: "Antes & depois" },
+    { value: "documents", label: "Documentos" },
+    ...(canViewPrices ? [{ value: "financial", label: "Financeiro" }] : []),
+    ...(canManageLgpd ? [{ value: "lgpd", label: "LGPD", count: privacyRequests?.data.length }] : []),
+  ];
 
   const headerActions = (
     <>
@@ -97,25 +108,8 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
         />
       )}
 
-      <Tabs defaultValue="history" variant="underline" className="mt-6">
-        <TabsList aria-label="Seções do prontuário">
-          <TabsTrigger value="history">
-            Histórico
-            {timeline && <span className="lux-num ml-1.5">{timeline.total}</span>}
-          </TabsTrigger>
-          <TabsTrigger value="notes">Anotações clínicas</TabsTrigger>
-          <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
-          <TabsTrigger value="documents">Documentos</TabsTrigger>
-          {canViewPrices && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
-          {canManageLgpd && (
-            <TabsTrigger value="lgpd">
-              LGPD
-              {privacyRequests && (
-                <span className="lux-num ml-1.5">{privacyRequests.data.length}</span>
-              )}
-            </TabsTrigger>
-          )}
-        </TabsList>
+      <Tabs value={section} onValueChange={setSection} variant="underline" className="mt-6">
+        <RecordSectionNav sections={sections} active={section} onSelect={setSection} />
 
         <TabsContent value="history" className="pt-5">
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr] xl:items-start">

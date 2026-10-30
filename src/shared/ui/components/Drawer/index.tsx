@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import {
   Sheet,
   SheetContent,
@@ -9,6 +10,7 @@ import {
   SheetTitle,
 } from "../../primitives/sheet";
 import { cn } from "@/shared/lib/utils";
+import { useVisualViewportFrame } from "@/shared/hooks/useVisualViewportFrame";
 
 type LuxDrawerProps = {
   open: boolean;
@@ -31,10 +33,23 @@ export function LuxDrawer({
   footerGrid,
   className,
 }: Readonly<LuxDrawerProps>) {
+  const frame = useVisualViewportFrame(open);
+  const visibleHeight = frame?.height;
+
+  useEffect(() => {
+    if (!open || visibleHeight === undefined) return;
+
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.closest("[data-slot=sheet-content]")) {
+      focused.scrollIntoView({ block: "center" });
+    }
+  }, [open, visibleHeight]);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
+        style={frame && { top: frame.top, height: frame.height, bottom: "auto" }}
         onEscapeKeyDown={(event) => {
           if (event.target instanceof Element && event.target.closest("[data-dismissable-panel]")) {
             event.preventDefault();
@@ -63,7 +78,7 @@ export function LuxDrawer({
         </div>
 
         {footerGrid && footer && (
-          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-row flex-wrap items-center justify-end gap-2 [&>*]:flex-1 sm:grid sm:grid-cols-2 sm:space-x-0 sm:[&>*]:w-full sm:[&>*]:px-3 sm:[&_svg]:hidden sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+          <SheetFooter className="border-t border-neutral-100 bg-neutral-50 p-3 px-5 flex-row flex-wrap items-center justify-end gap-2 [&>*]:flex-auto sm:grid sm:grid-cols-2 sm:space-x-0 sm:[&>*]:w-full sm:[&>*]:px-3 sm:[&_svg]:hidden sm:[&>*:last-child:nth-child(odd)]:col-span-2">
             {footer}
           </SheetFooter>
         )}

@@ -48,6 +48,7 @@ export {
   SelectSeparator,
 } from "./primitives/select";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
+export { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from "./primitives/popover";
 export {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -93,6 +94,8 @@ export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
+export { LuxDatePicker } from "./primitives/lux-date-picker";
+export type { LuxDatePickerProps } from "./primitives/lux-date-picker";
 
 export {
   LuxStatusBadge,

@@ -44,13 +44,24 @@ Nenhuma regressão nas primitivas que já receberam o alvo de 44px: botão, item
 
 ### LUX-267: agenda, pacientes e prontuário
 
-- `/patients/[id]/records` a 320, 375 e 390px: as abas do prontuário rolam de lado e "Antes e depois" fica escondida, sem indicação de que há mais abas.
-- `/patients/[id]` e `/patients/[id]/records`: links "Voltar para pacientes" (152x20) e "Voltar para o paciente" (156x20).
-- `/patients`: o nome do paciente na lista é um link de 20px de altura (33x20 e 109x20 com os nomes do banco local).
-- `/patients` a 320px: o placeholder da busca fica cortado ("Buscar por nome, CPF ou telefo").
-- Aba LGPD do prontuário de 360 a 480px: o botão "Registrar solicitação do paciente" fica ao lado do texto e espreme o título e a descrição do cartão numa coluna de 4 a 124px (19px a 375), com a descrição passando por baixo do botão.
-- Aba LGPD a 320 e 375px, com pedidos na lista: o texto do pedido fica numa coluna de 56 a 126px ao lado de "Executar exportação" ou "Executar anonimização"; a 375, o selo "Pendente" do pedido de exclusão fica embaixo do botão.
-- Diálogo "Registrar solicitação do paciente" a 320 e 340px: "Cancelar" e "Registrar solicitação" ficam na mesma linha sem quebrar, o diálogo rola de lado (311 para 286 a 320) e "Registrar solicitação" fica cortado na borda direita até rolar.
+- **Como foi medido:** em 30/10/2026, no Chrome headless por DevTools, com toque a 320x568, 375x667, 390x844 e 768x1024 e com mouse a 1280x800, com o backend da develop e o front da branch, nos papéis owner, admin e profissional da base de desenvolvimento. A base tem três pacientes (Ana Souza, Beatriz Lima e Maria Aparecida dos Santos Oliveira, esta com o e-mail `maria.aparecida.dos.santos.oliveira@luxclin.app.br`), quatro agendamentos em 30/10, um deles em atendimento, com rascunho de registro, e um atendimento finalizado. A base não tem recepcionista nem pedido LGPD. O backend local não grava fotos (o envio devolve erro de armazenamento): as fotos da linha do tempo, da tela de atendimento e da comparação vieram de respostas ajustadas no navegador, com imagens de 600x800.
+- **Resultado geral:** em `/dashboard`, `/appointments` (dia, semana, mês e as gavetas de novo agendamento, detalhes e edição), `/patients`, `/patients/[id]`, `/patients/[id]/records` (todas as seções que o papel vê) e `/appointments/[id]/session`, nos três papéis e nas cinco larguras, nem o documento nem o `main` rolam de lado, e nenhum elemento passa da borda.
+- **Seções do prontuário abaixo de 768px, resolvido:** as abas, que rolavam de lado e escondiam "Antes e depois" a 320, 375 e 390px (655 para 288, 343 e 358), viram o seletor "Seção do prontuário", com 44px de altura e as seções que o papel vê: seis no owner e no admin, quatro no profissional (sem Financeiro e LGPD). A partir de 768px, as abas de antes, sem rolar.
+- **Links de voltar, resolvido:** com toque, "Voltar para pacientes" passa a ter 152x44 (era 152x20) e "Voltar para o paciente" 156x44 (era 156x20). Com mouse, a 1280px, continuam com 20px de altura.
+- **Nome do paciente em `/patients`, resolvido:** a área de toque é a linha da tabela ou o cartão inteiro (link esticado sobre ela), e não a caixa do texto: cartões de 288x87 ou mais a 320px e linhas de 736x61 a 768px. Um toque fora do texto, na mesma linha ou na linha da idade, abre o paciente.
+- **Busca de `/patients`, resolvido:** o placeholder passa a ser "Nome, CPF ou telefone" (175px num campo de 238 a 320px; antes, "Buscar por nome, CPF ou telefo" cortado). O nome acessível do campo continua "Buscar paciente por nome, CPF ou telefone".
+- **Barra da busca de 640 a 716px, resolvido:** a busca ficava com a largura toda e o filtro de situação ("Todos", "Ativos", "Inativos") encolhia de 225 para 163px, com "Inativos" saindo pela direita: o `main` rolava de lado (651 para 640 a 640px, 669 para 660 a 660px) e, de 681 a 716px, os botões saíam do próprio filtro. Agora o filtro fica com os 225px e a busca ocupa o resto até 448px (371px a 640, 412 a 681, 448 a 717). A 768, 1024 e 1280px, nada muda.
+- **Tabela de `/patients` de 768 a 1279px, resolvido:** com o nome e o e-mail da Maria Aparecida dos Santos Oliveira, as colunas "Paciente" e "Contato" cresciam até o limite delas (356 e 324px), e a tabela ficava com 918px num quadro de 736 a 768px e de 728 a 1024px: rolava dentro do quadro, e "Última visita" e a seta só apareciam rolando. Abaixo de 1280px, o texto das duas colunas tem no máximo 176px e termina em reticências quando não cabe, com o texto inteiro no `title` (o nome continua inteiro também no nome acessível do link). A tabela passa a ter a largura do quadro, sem rolar: 736px a 768 e 728px a 1024, com "Última visita" e a seta visíveis. O nome da Maria fica com 122px e o e-mail com 176px, os dois em reticências; os nomes curtos não mudam. A 1280px, nada muda: as mesmas caixas de antes, com o nome e o e-mail inteiros (222 e 308px). Decisão do Gabriel em 30/10/2026. Medido no owner e no admin; abaixo de 768px, a lista em cartões só ganha o `title` e continua sem rolar de lado a 320 e a 375px.
+- **Dados cadastrais de `/patients/[id]` com e-mail longo, resolvido:** a 320px, a coluna dos dados crescia até o e-mail (316px num espaço de 288) e o `main` rolava de lado (332 para 320); a 640px, com duas colunas, o e-mail passava da sua coluna e o `main` rolava (652 para 640). Agora a coluna fica na largura do espaço e o valor quebra quando não cabe: o e-mail fica em duas linhas a 320 e a 640px (288x39). A 375, 390, 768 e 1280px, nada muda: o e-mail cabe numa linha.
+- **Aba LGPD, resolvido:** o botão "Registrar solicitação do paciente" desce para baixo do título e da descrição quando não cabe ao lado (texto com 220, 275 e 290px a 320, 375 e 390, antes 19px a 375); abaixo de 640px, o texto do pedido ocupa a largura do cartão e o botão de executar fica embaixo, com o selo "Pendente" na linha do tipo; no diálogo "Registrar solicitação do paciente", abaixo de 640px "Registrar solicitação" fica em cima de "Cancelar", os dois com a largura do diálogo, sem rolar de lado a 320 (288/288) e a 340px (308/308). Medido com a lista de pedidos ajustada no navegador, porque a base não tem pedido; nesta medição, com a lista vazia da base, a aba não rola de lado em nenhuma largura. A 768 e 1280px, como antes.
+- **Mês em lista abaixo de 768px, resolvido:** a visão de mês mostra os dias que têm agendamento, em ordem, com os cartões da lista do dia e da semana; o mês vazio mostra o estado vazio, com "Novo agendamento" só para quem pode criar. A partir de 768px, a grade, sem rolar de lado de 768 a 1279px. Medido com os quatro agendamentos de 30/10 nas cinco larguras.
+- **Filtros da agenda a 320px, sem quebra:** os controles quebram em linhas dentro dos 288px, com 44px de altura, e a legenda não força largura.
+- **Gavetas da agenda, resolvido:** abaixo de 640px, as gavetas de novo agendamento, detalhes e edição ocupam a tela (320x568, 375x667 e 390x844), sem rolar de lado; os botões do rodapé ficam fora da área rolável, com 44px de altura (a 320, "Cancelar" e "Confirmar agendamento" um em cima do outro, 280x44). Com o teclado emulado pela altura do `visualViewport`, a gaveta acompanha a área visível e o rodapé fica acima do teclado; o teclado de verdade não foi aberto (o headless não tem). A 768px, gavetas de 440px (novo e detalhes) e 340px (edição).
+- **Calendário e grade de horários, sem quebra:** no campo Data, o calendário cabe na tela a 320px (318x260, de 1 a 319, rolando por dentro na altura), com os dias e as setas de mês em 44x44 no toque; a 375 e a 768px, 318px de largura; a 1280px com mouse, 298x298 com dias de 40x40. A grade de horários, com os 19 horários livres de 31/10, não rola de lado: 3 colunas de 88x44 a 320px, 4 de 78x44 a 375px, 3 de 95x44 a 768px (gaveta de 340px) e 4 de 80x36 a 1280px. Escolher 31/10 no calendário preenche "31/10/2026" e fecha o calendário.
+- **Tela de atendimento, resolvido:** a 768px, a tela fica numa coluna só, sem rolar de lado. "Finalizar atendimento" fica no fim da página, com 231x44, e rolado até o fim aparece inteiro dentro da área visível (de 980 a 1024 numa tela de 1024) e o toque acerta o botão. O status do salvamento fica no cabeçalho do registro, logo acima do campo da evolução: digitando com o campo no meio da tela, "Salvando…" e depois "Salvo às" com o horário (109x44) aparecem junto com o campo, inteiros e tocáveis. O mesmo a 320px ("Finalizar atendimento" com 288x44) e a 1280px. Corrigido: o campo de envio de fotos, invisível, alongava o documento além da tela (1421px numa tela de 1024 a 768, 1335 em 800 a 1280), e ao tocar no campo da evolução a página inteira subia 28px, levando o topo do painel para fora da tela. Agora o documento tem a altura da tela e o topo não se move. Ao abrir a tela, "Finalizar atendimento" e o campo da evolução ficam nas mesmas posições de antes, a 768 e a 1280px.
+- **Miniaturas (CA 06):** em "Antes & depois", as miniaturas têm 120x120 em todas as larguras, inclusive a 320px. Na tela de atendimento, as fotos do registro ficam em coluna, com 248x331 a 320px. Na linha do tempo do prontuário e na "Última sessão" da tela de atendimento, as miniaturas têm 56x56 em todas as larguras e ficam como estão: a regra de pelo menos 96px a 320px vale só para "Antes & depois" (decisão do Gabriel em 30/10/2026).
+- **Comparação de sessões (CA 07), resolvido:** abaixo de 768px, os dois lados ficam um embaixo do outro. Antes, a 320px, o diálogo tinha a altura da tela e os dois painéis eram espremidos nela: as fotos ficavam com 0px de altura e só apareciam o título e as abas "Antes" e "Depois". Agora o diálogo rola por dentro, e as fotos têm 243x324 a 320px, 296x395 a 375 e 310x414 a 390; rolado ao fim pelo toque, a segunda foto fica inteira dentro do diálogo. A 768 e a 1280px, os lados ficam lado a lado, e a posição e o tamanho de cada elemento do diálogo são os mesmos de antes (fotos de 305x630 e 550x456).
+- **Entrada da tela (`RouteContent`):** durante os 160ms da entrada, o invólucro da tela tem `transform` (4px para baixo). Nenhuma das telas medidas tem elemento `fixed` dentro dele, em nenhum dos estados medidos (gavetas, diálogos, seletores e o calendário abrem por portal, fora do invólucro), então nada fixo muda de lugar na entrada.
 
 ### LUX-268: gestão e configurações
 
@@ -191,49 +202,61 @@ Sem sessão, toda rota do painel redireciona para `/login`; com a sessão do cli
 | 320 | owner, admin, professional, receptionist | Nenhuma. | sem card |
 | 375 | owner, admin, professional, receptionist | Nenhuma. | sem card |
 | 768 | owner, admin, professional, receptionist | Nenhuma. | sem card |
+| 390, 1280 | owner, admin, professional | Nenhuma. Medida de novo em 30/10/2026 a 320, 375, 390 e 768 com toque e a 1280 com mouse: documento e `main` sem rolar de lado. | sem card |
 
 ### `/appointments`
 
+Medida de novo em 30/10/2026, com os quatro agendamentos de 30/10 da base, nas visões de dia, semana e mês e com as gavetas de novo agendamento, detalhes e edição abertas (ver o resumo da LUX-267).
+
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Nenhuma. Filtros "Profissionais" e "Equipamentos" com 44px de altura. | LUX-267 |
-| 375 | owner, admin | Nenhuma. | LUX-267 |
-| 768 | owner, admin | Nenhuma. Visão de semana com um agendamento só; agenda cheia não foi exercitada. | LUX-267 |
-| 320, 375, 768 | receptionist | Nenhuma. Filtro "Filtrar por profissional" com 44px de altura. | LUX-267 |
-| 320, 375, 768 | professional | Nenhuma: o profissional não vê os filtros. | LUX-267 |
+| 320 | owner, admin | Nenhuma. Mês em lista, filtros em linhas dentro dos 288px, gavetas de 320x568 sem rolar de lado, calendário de 318px com dias de 44x44 e grade de horários em 3 colunas de 88x44. | LUX-267 |
+| 375, 390 | owner, admin | Nenhuma. Mês em lista; gavetas de 375 e 390 de largura; grade em 4 colunas (78x44 a 375). | LUX-267 |
+| 768 | owner, admin | Nenhuma. Mês em grade, sem rolar de lado; gavetas de 440px (novo e detalhes) e 340px (edição). | LUX-267 |
+| 1280 | owner, admin | Nenhuma. Com mouse, nada muda: grade de horários em 4 colunas de 80x36 e calendário com dias de 40x40. | LUX-267 |
+| 320, 375, 390, 768, 1280 | professional | Nenhuma: o profissional não vê os filtros nem "Novo agendamento", e a gaveta de detalhes não tem "Editar". | LUX-267 |
+| 320, 375, 768 | receptionist | Nenhuma. Filtro "Filtrar por profissional" com 44px de altura. Não medida de novo: a base atual não tem recepcionista. | LUX-267 |
 
 ### `/patients`
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, receptionist | Nome do paciente na lista é um link de 20px de altura (33x20 e 109x20). Placeholder da busca cortado ("Buscar por nome, CPF ou telefo"). | LUX-267 |
-| 375 | owner, admin, receptionist | Link do nome com 20px de altura. | LUX-267 |
-| 768 | owner, admin, receptionist | Link do nome com 20px de altura. | LUX-267 |
-| 320, 375, 768 | professional | Nenhuma (lista vazia: só pacientes atendidos por ele). | LUX-267 |
+| 320 | owner, admin, professional | Nenhuma. Resolvido: a área de toque do nome é o cartão inteiro (288x87 ou mais), e o placeholder da busca é "Nome, CPF ou telefone" (175px em 238). | LUX-267 |
+| 375, 390 | owner, admin, professional | Nenhuma. A área de toque do nome é o cartão inteiro. | LUX-267 |
+| 640 a 716 | owner | Nenhuma. Resolvido: o filtro de situação encolhia e o `main` rolava de lado (651 para 640 a 640px). | LUX-267 |
+| 768, 1024 | owner, admin | Nenhuma. Resolvido: a área de toque do nome é a linha da tabela (736x61 a 768); com o nome e o e-mail longos, as colunas "Paciente" e "Contato" terminam em reticências, com o texto inteiro no `title`, e a tabela cabe no quadro (736 a 768 e 728 a 1024; antes rolava, 918 para 736). | LUX-267 |
+| 768, 1024 | professional | Nenhuma. A mesma tabela, com os pacientes que ele atende: cabe no quadro (736 a 768 e 728 a 1024). | LUX-267 |
+| 1280 | owner, admin, professional | Nenhuma. Com mouse, nada muda: busca de 448x40 e filtro de 225x40 nas mesmas posições (comparado no owner) e a tabela com as mesmas caixas de antes, nome e e-mail inteiros (comparado no owner e no admin). | LUX-267 |
+| 320, 375, 768 | receptionist | Medida antes da correção: link do nome com 20px de altura. Não medida de novo: a base atual não tem recepcionista. | LUX-267 |
 
 ### `/patients/[id]`
 
-Medida com o paciente "teste" do banco local, que está ativo: owner e admin veem a nota "Inative o paciente para poder excluí-lo." abaixo de "Inativar". O paciente inativo, com "Excluir paciente" no lugar de "Inativar" e sem a nota, foi medido com a resposta da API ajustada no navegador. Profissional e recepcionista não veem nem a nota nem o botão.
+Medida antes com o paciente "teste" do banco local, que está ativo: owner e admin veem a nota "Inative o paciente para poder excluí-lo." abaixo de "Inativar". O paciente inativo, com "Excluir paciente" no lugar de "Inativar" e sem a nota, foi medido com a resposta da API ajustada no navegador. Profissional e recepcionista não veem nem a nota nem o botão. Medida de novo em 30/10/2026 com a paciente Maria Aparecida dos Santos Oliveira, de nome e e-mail longos.
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin, professional, receptionist | "Voltar para pacientes" 152x20. | LUX-267 |
-| 375 | owner, admin, professional, receptionist | A mesma da 320. | LUX-267 |
-| 768 | owner, admin | "Voltar para pacientes" 152x20. | LUX-267 |
-| 768 | professional, receptionist | A mesma da 320. | LUX-267 |
+| 320 | owner, admin, professional | Nenhuma. Resolvido: "Voltar para pacientes" com 152x44 (era 152x20) e o e-mail dos dados cadastrais quebrando dentro da coluna (o `main` rolava de 332 para 320). | LUX-267 |
+| 375, 390 | owner, admin, professional | Nenhuma. "Voltar para pacientes" com 152x44. | LUX-267 |
+| 640 | owner | Nenhuma. Resolvido: o e-mail passava da sua coluna e o `main` rolava (652 para 640). | LUX-267 |
+| 768 | owner, admin, professional | Nenhuma. "Voltar para pacientes" com 152x44. | LUX-267 |
+| 1280 | owner, admin, professional | Nenhuma. Com mouse, nada muda: "Voltar para pacientes" com 20px de altura e os dados cadastrais nas mesmas posições. | LUX-267 |
+| 320, 375, 768 | receptionist | Medida antes da correção: "Voltar para pacientes" 152x20. Não medida de novo: a base atual não tem recepcionista. | LUX-267 |
 
 A nota fica numa linha a 320 e a 375px (238 e 293px de largura). De 640px para cima, a caixa de ações tem a largura dos botões (557px), e a nota cabe nela; a caixa fica embaixo do nome até 1100px e ao lado dele a 1280px. Ver o cartão do paciente em `/patients/[id]` no resumo da LUX-265. Com o paciente inativo, nada rola de lado e a caixa fica embaixo do nome. No prontuário, o mesmo cartão do paciente, com "Exportar PDF" nas ações, cabe em todas as larguras medidas (320, 375, 639, 640, 700, 768, 900, 1024, 1100 e 1280px). "Excluir paciente" tem 154x44 com toque e 154x36 com mouse, a 1280px.
 
 ### `/patients/[id]/records`
 
+Medida de novo em 30/10/2026 em todas as seções que cada papel vê, com a linha do tempo da Maria (um atendimento finalizado e um rascunho) e fotos ajustadas no navegador.
+
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Abas rolam de lado (655 para 288) e escondem "Antes e depois". "Voltar para o paciente" 156x20. | LUX-267 |
-| 375 | owner, admin | Abas rolam de lado (655 para 343). "Voltar para o paciente" 156x20. | LUX-267 |
-| 768 | owner, admin | "Voltar para o paciente" 156x20. | LUX-267 |
-| 320, 375 | professional | "Voltar para o paciente" 156x20. | LUX-267 |
-| 768 | professional | "Voltar para o paciente" 156x20. A 390px as abas rolam de lado (467 para 358). | LUX-267 |
-| 320, 375, 768 | receptionist | Tela "Sem permissão de acesso". "Voltar para o paciente" 156x20. | LUX-267 |
+| 320 | owner, admin | Nenhuma. Resolvido: as abas, que rolavam de lado (655 para 288) e escondiam "Antes e depois", viram o seletor "Seção do prontuário" com as seis seções; "Voltar para o paciente" com 156x44 (era 156x20). Miniaturas de "Antes & depois" com 120x120; comparação de sessões empilhada, com fotos de 243x324. | LUX-267 |
+| 375, 390 | owner, admin | Nenhuma. Seletor de seções com as seis seções; comparação empilhada (fotos de 296x395 e 310x414). | LUX-267 |
+| 768 | owner, admin | Nenhuma. As abas, sem rolar; comparação lado a lado, igual a antes. | LUX-267 |
+| 1280 | owner, admin | Nenhuma. Com mouse, nada muda: as abas, "Voltar para o paciente" com 20px de altura e a comparação lado a lado com as mesmas caixas de antes. | LUX-267 |
+| 320, 375, 390 | professional | Nenhuma. Seletor de seções com quatro seções (sem Financeiro e LGPD); "Voltar para o paciente" com 156x44. | LUX-267 |
+| 768, 1280 | professional | Nenhuma. As quatro abas, sem rolar. | LUX-267 |
+| 320, 375, 768 | receptionist | Medida antes da correção: tela "Sem permissão de acesso", "Voltar para o paciente" 156x20. Não medida de novo: a base atual não tem recepcionista. | LUX-267 |
 
 #### Aba LGPD
 
@@ -241,11 +264,21 @@ Só owner e admin veem a aba; profissional e recepcionista não. O banco não te
 
 | Largura | Papéis | Quebras | Card |
 |---|---|---|---|
-| 320 | owner, admin | Com pedidos: o texto de cada pedido pendente fica numa coluna de 71px (exportação) e 56px (exclusão) ao lado do botão de executar, e a observação ocupa nove linhas. Diálogo: "Cancelar" e "Registrar solicitação" na mesma linha (271px num espaço de 246), o diálogo rola de lado (311 para 286) e "Registrar solicitação" fica cortado na borda direita até rolar. | LUX-267 |
-| 375 | owner, admin | Cabeçalho do cartão: título e descrição espremidos numa coluna de 19px ao lado de "Registrar solicitação do paciente", com a descrição passando por baixo do botão. Com pedidos: texto do pedido em 126 e 111px, e o selo "Pendente" da exclusão fica embaixo de "Executar anonimização". | LUX-267 |
+| 320 | owner, admin | Nenhuma. Resolvido: com pedidos, o texto de cada pedido ocupa a largura do cartão (248px) e o botão de executar fica embaixo, com 248x44; antes, colunas de 71 e 56px ao lado do botão. Diálogo: "Registrar solicitação" em cima de "Cancelar", 248x44 cada, sem rolar de lado (288/288; antes 311 para 286). | LUX-267 |
+| 375 | owner, admin | Nenhuma. Resolvido: título e descrição com 275px e "Registrar solicitação do paciente" na linha de baixo (antes, 19px ao lado do botão); o selo "Pendente" na linha do tipo. | LUX-267 |
 | 768 | owner, admin | Nenhuma. | LUX-267 |
 
-O cabeçalho espremido vai de 360 a 480px (título com 4, 19, 34, 58 e 124px a 360, 375, 390, 414 e 480); a 320 e a 340 o botão desce para a linha de baixo, e a 560 o título tem 204px. O diálogo rola de lado também a 340px (311 para 306); a 360 cabe. Na altura, o diálogo cabe a 320x568 (474px, e 516 com o erro do canal), e "Registrar solicitação", o X, "Executar exportação" e "Executar anonimização" têm 44px de altura com toque. Com mouse, a 1280px, nada quebra.
+O cabeçalho espremido ia de 360 a 480px (título com 4, 19, 34, 58 e 124px a 360, 375, 390, 414 e 480); agora o botão desce para a linha de baixo enquanto não cabe ao lado. O diálogo rolava de lado também a 340px (311 para 306); agora tem 308/308. Na altura, o diálogo cabe a 320x568, e "Registrar solicitação", o X, "Executar exportação" e "Executar anonimização" têm 44px de altura com toque. Com mouse, a 1280px, nada quebra. Na medição de 30/10, com a lista vazia da base, a aba não rola de lado em nenhuma das cinco larguras.
+
+### `/appointments/[id]/session`
+
+Tela de atendimento, medida em 30/10/2026 com o agendamento da Maria em atendimento e o rascunho do registro, com as fotos do registro ajustadas no navegador.
+
+| Largura | Papéis | Quebras | Card |
+|---|---|---|---|
+| 320, 375, 390 | owner, admin, professional | Nenhuma. "Finalizar atendimento" com a largura da coluna (288x44 a 320) no fim da página; fotos do registro em coluna (248x331 a 320). | LUX-267 |
+| 768 | owner, admin, professional | Nenhuma. "Finalizar atendimento" com 231x44, inteiro na área visível rolado até o fim; o status do salvamento ("Salvando…", depois "Salvo às" com o horário, 109x44) aparece junto com o campo da evolução enquanto se digita. Resolvido: o documento ficava mais alto que a tela (1421 para 1024) e a página subia 28px ao tocar no campo. | LUX-267 |
+| 1280 | owner, admin, professional | Nenhuma. Com mouse, "Finalizar atendimento" e o campo da evolução nas mesmas posições de antes; o documento passa a ter a altura da tela (era 1335 para 800). | LUX-267 |
 
 ### `/procedures`
 
@@ -392,8 +425,4 @@ O topo e a navegação do portal não têm quebra nas seis rotas: com toque, o l
 |---|---|---|
 | `/rooms?tab=equipment`, tabela de equipamentos | 768, 1024 | Tabela de seis colunas (nome, modelo, número de série, sala, sessões, ocupação); rola dentro do próprio quadro. |
 
-Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não entram como aceitas: ficam com o card da tela.
-
-| Onde | Larguras | Observação |
-|---|---|---|
-| Abas do prontuário (`/patients/[id]/records`) | 320, 375, 390 | Esconde "Antes e depois" sem indicar que há mais abas. LUX-267. |
+Rolagens dentro de lista de abas, que não são tabela nem grade e por isso não entram como aceitas, ficam com o card da tela. Nenhuma pendente: as abas do prontuário, que rolavam a 320, 375 e 390px, viraram o seletor "Seção do prontuário" abaixo de 768px (LUX-267).

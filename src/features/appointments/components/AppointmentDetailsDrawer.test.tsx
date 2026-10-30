@@ -52,6 +52,34 @@ describe("rodapé da gaveta de agendamento pendente", () => {
   });
 });
 
+describe("motivo de cancelamento na gaveta", () => {
+  it("esconde o rodapé de ações enquanto o motivo está aberto e Voltar devolve o rodapé", async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(
+      <AppointmentDetailsDrawer
+        appointment={appointment({ status: "scheduled", scheduled_at: "2026-10-08T13:00:00Z" })}
+        open
+        onOpenChange={jest.fn()}
+        onEdit={jest.fn()}
+        onReschedule={jest.fn()}
+      />,
+      { permissions: ["appointments.create", "appointments.edit", "appointments.check-in"] },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
+
+    expect(screen.getByLabelText("Motivo do cancelamento *")).toBeInTheDocument();
+    for (const action of ["Editar", "Confirmar presença", "Cancelar agendamento", "Iniciar atendimento"]) {
+      expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+
+    expect(screen.queryByLabelText("Motivo do cancelamento *")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Iniciar atendimento" })).toBeInTheDocument();
+  });
+});
+
 describe("gaveta de agendamento para quem só vê a própria agenda", () => {
   const PROFESSIONAL = ["appointments.view-own", "appointments.check-in", "medical-records.view"];
 
