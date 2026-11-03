@@ -33,7 +33,9 @@ Três estágios, todos sobre a mesma base:
   `sharp` e os binários `@img` ficam fora do rastreamento do standalone
   (`outputFileTracingExcludes`), e por isso as imagens vão sem otimização do Next
   (`images.unoptimized: true`). O `.dockerignore` deixa fora do contexto testes, `docs`, `.env*`,
-  `.git`, `.github` e a configuração de Jest e Sonar: nenhum `.env` local entra na imagem.
+  `.git`, `.github` e a configuração de Jest e Sonar: nenhum `.env` local entra na imagem. O
+  servidor também não anuncia o framework: com `poweredByHeader: false`, nenhuma resposta leva o
+  cabeçalho `X-Powered-By`.
 - **O build não precisa de `API_URL`.** O endereço da API é lido em runtime
   ([documento 2](02-bff-proxy-api.md#o-endereço-da-api-api_url-lida-em-runtime)), e a mesma imagem
   serve a qualquer ambiente. A ressalva são as variáveis `NEXT_PUBLIC_*`, embutidas no build: o
