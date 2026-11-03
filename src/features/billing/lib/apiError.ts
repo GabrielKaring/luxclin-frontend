@@ -1,6 +1,6 @@
-import { errorBody, NetworkError, parseApiError } from "@/shared/api";
+import { errorBody, parseApiError } from "@/shared/api";
 import { accessDenialCode, accessDenialMessage } from "@/shared/lib/billing/access-denial";
-import { codeMatches } from "@/shared/lib/http-error";
+import { codeMatches, networkMessage } from "@/shared/lib/http-error";
 import {
   CONFLICT,
   SERVICE_UNAVAILABLE_STATUS,
@@ -58,7 +58,7 @@ export async function billingActionError(
 }
 
 export function billingActionMessage(error: unknown, fallback: string): string {
-  return error instanceof BillingActionError || error instanceof NetworkError
-    ? error.message
-    : fallback;
+  if (error instanceof BillingActionError) return error.message;
+
+  return networkMessage(error) ?? fallback;
 }

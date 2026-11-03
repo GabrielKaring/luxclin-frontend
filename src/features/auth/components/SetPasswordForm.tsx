@@ -4,8 +4,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api, errorBody, NetworkError, parseApiError } from "@/shared/api";
+import { api, errorBody, parseApiError } from "@/shared/api";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { networkMessage } from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
@@ -47,11 +48,7 @@ export function SetPasswordForm() {
         false,
       );
     } catch (error) {
-      toast.error(
-        error instanceof NetworkError
-          ? error.message
-          : "Não foi possível definir a senha. Tente de novo.",
-      );
+      toast.error(networkMessage(error) ?? "Não foi possível definir a senha. Tente de novo.");
       return;
     }
 

@@ -1,6 +1,12 @@
-import { type ApiErrorMeta, codeMatches, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
+import {
+  type ApiErrorMeta,
+  bodyCode,
+  codeMatches,
+  errorMeta,
+  HttpLoadError,
+} from "@/shared/lib/http-error";
 import { FORBIDDEN } from "@/shared/lib/http-status";
-import { errorBody, parseApiError, type ApiErrorBody } from "./parseApiError";
+import { errorBody, parseApiError } from "./parseApiError";
 import { parseFieldErrors } from "./parseFieldErrors";
 
 export class FieldSaveError<F extends string> extends HttpLoadError {
@@ -15,10 +21,6 @@ export class FieldSaveError<F extends string> extends HttpLoadError {
     super(status, message, undefined, code, meta);
     this.name = "FieldSaveError";
   }
-}
-
-function bodyCode(body: ApiErrorBody): string | undefined {
-  return typeof body.code === "string" ? body.code : undefined;
 }
 
 export interface FieldSaveErrorMessages {

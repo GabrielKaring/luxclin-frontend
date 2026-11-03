@@ -1,5 +1,11 @@
 import { errorBody, parseApiError, type ApiErrorBody } from "@/shared/api/parseApiError";
-import { type ApiErrorMeta, codeMatches, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
+import {
+  type ApiErrorMeta,
+  bodyCode,
+  codeMatches,
+  errorMeta,
+  HttpLoadError,
+} from "@/shared/lib/http-error";
 import { NOT_FOUND, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 
 export type ConflictResource = "professional" | "room" | "equipment";
@@ -69,7 +75,7 @@ export async function throwAppointmentError(response: Response): Promise<never> 
   throw new AppointmentRequestError(
     response.status,
     parseApiError(body),
-    typeof body.code === "string" ? body.code : undefined,
+    bodyCode(body),
     body.details && typeof body.details === "object" ? Object.keys(body.details) : [],
     errorMeta(body),
   );

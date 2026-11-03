@@ -73,7 +73,7 @@ export function MyPrivacyView() {
             disabled={!hydrated || isLoading || hasPendingExport || createRequest.isPending}
           >
             <Download className="size-4" />
-            {exporting ? "Solicitando…" : "Solicitar exportação"}
+            {exporting ? "Solicitando..." : "Solicitar exportação"}
           </Button>
           <Button
             variant="destructive"

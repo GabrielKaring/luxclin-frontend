@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, errorBody, type ApiErrorBody } from "@/shared/api";
-import { errorMeta, HttpLoadError } from "@/shared/lib/http-error";
+import { bodyCode, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { AGENDA_KEY, AVAILABILITY_KEY, CLINIC_SETTINGS_KEY } from "@/shared/lib/queryKeys";
 import type { ClinicSettings, ClinicSettingsPayload } from "@/shared/types/clinic";
 
@@ -12,13 +12,7 @@ export class ClinicSettingsUpdateError extends HttpLoadError {
     readonly body: ApiErrorBody,
     status: number,
   ) {
-    super(
-      status,
-      message,
-      undefined,
-      typeof body.code === "string" ? body.code : undefined,
-      errorMeta(body),
-    );
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
     this.name = "ClinicSettingsUpdateError";
   }
 }

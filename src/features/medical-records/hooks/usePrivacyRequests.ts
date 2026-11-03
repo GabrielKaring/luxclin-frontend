@@ -5,13 +5,18 @@ import { toast } from "sonner";
 import {
   api,
   errorBody,
-  NetworkError,
   parseApiError,
   parseFieldErrors,
   type ApiErrorBody,
 } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
-import { errorMeta, HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
+import {
+  bodyCode,
+  errorMeta,
+  HttpLoadError,
+  httpLoadError,
+  networkMessage,
+} from "@/shared/lib/http-error";
 import type { ClinicPrivacyRequest, ClinicPrivacyRequestList } from "@/shared/types/privacyRequest";
 import { downloadJson } from "../lib/downloadJson";
 import type { RegisterPrivacyRequestSchema } from "../schemas";
@@ -27,13 +32,7 @@ export class RegisterPrivacyRequestError extends HttpLoadError {
     readonly fields: Record<string, string>,
     body: ApiErrorBody = {},
   ) {
-    super(
-      status,
-      message,
-      undefined,
-      typeof body.code === "string" ? body.code : undefined,
-      errorMeta(body),
-    );
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
     this.name = "RegisterPrivacyRequestError";
   }
 }
@@ -101,7 +100,7 @@ async function registerPrivacyRequest(
 }
 
 function unexpectedRegisterFailure(error: unknown): RegisterPrivacyRequestError {
-  const message = error instanceof NetworkError ? error.message : REGISTER_FAILED;
+  const message = networkMessage(error) ?? REGISTER_FAILED;
 
   const failure = new RegisterPrivacyRequestError(0, message, {});
   failure.cause = error;

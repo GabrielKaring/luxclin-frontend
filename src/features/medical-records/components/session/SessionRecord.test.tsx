@@ -753,7 +753,7 @@ describe("finalizar o atendimento", () => {
     ]);
   });
 
-  it("enquanto o adendo é enviado o botão mostra Adicionando… desabilitado e volta a Adicionar adendo quando o servidor responde", async () => {
+  it("enquanto o adendo é enviado o botão mostra Adicionando... desabilitado e volta a Adicionar adendo quando o servidor responde", async () => {
     const api = serveRecordApi({ record: { ...SAVED_NOTES, status: "finalized" } });
     api.hold("POST");
     const { user } = renderRecord({ status: "completed" });
@@ -761,12 +761,12 @@ describe("finalizar o atendimento", () => {
     await user.type(await screen.findByRole("textbox", { name: "Adendos" }), "Paciente relatou leve ardência");
     await user.click(screen.getByRole("button", { name: "Adicionar adendo" }));
 
-    expect(await screen.findByRole("button", { name: "Adicionando…" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Adicionando..." })).toBeDisabled();
 
     api.release("POST");
 
     expect(await screen.findByRole("button", { name: "Adicionar adendo" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Adicionando…" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Adicionando..." })).not.toBeInTheDocument();
   });
 });
 

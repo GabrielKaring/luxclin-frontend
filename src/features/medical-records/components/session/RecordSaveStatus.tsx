@@ -1,9 +1,8 @@
 "use client";
 
 import { Check, Loader2, RotateCcw } from "lucide-react";
-import { NetworkError } from "@/shared/api";
 import { formatTime } from "@/shared/lib/datetime";
-import { HttpLoadError } from "@/shared/lib/http-error";
+import { HttpLoadError, networkMessage } from "@/shared/lib/http-error";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { Button } from "@/shared/ui";
 import { RECORD_SAVE_FAILED_MESSAGE } from "../../lib/errors";
@@ -17,7 +16,8 @@ interface RecordSaveStatusProps {
 }
 
 function failureReason(error: unknown): string | undefined {
-  if (error instanceof NetworkError) return error.message;
+  const network = networkMessage(error);
+  if (network !== undefined) return network;
   if (error instanceof HttpLoadError && error.message !== RECORD_SAVE_FAILED_MESSAGE) {
     return error.message;
   }

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { FieldSaveError, NetworkError } from "@/shared/api";
+import { FieldSaveError } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { accessDenialCode } from "@/shared/lib/billing/access-denial";
-import { errorCode, failureMessage } from "@/shared/lib/http-error";
+import { errorCode, failureMessage, networkMessage } from "@/shared/lib/http-error";
 import type { FinalizedRecord } from "@/shared/types/medicalRecord";
 import type { DraftSeal } from "../lib/recordDraftSaver";
 import { finalizeRecordSchema, type SaveRecordSchema } from "../schemas";
@@ -16,7 +16,8 @@ const SAVE_FAILED_MESSAGE = "Não foi possível salvar o registro antes de final
 const FINALIZE_FAILED_MESSAGE = "Não foi possível finalizar o atendimento. Tente de novo.";
 
 function finalizeFailureMessage(failure: unknown): string {
-  if (failure instanceof NetworkError) return failure.message;
+  const network = networkMessage(failure);
+  if (network !== undefined) return network;
   if (failure instanceof FieldSaveError) return FINALIZE_FAILED_MESSAGE;
 
   return failureMessage(failure) ?? FINALIZE_FAILED_MESSAGE;

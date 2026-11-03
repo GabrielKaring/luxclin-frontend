@@ -1,3 +1,4 @@
+import { NetworkError } from "@/shared/api/client";
 import { errorBody, type ApiErrorBody } from "@/shared/api/parseApiError";
 import { text } from "./billing/normalize";
 import {
@@ -52,6 +53,14 @@ export function errorAccessStatus(error: unknown): string | undefined {
 
 function textOrUndefined(value: unknown): string | undefined {
   return text(value) ?? undefined;
+}
+
+export function bodyCode(body: ApiErrorBody): string | undefined {
+  return typeof body.code === "string" ? body.code : undefined;
+}
+
+export function networkMessage(error: unknown): string | undefined {
+  return error instanceof NetworkError ? error.message : undefined;
 }
 
 export function errorMeta(body: ApiErrorBody): ApiErrorMeta {

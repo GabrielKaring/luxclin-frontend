@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback } from "react";
-import { errorAccessStatus, errorCode } from "@/shared/lib/http-error";
+import { errorAccessStatus, errorCode, networkMessage } from "@/shared/lib/http-error";
 import { useActionErrorToast } from "./useActionErrorToast";
 
-export function useMutationErrorToast(): (error: Error) => void {
+export function useMutationErrorToast(fallback?: string): (error: unknown) => void {
   const showError = useActionErrorToast();
 
   return useCallback(
-    (error: Error) => showError(errorCode(error), error.message, errorAccessStatus(error)),
-    [showError],
+    (error: unknown) =>
+      showError(
+        errorCode(error),
+        networkMessage(error) ?? fallback ?? (error as Error).message,
+        errorAccessStatus(error),
+      ),
+    [showError, fallback],
   );
 }

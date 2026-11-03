@@ -98,8 +98,8 @@ describe("ações da gaveta durante o envio", () => {
   }
 
   it.each([
-    ["Confirmar presença", "Confirmando…"],
-    ["Iniciar atendimento", "Iniciando atendimento…"],
+    ["Confirmar presença", "Confirmando..."],
+    ["Iniciar atendimento", "Iniciando atendimento..."],
   ])("%s mostra %s e fica desabilitado enquanto o servidor não responde", async (action, pendingLabel) => {
     const user = renderPendingWithHeldWrites();
 
@@ -109,14 +109,14 @@ describe("ações da gaveta durante o envio", () => {
     expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
   });
 
-  it("Confirmar cancelamento mostra Cancelando… e desabilita o Voltar enquanto o servidor não responde", async () => {
+  it("Confirmar cancelamento mostra Cancelando... e desabilita o Voltar enquanto o servidor não responde", async () => {
     const user = renderPendingWithHeldWrites();
 
     await user.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
     await user.type(screen.getByLabelText("Motivo do cancelamento *"), "Paciente pediu");
     await user.click(screen.getByRole("button", { name: "Confirmar cancelamento" }));
 
-    expect(await screen.findByRole("button", { name: "Cancelando…" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Cancelando..." })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
   });
 });

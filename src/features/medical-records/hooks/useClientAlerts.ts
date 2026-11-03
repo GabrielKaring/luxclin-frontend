@@ -5,13 +5,18 @@ import { toast } from "sonner";
 import {
   api,
   errorBody,
-  NetworkError,
   parseApiError,
   parseFieldErrors,
   type ApiErrorBody,
 } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
-import { errorMeta, HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
+import {
+  bodyCode,
+  errorMeta,
+  HttpLoadError,
+  httpLoadError,
+  networkMessage,
+} from "@/shared/lib/http-error";
 import type { ClientAlert, ClientAlertType } from "@/shared/types/client-alert";
 
 const ALERTS_KEY = "client-alerts";
@@ -31,13 +36,7 @@ export class ClientAlertError extends HttpLoadError {
     readonly fields: Record<string, string>,
     body: ApiErrorBody = {},
   ) {
-    super(
-      status,
-      message,
-      undefined,
-      typeof body.code === "string" ? body.code : undefined,
-      errorMeta(body),
-    );
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
     this.name = "ClientAlertError";
   }
 }
@@ -92,11 +91,7 @@ async function saveAlert(
 }
 
 function unexpectedSaveFailure(error: unknown): ClientAlertError {
-  const failure = new ClientAlertError(
-    0,
-    error instanceof NetworkError ? error.message : SAVE_FAILED,
-    {},
-  );
+  const failure = new ClientAlertError(0, networkMessage(error) ?? SAVE_FAILED, {});
   failure.cause = error;
 
   return failure;

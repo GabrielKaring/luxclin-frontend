@@ -14,7 +14,7 @@ import {
 import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
 import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
-import { errorMeta, HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
+import { bodyCode, errorMeta, HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
 import {
   CONFLICT,
   FORBIDDEN,
@@ -147,13 +147,7 @@ export function useUpdateUser() {
 
 class UserActionError extends HttpLoadError {
   constructor(message: string, status: number, body: ApiErrorBody = {}) {
-    super(
-      status,
-      message,
-      undefined,
-      typeof body.code === "string" ? body.code : undefined,
-      errorMeta(body),
-    );
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
     this.name = "UserActionError";
   }
 }

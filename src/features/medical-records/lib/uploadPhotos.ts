@@ -1,5 +1,5 @@
 import { NetworkError, parseFieldErrors, refreshSession, type ApiErrorBody } from "@/shared/api";
-import { errorMeta, HttpLoadError } from "@/shared/lib/http-error";
+import { bodyCode, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { retryAfterHeaderOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { PhotoType } from "@/shared/types/medicalRecord";
@@ -79,8 +79,8 @@ function failureFrom(status: number, responseText: string): Error {
   const message = typeof body?.message === "string" && body.message.trim() ? body.message : UPLOAD_FALLBACK;
 
   if (status !== UNPROCESSABLE_ENTITY || body?.code !== "VALIDATION_ERROR") {
-    const code = typeof body?.code === "string" ? body.code : undefined;
-    return new HttpLoadError(status, message, undefined, code, errorMeta(body ?? {}));
+    const payload = body ?? {};
+    return new HttpLoadError(status, message, undefined, bodyCode(payload), errorMeta(payload));
   }
 
   const photoErrors = new Map<number, string>();

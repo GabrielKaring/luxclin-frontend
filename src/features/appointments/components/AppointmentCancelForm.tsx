@@ -35,7 +35,7 @@ export function AppointmentCancelForm({
           disabled={reason.trim().length === 0 || pending}
           onClick={onConfirm}
         >
-          {pending ? "Cancelando…" : "Confirmar cancelamento"}
+          {pending ? "Cancelando..." : "Confirmar cancelamento"}
         </Button>
       </div>
     </div>

@@ -6,7 +6,13 @@ import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { api, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
-import { errorMeta, HttpLoadError, httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import {
+  bodyCode,
+  errorMeta,
+  HttpLoadError,
+  httpLoadError,
+  isAutoRetryable,
+} from "@/shared/lib/http-error";
 import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalAbsence } from "@/shared/types/professional";
 import { absencePayload, absenceStartDate } from "../lib/absences";
@@ -38,13 +44,7 @@ class AbsenceSaveError extends HttpLoadError {
     readonly notify: boolean,
     body: ApiErrorBody,
   ) {
-    super(
-      status,
-      message,
-      undefined,
-      typeof body.code === "string" ? body.code : undefined,
-      errorMeta(body),
-    );
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
     this.name = "AbsenceSaveError";
   }
 }

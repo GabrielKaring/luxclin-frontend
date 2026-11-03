@@ -8,6 +8,7 @@ import { api, errorBody, parseApiError, parseFieldErrors } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import {
   type ApiErrorMeta,
+  bodyCode,
   errorMeta,
   HttpLoadError,
   httpLoadError,
@@ -57,7 +58,7 @@ async function saveError(response: Response, fallback: string): Promise<Procedur
     message,
     fields,
     !placed || unplaced.length > 0,
-    typeof body.code === "string" ? body.code : undefined,
+    bodyCode(body),
     errorMeta(body),
   );
 }
