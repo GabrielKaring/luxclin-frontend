@@ -5,69 +5,16 @@ import { navigateToExternal } from "@/shared/lib/navigation";
 import { TanstackProvider } from "@/shared/providers/tanstack-provider";
 import type { FetchCall } from "../../../../tests/support/fetch";
 import { fakeResponse, mockFetch } from "../../../../tests/support/fetch";
+import { MockEcho, disableRealtime, enableRealtime } from "../../../../tests/support/realtime";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ClientExportAction } from "./ClientExportAction";
 
 jest.mock("../../../shared/lib/navigation",() => ({ navigateToExternal: jest.fn() }));
 
-type ChannelAuthorization = { auth: string } | null;
-
-type Authorizer = (channel: { name: string }) => {
-  authorize: (socketId: string, callback: (error: Error | null, data: ChannelAuthorization) => void) => void;
-};
-
-class MockEcho {
-  static readonly instances: MockEcho[] = [];
-
-  subscribed: string[] = [];
-  left: string[] = [];
-  authorizations: Promise<ChannelAuthorization>[] = [];
-  private listeners = new Map<string, (payload: unknown) => void>();
-
-  constructor(private readonly options: { authorizer: Authorizer }) {
-    MockEcho.instances.push(this);
-  }
-
-  static current(): MockEcho | undefined {
-    return MockEcho.instances.at(-1);
-  }
-
-  reset() {
-    this.subscribed = [];
-    this.left = [];
-    this.authorizations = [];
-    this.listeners.clear();
-  }
-
-  private(name: string) {
-    this.subscribed.push(name);
-    this.authorizations.push(
-      new Promise((resolve) =>
-        this.options.authorizer({ name: `private-${name}` }).authorize("socket-1", (_error, data) => resolve(data)),
-      ),
-    );
-    const channel = {
-      listen: (event: string, callback: (payload: unknown) => void) => {
-        this.listeners.set(`${name}|${event}`, callback);
-        return channel;
-      },
-    };
-    return channel;
-  }
-
-  leave(name: string) {
-    this.left.push(name);
-    for (const key of [...this.listeners.keys()]) {
-      if (key.startsWith(`${name}|`)) this.listeners.delete(key);
-    }
-  }
-
-  emit(name: string, event: string, payload: unknown) {
-    this.listeners.get(`${name}|${event}`)?.(payload);
-  }
-}
-
-jest.mock("laravel-echo", () => ({ __esModule: true, default: MockEcho }));
+jest.mock("laravel-echo", () => ({
+  __esModule: true,
+  default: jest.requireActual("../../../../tests/support/realtime").MockEcho,
+}));
 jest.mock("pusher-js", () => ({ __esModule: true, default: jest.fn() }));
 
 const LATEST_PATH = "/api/proxy/api/v1/clients/exports/latest";
@@ -426,15 +373,10 @@ describe("ClientExportAction com o aviso em tempo real", () => {
   }
 
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_REVERB_KEY = "app-key";
-    process.env.NEXT_PUBLIC_REVERB_HOST = "ws.example";
-    MockEcho.instances.forEach((echo) => echo.reset());
+    enableRealtime();
   });
 
-  afterEach(() => {
-    delete process.env.NEXT_PUBLIC_REVERB_KEY;
-    delete process.env.NEXT_PUBLIC_REVERB_HOST;
-  });
+  afterEach(() => disableRealtime());
 
   it("assina só o canal do próprio usuário, autorizado pelo proxy com socket_id e channel_name", async () => {
     mockFetch(routes(() => "pending"));

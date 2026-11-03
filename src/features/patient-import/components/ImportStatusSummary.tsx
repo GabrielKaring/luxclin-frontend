@@ -1,13 +1,43 @@
 "use client";
 
-import { FileUp } from "lucide-react";
+import { Clock, FileUp } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
-import { Button } from "@/shared/ui";
+import { Button, FormAlert } from "@/shared/ui";
 import { IMPORT_STATUS_LABELS, isImportRunning, type ClientImport } from "../lib/clientImport";
+import { ImportProgressBar } from "./ImportProgressBar";
 
 interface ImportStatusSummaryProps {
   clientImport: ClientImport;
   onSendAnother: () => void;
+}
+
+function ImportStatusDetail({ clientImport }: Readonly<{ clientImport: ClientImport }>) {
+  switch (clientImport.status) {
+    case "analyzing":
+    case "importing":
+      return <ImportProgressBar stage={clientImport.status} progress={clientImport.progress} />;
+    case "analysis_failed":
+      return (
+        <FormAlert>A análise do arquivo falhou. Confira a planilha e envie outro arquivo.</FormAlert>
+      );
+    case "expired":
+      return (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-lg bg-warning-bg p-3 text-body-sm text-warning-fg"
+        >
+          <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
+          Esta importação venceu. Envie o arquivo de novo para importar.
+        </p>
+      );
+    default:
+      return (
+        <p role="status" className="text-body-sm text-neutral-800">
+          <span className="font-semibold">Situação: </span>
+          {IMPORT_STATUS_LABELS[clientImport.status]}
+        </p>
+      );
+  }
 }
 
 export function ImportStatusSummary({
@@ -18,10 +48,7 @@ export function ImportStatusSummary({
 
   return (
     <div className="space-y-4">
-      <p role="status" className="text-body-sm text-neutral-800">
-        <span className="font-semibold">Situação: </span>
-        {IMPORT_STATUS_LABELS[clientImport.status]}
-      </p>
+      <ImportStatusDetail clientImport={clientImport} />
 
       {!isImportRunning(clientImport.status) && (
         <Button type="button" variant="outline" disabled={!hydrated} onClick={onSendAnother}>

@@ -15,6 +15,7 @@ import {
   LuxLoadFailed,
   LuxRetryButton,
 } from "@/shared/ui";
+import { useClientImportTracking } from "../hooks/useClientImportTracking";
 import { useLatestClientImport } from "../hooks/useLatestClientImport";
 import { ImportStatusSummary } from "./ImportStatusSummary";
 import { ImportUploadForm } from "./ImportUploadForm";
@@ -31,6 +32,7 @@ export function PatientImportSection({ access }: Readonly<PatientImportSectionPr
   const [replacingId, setReplacingId] = useState<string | null>(null);
 
   const current = latest.data ?? null;
+  useClientImportTracking(current, latest.dataUpdatedAt);
   const showsUpload = !current || current.id === replacingId;
 
   function renderContent() {
