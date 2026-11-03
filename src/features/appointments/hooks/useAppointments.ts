@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import {
   AGENDA_KEY,
   AVAILABILITY_KEY,
@@ -18,6 +19,7 @@ import type { CreateAppointmentSchema, UpdateAppointmentSchema } from "../schema
 
 export function useCreateAppointment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (data: CreateAppointmentSchema) => {
@@ -43,13 +45,14 @@ export function useCreateAppointment() {
         queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
         return;
       }
-      toast.error(error.message);
+      showError(error);
     },
   });
 }
 
 export function useUpdateAppointment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, ...data }: UpdateAppointmentSchema & { id: string }) => {
@@ -75,13 +78,14 @@ export function useUpdateAppointment() {
         queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
         return;
       }
-      toast.error(error.message);
+      showError(error);
     },
   });
 }
 
 export function useCancelAppointment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
@@ -100,12 +104,13 @@ export function useCancelAppointment() {
       queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
       toast.success("Agendamento cancelado.");
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 }
 
 export function useConfirmAppointment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -121,12 +126,13 @@ export function useConfirmAppointment() {
       queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
       toast.success("Presença confirmada.");
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 }
 
 export function useMarkNoShow() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -143,6 +149,6 @@ export function useMarkNoShow() {
       queryClient.invalidateQueries({ queryKey: [AVAILABILITY_KEY] });
       toast.success("Falta registrada.");
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: showError,
   });
 }

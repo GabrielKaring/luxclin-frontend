@@ -163,3 +163,17 @@ describe("ClientProfile, paciente que não existe mais", () => {
     expect(screen.queryByRole("button", { name: "Excluir paciente" })).not.toBeInTheDocument();
   });
 });
+
+describe("ClientProfile, sem permissão de acesso", () => {
+  it("um 403 na busca do paciente mostra o acesso negado aos pacientes, sem Tentar novamente", async () => {
+    renderProfile(["patients.delete"], {
+      routes: [{ path: "/api/proxy/api/v1/clients/c1", status: 403, body: { error: true, code: "FORBIDDEN", message: "Acesso negado." } }],
+    });
+
+    expect(await screen.findByText("Sem permissão de acesso")).toBeInTheDocument();
+    expect(
+      screen.getByText("Seu perfil não tem acesso aos pacientes da clínica. Fale com um administrador da clínica se precisar dele."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+  });
+});

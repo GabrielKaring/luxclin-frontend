@@ -10,8 +10,10 @@ import {
   showFieldSaveErrors,
   type FieldSaveErrorMessages,
 } from "@/shared/api";
-import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
 import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
+import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { httpLoadError } from "@/shared/lib/http-error";
 import {
   invalidateTeamAndProcedures,
   professionalProfilePayload,
@@ -52,6 +54,7 @@ async function readProfessional(response: Response): Promise<Professional> {
 export function useCreateProfessional() {
   const queryClient = useQueryClient();
   const adjustPermissions = useAdjustPermissionsAction();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: ProfessionalSchema) => {
@@ -86,6 +89,7 @@ function flaggedMessage(flagged: number): string {
 
 export function useSetProfessionalActive() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
@@ -95,8 +99,9 @@ export function useSetProfessionalActive() {
         body: JSON.stringify({ is_active: isActive }),
       });
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(body, "Erro ao alterar a situação do profissional."));
+        throw await httpLoadError(response, (body) =>
+          parseApiError(body, "Erro ao alterar a situação do profissional."),
+        );
       }
       const body = (await response.json()) as { data: Professional & { flagged_for_review?: number } };
       return body.data.flagged_for_review ?? 0;
@@ -114,12 +119,13 @@ export function useSetProfessionalActive() {
       }
       toast.success(flaggedMessage(flagged));
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useUpdateProfessional() {
   const queryClient = useQueryClient();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ProfessionalSchema }) => {

@@ -1,10 +1,16 @@
 "use client";
 
-import { throttleMessage } from "@/shared/lib/http-error";
+import { isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { formatPeriod } from "@/shared/lib/period";
 import { cn, formatCurrency } from "@/shared/lib/utils";
 import type { FinancialSummary } from "@/shared/types/financial";
-import { LuxLoadFailed, LuxRefreshFailed, LuxStatCard } from "@/shared/ui";
+import {
+  LuxBlockSkeleton,
+  LuxLoadFailed,
+  LuxRefreshFailed,
+  LuxRetryButton,
+  LuxStatCard,
+} from "@/shared/ui";
 import type { PreviousSummary } from "../hooks/usePreviousSummary";
 import {
   commissionRate,
@@ -13,7 +19,7 @@ import {
   grossRevenueDelta,
 } from "../lib/comparison";
 
-const EMPTY = "—";
+const LOADING = <LuxBlockSkeleton label="Carregando" className="h-7 w-24" />;
 
 function fallbackMessage(usesCommission: boolean): string {
   return usesCommission
@@ -47,6 +53,8 @@ interface ManagerSummaryProps {
   period: string;
   isError: boolean;
   error?: unknown;
+  isFetching: boolean;
+  onRetry: () => void;
   usesCommission: boolean;
   showCommissionRate?: boolean;
   filtered?: boolean;
@@ -69,11 +77,17 @@ export function ManagerSummary({
   period,
   isError,
   error,
+  isFetching,
+  onRetry,
   usesCommission,
   showCommissionRate = false,
   filtered = false,
   professionalName,
 }: Readonly<ManagerSummaryProps>) {
+  const retry = isUserRetryable(error) ? (
+    <LuxRetryButton isFetching={isFetching} onRetry={onRetry} />
+  ) : undefined;
+
   if (isError && !summary) {
     return (
       <LuxLoadFailed
@@ -83,12 +97,13 @@ export function ManagerSummary({
             : "Não foi possível carregar o resumo da clínica"
         }
         message={throttleMessage(error) ?? fallbackMessage(usesCommission)}
+        action={retry}
       />
     );
   }
 
   const value = (amount: number | undefined) =>
-    amount === undefined ? EMPTY : formatCurrency(amount);
+    amount === undefined ? LOADING : formatCurrency(amount);
   const comparison = comparisonOf(summary, previous);
   const wideColumns = showCommissionRate ? "2xl:grid-cols-6" : "2xl:grid-cols-5";
 
@@ -105,6 +120,7 @@ export function ManagerSummary({
         failed={isError}
         message="Não foi possível atualizar o resumo do período. Você está vendo os últimos dados carregados."
         detail={throttleMessage(error)}
+        action={retry}
       />
 
       <div
@@ -126,7 +142,7 @@ export function ManagerSummary({
             {showCommissionRate && (
               <LuxStatCard
                 label="Comissão média"
-                value={summary ? formatCommissionRate(commissionRate(summary)) : EMPTY}
+                value={summary ? formatCommissionRate(commissionRate(summary)) : LOADING}
                 delta={comparison?.rate?.label}
                 deltaDir={comparison?.rate?.dir}
                 sub={comparison?.rate && comparison.sub}

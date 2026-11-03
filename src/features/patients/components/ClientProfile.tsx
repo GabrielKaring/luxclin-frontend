@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Ban, UserX, FileText, Sparkles, Trash2 } from "lucide-react";
 import {
+  AccessDeniedNotice,
   Button,
   LuxEmptyState,
   LuxListSkeleton,
@@ -17,6 +18,7 @@ import {
 } from "@/shared/ui";
 import { useClient } from "@/shared/hooks/useClient";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Client, Gender } from "@/shared/types/client";
@@ -26,6 +28,7 @@ import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ConfirmDeleteClientDialog } from "./ConfirmDeleteClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
+import { ACCESS_DENIED_MESSAGE } from "../lib/accessDenied";
 
 const GENDER_LABELS: Record<Gender, string> = {
   male: "Masculino",
@@ -56,10 +59,14 @@ export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
   if (isError && !(error instanceof ClientNotFoundError)) {
     return (
       <ProfileFallback>
-        <LuxLoadFailed
-          title="Não foi possível carregar o paciente"
-          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-        />
+        {isAccessDenied(error) ? (
+          <AccessDeniedNotice error={error} message={ACCESS_DENIED_MESSAGE} />
+        ) : (
+          <LuxLoadFailed
+            title="Não foi possível carregar o paciente"
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+          />
+        )}
       </ProfileFallback>
     );
   }

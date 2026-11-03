@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { PaginatedEquipment } from "@/shared/types/equipment";
 import type { CreateEquipmentSchema, UpdateEquipmentSchema } from "../schemas";
@@ -26,6 +27,7 @@ export function useEquipment(search = "", page = 1) {
 
 export function useCreateEquipment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (data: CreateEquipmentSchema) => {
@@ -41,8 +43,7 @@ export function useCreateEquipment() {
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao criar equipamento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao criar equipamento."));
       }
       return response.json();
     },
@@ -50,12 +51,13 @@ export function useCreateEquipment() {
       queryClient.invalidateQueries({ queryKey: ["equipment"] });
       toast.success("Equipamento criado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useUpdateEquipment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateEquipmentSchema }) => {
@@ -71,8 +73,7 @@ export function useUpdateEquipment() {
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao atualizar equipamento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao atualizar equipamento."));
       }
       return response.json();
     },
@@ -80,12 +81,13 @@ export function useUpdateEquipment() {
       queryClient.invalidateQueries({ queryKey: ["equipment"] });
       toast.success("Equipamento atualizado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeactivateEquipment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -93,20 +95,20 @@ export function useDeactivateEquipment() {
         method: "POST",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao inativar equipamento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao inativar equipamento."));
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["equipment"] });
       toast.success("Equipamento inativado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useActivateEquipment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -114,20 +116,20 @@ export function useActivateEquipment() {
         method: "POST",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao reativar equipamento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao reativar equipamento."));
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["equipment"] });
       toast.success("Equipamento reativado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeleteEquipment() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -135,14 +137,13 @@ export function useDeleteEquipment() {
         method: "DELETE",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao excluir equipamento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao excluir equipamento."));
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["equipment"] });
       toast.success("Equipamento excluído com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }

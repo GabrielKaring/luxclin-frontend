@@ -131,4 +131,27 @@ describe("SetPasswordForm", () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Esta senha apareceu em vazamentos."));
   });
+
+  it.each([
+    {
+      caso: "sem conexão",
+      failure: new TypeError("Failed to fetch"),
+      message: "Não foi possível falar com o servidor. Verifique a conexão.",
+    },
+    {
+      caso: "com a chamada interrompida",
+      failure: new DOMException("The operation was aborted.", "AbortError"),
+      message: "Não foi possível definir a senha. Tente de novo.",
+    },
+  ])("$caso avisa por toast de erro e deixa Ativar conta habilitado para tentar de novo", async ({ failure, message }) => {
+    globalThis.fetch = jest.fn().mockRejectedValue(failure) as typeof fetch;
+    const user = userEvent.setup();
+    renderWithProviders(<SetPasswordForm />);
+
+    await submitNewPassword(user);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+    expect(screen.getByRole("button", { name: "Ativar conta" })).toBeEnabled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
 });

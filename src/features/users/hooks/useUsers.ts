@@ -2,9 +2,19 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, errorBody, fieldSaveError, parseApiError, showFieldSaveErrors } from "@/shared/api";
-import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
+import {
+  api,
+  errorBody,
+  fieldSaveError,
+  NetworkError,
+  parseApiError,
+  showFieldSaveErrors,
+  type ApiErrorBody,
+} from "@/shared/api";
 import { useAdjustPermissionsAction } from "@/shared/hooks/useAdjustPermissionsAction";
+import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { bodyCode, errorMeta, HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
 import {
   CONFLICT,
   FORBIDDEN,
@@ -86,6 +96,7 @@ export type UserUpdateBody = ReturnType<typeof updateUserPayload>;
 export function useCreateUser() {
   const queryClient = useQueryClient();
   const adjustPermissions = useAdjustPermissionsAction();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: CreateUserSchema) => {
@@ -134,12 +145,10 @@ export function useUpdateUser() {
   });
 }
 
-class UserActionError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
+class UserActionError extends HttpLoadError {
+  constructor(message: string, status: number, body: ApiErrorBody = {}) {
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
+    this.name = "UserActionError";
   }
 }
 
@@ -154,7 +163,8 @@ const RESEND_INVITE_FALLBACK = "Não foi possível reenviar o convite.";
 const DELETE_USER_FALLBACK = "Não foi possível excluir o usuário.";
 
 async function requestOrFail(input: string, init: RequestInit, fallback: string) {
-  return api(input, init).catch(() => {
+  return api(input, init).catch((cause: unknown) => {
+    if (cause instanceof NetworkError) throw cause;
     throw new UserActionError(fallback, 0);
   });
 }
@@ -167,16 +177,18 @@ async function resendInviteError(response: Response): Promise<UserActionError> {
     return new UserActionError(`Muitos reenvios para este usuário. Tente de novo em ${wait}.`, status);
   }
 
+  const body = await errorBody(response);
+
   if (status === CONFLICT || status === UNPROCESSABLE_ENTITY) {
-    const body = await errorBody(response);
-    return new UserActionError(parseApiError(body, RESEND_INVITE_FALLBACK), status);
+    return new UserActionError(parseApiError(body, RESEND_INVITE_FALLBACK), status, body);
   }
 
-  return new UserActionError(RESEND_INVITE_FALLBACK, status);
+  return new UserActionError(RESEND_INVITE_FALLBACK, status, body);
 }
 
 export function useResendUserInvite() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<void, Error, User>({
     mutationFn: async (user) => {
@@ -195,21 +207,22 @@ export function useResendUserInvite() {
       if (err instanceof UserActionError && err.status === CONFLICT) {
         queryClient.invalidateQueries({ queryKey: ["users"] });
       }
-      toast.error(err.message);
+      showError(err);
     },
   });
 }
 
-async function deleteUserError(response: Response): Promise<Error> {
-  if (response.status === CONFLICT || response.status === FORBIDDEN) {
-    return new Error(parseApiError(await errorBody(response), DELETE_USER_FALLBACK));
-  }
+async function deleteUserError(response: Response): Promise<HttpLoadError> {
+  const explained = response.status === CONFLICT || response.status === FORBIDDEN;
 
-  return new Error(DELETE_USER_FALLBACK);
+  return httpLoadError(response, (body) =>
+    explained ? parseApiError(body, DELETE_USER_FALLBACK) : DELETE_USER_FALLBACK,
+  );
 }
 
 export function useDeleteUser() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<void, Error, User>({
     mutationFn: async (user) => {
@@ -225,6 +238,6 @@ export function useDeleteUser() {
       invalidateTeamAndProcedures(queryClient);
       toast.success(`${user.name} foi excluído(a).`);
     },
-    onError: (err) => toast.error(err.message),
+    onError: showError,
   });
 }

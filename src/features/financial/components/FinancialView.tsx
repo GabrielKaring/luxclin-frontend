@@ -194,7 +194,7 @@ function ClinicRevenueCard({
   professionalId,
   showCommissions,
 }: Readonly<{ period: string; professionalId: string; showCommissions: boolean }>) {
-  const { data, isError, error } = useFinancialSummary(period, professionalId);
+  const { data, isError, error, isFetching, refetch } = useFinancialSummary(period, professionalId);
   const previous = usePreviousSummary(period, professionalId);
   const professionalName = useProfessionalName(professionalId);
 
@@ -207,6 +207,8 @@ function ClinicRevenueCard({
       period={period}
       isError={isError}
       error={error}
+      isFetching={isFetching}
+      onRetry={refetch}
       usesCommission={showCommissions}
       filtered={Boolean(professionalId)}
       professionalName={professionalName}

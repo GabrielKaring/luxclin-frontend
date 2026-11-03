@@ -199,6 +199,56 @@ describe("UsersTable na tabela", () => {
   });
 });
 
+function putBodiesTo(id: string): Record<string, unknown>[] {
+  return (globalThis.fetch as jest.Mock).mock.calls
+    .filter(([url, init]) => (init as RequestInit | undefined)?.method === "PUT" && String(url).endsWith(`/users/${id}`))
+    .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+}
+
+describe("UsersTable, chave de ativo", () => {
+  it("desativar pela chave pede confirmação dizendo que a pessoa perde o acesso; Cancelar não salva e Desativar salva", async () => {
+    const user = userEvent.setup();
+    renderUsers(["users.manage"], {
+      routes: [{ method: "PUT", path: "/api/proxy/api/v1/users/u2", body: { data: variant(COLLEAGUE, { is_active: false }) } }],
+    });
+
+    const toggle = await within(await rowOf("Bia")).findByRole("switch", { name: "Usuário ativo: Bia" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await user.click(toggle);
+
+    const dialog = await screen.findByRole("dialog", { name: "Desativar usuário" });
+    expect(dialog).toHaveTextContent("Bia perde o acesso ao sistema na hora.");
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Desativar usuário" })).not.toBeInTheDocument());
+    expect(putCalls()).toEqual([]);
+
+    await user.click(toggle);
+    await user.click(within(await screen.findByRole("dialog", { name: "Desativar usuário" })).getByRole("button", { name: "Desativar" }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Bia foi desativado."));
+    expect(putBodiesTo("u2")).toEqual([{ name: "Bia", role: "receptionist", is_active: false }]);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Desativar usuário" })).not.toBeInTheDocument());
+  });
+
+  it("reativar pela chave salva direto, sem confirmação", async () => {
+    const user = userEvent.setup();
+    const inactive = variant(COLLEAGUE, { is_active: false });
+    renderUsers(["users.manage"], {
+      others: [inactive],
+      routes: [{ method: "PUT", path: "/api/proxy/api/v1/users/u2", body: { data: COLLEAGUE } }],
+    });
+
+    const toggle = await within(await rowOf("Bia")).findByRole("switch", { name: "Usuário ativo: Bia" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await user.click(toggle);
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Bia foi reativado."));
+    expect(putBodiesTo("u2")).toEqual([{ name: "Bia", role: "receptionist", is_active: true }]);
+    expect(screen.queryByRole("dialog", { name: "Desativar usuário" })).not.toBeInTheDocument();
+  });
+});
+
 const PENDING = variant(staff("u2", "Bia", "receptionist"), { pending_activation: true });
 const ACTIVE = staff("u3", "Carla", "receptionist");
 const DEACTIVATED = variant(staff("u5", "Duda", "receptionist"), { is_active: false, pending_activation: true });

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import type { PaginatedRooms } from "@/shared/types/room";
 import type { CreateRoomSchema, UpdateRoomSchema } from "../schemas";
@@ -26,6 +27,7 @@ export function useRooms(search = "", page = 1) {
 
 export function useCreateRoom() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (data: CreateRoomSchema) => {
@@ -35,8 +37,7 @@ export function useCreateRoom() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao criar sala."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao criar sala."));
       }
       return response.json();
     },
@@ -44,12 +45,13 @@ export function useCreateRoom() {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       toast.success("Sala criada com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useUpdateRoom() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateRoomSchema }) => {
@@ -59,8 +61,7 @@ export function useUpdateRoom() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao atualizar sala."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao atualizar sala."));
       }
       return response.json();
     },
@@ -68,12 +69,13 @@ export function useUpdateRoom() {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       toast.success("Sala atualizada com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeactivateRoom() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -81,20 +83,20 @@ export function useDeactivateRoom() {
         method: "POST",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao inativar sala."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao inativar sala."));
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       toast.success("Sala inativada com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useActivateRoom() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -102,20 +104,20 @@ export function useActivateRoom() {
         method: "POST",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao reativar sala."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao reativar sala."));
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       toast.success("Sala reativada com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeleteRoom() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -123,8 +125,7 @@ export function useDeleteRoom() {
         method: "DELETE",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao excluir sala."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao excluir sala."));
       }
     },
     onSuccess: () => {
@@ -132,6 +133,6 @@ export function useDeleteRoom() {
       queryClient.invalidateQueries({ queryKey: ["equipment"] });
       toast.success("Sala excluída com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }

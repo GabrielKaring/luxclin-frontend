@@ -33,6 +33,7 @@ export function useCancelSubscription() {
   const router = useRouter();
 
   return useMutation<BillingSubscription | null | undefined, Error, CancelSubscriptionValues>({
+    mutationKey: ["billing-subscription", "cancel"],
     mutationFn: async (values) => {
       const response = await api("/api/proxy/api/v1/billing/subscription/cancel", {
         method: "POST",

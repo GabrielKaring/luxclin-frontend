@@ -1,13 +1,18 @@
 import { formatPeriod } from "@/shared/lib/period";
 import { formatCurrency, formatDateTime } from "@/shared/lib/utils";
 import type { CommissionTotals } from "@/shared/types/financial";
-import { LuxBadge, LuxStatCard } from "@/shared/ui";
+import { LuxBadge, LuxBlockSkeleton, LuxStatCard } from "@/shared/ui";
 
-const EMPTY = "—";
+const UNAVAILABLE = "Indisponível";
+
+interface TotalsState {
+  totals?: CommissionTotals;
+  failed: boolean;
+}
 
 interface CommissionsSummaryProps {
-  totals?: CommissionTotals;
-  clinicTotals?: CommissionTotals;
+  own: TotalsState;
+  clinic: TotalsState;
   filtered?: boolean;
 }
 
@@ -27,25 +32,35 @@ function periodStatus(totals: CommissionTotals) {
   );
 }
 
+function display(
+  { totals, failed }: TotalsState,
+  render: (totals: CommissionTotals) => React.ReactNode,
+): React.ReactNode {
+  if (totals) return render(totals);
+  if (failed) return UNAVAILABLE;
+
+  return <LuxBlockSkeleton label="Carregando" className="h-7 w-24" />;
+}
+
 export function CommissionsSummary({
-  totals,
-  clinicTotals,
+  own,
+  clinic,
   filtered = false,
 }: Readonly<CommissionsSummaryProps>) {
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <LuxStatCard
         label="Total de comissões"
-        value={totals ? formatCurrency(totals.total_amount) : EMPTY}
-        sub={totals ? formatPeriod(totals.period) : undefined}
+        value={display(own, (totals) => formatCurrency(totals.total_amount))}
+        sub={own.totals ? formatPeriod(own.totals.period) : undefined}
       />
       <LuxStatCard
         label="Atendimentos com comissão"
-        value={totals ? String(totals.commissions_count) : EMPTY}
+        value={display(own, (totals) => String(totals.commissions_count))}
       />
       <LuxStatCard
         label="Estado do período"
-        value={clinicTotals ? periodStatus(clinicTotals) : EMPTY}
+        value={display(clinic, periodStatus)}
         sub={filtered ? "Clínica inteira" : undefined}
       />
     </div>

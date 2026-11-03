@@ -8,6 +8,7 @@ export interface DraftSnapshot {
   savedAt: Date | null;
   recordId: string | null;
   unsaved: boolean;
+  error: unknown;
 }
 
 export interface DraftRecordRef {
@@ -39,6 +40,7 @@ export class RecordDraftSaver<Values> {
   private saving = false;
   private rerun = false;
   private failed = false;
+  private error: unknown = null;
   private locked = false;
   private active = true;
   private held = false;
@@ -60,6 +62,7 @@ export class RecordDraftSaver<Values> {
       savedAt: this.savedAt,
       recordId: this.recordId,
       unsaved: this.version > this.savedVersion,
+      error: this.error,
     };
   }
 
@@ -168,8 +171,10 @@ export class RecordDraftSaver<Values> {
       this.savedVersion = version;
       this.savedAt = new Date();
       this.failed = false;
-    } catch {
+      this.error = null;
+    } catch (error) {
       this.failed = !this.locked;
+      this.error = error;
     } finally {
       this.saving = false;
     }

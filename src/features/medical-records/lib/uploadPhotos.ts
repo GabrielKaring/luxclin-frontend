@@ -1,4 +1,5 @@
-import { parseFieldErrors, refreshSession, type ApiErrorBody } from "@/shared/api";
+import { NetworkError, parseFieldErrors, refreshSession, type ApiErrorBody } from "@/shared/api";
+import { bodyCode, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { retryAfterHeaderOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { PhotoType } from "@/shared/types/medicalRecord";
@@ -64,7 +65,7 @@ function send(url: string, form: FormData, onProgress?: (percent: number) => voi
       reject(failureFrom(xhr.status, xhr.responseText));
     };
 
-    xhr.onerror = () => reject(new Error("Erro de rede ao enviar as fotos."));
+    xhr.onerror = () => reject(new NetworkError());
     xhr.ontimeout = () => reject(new Error("Tempo esgotado ao enviar as fotos. Tente novamente."));
     xhr.send(form);
   });
@@ -77,7 +78,10 @@ function failureFrom(status: number, responseText: string): Error {
   const body = parseBody(responseText);
   const message = typeof body?.message === "string" && body.message.trim() ? body.message : UPLOAD_FALLBACK;
 
-  if (status !== UNPROCESSABLE_ENTITY || body?.code !== "VALIDATION_ERROR") return new Error(message);
+  if (status !== UNPROCESSABLE_ENTITY || body?.code !== "VALIDATION_ERROR") {
+    const payload = body ?? {};
+    return new HttpLoadError(status, message, undefined, bodyCode(payload), errorMeta(payload));
+  }
 
   const photoErrors = new Map<number, string>();
   for (const [field, fieldMessage] of Object.entries(parseFieldErrors(body))) {

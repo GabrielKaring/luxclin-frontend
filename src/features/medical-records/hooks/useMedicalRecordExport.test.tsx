@@ -75,11 +75,12 @@ describe("useMedicalRecordExport com a exportação recusada", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("sem conexão mostra a mensagem genérica da exportação", async () => {
+  it("sem conexão mostra a mensagem de falta de conexão, não a genérica da exportação", async () => {
     globalThis.fetch = jest.fn().mockRejectedValue(new TypeError("Failed to fetch"));
 
     await exportRefused(OWNER);
 
-    expect(await screen.findByText("Não foi possível exportar o prontuário. Tente novamente.")).toBeInTheDocument();
+    expect(await screen.findByText("Não foi possível falar com o servidor. Verifique a conexão.")).toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível exportar o prontuário. Tente novamente.")).not.toBeInTheDocument();
   });
 });

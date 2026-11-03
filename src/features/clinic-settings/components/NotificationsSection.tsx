@@ -14,6 +14,7 @@ import {
   LuxToggle,
 } from "@/shared/ui";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { ClinicNotifications } from "@/shared/types/clinic";
 import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
@@ -77,6 +78,7 @@ export function NotificationsSection() {
   const canManage = useCan("settings.manage-clinic");
   const { data: settings, isLoading, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
+  const showError = useMutationErrorToast("Não foi possível salvar os lembretes por e-mail.");
   const [draft, setDraft] = useState<ClinicNotifications | null>(null);
 
   const saved = settings?.notifications;
@@ -102,9 +104,9 @@ export function NotificationsSection() {
           setDraft(null);
           toast.success(`${LABELS[key]} ${checked ? "ligado" : "desligado"}.`);
         },
-        onError: () => {
+        onError: (error) => {
           setDraft(null);
-          toast.error("Não foi possível salvar os lembretes por e-mail.");
+          showError(error);
         },
       },
     );

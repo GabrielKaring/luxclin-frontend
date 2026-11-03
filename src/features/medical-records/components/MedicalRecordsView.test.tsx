@@ -117,6 +117,41 @@ describe("seletor de seção do prontuário", () => {
   });
 });
 
+describe("prontuário sem permissão de acesso", () => {
+  const FORBIDDEN_BODY = { error: true, code: "FORBIDDEN", message: "Acesso negado." };
+
+  it("um 403 na busca do paciente mostra o acesso negado ao prontuário, sem Tentar novamente", async () => {
+    mockFetch([
+      { path: "/api/v1/clients/c1/summary", body: { data: summary } },
+      { path: "/api/v1/clients/c1/", status: 404, body: {} },
+      { path: "/api/v1/clients/c1", status: 403, body: FORBIDDEN_BODY },
+    ]);
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="" />, { permissions: PROFESSIONAL_PERMISSIONS });
+
+    expect(
+      await screen.findByText(
+        "Seu perfil não tem acesso ao prontuário dos pacientes. Fale com um administrador da clínica se precisar dele.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+  });
+
+  it("um 403 no resumo troca as métricas pelo acesso negado e mantém o prontuário do paciente", async () => {
+    mockFetch([
+      { path: "/api/v1/clients/c1/summary", status: 403, body: FORBIDDEN_BODY },
+      { path: "/api/v1/clients/c1/", status: 404, body: {} },
+      { path: "/api/v1/clients/c1", body: { data: patient } },
+    ]);
+
+    renderWithProviders(<MedicalRecordsView patientId="c1" appointmentId="" />, { permissions: PROFESSIONAL_PERMISSIONS });
+
+    expect(await screen.findByText("Sem permissão de acesso")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Histórico/ })).toBeInTheDocument();
+    expect(screen.queryByText("Sessões totais")).not.toBeInTheDocument();
+  });
+});
+
 describe("MedicalRecordsView", () => {
   it("não mostra a aba Financeiro nem o investimento total a quem não vê preço", async () => {
     servePatientRecord();

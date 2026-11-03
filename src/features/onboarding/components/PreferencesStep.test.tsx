@@ -87,6 +87,23 @@ describe("passo de preferências", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("sem rede anuncia como alerta que não foi possível falar com o servidor", async () => {
+    globalThis.fetch = jest.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }) as typeof fetch;
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<PreferencesStep />);
+
+    await chooseTime(user, "Abre às", "08:00");
+    await chooseTime(user, "Fecha às", "18:00");
+    await user.click(screen.getByRole("button", { name: "Concluir cadastro" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível falar com o servidor. Verifique a conexão.",
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("empilha abertura e fechamento numa coluna no celular e os põe lado a lado a partir de sm", () => {
     renderWithProviders(<PreferencesStep />);
 

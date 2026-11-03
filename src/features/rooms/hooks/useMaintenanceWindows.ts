@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
 import { calendarDate } from "@/shared/lib/datetime";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AGENDA_KEY, CLINIC_DASHBOARD_KEY } from "@/shared/lib/queryKeys";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
@@ -39,6 +40,7 @@ function invalidateMaintenance(queryClient: ReturnType<typeof useQueryClient>) {
 
 export function useScheduleMaintenance() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
   const router = useRouter();
   const timeZone = useClinicTimezone();
 
@@ -50,8 +52,7 @@ export function useScheduleMaintenance() {
         body: JSON.stringify({ ...data, notes: data.notes || null }),
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao agendar a manutenção."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao agendar a manutenção."));
       }
       const body = (await response.json()) as {
         data: MaintenanceWindow & Partial<Pick<ScheduledMaintenanceWindow, "flagged_for_review">>;
@@ -76,12 +77,13 @@ export function useScheduleMaintenance() {
         },
       });
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useCancelMaintenance() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -89,14 +91,13 @@ export function useCancelMaintenance() {
         method: "DELETE",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao cancelar a manutenção."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao cancelar a manutenção."));
       }
     },
     onSuccess: () => {
       invalidateMaintenance(queryClient);
       toast.success("Manutenção cancelada.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }

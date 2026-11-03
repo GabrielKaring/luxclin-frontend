@@ -530,7 +530,7 @@ describe("ações do Meu dia", () => {
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 
-  it("se os indicadores não carregam, some só a comissão e o mês; a lista e o tudo finalizado seguem", async () => {
+  it("se os indicadores não carregam, avisa no lugar da comissão e do mês com tentar de novo; a lista e o tudo finalizado seguem", async () => {
     mockFetch([
       agenda([visit("a1", "completed", "2026-10-27T12:00:00Z", "Elisa")]),
       {
@@ -540,11 +540,14 @@ describe("ações do Meu dia", () => {
       },
     ]);
 
-    const { client } = renderMyDay();
+    renderMyDay();
 
-    await waitFor(() => expect(client.getQueryState(["professional-dashboard"])?.status).toBe("error"), {
-      timeout: 3_000,
-    });
+    expect(
+      await screen.findByText("Não foi possível carregar os seus números de hoje e do mês.", undefined, {
+        timeout: 3_000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
     expect(await findCard("Elisa")).toBeInTheDocument();
     expect(screen.getByText(ALL_CLEAR)).toBeInTheDocument();
     expect(screen.getByText("atendimento concluído")).toBeInTheDocument();
