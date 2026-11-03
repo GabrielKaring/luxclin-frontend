@@ -24,7 +24,7 @@ import {
 import { RoomCard } from "./RoomCard";
 import { useRoomOccupancy } from "../hooks/useRoomOccupancy";
 import { useReportAccessDenied } from "../hooks/useReportAccessDenied";
-import { byRoomId } from "../lib/occupancy";
+import { roomOccupancyStateFor } from "../lib/occupancy";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 
 interface RoomsPanelProps {
@@ -40,7 +40,7 @@ export function RoomsPanel({ onCreate, onAccessDenied }: Readonly<RoomsPanelProp
 
   const { data, error, isLoading, isError, isFetching, refetch } = useRooms(debouncedSearch, page);
   const occupancy = useRoomOccupancy();
-  const occupancyByRoom = byRoomId(occupancy.data?.rooms);
+  const occupancyOf = roomOccupancyStateFor(occupancy);
   const deactivate = useDeactivateRoom();
   const activate = useActivateRoom();
   const deleteRoom = useDeleteRoom();
@@ -109,7 +109,7 @@ export function RoomsPanel({ onCreate, onAccessDenied }: Readonly<RoomsPanelProp
             <RoomCard
               key={room.id}
               room={room}
-              occupancy={occupancyByRoom.get(room.id)}
+              occupancy={occupancyOf(room.id)}
               busy={room.id === togglingId}
               onToggleActive={() => toggleActive(room)}
               onEdit={() => setDrawerRoom(room)}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { LuxLoadFailed, LuxPagination, LuxRefreshFailed, LuxRetryButton } from "@/shared/ui";
-import { useCommissions, useCommissionsSummary } from "../hooks/useCommissions";
+import { useCommissions } from "../hooks/useCommissions";
 import { FinancialPayloadError } from "@/shared/lib/financial/errors";
 import { isAccessDenied, isUserRetryable, throttleMessage } from "@/shared/lib/http-error";
 import { CommissionsSummary } from "./CommissionsSummary";
@@ -32,8 +32,8 @@ export function CommissionsExtract({
     page,
     professionalId,
   );
-  const totals = useCommissionsSummary(period, professionalId);
-  const clinicTotals = useCommissionsSummary(period);
+  const totals = useCommissions(period, 1, professionalId);
+  const clinicTotals = useCommissions(period);
 
   const lastPage = data?.page.last_page ?? 1;
   const filtered = Boolean(professionalId);
@@ -57,8 +57,8 @@ export function CommissionsExtract({
           />
 
           <CommissionsSummary
-            totals={totals}
-            clinicTotals={clinicTotals}
+            own={{ totals: totals.data?.totals, failed: totals.isError }}
+            clinic={{ totals: clinicTotals.data?.totals, failed: clinicTotals.isError }}
             filtered={filtered}
           />
 

@@ -20,6 +20,7 @@ const WRITER = ["medical-records.view", "medical-records.create", "medical-recor
 interface Reply {
   status: number;
   body?: unknown;
+  offline?: boolean;
 }
 
 interface SentRequest {
@@ -49,6 +50,8 @@ function draft(overrides: Partial<TimelineEntry> = {}): TimelineEntry {
 function conflictReply(code = "RESOURCE_CONFLICT"): Reply {
   return { status: 409, body: { error: true, code, message: "Prontuário finalizado é imutável; adicione um adendo." } };
 }
+
+const OFFLINE_REPLY: Reply = { status: 0, offline: true };
 
 const NOTES_REQUIRED = "Registre a evolução da sessão antes de finalizar.";
 
@@ -96,6 +99,7 @@ function serveRecordApi({ record = null, history = [], clinicProducts = ["Ácido
     }
     if (method === "PUT" && path === `${API}/records/${state.record?.id}`) {
       const reply = updateReplies.shift();
+      if (reply?.offline) throw new TypeError("Failed to fetch");
       if (reply) return fakeResponse(reply.status, reply.body ?? {});
       if (state.record?.status === "finalized") return fakeResponse(409, conflictReply().body);
       state.record = { ...(state.record as TimelineEntry), ...(body as Partial<TimelineEntry>) };
@@ -261,23 +265,39 @@ describe("registro do atendimento com salvamento automático", () => {
     expect(await saveStatus().findByText("Salvo às 10:12")).toBeInTheDocument();
   });
 
-  it("na falha avisa com nova tentativa, mantém o texto e o aviso ao sair, e a nova tentativa salva o mesmo texto", async () => {
+  it.each([
+    ["com a mensagem do servidor", { status: 500, body: { message: "Erro interno." } }, "Erro interno."],
+    ["sem rede, com a mensagem de conexão", OFFLINE_REPLY, "Não foi possível falar com o servidor. Verifique a conexão."],
+  ])("na falha avisa o motivo %s com nova tentativa, mantém o texto e o aviso ao sair, e a nova tentativa salva o mesmo texto", async (_case, reply, reason) => {
     const api = serveRecordApi({ record: draft() });
-    api.failNextUpdate({ status: 500, body: { message: "Erro interno." } });
+    api.failNextUpdate(reply);
     const { user } = renderRecord();
 
     await user.type(await notesField(), "Pele oleosa");
     await user.tab();
 
-    expect(await saveStatus().findByText("Não foi possível salvar.")).toBeInTheDocument();
+    expect(await saveStatus().findByText(`Não foi possível salvar. ${reason}`)).toBeInTheDocument();
     expect(await notesField()).toHaveValue("Pele oleosa");
     expect(leaveIsWarned()).toBe(true);
 
     await user.click(saveStatus().getByRole("button", { name: "Tentar de novo" }));
 
     expect(await saveStatus().findByText("Salvo às 10:12")).toBeInTheDocument();
+    expect(saveStatus().queryByText(/Não foi possível salvar/)).not.toBeInTheDocument();
     expect(api.writes().map(({ body }) => (body as { notes: string }).notes)).toEqual(["Pele oleosa", "Pele oleosa"]);
     expect(leaveIsWarned()).toBe(false);
+  });
+
+  it("na falha do servidor sem mensagem avisa só que não foi possível salvar, sem uma segunda frase de motivo", async () => {
+    const api = serveRecordApi({ record: draft() });
+    api.failNextUpdate({ status: 500, body: {} });
+    const { user } = renderRecord();
+
+    await user.type(await notesField(), "Pele oleosa");
+    await user.tab();
+
+    expect(await saveStatus().findByText("Não foi possível salvar.")).toBeInTheDocument();
+    expect(saveStatus().getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
   });
 
   it("registro finalizado em outro lugar trava a tela em somente leitura e mantém o aviso ao sair do texto não salvo", async () => {
@@ -668,6 +688,36 @@ describe("finalizar o atendimento", () => {
     );
   });
 
+  it.each<[string, () => Reply, string]>([
+    [
+      "sem conexão",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+      "Não foi possível falar com o servidor. Verifique a conexão.",
+    ],
+    [
+      "recusada por dado inválido fora da evolução",
+      () => ({
+        status: 422,
+        body: { error: true, code: "VALIDATION_ERROR", message: "Dados inválidos.", details: { appointment_id: ["Agendamento inválido."] } },
+      }),
+      "Não foi possível finalizar o atendimento. Tente de novo.",
+    ],
+  ])("a finalização %s mostra o aviso na confirmação aberta, sem finalizar", async (_case, reply, message) => {
+    const api = serveRecordApi({ record: SAVED_NOTES });
+    api.answerNextFinalize(reply);
+    const { user, onFinalized } = renderRecord();
+
+    await requestFinalize(user);
+    await confirmFinalize(user);
+
+    const dialog = await screen.findByRole("dialog", { name: "Finalizar atendimento" });
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText("Dados inválidos.")).not.toBeInTheDocument();
+    expect(onFinalized).not.toHaveBeenCalled();
+  });
+
   it("registro já finalizado em outro lugar ao finalizar trava a tela em somente leitura, sem o botão, com os adendos", async () => {
     const api = serveRecordApi({ record: SAVED_NOTES });
     api.answerNextFinalize(() => {
@@ -701,6 +751,22 @@ describe("finalizar o atendimento", () => {
     expect(api.writes()).toEqual([
       { method: "POST", path: `${API}/records/r1/addenda`, body: { notes: "Paciente relatou leve ardência" } },
     ]);
+  });
+
+  it("enquanto o adendo é enviado o botão mostra Adicionando... desabilitado e volta a Adicionar adendo quando o servidor responde", async () => {
+    const api = serveRecordApi({ record: { ...SAVED_NOTES, status: "finalized" } });
+    api.hold("POST");
+    const { user } = renderRecord({ status: "completed" });
+
+    await user.type(await screen.findByRole("textbox", { name: "Adendos" }), "Paciente relatou leve ardência");
+    await user.click(screen.getByRole("button", { name: "Adicionar adendo" }));
+
+    expect(await screen.findByRole("button", { name: "Adicionando..." })).toBeDisabled();
+
+    api.release("POST");
+
+    expect(await screen.findByRole("button", { name: "Adicionar adendo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Adicionando..." })).not.toBeInTheDocument();
   });
 });
 

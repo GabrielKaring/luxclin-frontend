@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useIsMutating } from "@tanstack/react-query";
 import type { PlanCode, PlanInterval } from "@/shared/types/billing";
 import {
   Button,
@@ -147,8 +148,10 @@ export function ChangePlanDialog({
   onOpenChange,
   current,
 }: Readonly<ChangePlanDialogProps>) {
+  const pending = useIsMutating({ mutationKey: ["billing-subscription", "change"] }) > 0;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Trocar de plano</DialogTitle>

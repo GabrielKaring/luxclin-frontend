@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { MODULE_LABELS } from "@/shared/lib/billing/labels";
@@ -28,6 +28,7 @@ const NEAR_MIDNIGHT_GRACE_END = "2026-11-20T02:00:00Z";
 const NEAR_MIDNIGHT_CHANGE = "2026-12-10T02:00:00Z";
 const NEAR_MIDNIGHT_PAYMENT = "2026-10-10T02:30:00Z";
 const UNSAFE_URL = "javascript:alert(1)";
+const OFFLINE_MESSAGE = "Não foi possível falar com o servidor. Verifique a conexão.";
 
 const PLANS = {
   data: [
@@ -74,7 +75,7 @@ interface BillingCall {
 }
 
 interface BillingWrite {
-  reply: () => Response;
+  reply: () => Response | Promise<Response>;
   after?: unknown;
 }
 
@@ -126,6 +127,19 @@ function noContent(): Response {
     text: async () => "",
     clone: noContent,
   } as unknown as Response;
+}
+
+function offline(): Response {
+  throw new TypeError("Failed to fetch");
+}
+
+function heldReply() {
+  let release: (response: Response) => void = () => {};
+  const reply = () =>
+    new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+  return { reply, release: (response: Response) => release(response) };
 }
 
 function renderView(access: ClinicAccess | null = null) {
@@ -356,6 +370,30 @@ describe("SubscriptionView", () => {
     expect(await screen.findByText("Sua clínica ainda não tem assinatura")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver planos" })).toHaveAttribute("href", "/billing/plans");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { caso: "a assinatura", initial: subscription(), shown: "Plano" },
+    { caso: "o aviso de clínica sem assinatura", initial: null, shown: "Sua clínica ainda não tem assinatura" },
+  ])("quando a atualização falha com $caso na tela, avisa e mantém o que já estava carregado", async ({ initial, shown }) => {
+    serveBilling(initial);
+    const { client } = renderView();
+    await screen.findByText(shown);
+
+    globalThis.fetch = jest.fn(async () =>
+      fakeResponse(500, { error: true, code: "SERVER_ERROR", message: "Erro interno." }),
+    ) as typeof fetch;
+    act(() => void client.refetchQueries({ queryKey: ["billing-subscription"] }));
+
+    expect(
+      await screen.findByText(
+        "Não foi possível atualizar a assinatura. Você está vendo os últimos dados carregados.",
+        undefined,
+        { timeout: 3_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+    expect(screen.getByText(shown)).toBeInTheDocument();
   });
 
   it("não transforma em link o recibo nem o pagamento pendente com endereço que não é http(s)", async () => {
@@ -619,6 +657,11 @@ describe("SubscriptionView", () => {
         reply: () => fakeResponse(503, { code: "SERVICE_UNAVAILABLE", message: "Gateway fora." }),
         text: /Não foi possível abrir o pagamento agora/,
       },
+      {
+        caso: "sem conexão",
+        reply: offline,
+        text: OFFLINE_MESSAGE,
+      },
     ])("mostra no diálogo de troca a mensagem do $caso e não dá a troca como feita", async ({ reply, text }) => {
       const calls = serveBilling(subscription(), { [`POST ${CHANGE_PATH}`]: { reply } });
       const user = userEvent.setup();
@@ -834,6 +877,11 @@ describe("SubscriptionView", () => {
         reply: () => fakeResponse(503, { code: "SERVICE_UNAVAILABLE", message: "Gateway fora." }),
         text: "Não foi possível falar com o gateway de pagamento, e a assinatura não foi cancelada. Tente de novo em alguns minutos.",
       },
+      {
+        caso: "sem conexão",
+        reply: offline,
+        text: OFFLINE_MESSAGE,
+      },
     ])("mostra no diálogo a mensagem do $caso e não dá a assinatura como cancelada", async ({ reply, text }) => {
       serveBilling(subscription(), { [`POST ${CANCEL_PATH}`]: { reply } });
       const user = userEvent.setup();
@@ -845,6 +893,47 @@ describe("SubscriptionView", () => {
       expect(await within(dialog).findByRole("alert")).toHaveTextContent(text);
       expect(toast.success).not.toHaveBeenCalled();
       expect(router.refresh).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("diálogos durante o envio", () => {
+    it.each([
+      {
+        dialogName: "Cancelar assinatura" as const,
+        path: CANCEL_PATH,
+        send: (user: User, dialog: HTMLElement) => submitCancellation(user, dialog, "Outro motivo"),
+        pendingLabel: "Cancelando…",
+      },
+      {
+        dialogName: "Trocar de plano" as const,
+        path: CHANGE_PATH,
+        send: async (user: User, dialog: HTMLElement) => {
+          await user.click(await within(dialog).findByRole("radio", { name: /Essencial/ }));
+          await user.click(within(dialog).getByRole("button", { name: "Confirmar troca" }));
+        },
+        pendingLabel: "Trocando…",
+      },
+    ])("$dialogName não fecha por Esc nem por clique fora enquanto envia e volta a fechar quando o envio termina", async ({ dialogName, path, send, pendingLabel }) => {
+      const held = heldReply();
+      serveBilling(subscription(), { [`POST ${path}`]: { reply: held.reply } });
+      const user = userEvent.setup();
+      renderView();
+
+      const dialog = await openDialog(user, dialogName);
+      await send(user, dialog);
+      expect(await within(dialog).findByRole("button", { name: pendingLabel })).toBeDisabled();
+
+      await user.keyboard("{Escape}");
+      fireEvent.pointerDown(document.body);
+
+      expect(screen.getByRole("dialog", { name: dialogName })).toBe(dialog);
+
+      held.release(fakeResponse(409, { code: "RESOURCE_CONFLICT", message: "Recusado pelo back." }));
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Recusado pelo back.");
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
   });
 });

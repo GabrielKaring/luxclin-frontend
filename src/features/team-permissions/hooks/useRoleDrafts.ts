@@ -36,6 +36,12 @@ export function useRoleDrafts() {
     return draft !== undefined && !sameMembers(draft, role.permissions);
   }
 
+  function removesPermissions(role: PermissionMatrixRole): boolean {
+    const draft = drafts[role.name];
+
+    return draft !== undefined && role.permissions.some((key) => !draft.includes(key));
+  }
+
   function toggle(role: PermissionMatrixRole, key: string, checked: boolean) {
     setDrafts((previous) => {
       const current = (previous[role.name] ?? role.permissions).filter((item) => item !== key);
@@ -62,6 +68,7 @@ export function useRoleDrafts() {
   return {
     selectedFor,
     isDirty,
+    removesPermissions,
     errorsFor: (roleName: string): RoleErrors | undefined => errors[roleName],
     toggle,
     settle,

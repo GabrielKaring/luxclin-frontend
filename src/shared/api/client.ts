@@ -5,8 +5,24 @@ let refreshPromise: Promise<void> | null = null;
 
 export class SessionExpiredError extends Error {}
 
+export class NetworkError extends Error {
+  constructor(cause?: unknown) {
+    super("Não foi possível falar com o servidor. Verifique a conexão.", { cause });
+    this.name = "NetworkError";
+  }
+}
+
+async function request(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if (error instanceof TypeError) throw new NetworkError(error);
+    throw error;
+  }
+}
+
 async function refreshToken(): Promise<void> {
-  const response = await fetch("/api/auth/refresh-token", {
+  const response = await request("/api/auth/refresh-token", {
     method: "POST",
     credentials: "include",
   });
@@ -64,7 +80,7 @@ export async function api(
   init?: RequestInit,
   retry = true
 ): Promise<Response> {
-  const response = await fetch(input, {
+  const response = await request(input, {
     ...init,
     credentials: "include",
   });

@@ -4,8 +4,16 @@ import { UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
 import { useClientSearch } from "@/shared/hooks/useClientSearch";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
-import { LuxClientSearch, LuxEmptyState, LuxLoadFailed, LuxRetryButton } from "@/shared/ui";
+import { isAccessDenied } from "@/shared/lib/http-error";
+import {
+  AccessDeniedNotice,
+  LuxClientSearch,
+  LuxEmptyState,
+  LuxLoadFailed,
+  LuxRetryButton,
+} from "@/shared/ui";
 import { useClientPropensity } from "../hooks/useClientPropensity";
+import { ACCESS_DENIED_MESSAGE } from "../lib/recommendation";
 import { ClientNextProcedureBlock } from "./ClientNextProcedureBlock";
 import { ClientRecommendationResult } from "./ClientRecommendationResult";
 import {
@@ -64,6 +72,10 @@ function SelectedClientRecommendation({ client }: Readonly<{ client: SelectedCli
         message="Ele pode não existir nesta clínica. Busque o paciente pelo nome."
       />
     );
+  }
+
+  if (isAccessDenied(confirmation.error)) {
+    return <AccessDeniedNotice error={confirmation.error} message={ACCESS_DENIED_MESSAGE} />;
   }
 
   if (confirmation.isError) {

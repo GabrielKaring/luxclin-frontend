@@ -11,7 +11,7 @@ import { errorCode } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
 import { portalProfileSchema, type PortalProfileSchema } from "../schemas";
 import { ProfileError, usePortalProfile, useUpdatePortalProfile } from "../hooks/usePortalProfile";
-import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "@/shared/lib/portal-unavailable";
 
 interface MyProfileViewProps {
   name: string;

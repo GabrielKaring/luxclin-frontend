@@ -20,6 +20,7 @@ export function useChangePlan() {
   const timeZone = useClinicTimezone();
 
   return useMutation<ChangePlanResult, Error, PlanTarget>({
+    mutationKey: ["billing-subscription", "change"],
     mutationFn: async ({ plan, interval }) => {
       const response = await api("/api/proxy/api/v1/billing/subscription/change", {
         method: "POST",

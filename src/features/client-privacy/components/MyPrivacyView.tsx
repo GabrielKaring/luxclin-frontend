@@ -49,6 +49,7 @@ export function MyPrivacyView() {
   const createRequest = useCreatePrivacyRequest();
   const hydrated = useHydrated();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const exporting = createRequest.isPending && createRequest.variables === "export";
 
   const requests = data?.data ?? [];
   const hasPendingExport = requests.some(
@@ -72,7 +73,7 @@ export function MyPrivacyView() {
             disabled={!hydrated || isLoading || hasPendingExport || createRequest.isPending}
           >
             <Download className="size-4" />
-            Solicitar exportação
+            {exporting ? "Solicitando..." : "Solicitar exportação"}
           </Button>
           <Button
             variant="destructive"

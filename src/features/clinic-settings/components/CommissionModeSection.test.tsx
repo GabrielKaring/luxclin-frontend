@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import type { ClinicSettings } from "@/shared/types/clinic";
 import { holdRequests, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
@@ -29,5 +30,33 @@ describe("CommissionModeSection", () => {
     await user.click(within(dialog).getByRole("button", { name: "Ativar comissão" }));
 
     expect(await within(dialog).findByRole("button", { name: "Salvando…" })).toBeDisabled();
+  });
+
+  it("sem conexão o aviso da troca diz que o servidor não respondeu, e o erro do servidor mantém a mensagem do salvamento", async () => {
+    mockFetch([
+      { path: SETTINGS_PATH, body: { data: LOADED } },
+      { method: "PUT", path: SETTINGS_PATH, status: 500, body: { error: true, message: "Server Error" } },
+    ]);
+    const answered = globalThis.fetch;
+    let offline = true;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      offline && init?.method === "PUT" ? Promise.reject(new TypeError("Failed to fetch")) : answered(input, init),
+    ) as typeof fetch;
+    const user = userEvent.setup();
+    renderWithProviders(<CommissionModeSection />, { permissions: ["settings.manage-clinic"] });
+
+    async function confirmChange() {
+      await user.click(await screen.findByRole("button", { name: "Ativar comissão" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Ativar comissão" }));
+    }
+
+    await confirmChange();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenLastCalledWith("Não foi possível falar com o servidor. Verifique a conexão."),
+    );
+
+    offline = false;
+    await confirmChange();
+    await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("Não foi possível salvar o modelo de remuneração."));
   });
 });

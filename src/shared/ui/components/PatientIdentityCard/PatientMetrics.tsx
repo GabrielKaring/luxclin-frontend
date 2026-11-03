@@ -2,11 +2,13 @@
 
 import type { ReactNode } from "react";
 import { calendarDate, formatTime, monthYearLabel } from "@/shared/lib/datetime";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { cn, formatCurrency, formatDate } from "@/shared/lib/utils";
 import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { ClientSummary } from "@/shared/types/client";
 import { LuxSkeleton } from "../../primitives/lux-skeleton";
+import { AccessDeniedNotice } from "../AccessRestrictionNotice/AccessDeniedNotice";
 
 const NO_DATA = "—";
 
@@ -14,6 +16,7 @@ export interface PatientSummaryState {
   data?: ClientSummary;
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
 }
 
 export function PatientMetrics({ summary }: Readonly<{ summary: PatientSummaryState }>) {
@@ -30,6 +33,10 @@ export function PatientMetrics({ summary }: Readonly<{ summary: PatientSummarySt
         {canViewPrices && <LuxSkeleton className="h-11 w-40" />}
       </output>
     );
+  }
+
+  if (summary.isError && isAccessDenied(summary.error)) {
+    return <AccessDeniedNotice error={summary.error} />;
   }
 
   const data = summary.isError ? undefined : summary.data;

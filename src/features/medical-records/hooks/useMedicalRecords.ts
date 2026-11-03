@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, fieldSaveError, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { errorCode, httpLoadError, type HttpLoadError } from "@/shared/lib/http-error";
 import {
   APPLIED_PRODUCTS_KEY,
@@ -21,7 +22,11 @@ import type {
 } from "@/shared/types/medicalRecord";
 import type { AddendumSchema } from "../schemas";
 import { uploadPhotos } from "../lib/uploadPhotos";
-import { PatientNotFoundError, SessionNotFoundError } from "../lib/errors";
+import {
+  PatientNotFoundError,
+  RECORD_SAVE_FAILED_MESSAGE,
+  SessionNotFoundError,
+} from "../lib/errors";
 
 function readError(response: Response, fallback: string): Promise<HttpLoadError> {
   return httpLoadError(response, (body) => parseApiError(body, fallback));
@@ -162,7 +167,7 @@ export function useCreateRecord(appointmentId: string) {
       const response = await api(`/api/proxy/api/v1/appointments/${appointmentId}/records`, {
         method: "POST",
       });
-      if (!response.ok) throw await readError(response, "Erro ao salvar o prontuário.");
+      if (!response.ok) throw await readError(response, RECORD_SAVE_FAILED_MESSAGE);
       return (await response.json()).data;
     },
     onSuccess: () => {
@@ -183,7 +188,7 @@ async function putRecord(recordId: string, data: RecordPayload): Promise<Medical
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  if (!response.ok) throw await readError(response, "Erro ao salvar o prontuário.");
+  if (!response.ok) throw await readError(response, RECORD_SAVE_FAILED_MESSAGE);
   return (await response.json()).data;
 }
 
@@ -267,6 +272,7 @@ export function useFinalizeRecord() {
 
 export function useAddAddendum(recordId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<RecordAddendum, Error, AddendumSchema>({
     mutationFn: async (data) => {
@@ -282,6 +288,6 @@ export function useAddAddendum(recordId: string) {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       toast.success("Adendo adicionado.");
     },
-    onError: (error) => toast.error(error.message),
+    onError: showError,
   });
 }

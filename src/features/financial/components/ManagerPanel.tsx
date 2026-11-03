@@ -14,7 +14,7 @@ interface ManagerPanelProps {
 }
 
 export function ManagerPanel({ period, professionalId }: Readonly<ManagerPanelProps>) {
-  const { data, isError, error } = useFinancialSummary(period, professionalId);
+  const { data, isError, error, isFetching, refetch } = useFinancialSummary(period, professionalId);
   const totals = useCommissionsSummary(period);
   const previous = usePreviousSummary(period, professionalId);
   const professionalName = useProfessionalName(professionalId);
@@ -29,6 +29,8 @@ export function ManagerPanel({ period, professionalId }: Readonly<ManagerPanelPr
         period={period}
         isError={isError}
         error={error}
+        isFetching={isFetching}
+        onRetry={refetch}
         usesCommission
         showCommissionRate
         filtered={Boolean(professionalId)}

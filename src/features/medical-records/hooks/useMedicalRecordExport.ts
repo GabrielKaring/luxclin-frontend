@@ -10,6 +10,7 @@ import {
   errorCode,
   HttpLoadError,
   httpLoadError,
+  networkMessage,
 } from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
@@ -56,7 +57,9 @@ export function useMedicalRecordExport() {
     onError: (error: Error) =>
       showError(
         errorCode(error),
-        error instanceof HttpLoadError ? error.message : FALLBACK_MESSAGE,
+        error instanceof HttpLoadError
+          ? error.message
+          : (networkMessage(error) ?? FALLBACK_MESSAGE),
         errorAccessStatus(error),
       ),
   });

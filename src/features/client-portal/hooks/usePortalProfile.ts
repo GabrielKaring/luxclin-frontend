@@ -11,7 +11,7 @@ import {
 } from "@/shared/api";
 import { httpLoadError } from "@/shared/lib/http-error";
 import { PORTAL_PROFILE_KEY } from "@/shared/lib/queryKeys";
-import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "@/shared/lib/portal-unavailable";
 
 export interface PortalProfile {
   name: string;

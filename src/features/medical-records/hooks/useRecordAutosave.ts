@@ -49,6 +49,7 @@ export function useRecordAutosave({ patientId, appointmentId, record, reload }: 
     savedAt: null,
     recordId: initialRecordId,
     unsaved: false,
+    error: null,
   });
 
   const [saver] = useState(

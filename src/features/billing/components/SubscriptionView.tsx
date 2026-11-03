@@ -10,6 +10,7 @@ import {
   LuxLinesSkeleton,
   LuxLoadFailed,
   LuxPageHeader,
+  LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
 import { useSubscription } from "../hooks/useSubscription";
@@ -32,37 +33,51 @@ function SubscriptionContent({ access }: Readonly<SubscriptionContentProps>) {
 
   if (isPending) return <LuxLinesSkeleton label="Carregando assinatura" />;
 
+  const retry = isUserRetryable(error) ? (
+    <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
+  ) : undefined;
+
   if (isError && data === undefined) {
     return (
       <LuxLoadFailed
         title="Não foi possível carregar a assinatura"
         message={failureMessage(error)}
-        action={
-          isUserRetryable(error) ? (
-            <LuxRetryButton isFetching={isFetching} onRetry={refetch} />
-          ) : undefined
-        }
+        action={retry}
       />
     );
   }
 
+  const refreshFailed = (
+    <LuxRefreshFailed
+      failed={isError}
+      message="Não foi possível atualizar a assinatura. Você está vendo os últimos dados carregados."
+      detail={failureMessage(error)}
+      action={retry}
+    />
+  );
+
   if (!data) {
     return (
-      <LuxEmptyState
-        icon={<CreditCard className="size-6" />}
-        title="Sua clínica ainda não tem assinatura"
-        message="Escolha um plano para continuar usando a Luxclin."
-        action={
-          <Button asChild>
-            <Link href={PLANS_HREF}>Ver planos</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-6">
+        {refreshFailed}
+        <LuxEmptyState
+          icon={<CreditCard className="size-6" />}
+          title="Sua clínica ainda não tem assinatura"
+          message="Escolha um plano para continuar usando a Luxclin."
+          action={
+            <Button asChild>
+              <Link href={PLANS_HREF}>Ver planos</Link>
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {refreshFailed}
+
       {isPaymentPending(data) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-neutral-600">

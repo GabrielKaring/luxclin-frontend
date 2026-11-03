@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
+import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
 import { Button, Checkbox, Input, Label, LuxDrawer } from "@/shared/ui";
 import {
   ASSIGNABLE_ROLES,
@@ -15,6 +16,7 @@ import {
 import { updateUserSchema, type UpdateUserSchema } from "../schemas";
 import { showUserFieldErrors, updateUserPayload, useUpdateUser } from "../hooks/useUsers";
 import { useMe } from "@/shared/hooks/useMe";
+import { ConfirmDeactivateUserDialog } from "./ConfirmDeactivateUserDialog";
 import { RoleProfileFields } from "./RoleProfileFields";
 
 const FORM_ID = "user-edit-form";
@@ -27,8 +29,10 @@ interface Props {
 
 export function EditUserModal({ user, isActive = user.is_active, onClose }: Readonly<Props>) {
   const updateMutation = useUpdateUser();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
   const { data: me } = useMe();
   const roleOptions = isOwner(me?.data.roles) ? STAFF_ROLES : ASSIGNABLE_ROLES;
+  const [deactivation, setDeactivation] = useState<UpdateUserSchema | null>(null);
 
   const form = useForm<UpdateUserSchema>({
     resolver: zodResolver(updateUserSchema(user.is_professional)),
@@ -44,6 +48,22 @@ export function EditUserModal({ user, isActive = user.is_active, onClose }: Read
   });
 
   async function onSubmit(data: UpdateUserSchema) {
+    if (user.is_active && !data.is_active) {
+      setDeactivation(data);
+      return;
+    }
+
+    await save(data);
+  }
+
+  async function confirmDeactivation() {
+    if (!deactivation) return;
+
+    await save(deactivation);
+    setDeactivation(null);
+  }
+
+  async function save(data: UpdateUserSchema) {
     try {
       await updateMutation.mutateAsync({
         id: user.id,
@@ -125,6 +145,14 @@ export function EditUserModal({ user, isActive = user.is_active, onClose }: Read
           <Label htmlFor="edit-is_active">Usuário ativo</Label>
         </div>
       </form>
+      {deactivation && (
+        <ConfirmDeactivateUserDialog
+          user={user}
+          pending={updateMutation.isPending}
+          onConfirm={confirmDeactivation}
+          onClose={() => setDeactivation(null)}
+        />
+      )}
     </LuxDrawer>
   );
 }

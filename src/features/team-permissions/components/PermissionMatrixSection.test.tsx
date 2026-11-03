@@ -1,8 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
-import { holdRequests, mockFetch } from "../../../../tests/support/fetch";
+import { fakeResponse, holdRequests, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { PermissionMatrixSection } from "./PermissionMatrixSection";
 
@@ -70,6 +70,11 @@ const ESSENCIAL_MATRIX = {
   ],
 };
 
+const ME_AS_RECEPTIONIST = {
+  path: "/api/proxy/api/v1/me",
+  body: { data: { id: "u1", name: "Bia", roles: ["receptionist"], permissions: [], is_active: true } },
+};
+
 function putBodies(): unknown[] {
   return (globalThis.fetch as jest.Mock).mock.calls
     .filter(([, init]) => (init as RequestInit | undefined)?.method === "PUT")
@@ -77,7 +82,7 @@ function putBodies(): unknown[] {
 }
 
 function renderSection(permissions: string[] = []) {
-  renderWithProviders(
+  return renderWithProviders(
     <ClinicBillingProvider billing={{ canManage: true, contactName: "Marta Ribeiro" }}>
       <PermissionMatrixSection />
       <Toaster />
@@ -276,6 +281,152 @@ describe("PermissionMatrixSection", () => {
     expect(await screen.findByText(/somente leitura/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Assinar" })).toHaveAttribute("href", "/billing/plans");
     expect(screen.queryByText(/Não foi possível salvar/)).not.toBeInTheDocument();
+  });
+
+  describe("ao tirar permissão do próprio papel", () => {
+    function savedRole(name: string, permissions: string[]) {
+      return {
+        method: "PUT",
+        path: `/api/proxy/api/v1/settings/permissions/${name}`,
+        body: { data: { name, editable: true, permissions } },
+      };
+    }
+
+    async function renderAsReceptionist() {
+      const { client } = renderSection();
+      await waitFor(() => expect(client.getQueryState(["me"])?.status).toBe("success"));
+    }
+
+    it("pede confirmação antes de salvar e só envia depois de confirmar", async () => {
+      mockFetch([
+        ME_AS_RECEPTIONIST,
+        { path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } },
+        savedRole("receptionist", []),
+      ]);
+      await renderAsReceptionist();
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("checkbox", { name: "Fazer check-in: Recepcionista" }));
+      await user.click(inTable().getByRole("button", { name: "Salvar permissões de Recepcionista" }));
+
+      const dialog = await screen.findByRole("dialog", { name: "Remover permissões do seu papel" });
+      expect(putBodies()).toEqual([]);
+
+      await user.click(within(dialog).getByRole("button", { name: "Salvar" }));
+
+      expect(await screen.findByText("Permissões de Recepcionista salvas.")).toBeInTheDocument();
+      expect(putBodies()).toEqual([{ permissions: [] }]);
+    });
+
+    it.each([
+      ["tirar de outro papel", "Fazer check-in: Profissional", "Profissional", "professional"],
+      ["só acrescentar ao próprio papel", "Ver a própria agenda: Recepcionista", "Recepcionista", "receptionist"],
+    ])("%s salva direto, sem confirmação", async (_case, checkbox, label, name) => {
+      mockFetch([
+        ME_AS_RECEPTIONIST,
+        { path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } },
+        savedRole(name, []),
+      ]);
+      await renderAsReceptionist();
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("checkbox", { name: checkbox }));
+      await user.click(inTable().getByRole("button", { name: `Salvar permissões de ${label}` }));
+
+      expect(await screen.findByText(`Permissões de ${label} salvas.`)).toBeInTheDocument();
+      expect(putBodies()).toHaveLength(1);
+      expect(screen.queryByRole("dialog", { name: "Remover permissões do seu papel" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("sem o perfil de quem edita carregado", () => {
+    const UNKNOWN_ROLE_WARNING =
+      "Se Profissional for o seu papel, ao salvar você perde na hora o acesso ao que foi desmarcado.";
+
+    function holdMe() {
+      const answered = globalThis.fetch;
+      let answer: (response: Response) => void = () => {};
+      globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+        String(input).endsWith("/api/v1/me")
+          ? new Promise<Response>((resolve) => {
+              answer = resolve;
+            })
+          : answered(input, init),
+      ) as typeof fetch;
+      return (body: unknown) => answer(fakeResponse(200, body));
+    }
+
+    async function renderWithMe(state: "error" | "pending") {
+      const releaseMe = state === "pending" ? holdMe() : () => {};
+      const { client } = renderSection();
+      await waitFor(() => expect(client.getQueryState(["me"])?.status).toBe(state));
+      return { client, releaseMe };
+    }
+
+    it.each(["error", "pending"] as const)(
+      "com o perfil em %s, tirar permissão de qualquer papel pede confirmação antes de enviar",
+      async (state) => {
+        mockFetch([
+          { path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } },
+          {
+            method: "PUT",
+            path: "/api/proxy/api/v1/settings/permissions/professional",
+            body: { data: { name: "professional", editable: true, permissions: [] } },
+          },
+        ]);
+        await renderWithMe(state);
+
+        const user = userEvent.setup();
+        await user.click(await screen.findByRole("checkbox", { name: "Fazer check-in: Profissional" }));
+        await user.click(inTable().getByRole("button", { name: "Salvar permissões de Profissional" }));
+
+        const dialog = await screen.findByRole("dialog", { name: "Remover permissões do papel" });
+        expect(dialog).toHaveTextContent(UNKNOWN_ROLE_WARNING);
+        expect(putBodies()).toEqual([]);
+
+        await user.click(within(dialog).getByRole("button", { name: "Salvar" }));
+
+        expect(await screen.findByText("Permissões de Profissional salvas.")).toBeInTheDocument();
+        expect(putBodies()).toEqual([{ permissions: ["financial.view-own-commissions"] }]);
+      },
+    );
+
+    it("o perfil chegando com o diálogo aberto e outro papel mantém o aviso condicional", async () => {
+      mockFetch([{ path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } }]);
+      const { client, releaseMe } = await renderWithMe("pending");
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("checkbox", { name: "Fazer check-in: Profissional" }));
+      await user.click(inTable().getByRole("button", { name: "Salvar permissões de Profissional" }));
+      await screen.findByRole("dialog", { name: "Remover permissões do papel" });
+
+      releaseMe(ME_AS_RECEPTIONIST.body);
+      await waitFor(() => expect(client.getQueryState(["me"])?.status).toBe("success"));
+
+      const dialog = screen.getByRole("dialog", { name: "Remover permissões do papel" });
+      expect(dialog).toHaveTextContent(UNKNOWN_ROLE_WARNING);
+      expect(dialog).not.toHaveTextContent("Você tem o papel");
+    });
+
+    it("só acrescentar permissão salva direto, sem confirmação", async () => {
+      mockFetch([
+        { path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } },
+        {
+          method: "PUT",
+          path: "/api/proxy/api/v1/settings/permissions/professional",
+          body: { data: { name: "professional", editable: true, permissions: [] } },
+        },
+      ]);
+      await renderWithMe("error");
+
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("checkbox", { name: "Ver a própria agenda: Profissional" }));
+      await user.click(inTable().getByRole("button", { name: "Salvar permissões de Profissional" }));
+
+      expect(await screen.findByText("Permissões de Profissional salvas.")).toBeInTheDocument();
+      expect(putBodies()).toHaveLength(1);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 
   describe("lista por papel do celular", () => {

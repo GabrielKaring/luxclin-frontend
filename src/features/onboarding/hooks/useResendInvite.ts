@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { api } from "@/shared/api";
+import { api, NetworkError } from "@/shared/api";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 import type { ResendInviteSchema } from "../schemas";
@@ -17,8 +17,8 @@ export function useResendInvite() {
           body: JSON.stringify(payload),
         },
         false,
-      ).catch(() => {
-        throw new Error("Não foi possível falar com o servidor. Verifique a conexão.");
+      ).catch((cause: unknown) => {
+        throw cause instanceof NetworkError ? cause : new NetworkError(cause);
       });
 
       if (response.status === TOO_MANY_REQUESTS) {

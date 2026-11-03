@@ -61,7 +61,7 @@ export function AppointmentDetailsActions({
   const confirmButton = (
     <Button variant={showCheckIn ? "outline" : "default"} onClick={onConfirm} disabled={confirming}>
       <CheckCircle2 className="size-4" />
-      Confirmar presença
+      {confirming ? "Confirmando..." : "Confirmar presença"}
     </Button>
   );
   const sessionLabel = SESSION_LABELS[status];
@@ -103,7 +103,7 @@ export function AppointmentDetailsActions({
       {showCheckIn && (
         <Button onClick={onCheckIn} disabled={checkingIn}>
           <PlayCircle className="size-4" />
-          Iniciar atendimento
+          {checkingIn ? "Iniciando atendimento..." : "Iniciar atendimento"}
         </Button>
       )}
 
