@@ -28,9 +28,7 @@ import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ConfirmDeleteClientDialog } from "./ConfirmDeleteClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
-
-const ACCESS_DENIED_MESSAGE =
-  "Seu perfil não tem acesso aos pacientes da clínica. Fale com um administrador da clínica se precisar dele.";
+import { ACCESS_DENIED_MESSAGE } from "../lib/accessDenied";
 
 const GENDER_LABELS: Record<Gender, string> = {
   male: "Masculino",

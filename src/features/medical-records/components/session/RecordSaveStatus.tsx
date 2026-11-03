@@ -6,6 +6,7 @@ import { formatTime } from "@/shared/lib/datetime";
 import { HttpLoadError } from "@/shared/lib/http-error";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { Button } from "@/shared/ui";
+import { RECORD_SAVE_FAILED_MESSAGE } from "../../lib/errors";
 import type { DraftSaveStatus } from "../../lib/recordDraftSaver";
 
 interface RecordSaveStatusProps {
@@ -16,7 +17,10 @@ interface RecordSaveStatusProps {
 }
 
 function failureReason(error: unknown): string | undefined {
-  if (error instanceof HttpLoadError || error instanceof NetworkError) return error.message;
+  if (error instanceof NetworkError) return error.message;
+  if (error instanceof HttpLoadError && error.message !== RECORD_SAVE_FAILED_MESSAGE) {
+    return error.message;
+  }
 
   return undefined;
 }

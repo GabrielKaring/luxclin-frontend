@@ -166,7 +166,7 @@ describe("EditUserModal no papel", () => {
 });
 
 describe("EditUserModal nos campos de perfil", () => {
-  it("Profissional sem perfil precisa da função até para só desativar e então envia o perfil", async () => {
+  it("Profissional sem perfil precisa da função até para só desativar e, confirmada a desativação, envia o perfil", async () => {
     const user = userEvent.setup();
     renderEdit(staff("u2", "professional"));
 
@@ -180,6 +180,12 @@ describe("EditUserModal nos campos de perfil", () => {
     await type(user, "Registro profissional", "CRBM 123");
     await user.click(await screen.findByRole("checkbox", { name: "Peeling" }));
     await save(user);
+
+    const confirm = await screen.findByRole("dialog", { name: "Desativar usuário" });
+    expect(confirm).toHaveTextContent("Bia Souza perde o acesso ao sistema na hora.");
+    expect(putBodies()).toEqual([]);
+
+    await user.click(within(confirm).getByRole("button", { name: "Desativar" }));
 
     await waitFor(() => expect(putBodies()).toHaveLength(1));
     expect(putBodies()[0]).toEqual(
@@ -234,6 +240,21 @@ describe("EditUserModal nos campos de perfil", () => {
 
     await waitFor(() => expect(putBodies()).toHaveLength(1));
     expect(putBodies()[0]).toEqual({ name: "Bia Souza", role, is_active: true });
+  });
+});
+
+describe("EditUserModal ao desativar", () => {
+  it("usuário já inativo salva com a caixa desmarcada sem pedir confirmação", async () => {
+    const user = userEvent.setup();
+    const { client } = renderEdit(staff("u2", "receptionist", { is_active: false }));
+    await waitForMe(client);
+
+    expect(screen.getByRole("checkbox", { name: "Usuário ativo" })).not.toBeChecked();
+    await save(user);
+
+    await waitFor(() => expect(putBodies()).toHaveLength(1));
+    expect(putBodies()[0]).toEqual(expect.objectContaining({ is_active: false }));
+    expect(screen.queryByRole("dialog", { name: "Desativar usuário" })).not.toBeInTheDocument();
   });
 });
 

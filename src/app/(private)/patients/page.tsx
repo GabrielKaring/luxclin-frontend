@@ -1,4 +1,5 @@
 import { ClientsPage } from "@/features/patients/components/ClientsPage";
+import { ACCESS_DENIED_MESSAGE } from "@/features/patients/lib/accessDenied";
 import { canAny } from "@/shared/lib/can";
 import { requireSession } from "@/shared/lib/require-session";
 import {
@@ -37,7 +38,7 @@ export default async function Page() {
     return (
       <div>
         <LuxPageHeader title={TITLE} />
-        <LuxAccessDenied message="Seu perfil não tem acesso aos pacientes da clínica. Fale com um administrador da clínica se precisar dele." />
+        <LuxAccessDenied message={ACCESS_DENIED_MESSAGE} />
       </div>
     );
   }

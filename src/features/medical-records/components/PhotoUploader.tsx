@@ -9,7 +9,7 @@ import { errorCode } from "@/shared/lib/http-error";
 import { Button, LuxFileDropzone } from "@/shared/ui";
 import type { PhotoType, RecordPhoto } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
-import { PhotoUploadError } from "../lib/errors";
+import { PhotoUploadError, RECORD_SAVE_FAILED_MESSAGE } from "../lib/errors";
 import { PHOTO_TYPE_LABELS } from "../lib/photoLabels";
 import { preparePhotos, type RejectedPhoto } from "../lib/preparePhotos";
 import { PreviewPhotoGrid, SavedPhotoGrid, type SavedPhotoSize } from "./PhotoThumbnailGrid";
@@ -95,7 +95,7 @@ export function PhotoUploader({
     try {
       return await resolveRecordId();
     } catch (cause) {
-      fail(cause, "Erro ao salvar o prontuário.");
+      fail(cause, RECORD_SAVE_FAILED_MESSAGE);
       return null;
     }
   }

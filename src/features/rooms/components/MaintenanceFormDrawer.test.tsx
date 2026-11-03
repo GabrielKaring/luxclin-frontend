@@ -45,6 +45,22 @@ describe("MaintenanceFormDrawer", () => {
     expect(posts()[0].body).toMatchObject({ maintainable_type: "room", maintainable_id: roomId(16) });
   });
 
+  it("avisa, antes de agendar, que os agendamentos do recurso escolhido no período irão para revisão", async () => {
+    const server = serveRooms(numberedRooms(3), maintenanceRoutes);
+    const user = userEvent.setup();
+    renderWithProviders(<MaintenanceFormDrawer onClose={jest.fn()} />);
+
+    const submit = await screen.findByRole("button", { name: "Agendar manutenção" });
+    expect(submit).toHaveAccessibleDescription("Os agendamentos desta sala no período irão para revisão.");
+
+    await user.selectOptions(screen.getByLabelText("Tipo de recurso *"), "equipment");
+
+    expect(submit).toHaveAccessibleDescription(
+      "Os agendamentos com este equipamento no período irão para revisão.",
+    );
+    expect(server.calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
   it("sem sala escolhida avisa no campo de sala, leva o foco para ele e não agenda", async () => {
     const server = serveRooms(numberedRooms(3), maintenanceRoutes);
     const user = userEvent.setup();

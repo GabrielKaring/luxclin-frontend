@@ -288,6 +288,18 @@ describe("registro do atendimento com salvamento automático", () => {
     expect(leaveIsWarned()).toBe(false);
   });
 
+  it("na falha do servidor sem mensagem avisa só que não foi possível salvar, sem uma segunda frase de motivo", async () => {
+    const api = serveRecordApi({ record: draft() });
+    api.failNextUpdate({ status: 500, body: {} });
+    const { user } = renderRecord();
+
+    await user.type(await notesField(), "Pele oleosa");
+    await user.tab();
+
+    expect(await saveStatus().findByText("Não foi possível salvar.")).toBeInTheDocument();
+    expect(saveStatus().getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
   it("registro finalizado em outro lugar trava a tela em somente leitura e mantém o aviso ao sair do texto não salvo", async () => {
     const api = serveRecordApi({ record: draft() });
     api.failNextUpdate(conflictReply());

@@ -24,6 +24,7 @@ import { isOwner, type User } from "@/shared/types/user";
 import { useUserActions } from "../hooks/useUserActions";
 import { useUsers } from "../hooks/useUsers";
 import { useMe } from "@/shared/hooks/useMe";
+import { ConfirmDeactivateUserDialog } from "./ConfirmDeactivateUserDialog";
 import { ConfirmDeleteUserDialog } from "./ConfirmDeleteUserDialog";
 import { CreateUserModal } from "./CreateUserModal";
 import { EditUserModal } from "./EditUserModal";
@@ -191,6 +192,14 @@ export function UsersTable() {
       )}
       {deleteTarget && (
         <ConfirmDeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} />
+      )}
+      {actions.deactivateTarget && (
+        <ConfirmDeactivateUserDialog
+          user={actions.deactivateTarget}
+          pending={actions.isBusy(actions.deactivateTarget)}
+          onConfirm={actions.confirmDeactivate}
+          onClose={actions.cancelDeactivate}
+        />
       )}
     </div>
   );
