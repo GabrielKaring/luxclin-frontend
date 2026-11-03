@@ -215,6 +215,35 @@ describe("RoomsView, acesso", () => {
   );
 });
 
+describe("RoomsView, ocupação das salas", () => {
+  it("enquanto a ocupação carrega, os indicadores e o cartão da sala mostram carregamento, não um valor", async () => {
+    serve({ rooms: { body: ONE_ROOM_PAGE } });
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes(LISTS.roomOccupancy) ? new Promise<Response>(() => {}) : answered(input, init),
+    ) as typeof fetch;
+    renderView(null, [MANAGE]);
+
+    await screen.findByRole("heading", { level: 3, name: "Sala Rosa" });
+
+    expect(screen.getByText("Carregando os indicadores das salas")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Carregando ocupação" })).toBeInTheDocument();
+    expect(screen.queryByText("Ocupação indisponível")).not.toBeInTheDocument();
+  });
+
+  it("500 na ocupação avisa nos indicadores com tentar de novo e marca a ocupação da sala como indisponível", async () => {
+    serve({ rooms: { body: ONE_ROOM_PAGE }, roomOccupancy: { status: 500, body: { message: "erro" } } });
+    renderView(null, [MANAGE]);
+
+    expect(
+      await screen.findByText("Não foi possível carregar os indicadores das salas.", undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+    expect(screen.getByText("Ocupação indisponível")).toBeInTheDocument();
+    expect(screen.queryByText("Carregando os indicadores das salas")).not.toBeInTheDocument();
+  });
+});
+
 describe("RoomsView, lista vazia", () => {
   it.each([
     { name: "Salas", tab: null, create: "Nova sala" },

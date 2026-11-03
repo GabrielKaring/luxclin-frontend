@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { MODULE_LABELS } from "@/shared/lib/billing/labels";
@@ -370,6 +370,30 @@ describe("SubscriptionView", () => {
     expect(await screen.findByText("Sua clínica ainda não tem assinatura")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver planos" })).toHaveAttribute("href", "/billing/plans");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { caso: "a assinatura", initial: subscription(), shown: "Plano" },
+    { caso: "o aviso de clínica sem assinatura", initial: null, shown: "Sua clínica ainda não tem assinatura" },
+  ])("quando a atualização falha com $caso na tela, avisa e mantém o que já estava carregado", async ({ initial, shown }) => {
+    serveBilling(initial);
+    const { client } = renderView();
+    await screen.findByText(shown);
+
+    globalThis.fetch = jest.fn(async () =>
+      fakeResponse(500, { error: true, code: "SERVER_ERROR", message: "Erro interno." }),
+    ) as typeof fetch;
+    act(() => void client.refetchQueries({ queryKey: ["billing-subscription"] }));
+
+    expect(
+      await screen.findByText(
+        "Não foi possível atualizar a assinatura. Você está vendo os últimos dados carregados.",
+        undefined,
+        { timeout: 3_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+    expect(screen.getByText(shown)).toBeInTheDocument();
   });
 
   it("não transforma em link o recibo nem o pagamento pendente com endereço que não é http(s)", async () => {

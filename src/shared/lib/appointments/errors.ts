@@ -1,4 +1,4 @@
-import { parseApiError, type ApiErrorBody } from "@/shared/api/parseApiError";
+import { errorBody, parseApiError, type ApiErrorBody } from "@/shared/api/parseApiError";
 import { type ApiErrorMeta, codeMatches, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { NOT_FOUND, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 
@@ -54,7 +54,7 @@ export function isAppointmentGone(error: unknown): boolean {
 }
 
 export async function throwAppointmentError(response: Response): Promise<never> {
-  const body = (await response.json().catch(() => ({}))) as ApiErrorBody & {
+  const body = (await errorBody(response)) as ApiErrorBody & {
     conflict?: ConflictResource;
     suggestions?: string[];
   };

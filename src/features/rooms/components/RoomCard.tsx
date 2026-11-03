@@ -3,18 +3,53 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { cn } from "@/shared/lib/utils";
-import { Button, Card, LuxMeter, LuxToggle } from "@/shared/ui";
-import type { Room, RoomOccupancyEntry } from "@/shared/types/room";
+import { Button, Card, LuxMeter, LuxSkeleton, LuxToggle } from "@/shared/ui";
+import type { Room } from "@/shared/types/room";
 import { RoomStatusBadge } from "./RoomStatusBadge";
-import { occupancyTone, roomSituation } from "../lib/occupancy";
+import { occupancyTone, roomSituation, type RoomOccupancyState } from "../lib/occupancy";
 
 interface RoomCardProps {
   room: Room;
-  occupancy: RoomOccupancyEntry | undefined;
+  occupancy: RoomOccupancyState;
   busy: boolean;
   onToggleActive: () => void;
   onEdit: () => void;
   onDelete: () => void;
+}
+
+function RoomOccupancy({ state }: Readonly<{ state: RoomOccupancyState }>) {
+  const timeZone = useClinicTimezone();
+
+  if (state.kind === "loading") {
+    return (
+      <output aria-label="Carregando ocupação" className="block space-y-2">
+        <LuxSkeleton className="h-4 w-40" />
+        <LuxSkeleton className="h-1.5 w-full" />
+      </output>
+    );
+  }
+
+  if (state.kind === "error") {
+    return <p className="text-body-sm text-neutral-600">Ocupação indisponível</p>;
+  }
+
+  const { entry } = state;
+  const situation = roomSituation(entry, timeZone);
+
+  return (
+    <>
+      <p title={situation.text} className={cn("truncate text-body-sm", situation.className)}>
+        {situation.text}
+      </p>
+
+      <LuxMeter
+        label="Ocupação hoje"
+        value={entry?.rate ?? null}
+        tone={occupancyTone(entry?.rate ?? null)}
+        emptyLabel={entry ? "Fechada" : undefined}
+      />
+    </>
+  );
 }
 
 export function RoomCard({
@@ -25,32 +60,17 @@ export function RoomCard({
   onEdit,
   onDelete,
 }: Readonly<RoomCardProps>) {
-  const timeZone = useClinicTimezone();
-  const situation = roomSituation(occupancy, timeZone);
-
   return (
     <Card className="p-5 flex min-w-0 flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-h2">{room.name}</h3>
-        <RoomStatusBadge occupancy={occupancy} />
+        <RoomStatusBadge state={occupancy} />
       </div>
       <p className="text-body-sm text-neutral-600">
         Capacidade: {room.capacity} {room.capacity === 1 ? "pessoa" : "pessoas"}
       </p>
 
-      <p
-        title={situation.text}
-        className={cn("truncate text-body-sm", situation.className)}
-      >
-        {situation.text}
-      </p>
-
-      <LuxMeter
-        label="Ocupação hoje"
-        value={occupancy?.rate ?? null}
-        tone={occupancyTone(occupancy?.rate ?? null)}
-        emptyLabel={occupancy ? "Fechada" : undefined}
-      />
+      <RoomOccupancy state={occupancy} />
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-2">
         <div className="flex items-center gap-2">

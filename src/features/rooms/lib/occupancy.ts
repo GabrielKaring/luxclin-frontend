@@ -1,7 +1,12 @@
 import { formatDate } from "@/shared/lib/utils";
 import { calendarDate, formatTime } from "@/shared/lib/datetime";
 import type { LuxMeterTone } from "@/shared/ui";
-import type { RoomInUse, RoomMaintenance, RoomOccupancyEntry } from "@/shared/types/room";
+import type {
+  RoomInUse,
+  RoomMaintenance,
+  RoomOccupancyEntry,
+  RoomOccupancyToday,
+} from "@/shared/types/room";
 
 const HIGH_OCCUPANCY = 85;
 const MEDIUM_OCCUPANCY = 60;
@@ -24,10 +29,24 @@ export function maintenanceLabel(maintenance: RoomMaintenance, timeZone?: string
   return `Em manutenção · previsão de retorno ${returnsOn}`;
 }
 
-export function byRoomId(
-  rooms: RoomOccupancyEntry[] | undefined,
-): Map<string, RoomOccupancyEntry> {
-  return new Map((rooms ?? []).map((room) => [room.id, room]));
+export type RoomOccupancyState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "ready"; entry: RoomOccupancyEntry | undefined };
+
+export function roomOccupancyStateFor(query: {
+  isError: boolean;
+  data: RoomOccupancyToday | undefined;
+}): (roomId: string) => RoomOccupancyState {
+  const { data } = query;
+  if (!data) {
+    const state: RoomOccupancyState = query.isError ? { kind: "error" } : { kind: "loading" };
+    return () => state;
+  }
+
+  const byId = new Map(data.rooms.map((room) => [room.id, room]));
+
+  return (roomId) => ({ kind: "ready", entry: byId.get(roomId) });
 }
 
 export interface RoomSituation {

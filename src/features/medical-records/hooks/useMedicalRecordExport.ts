@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { api } from "@/shared/api";
+import { api, NetworkError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
 import { useActionErrorToast } from "@/shared/hooks/useActionErrorToast";
 import { filenameFromDisposition, saveBlob } from "@/shared/lib/download";
@@ -56,7 +56,9 @@ export function useMedicalRecordExport() {
     onError: (error: Error) =>
       showError(
         errorCode(error),
-        error instanceof HttpLoadError ? error.message : FALLBACK_MESSAGE,
+        error instanceof HttpLoadError || error instanceof NetworkError
+          ? error.message
+          : FALLBACK_MESSAGE,
         errorAccessStatus(error),
       ),
   });

@@ -63,6 +63,26 @@ describe("UnfinishedNotice", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("num erro do servidor avisa que não verificou os atendimentos e Tentar novamente traz o aviso", async () => {
+    const route: FakeRoute = {
+      path: UNFINISHED_PATH,
+      status: 500,
+      body: { error: true, code: "SERVER_ERROR", message: "Erro interno." },
+    };
+    mockFetch([route]);
+
+    renderOwnNotice();
+
+    expect(
+      await screen.findByText("Não foi possível verificar os atendimentos não finalizados.", undefined, { timeout: 3_000 }),
+    ).toBeInTheDocument();
+    Object.assign(route, unfinished(1), { status: 200 });
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await screen.findByRole("link", { name: /Paciente 1/ })).toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível verificar os atendimentos não finalizados.")).not.toBeInTheDocument();
+  });
+
   it("depois de um atendimento finalizado, a invalidação dos agendamentos tira o item do aviso", async () => {
     let remaining = 2;
     mockFetch([

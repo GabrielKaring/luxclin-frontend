@@ -9,11 +9,14 @@ import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
 import {
   Button,
   LuxEmptyState,
   LuxPageHeader,
   LuxPatientIdentityCard,
+  LuxRefreshFailed,
+  LuxRetryButton,
   Tabs,
   TabsContent,
 } from "@/shared/ui";
@@ -41,7 +44,14 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
 
   const { data: timeline } = usePatientTimeline(patientId);
 
-  const { data: patient, error: patientError } = useClient(patientId);
+  const {
+    data: patient,
+    error: patientError,
+    isLoading: patientLoading,
+    isError: patientFailed,
+    isFetching: patientFetching,
+    refetch: refetchPatient,
+  } = useClient(patientId);
 
   const summary = useClientSummary(patientId);
 
@@ -101,11 +111,27 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
       {patient ? (
         <LuxPatientIdentityCard client={patient.data} summary={summary} actions={headerActions} />
       ) : (
-        <LuxPageHeader
-          title="Prontuário do paciente"
-          subtitle="Evolução clínica, fotos e histórico de atendimentos"
-          actions={headerActions}
-        />
+        <>
+          <LuxPageHeader
+            title="Prontuário do paciente"
+            subtitle={
+              patientLoading
+                ? "Carregando os dados do paciente..."
+                : "Evolução clínica, fotos e histórico de atendimentos"
+            }
+            actions={headerActions}
+          />
+          <LuxRefreshFailed
+            failed={patientFailed}
+            message="Não foi possível carregar os dados do paciente. O prontuário abaixo continua disponível."
+            detail={failureMessage(patientError)}
+            action={
+              isUserRetryable(patientError) ? (
+                <LuxRetryButton isFetching={patientFetching} onRetry={refetchPatient} />
+              ) : undefined
+            }
+          />
+        </>
       )}
 
       <Tabs value={section} onValueChange={setSection} variant="underline" className="mt-6">

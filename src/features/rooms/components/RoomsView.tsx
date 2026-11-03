@@ -108,9 +108,12 @@ export function RoomsView() {
       />
 
       <RoomsIndicators
-        occupancy={occupancy.data}
-        activeEquipment={activeEquipment.data?.length}
-        totalEquipment={equipment.data?.meta.total}
+        occupancy={occupancy}
+        equipment={{
+          active: activeEquipment.data?.length,
+          total: equipment.data?.meta.total,
+          failed: activeEquipment.isError || equipment.isError,
+        }}
       />
 
       <Tabs value={tab} onValueChange={handleTabChange} className="mt-6">

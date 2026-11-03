@@ -2,18 +2,39 @@
 
 import { useRouter } from "next/navigation";
 import { useAppointmentsInReview } from "@/shared/hooks/useAppointmentsInReview";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import { useCan } from "@/shared/providers/permissions-provider";
-import { LuxConflictBanner } from "@/shared/ui";
+import { LuxConflictBanner, LuxRefreshFailed, LuxRetryButton } from "@/shared/ui";
 import { reviewMessage, reviewTitle } from "../lib/review";
 
 export function ClinicReviewBanner() {
   const router = useRouter();
   const seesAgenda = useCan("appointments.view-all");
   const resolvesReview = useCan("appointments.edit") && seesAgenda;
-  const { data } = useAppointmentsInReview(undefined, { enabled: resolvesReview });
-  const firstDate = data?.firstDate;
+  const { data, isError, isFetching, error, refetch } = useAppointmentsInReview(undefined, {
+    enabled: resolvesReview,
+  });
 
-  if (!data || !firstDate) return null;
+  if (!resolvesReview || isAccessDenied(error)) return null;
+
+  if (!data) {
+    return (
+      <LuxRefreshFailed
+        failed={isError}
+        message="Não foi possível verificar os agendamentos em revisão."
+        detail={failureMessage(error)}
+        action={
+          isUserRetryable(error) ? (
+            <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  const { firstDate } = data;
+
+  if (!firstDate) return null;
 
   return (
     <LuxConflictBanner

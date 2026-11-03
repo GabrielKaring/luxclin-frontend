@@ -17,7 +17,8 @@ export function useAgendaFilters(initialProfessionalId: string | undefined, enab
     roomId: "",
     equipmentId: "",
   }));
-  const { data: professionals, isError } = useProfessionalOptions({ enabled });
+  const professionalOptions = useProfessionalOptions({ enabled });
+  const { data: professionals, isError } = professionalOptions;
 
   const { professionalId } = filters;
   const confirmingProfessional = enabled && !!professionalId && !professionals && !isError;
@@ -29,5 +30,6 @@ export function useAgendaFilters(initialProfessionalId: string | undefined, enab
     confirmingProfessional,
     setFilters,
     professionals: professionals ?? NO_PROFESSIONALS,
+    professionalOptions,
   };
 }
