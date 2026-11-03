@@ -18,6 +18,7 @@ import {
 } from "@/shared/ui";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useCan } from "@/shared/providers/permissions-provider";
+import { useSettingsErrorToast } from "../hooks/useSettingsErrorToast";
 import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
 export function CommissionModeSection() {
@@ -25,6 +26,7 @@ export function CommissionModeSection() {
   const canManage = useCan("settings.manage-clinic");
   const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
+  const showError = useSettingsErrorToast();
   const [pendingMode, setPendingMode] = useState<boolean | null>(null);
 
   const usesCommission = settings?.uses_commission ?? false;
@@ -49,7 +51,7 @@ export function CommissionModeSection() {
           );
           router.refresh();
         },
-        onError: () => toast.error("Não foi possível salvar o modelo de remuneração."),
+        onError: (error) => showError(error, "Não foi possível salvar o modelo de remuneração."),
       },
     );
   }

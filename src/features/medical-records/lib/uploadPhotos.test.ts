@@ -73,6 +73,15 @@ describe("uploadPhotos", () => {
     await expect(upload()).rejects.toThrow("Erro ao enviar as fotos.");
   });
 
+  test("sem conexão falha com o erro de rede em português", async () => {
+    replies = [{ status: 0, offline: true }];
+    const { NetworkError } = await import("@/shared/api");
+
+    const sending = upload();
+    await expect(sending).rejects.toBeInstanceOf(NetworkError);
+    await expect(sending).rejects.toThrow("Não foi possível falar com o servidor. Verifique a conexão.");
+  });
+
   test("envia as fotos já preparadas como recebeu, sem decodificar nem regravar de novo", async () => {
     replies = [{ status: 201 }];
     stubImageDecoding("bitmap");

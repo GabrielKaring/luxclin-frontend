@@ -1,8 +1,11 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { bigFile, failDrawing, restoreImageDecoding, stubImageDecoding } from "../../../../tests/support/image";
 import { installFakeXhr, restoreXhr, type SentXhr, type XhrReply } from "../../../../tests/support/xhr";
+import { toast } from "sonner";
+import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import type { RecordPhoto } from "@/shared/types/medicalRecord";
 import { PhotoUploader } from "./PhotoUploader";
 
@@ -42,6 +45,7 @@ function previewOf(position: number): HTMLElement {
 
 beforeEach(() => {
   warning.mockClear();
+  jest.mocked(toast.error).mockClear();
   reply = { status: 201 };
   sentForms = installFakeXhr(({ method, url }) => (method === "POST" && url === UPLOAD_URL ? reply : { status: 404 }));
 });
@@ -139,6 +143,29 @@ describe("PhotoUploader", () => {
     expect(within(previewOf(2)).getByText("A imagem photos.1 tem dimensões inválidas.")).toBeInTheDocument();
     expect(within(previewOf(1)).queryByText("A imagem photos.1 tem dimensões inválidas.")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Enviar novamente 2 foto(s)" })).toBeEnabled();
+  });
+
+  it("no 403 de clínica bloqueada mostra ao owner o toast com o caminho para reativar, sem o erro no formulário", async () => {
+    stubImageDecoding("bitmap");
+    reply = {
+      status: 403,
+      body: JSON.stringify({ error: true, code: "CLINIC_ACCESS_BLOCKED", message: "Bloqueada.", status: "blocked" }),
+    };
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(
+      <ClinicBillingProvider billing={{ canManage: true, contactName: "Marta Ribeiro" }}>
+        <PhotoUploader appointmentId="a1" recordId="r1" type="before" />
+      </ClinicBillingProvider>,
+    );
+
+    await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, bigFile("IMG_0020.jpg", 500_000));
+    await user.click(await screen.findByRole("button", { name: "Enviar 1 foto(s)" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("O acesso da clínica está bloqueado.", expect.anything()));
+    const [, options] = jest.mocked(toast.error).mock.calls[0] as [string, { action: ReactElement }];
+    render(options.action);
+    expect(screen.getByRole("link", { name: "Reativar" })).toHaveAttribute("href", "/billing/plans");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("aceita no máximo 10 fotos e nem prepara as excedentes", async () => {

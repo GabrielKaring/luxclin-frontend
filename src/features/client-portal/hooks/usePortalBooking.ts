@@ -11,7 +11,7 @@ import {
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import type { PortalProcedure, PortalSlot } from "@/shared/types/portalBooking";
 import { normalizePortalAppointment, type ApiPortalAppointment } from "../lib/appointments";
-import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "@/shared/lib/portal-unavailable";
 
 export function usePortalProcedures() {
   return useQuery<PortalProcedure[]>({

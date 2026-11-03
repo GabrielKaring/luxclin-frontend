@@ -1,10 +1,18 @@
 "use client";
 
+import { useCallback } from "react";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
-import { api, parseApiError, parseFieldErrors } from "@/shared/api";
-import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { api, errorBody, parseApiError, parseFieldErrors } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import {
+  type ApiErrorMeta,
+  errorMeta,
+  HttpLoadError,
+  httpLoadError,
+  isAutoRetryable,
+} from "@/shared/lib/http-error";
 import type { PaginatedProcedures } from "@/shared/types/procedure";
 import type { ProcedureSchema } from "../schemas";
 
@@ -12,13 +20,17 @@ const PROCEDURE_SERVER_FIELDS = ["category"] as const;
 
 type ProcedureServerField = (typeof PROCEDURE_SERVER_FIELDS)[number];
 
-class ProcedureSaveError extends Error {
+class ProcedureSaveError extends HttpLoadError {
   constructor(
+    status: number,
     message: string,
     readonly fields: Partial<Record<ProcedureServerField, string>>,
     readonly notify: boolean,
+    code?: string,
+    meta?: ApiErrorMeta,
   ) {
-    super(message);
+    super(status, message, undefined, code, meta);
+    this.name = "ProcedureSaveError";
   }
 }
 
@@ -27,7 +39,7 @@ function isServerField(field: string): field is ProcedureServerField {
 }
 
 async function saveError(response: Response, fallback: string): Promise<ProcedureSaveError> {
-  const body = await response.json().catch(() => ({}));
+  const body = await errorBody(response);
   const details = response.status === 422 ? parseFieldErrors(body) : {};
   const fields: Partial<Record<ProcedureServerField, string>> = {};
   const unplaced: string[] = [];
@@ -40,7 +52,14 @@ async function saveError(response: Response, fallback: string): Promise<Procedur
   const placed = Object.keys(fields).length > 0;
   const message = unplaced[0] ?? parseApiError(body, fallback);
 
-  return new ProcedureSaveError(message, fields, !placed || unplaced.length > 0);
+  return new ProcedureSaveError(
+    response.status,
+    message,
+    fields,
+    !placed || unplaced.length > 0,
+    typeof body.code === "string" ? body.code : undefined,
+    errorMeta(body),
+  );
 }
 
 export function showProcedureFieldErrors(
@@ -54,8 +73,15 @@ export function showProcedureFieldErrors(
   }
 }
 
-function notifySaveError(err: Error) {
-  if (!(err instanceof ProcedureSaveError) || err.notify) toast.error(err.message);
+function useSaveErrorToast(): (err: Error) => void {
+  const showError = useMutationErrorToast();
+
+  return useCallback(
+    (err: Error) => {
+      if (!(err instanceof ProcedureSaveError) || err.notify) showError(err);
+    },
+    [showError],
+  );
 }
 
 function invalidateProceduresAndTeam(queryClient: QueryClient) {
@@ -90,6 +116,7 @@ export function useProcedures(search = "", page = 1) {
 
 export function useCreateProcedure() {
   const queryClient = useQueryClient();
+  const notifySaveError = useSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: ProcedureSchema) => {
@@ -111,6 +138,7 @@ export function useCreateProcedure() {
 
 export function useUpdateProcedure() {
   const queryClient = useQueryClient();
+  const notifySaveError = useSaveErrorToast();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ProcedureSchema }) => {
@@ -132,6 +160,7 @@ export function useUpdateProcedure() {
 
 export function useDeactivateProcedure() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -139,20 +168,20 @@ export function useDeactivateProcedure() {
         method: "POST",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao inativar procedimento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao inativar procedimento."));
       }
     },
     onSuccess: () => {
       invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento inativado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useActivateProcedure() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -160,20 +189,20 @@ export function useActivateProcedure() {
         method: "POST",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao reativar procedimento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao reativar procedimento."));
       }
     },
     onSuccess: () => {
       invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento reativado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeleteProcedure() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -181,14 +210,13 @@ export function useDeleteProcedure() {
         method: "DELETE",
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Erro ao excluir procedimento."));
+        throw await httpLoadError(response, (body) => parseApiError(body, "Erro ao excluir procedimento."));
       }
     },
     onSuccess: () => {
       invalidateProceduresAndTeam(queryClient);
       toast.success("Procedimento excluído com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }

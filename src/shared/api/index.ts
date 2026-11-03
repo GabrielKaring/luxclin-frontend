@@ -2,7 +2,7 @@
 // `serverApi` NÃO é reexportado aqui: ele importa `next/headers` (server-only)
 // e, se exposto neste barrel, é arrastado para dentro de client components,
 // quebrando o build. Server Components devem importar de "@/shared/api/server".
-export { api, refreshSession } from "./client";
+export { api, NetworkError, refreshSession } from "./client";
 export { errorBody, parseApiError, type ApiErrorBody } from "./parseApiError";
 export { parseFieldErrors } from "./parseFieldErrors";
 export {

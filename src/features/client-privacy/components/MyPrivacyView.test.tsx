@@ -41,6 +41,27 @@ describe("MyPrivacyView", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it("com a clínica bloqueada avisa que o portal está indisponível, sem a mensagem do servidor", async () => {
+    mockFetch([
+      {
+        method: "POST",
+        path: "/api/proxy/api/v1/privacy/requests",
+        status: 403,
+        body: { error: true, code: "CLINIC_ACCESS_BLOCKED", message: "O acesso da clínica está bloqueado.", status: "blocked" },
+      },
+      { path: "/api/proxy/api/v1/privacy/requests", body: { data: [] } },
+    ]);
+    const user = userEvent.setup();
+    renderWithProviders(<MyPrivacyView />);
+
+    const button = await screen.findByRole("button", { name: "Solicitar exportação" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Portal indisponível no momento. Fale com a clínica."));
+    expect(toast.error).not.toHaveBeenCalledWith("O acesso da clínica está bloqueado.");
+  });
+
   it("fala com o paciente em segunda pessoa no título, na lista, nos tipos e na confirmação de exclusão", async () => {
     mockFetch([
       {

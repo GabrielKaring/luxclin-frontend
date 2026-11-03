@@ -1,17 +1,24 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/shared/api";
+import { api, errorBody, type ApiErrorBody } from "@/shared/api";
+import { errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { AGENDA_KEY, AVAILABILITY_KEY, CLINIC_SETTINGS_KEY } from "@/shared/lib/queryKeys";
 import type { ClinicSettings, ClinicSettingsPayload } from "@/shared/types/clinic";
 
-export class ClinicSettingsUpdateError extends Error {
+export class ClinicSettingsUpdateError extends HttpLoadError {
   constructor(
     message: string,
-    readonly body: unknown,
-    readonly status: number,
+    readonly body: ApiErrorBody,
+    status: number,
   ) {
-    super(message);
+    super(
+      status,
+      message,
+      undefined,
+      typeof body.code === "string" ? body.code : undefined,
+      errorMeta(body),
+    );
     this.name = "ClinicSettingsUpdateError";
   }
 }
@@ -31,7 +38,7 @@ export function useUpdateClinicSettings() {
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
+        const body = await errorBody(response);
         throw new ClinicSettingsUpdateError(
           "Erro ao salvar as configurações da clínica.",
           body,

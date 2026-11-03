@@ -1,5 +1,5 @@
-import { parseApiError } from "@/shared/api/parseApiError";
-import { codeMatches } from "@/shared/lib/http-error";
+import { parseApiError, type ApiErrorBody } from "@/shared/api/parseApiError";
+import { type ApiErrorMeta, codeMatches, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { NOT_FOUND, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 
 export type ConflictResource = "professional" | "room" | "equipment";
@@ -25,14 +25,15 @@ export function conflictLabel(conflict: ConflictResource): string {
   return CONFLICT_LABELS[conflict] ?? "Conflito de recurso detectado";
 }
 
-export class AppointmentRequestError extends Error {
+export class AppointmentRequestError extends HttpLoadError {
   constructor(
-    public readonly status: number,
+    status: number,
     message: string,
-    public readonly code?: string,
+    code?: string,
     public readonly fields: readonly string[] = [],
+    meta: ApiErrorMeta = {},
   ) {
-    super(message);
+    super(status, message, undefined, code, meta);
     this.name = "AppointmentRequestError";
   }
 }
@@ -53,10 +54,7 @@ export function isAppointmentGone(error: unknown): boolean {
 }
 
 export async function throwAppointmentError(response: Response): Promise<never> {
-  const body = (await response.json().catch(() => ({}))) as {
-    code?: unknown;
-    message?: string;
-    details?: unknown;
+  const body = (await response.json().catch(() => ({}))) as ApiErrorBody & {
     conflict?: ConflictResource;
     suggestions?: string[];
   };
@@ -73,5 +71,6 @@ export async function throwAppointmentError(response: Response): Promise<never> 
     parseApiError(body),
     typeof body.code === "string" ? body.code : undefined,
     body.details && typeof body.details === "object" ? Object.keys(body.details) : [],
+    errorMeta(body),
   );
 }

@@ -140,3 +140,37 @@ describe("api", () => {
     expect(location.href).toBe("http://app/onboarding");
   });
 });
+
+describe("api sem conexão", () => {
+  const OFFLINE_MESSAGE = "Não foi possível falar com o servidor. Verifique a conexão.";
+
+  function offline(): never {
+    throw new TypeError("Failed to fetch");
+  }
+
+  test("a chamada e a renovação da sessão falham com o erro de rede em português, sem levar ao login", async () => {
+    fakeFetch(offline, offline);
+    const { api, NetworkError } = await import("./client");
+
+    const direct = api("/api/proxy/api/v1/rooms");
+    await expect(direct).rejects.toBeInstanceOf(NetworkError);
+    await expect(direct).rejects.toThrow(OFFLINE_MESSAGE);
+
+    fakeFetch(offline, () => jsonResponse(401, {}));
+    const refreshing = api("/api/proxy/api/v1/rooms");
+    await expect(refreshing).rejects.toBeInstanceOf(NetworkError);
+    await expect(refreshing).rejects.toThrow(OFFLINE_MESSAGE);
+    expect(calls).toContain(`POST ${REFRESH_URL}`);
+    expect(location.href).toBe("http://app/appointments");
+  });
+
+  test.each([
+    ["o cancelamento do navegador", new DOMException("The operation was aborted.", "AbortError")],
+    ["o cancelamento com motivo próprio", "saiu da tela"],
+  ])("%s chega a quem chamou como foi lançado, sem virar erro de rede", async (_caso, reason) => {
+    globalThis.fetch = jest.fn(() => Promise.reject(reason)) as typeof fetch;
+    const { api } = await import("./client");
+
+    await expect(api("/api/proxy/api/v1/rooms")).rejects.toBe(reason);
+  });
+});

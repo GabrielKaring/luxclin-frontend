@@ -16,6 +16,7 @@ import {
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { ClinicNotifications } from "@/shared/types/clinic";
+import { useSettingsErrorToast } from "../hooks/useSettingsErrorToast";
 import { useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
 
 type ReminderKey = "appointment_reminder" | "appointment_confirmation";
@@ -77,6 +78,7 @@ export function NotificationsSection() {
   const canManage = useCan("settings.manage-clinic");
   const { data: settings, isLoading, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
+  const showError = useSettingsErrorToast();
   const [draft, setDraft] = useState<ClinicNotifications | null>(null);
 
   const saved = settings?.notifications;
@@ -102,9 +104,9 @@ export function NotificationsSection() {
           setDraft(null);
           toast.success(`${LABELS[key]} ${checked ? "ligado" : "desligado"}.`);
         },
-        onError: () => {
+        onError: (error) => {
           setDraft(null);
-          toast.error("Não foi possível salvar os lembretes por e-mail.");
+          showError(error, "Não foi possível salvar os lembretes por e-mail.");
         },
       },
     );

@@ -1,16 +1,24 @@
-import { codeMatches } from "@/shared/lib/http-error";
+import { type ApiErrorMeta, codeMatches, errorMeta, HttpLoadError } from "@/shared/lib/http-error";
 import { FORBIDDEN } from "@/shared/lib/http-status";
-import { errorBody, parseApiError } from "./parseApiError";
+import { errorBody, parseApiError, type ApiErrorBody } from "./parseApiError";
 import { parseFieldErrors } from "./parseFieldErrors";
 
-export class FieldSaveError<F extends string> extends Error {
+export class FieldSaveError<F extends string> extends HttpLoadError {
   constructor(
+    status: number,
     message: string,
     readonly fields: Partial<Record<F, string>>,
     readonly notify: boolean,
+    code?: string,
+    meta?: ApiErrorMeta,
   ) {
-    super(message);
+    super(status, message, undefined, code, meta);
+    this.name = "FieldSaveError";
   }
+}
+
+function bodyCode(body: ApiErrorBody): string | undefined {
+  return typeof body.code === "string" ? body.code : undefined;
 }
 
 export interface FieldSaveErrorMessages {
@@ -30,7 +38,14 @@ export async function fieldSaveError<F extends string>(
 ): Promise<FieldSaveError<F>> {
   const body = await errorBody(response);
   if (forbidden && codeMatches(body.code, "FORBIDDEN", response.status, FORBIDDEN)) {
-    return new FieldSaveError<F>(forbidden, {}, true);
+    return new FieldSaveError<F>(
+      response.status,
+      forbidden,
+      {},
+      true,
+      bodyCode(body),
+      errorMeta(body),
+    );
   }
 
   const details = response.status === 422 ? parseFieldErrors(body) : {};
@@ -46,7 +61,14 @@ export async function fieldSaveError<F extends string>(
   const hasPlaced = Object.keys(placed).length > 0;
   const message = unplaced[0] ?? parseApiError(body, fallback);
 
-  return new FieldSaveError(message, placed, !hasPlaced || unplaced.length > 0);
+  return new FieldSaveError(
+    response.status,
+    message,
+    placed,
+    !hasPlaced || unplaced.length > 0,
+    bodyCode(body),
+    errorMeta(body),
+  );
 }
 
 export function showFieldSaveErrors<F extends string>(

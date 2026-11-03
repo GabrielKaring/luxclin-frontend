@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { isAppointmentGone, isStatusOutdated } from "@/shared/lib/appointments/errors";
 import { sessionHref } from "../lib/myDay";
 
@@ -18,6 +19,7 @@ export function useStartAttendance(reload: () => void, canOpenRecord: boolean): 
   const router = useRouter();
   const locked = useRef(false);
   const [startingId, setStartingId] = useState<string | null>(null);
+  const showError = useMutationErrorToast();
 
   function release() {
     locked.current = false;
@@ -34,7 +36,7 @@ export function useStartAttendance(reload: () => void, canOpenRecord: boolean): 
         return;
       }
 
-      toast.error(error.message);
+      showError(error);
       if (isStatusOutdated(error)) reload();
     },
   });

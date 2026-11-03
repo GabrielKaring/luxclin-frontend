@@ -1,13 +1,7 @@
-import { accessDenialCode } from "@/shared/lib/billing/access-denial";
 import { errorCode } from "@/shared/lib/http-error";
-
-export const PORTAL_UNAVAILABLE_MESSAGE = "Portal indisponível no momento. Fale com a clínica.";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "@/shared/lib/portal-unavailable";
 
 const CONNECTION_MESSAGE = "Verifique a conexão e tente de novo.";
-
-export function isPortalUnavailable(code: unknown): boolean {
-  return accessDenialCode(code) !== undefined;
-}
 
 export function portalLoadMessage(error: unknown): string {
   return isPortalUnavailable(errorCode(error)) ? PORTAL_UNAVAILABLE_MESSAGE : CONNECTION_MESSAGE;

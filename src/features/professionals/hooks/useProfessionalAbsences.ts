@@ -1,10 +1,12 @@
 "use client";
 
+import { useCallback } from "react";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
-import { api, parseApiError, parseFieldErrors } from "@/shared/api";
-import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
+import { api, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { errorMeta, HttpLoadError, httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { AVAILABILITY_KEY } from "@/shared/lib/queryKeys";
 import type { ProfessionalAbsence } from "@/shared/types/professional";
 import { absencePayload, absenceStartDate } from "../lib/absences";
@@ -28,13 +30,22 @@ export class AbsenceConflictError extends Error {
   }
 }
 
-class AbsenceSaveError extends Error {
+class AbsenceSaveError extends HttpLoadError {
   constructor(
+    status: number,
     message: string,
     readonly fields: Partial<Record<AbsenceField, string>>,
     readonly notify: boolean,
+    body: ApiErrorBody,
   ) {
-    super(message);
+    super(
+      status,
+      message,
+      undefined,
+      typeof body.code === "string" ? body.code : undefined,
+      errorMeta(body),
+    );
+    this.name = "AbsenceSaveError";
   }
 }
 
@@ -81,7 +92,13 @@ async function saveError(response: Response, startDate: string): Promise<Error> 
   const placed = Object.keys(fields).length > 0;
   const message = unplaced[0] ?? parseApiError(body, "Erro ao salvar a ausência.");
 
-  return new AbsenceSaveError(message, fields, !placed || unplaced.length > 0);
+  return new AbsenceSaveError(
+    response.status,
+    message,
+    fields,
+    !placed || unplaced.length > 0,
+    body ?? {},
+  );
 }
 
 export function showAbsenceFieldErrors(error: unknown, setError: UseFormSetError<AbsenceSchema>) {
@@ -91,9 +108,16 @@ export function showAbsenceFieldErrors(error: unknown, setError: UseFormSetError
   }
 }
 
-function notifySaveError(err: Error) {
-  if (err instanceof AbsenceConflictError) return;
-  if (!(err instanceof AbsenceSaveError) || err.notify) toast.error(err.message);
+function useSaveErrorToast(): (err: Error) => void {
+  const showError = useMutationErrorToast();
+
+  return useCallback(
+    (err: Error) => {
+      if (err instanceof AbsenceConflictError) return;
+      if (!(err instanceof AbsenceSaveError) || err.notify) showError(err);
+    },
+    [showError],
+  );
 }
 
 function invalidateAbsences(queryClient: QueryClient, professionalId: string) {
@@ -107,6 +131,7 @@ function invalidateAbsences(queryClient: QueryClient, professionalId: string) {
 
 export function useSaveAbsence(professionalId: string) {
   const queryClient = useQueryClient();
+  const notifySaveError = useSaveErrorToast();
 
   return useMutation({
     mutationFn: async ({ absenceId, data }: { absenceId?: string; data: AbsenceSchema }) => {
@@ -128,19 +153,21 @@ export function useSaveAbsence(professionalId: string) {
 
 export function useDeleteAbsence(professionalId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (absenceId: string) => {
       const response = await api(absencesPath(professionalId, absenceId), { method: "DELETE" });
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(body, "Erro ao excluir a ausência."));
+        throw await httpLoadError(response, (body) =>
+          parseApiError(body, "Erro ao excluir a ausência."),
+        );
       }
     },
     onSuccess: () => {
       toast.success("Ausência excluída.");
       return invalidateAbsences(queryClient, professionalId);
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }

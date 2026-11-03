@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
+import { httpLoadError } from "@/shared/lib/http-error";
 
 export interface AuthSession {
   id: string;
@@ -34,7 +35,7 @@ export function useRevokeSession() {
     mutationFn: async ({ id }) => {
       const path = id === null ? "" : `/${encodeURIComponent(id)}`;
       const response = await api(`/api/proxy/api/v1/auth/sessions${path}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Não foi possível encerrar a sessão.");
+      if (!response.ok) throw await httpLoadError(response, "Não foi possível encerrar a sessão.");
     },
     onSuccess: (_, { endsOwnAccess }) => {
       if (endsOwnAccess) {

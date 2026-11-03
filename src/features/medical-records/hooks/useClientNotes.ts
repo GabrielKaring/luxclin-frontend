@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { httpLoadError } from "@/shared/lib/http-error";
 import type { ClientNote } from "@/shared/types/client-note";
 
 const NOTES_KEY = "client-notes";
@@ -34,6 +36,7 @@ interface SaveNoteInput {
 
 export function useSaveClientNote(patientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<ClientNote, Error, SaveNoteInput>({
     mutationFn: async ({ id, content }) => {
@@ -43,8 +46,9 @@ export function useSaveClientNote(patientId: string) {
         body: JSON.stringify({ content }),
       });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Não foi possível salvar a anotação."));
+        throw await httpLoadError(response, (body) =>
+          parseApiError(body, "Não foi possível salvar a anotação."),
+        );
       }
 
       const payload = (await response.json()) as { data: ClientNote };
@@ -55,25 +59,27 @@ export function useSaveClientNote(patientId: string) {
       queryClient.invalidateQueries({ queryKey: [NOTES_KEY, patientId] });
       toast.success(id ? "Anotação atualizada." : "Anotação registrada.");
     },
-    onError: (err) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeleteClientNote(patientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<void, Error, string>({
     mutationFn: async (id) => {
       const response = await api(notesPath(patientId, id), { method: "DELETE" });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Não foi possível excluir a anotação."));
+        throw await httpLoadError(response, (body) =>
+          parseApiError(body, "Não foi possível excluir a anotação."),
+        );
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [NOTES_KEY, patientId] });
       toast.success("Anotação excluída.");
     },
-    onError: (err) => toast.error(err.message),
+    onError: showError,
   });
 }

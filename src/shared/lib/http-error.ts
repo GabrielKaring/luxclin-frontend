@@ -54,7 +54,7 @@ function textOrUndefined(value: unknown): string | undefined {
   return text(value) ?? undefined;
 }
 
-function errorMeta(body: ApiErrorBody): ApiErrorMeta {
+export function errorMeta(body: ApiErrorBody): ApiErrorMeta {
   return {
     module: textOrUndefined(body.module),
     requiredPlan: textOrUndefined(body.required_plan),

@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Toaster } from "sonner";
+import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
+import type { ClinicBilling } from "@/shared/types/billing";
 import type { User } from "@/shared/types/user";
 import { type FakeRoute, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
@@ -89,14 +91,17 @@ function ModalUntilClosed({ target, onClose }: Readonly<{ target: User; onClose:
   );
 }
 
-function renderEdit(target: User, { actorRole = "admin", put = UPDATED }: { actorRole?: string; put?: FakeRoute } = {}) {
+function renderEdit(
+  target: User,
+  { actorRole = "admin", put = UPDATED, billing = null }: { actorRole?: string; put?: FakeRoute; billing?: ClinicBilling | null } = {},
+) {
   mockFetch([{ path: "/api/proxy/api/v1/me", body: { data: staff("u1", actorRole) } }, PROCEDURES, MATRIX, put]);
   const onClose = jest.fn();
   const { client } = renderWithProviders(
-    <>
+    <ClinicBillingProvider billing={billing}>
       <ModalUntilClosed target={target} onClose={onClose} />
       <Toaster />
-    </>,
+    </ClinicBillingProvider>,
     { permissions: MANAGES_TEAM },
   );
   return { client, onClose };
@@ -293,6 +298,26 @@ describe("EditUserModal na resposta do servidor", () => {
 
     await waitFor(() => expect(toastCount()).toBe(1));
     expect(screen.getByText("O nome é inválido.")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("403 de teste gratuito encerrado mostra ao owner o motivo e o caminho para assinar, com o modal aberto", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderEdit(staff("u2", "receptionist"), {
+      actorRole: "owner",
+      billing: { canManage: true, contactName: "Marta Ribeiro" },
+      put: {
+        method: "PUT",
+        path: "/api/proxy/api/v1/users/u2",
+        status: 403,
+        body: { error: true, code: "TRIAL_EXPIRED", message: "O período de teste terminou." },
+      },
+    });
+
+    await save(user);
+
+    expect(await screen.findByText("O teste gratuito terminou e a clínica está em somente leitura.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Assinar" })).toHaveAttribute("href", "/billing/plans");
     expect(onClose).not.toHaveBeenCalled();
   });
 

@@ -668,6 +668,36 @@ describe("finalizar o atendimento", () => {
     );
   });
 
+  it.each<[string, () => Reply, string]>([
+    [
+      "sem conexão",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+      "Não foi possível falar com o servidor. Verifique a conexão.",
+    ],
+    [
+      "recusada por dado inválido fora da evolução",
+      () => ({
+        status: 422,
+        body: { error: true, code: "VALIDATION_ERROR", message: "Dados inválidos.", details: { appointment_id: ["Agendamento inválido."] } },
+      }),
+      "Não foi possível finalizar o atendimento. Tente de novo.",
+    ],
+  ])("a finalização %s mostra o aviso na confirmação aberta, sem finalizar", async (_case, reply, message) => {
+    const api = serveRecordApi({ record: SAVED_NOTES });
+    api.answerNextFinalize(reply);
+    const { user, onFinalized } = renderRecord();
+
+    await requestFinalize(user);
+    await confirmFinalize(user);
+
+    const dialog = await screen.findByRole("dialog", { name: "Finalizar atendimento" });
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText("Dados inválidos.")).not.toBeInTheDocument();
+    expect(onFinalized).not.toHaveBeenCalled();
+  });
+
   it("registro já finalizado em outro lugar ao finalizar trava a tela em somente leitura, sem o botão, com os adendos", async () => {
     const api = serveRecordApi({ record: SAVED_NOTES });
     api.answerNextFinalize(() => {

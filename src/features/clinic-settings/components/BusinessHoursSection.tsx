@@ -20,6 +20,7 @@ import {
 import { parseFieldErrors } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { clinicSettingsSchema, type ClinicSettingsSchema } from "../schemas";
 import { CLINIC_TIMEZONES } from "@/shared/lib/clinic-schedule";
@@ -42,6 +43,7 @@ const TIMEZONE_OPTIONS = CLINIC_TIMEZONES.map(({ value, label }) => ({ value, la
 export function BusinessHoursSection() {
   const { data: settings, isLoading, isError, isFetching, refetch } = useClinicSettings();
   const updateMutation = useUpdateClinicSettings();
+  const showError = useMutationErrorToast();
   const hydrated = useHydrated();
   const canManage = useCan("settings.manage-clinic");
 
@@ -87,7 +89,8 @@ export function BusinessHoursSection() {
           return;
         }
       }
-      toast.error(err instanceof Error ? err.message : "Erro ao salvar os dias de atendimento.");
+      if (err instanceof Error) showError(err);
+      else toast.error("Erro ao salvar os dias de atendimento.");
     }
   }
 

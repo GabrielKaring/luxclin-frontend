@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { toStaffRole, type User } from "@/shared/types/user";
 import { activeToggleOpensEdit } from "../lib/roles";
 import { useResendUserInvite, useUpdateUser } from "./useUsers";
@@ -10,6 +11,7 @@ export function useUserActions(openEdit: (user: User, isActive: boolean) => void
   const [busyIds, setBusyIds] = useState<string[]>([]);
   const updateUser = useUpdateUser();
   const resendInvite = useResendUserInvite();
+  const showError = useMutationErrorToast();
 
   async function whileBusy(user: User, action: () => Promise<void>) {
     setBusyIds((ids) => [...ids, user.id]);
@@ -40,7 +42,8 @@ export function useUserActions(openEdit: (user: User, isActive: boolean) => void
         });
         toast.success(`${user.name} foi ${activating ? "reativado" : "desativado"}.`);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Erro ao atualizar usuário.");
+        if (err instanceof Error) showError(err);
+        else toast.error("Erro ao atualizar usuário.");
       }
     });
   }

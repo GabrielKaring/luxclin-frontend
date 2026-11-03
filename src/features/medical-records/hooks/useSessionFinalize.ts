@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { FieldSaveError } from "@/shared/api";
+import { FieldSaveError, NetworkError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { accessDenialCode } from "@/shared/lib/billing/access-denial";
 import { errorCode, failureMessage } from "@/shared/lib/http-error";
 import type { FinalizedRecord } from "@/shared/types/medicalRecord";
 import type { DraftSeal } from "../lib/recordDraftSaver";
@@ -12,6 +14,13 @@ import { useFinalizeRecord } from "./useMedicalRecords";
 const SAVE_FAILED_MESSAGE = "Não foi possível salvar o registro antes de finalizar. Tente de novo.";
 
 const FINALIZE_FAILED_MESSAGE = "Não foi possível finalizar o atendimento. Tente de novo.";
+
+function finalizeFailureMessage(failure: unknown): string {
+  if (failure instanceof NetworkError) return failure.message;
+  if (failure instanceof FieldSaveError) return FINALIZE_FAILED_MESSAGE;
+
+  return failureMessage(failure) ?? FINALIZE_FAILED_MESSAGE;
+}
 
 interface SessionFinalizeOptions {
   form: UseFormReturn<SaveRecordSchema>;
@@ -23,6 +32,7 @@ interface SessionFinalizeOptions {
 
 export function useSessionFinalize({ form, seal, release, lock, onFinalized }: Readonly<SessionFinalizeOptions>) {
   const finalizeRecord = useFinalizeRecord();
+  const showError = useMutationErrorToast();
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,8 +68,15 @@ export function useSessionFinalize({ form, seal, release, lock, onFinalized }: R
       return;
     }
 
+    if (accessDenialCode(errorCode(failure)) && failure instanceof Error) {
+      release();
+      setConfirming(false);
+      showError(failure);
+      return;
+    }
+
     release();
-    setError(failureMessage(failure) ?? FINALIZE_FAILED_MESSAGE);
+    setError(finalizeFailureMessage(failure));
   }
 
   async function confirm() {

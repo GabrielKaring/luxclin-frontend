@@ -3,7 +3,7 @@
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { notifyFieldSaveError } from "@/shared/hooks/notifyFieldSaveError";
+import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
 import { Button, Checkbox, Input, Label, LuxDrawer } from "@/shared/ui";
 import {
   ASSIGNABLE_ROLES,
@@ -27,6 +27,7 @@ interface Props {
 
 export function EditUserModal({ user, isActive = user.is_active, onClose }: Readonly<Props>) {
   const updateMutation = useUpdateUser();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
   const { data: me } = useMe();
   const roleOptions = isOwner(me?.data.roles) ? STAFF_ROLES : ASSIGNABLE_ROLES;
 

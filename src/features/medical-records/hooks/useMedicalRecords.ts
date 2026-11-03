@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, fieldSaveError, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { errorCode, httpLoadError, type HttpLoadError } from "@/shared/lib/http-error";
 import {
   APPLIED_PRODUCTS_KEY,
@@ -267,6 +268,7 @@ export function useFinalizeRecord() {
 
 export function useAddAddendum(recordId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<RecordAddendum, Error, AddendumSchema>({
     mutationFn: async (data) => {
@@ -282,6 +284,6 @@ export function useAddAddendum(recordId: string) {
       queryClient.invalidateQueries({ queryKey: ["timeline"] });
       toast.success("Adendo adicionado.");
     },
-    onError: (error) => toast.error(error.message),
+    onError: showError,
   });
 }

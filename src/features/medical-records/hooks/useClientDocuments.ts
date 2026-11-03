@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { httpLoadError } from "@/shared/lib/http-error";
 import type { ClientDocument, ClientDocumentCategory } from "@/shared/types/client-document";
 
 const DOCUMENTS_KEY = "client-documents";
@@ -35,6 +37,7 @@ interface UploadDocumentInput {
 
 export function useUploadClientDocument(patientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<ClientDocument, Error, UploadDocumentInput>({
     mutationFn: async ({ file, category, name }) => {
@@ -45,8 +48,9 @@ export function useUploadClientDocument(patientId: string) {
 
       const response = await api(documentsPath(patientId), { method: "POST", body: form });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Não foi possível enviar o documento."));
+        throw await httpLoadError(response, (body) =>
+          parseApiError(body, "Não foi possível enviar o documento."),
+        );
       }
 
       const payload = (await response.json()) as { data: ClientDocument };
@@ -57,25 +61,27 @@ export function useUploadClientDocument(patientId: string) {
       queryClient.invalidateQueries({ queryKey: [DOCUMENTS_KEY, patientId] });
       toast.success("Documento enviado.");
     },
-    onError: (err) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useDeleteClientDocument(patientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<void, Error, string>({
     mutationFn: async (id) => {
       const response = await api(documentsPath(patientId, id), { method: "DELETE" });
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(parseApiError(error, "Não foi possível excluir o documento."));
+        throw await httpLoadError(response, (body) =>
+          parseApiError(body, "Não foi possível excluir o documento."),
+        );
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [DOCUMENTS_KEY, patientId] });
       toast.success("Documento excluído.");
     },
-    onError: (err) => toast.error(err.message),
+    onError: showError,
   });
 }

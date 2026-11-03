@@ -24,6 +24,7 @@ import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
 import type { ClinicSettings } from "@/shared/types/clinic";
 import { clinicProfileSchema, type ClinicProfileSchema } from "../schemas";
 import { ClinicSettingsUpdateError, useUpdateClinicSettings } from "../hooks/useUpdateClinicSettings";
+import { useSettingsErrorToast } from "../hooks/useSettingsErrorToast";
 
 const FIELDS: ReadonlyArray<{
   name: FieldPath<ClinicProfileSchema>;
@@ -73,6 +74,7 @@ export function ClinicProfileSection() {
   const canManage = useCan("settings.manage-clinic");
   const { data, isPending, isError, isFetching, refetch } = useClinicSettings();
   const update = useUpdateClinicSettings();
+  const showError = useSettingsErrorToast();
 
   const form = useForm<ClinicProfileSchema>({ resolver: zodResolver(clinicProfileSchema) });
   const { reset, setError, formState } = form;
@@ -119,7 +121,9 @@ export function ClinicProfileSection() {
         return;
       }
 
-      toast.error(Object.values(fields)[0] ?? "Não foi possível salvar os dados da clínica.");
+      const fieldMessage = Object.values(fields)[0];
+      if (fieldMessage) toast.error(fieldMessage);
+      else showError(err, "Não foi possível salvar os dados da clínica.");
     }
   }
 
