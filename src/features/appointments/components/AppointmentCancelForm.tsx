@@ -28,14 +28,14 @@ export function AppointmentCancelForm({
         placeholder="Descreva o motivo..."
       />
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={onBack}>Voltar</Button>
+        <Button variant="ghost" size="sm" disabled={pending} onClick={onBack}>Voltar</Button>
         <Button
           size="sm"
           variant="destructive"
           disabled={reason.trim().length === 0 || pending}
           onClick={onConfirm}
         >
-          Confirmar cancelamento
+          {pending ? "Cancelando…" : "Confirmar cancelamento"}
         </Button>
       </div>
     </div>

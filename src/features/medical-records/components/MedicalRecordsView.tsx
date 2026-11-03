@@ -9,7 +9,7 @@ import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
-import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import {
   Button,
   LuxEmptyState,
@@ -28,6 +28,7 @@ import { PatientDocumentsTab } from "./PatientDocumentsTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
 import { RecordSectionNav, type RecordSection } from "./RecordSectionNav";
+import { RecordsAccessDenied } from "./RecordsAccessDenied";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { useMedicalRecordExport } from "../hooks/useMedicalRecordExport";
 import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
@@ -70,6 +71,15 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
           title="Paciente não encontrado"
           message="Ele pode não existir nesta clínica ou não estar entre os pacientes que você já atendeu."
         />
+      </div>
+    );
+  }
+
+  if (isAccessDenied(patientError)) {
+    return (
+      <div>
+        <LuxPageHeader title="Prontuário do paciente" />
+        <RecordsAccessDenied error={patientError} />
       </div>
     );
   }

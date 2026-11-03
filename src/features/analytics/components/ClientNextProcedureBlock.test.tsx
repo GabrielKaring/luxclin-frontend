@@ -194,3 +194,16 @@ describe("bloco de próximos procedimentos no modo cliente", () => {
     await waitFor(() => expect(nextProcedureCalls(calls)).toBeGreaterThan(before));
   }, 15000);
 });
+
+describe("confirmação do paciente no modo cliente sem permissão", () => {
+  it("um 403 na busca do paciente mostra o acesso negado, sem Tentar novamente e sem as recomendações", async () => {
+    const calls = renderPanel(
+      [nextProcedure(), { path: `/api/v1/clients/${CLIENT_ID}`, status: 403, body: { error: true, code: "FORBIDDEN", message: "Acesso negado." } }],
+      { id: CLIENT_ID, name: null },
+    );
+
+    expect(await screen.findByText("Você não tem acesso a esta área.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /tentar novamente/i })).not.toBeInTheDocument();
+    expect(nextProcedureCalls(calls)).toBe(0);
+  });
+});

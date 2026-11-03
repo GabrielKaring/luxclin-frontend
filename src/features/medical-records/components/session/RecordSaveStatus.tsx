@@ -1,7 +1,9 @@
 "use client";
 
 import { Check, Loader2, RotateCcw } from "lucide-react";
+import { NetworkError } from "@/shared/api";
 import { formatTime } from "@/shared/lib/datetime";
+import { HttpLoadError } from "@/shared/lib/http-error";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { Button } from "@/shared/ui";
 import type { DraftSaveStatus } from "../../lib/recordDraftSaver";
@@ -9,10 +11,17 @@ import type { DraftSaveStatus } from "../../lib/recordDraftSaver";
 interface RecordSaveStatusProps {
   status: DraftSaveStatus;
   savedAt: Date | null;
+  error?: unknown;
   onRetry: () => void;
 }
 
-function StatusContent({ status, savedAt, onRetry }: Readonly<RecordSaveStatusProps>) {
+function failureReason(error: unknown): string | undefined {
+  if (error instanceof HttpLoadError || error instanceof NetworkError) return error.message;
+
+  return undefined;
+}
+
+function StatusContent({ status, savedAt, error, onRetry }: Readonly<RecordSaveStatusProps>) {
   const timeZone = useClinicTimezone();
 
   if (status === "pending" || status === "saving") {
@@ -25,9 +34,13 @@ function StatusContent({ status, savedAt, onRetry }: Readonly<RecordSaveStatusPr
   }
 
   if (status === "failed") {
+    const reason = failureReason(error);
+
     return (
       <>
-        <span className="text-danger-fg">Não foi possível salvar.</span>
+        <span className="text-danger-fg">
+          {reason ? `Não foi possível salvar. ${reason}` : "Não foi possível salvar."}
+        </span>
         <Button type="button" variant="outline" size="lg" className="px-4" onClick={onRetry}>
           <RotateCcw aria-hidden />
           Tentar de novo

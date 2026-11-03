@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { holdRequests, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { appointment } from "../../../../tests/support/factories";
 import type { Appointment } from "@/shared/types/appointment";
@@ -77,6 +77,47 @@ describe("motivo de cancelamento na gaveta", () => {
 
     expect(screen.queryByLabelText("Motivo do cancelamento *")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Iniciar atendimento" })).toBeInTheDocument();
+  });
+});
+
+describe("ações da gaveta durante o envio", () => {
+  function renderPendingWithHeldWrites() {
+    mockFetch([]);
+    holdRequests("PATCH");
+    renderWithProviders(
+      <AppointmentDetailsDrawer
+        appointment={appointment({ status: "scheduled", scheduled_at: "2026-10-08T13:00:00Z" })}
+        open
+        onOpenChange={jest.fn()}
+        onEdit={jest.fn()}
+        onReschedule={jest.fn()}
+      />,
+      { permissions: ["appointments.create", "appointments.edit", "appointments.check-in"] },
+    );
+    return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  }
+
+  it.each([
+    ["Confirmar presença", "Confirmando…"],
+    ["Iniciar atendimento", "Iniciando atendimento…"],
+  ])("%s mostra %s e fica desabilitado enquanto o servidor não responde", async (action, pendingLabel) => {
+    const user = renderPendingWithHeldWrites();
+
+    await user.click(screen.getByRole("button", { name: action }));
+
+    expect(await screen.findByRole("button", { name: pendingLabel })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
+  });
+
+  it("Confirmar cancelamento mostra Cancelando… e desabilita o Voltar enquanto o servidor não responde", async () => {
+    const user = renderPendingWithHeldWrites();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
+    await user.type(screen.getByLabelText("Motivo do cancelamento *"), "Paciente pediu");
+    await user.click(screen.getByRole("button", { name: "Confirmar cancelamento" }));
+
+    expect(await screen.findByRole("button", { name: "Cancelando…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
   });
 });
 

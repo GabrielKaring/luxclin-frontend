@@ -1,3 +1,6 @@
+import { HttpLoadError } from "@/shared/lib/http-error";
+import { FORBIDDEN } from "@/shared/lib/http-status";
+
 export class ClientNotFoundError extends Error {
   constructor() {
     super("Paciente não encontrado.");
@@ -6,4 +9,6 @@ export class ClientNotFoundError extends Error {
 }
 
 export const retryUnlessClientNotFound = (failureCount: number, error: Error) =>
-  !(error instanceof ClientNotFoundError) && failureCount < 1;
+  !(error instanceof ClientNotFoundError) &&
+  !(error instanceof HttpLoadError && error.status === FORBIDDEN) &&
+  failureCount < 1;
