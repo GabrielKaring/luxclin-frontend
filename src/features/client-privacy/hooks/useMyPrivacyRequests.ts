@@ -2,16 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError } from "@/shared/api";
+import { api, errorBody, parseApiError } from "@/shared/api";
 import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "@/shared/lib/portal-unavailable";
 import type { PrivacyRequestList, PrivacyRequestType } from "@/shared/types/privacyRequest";
 
 const QUERY_KEY = ["my-privacy-requests"];
 
 async function extractError(response: Response, fallback: string): Promise<string> {
-  const body = await response.json().catch(() => ({}));
-  if (isPortalUnavailable(body?.code)) return PORTAL_UNAVAILABLE_MESSAGE;
-  if (body?.code === "RESOURCE_CONFLICT") {
+  const body = await errorBody(response);
+  if (isPortalUnavailable(body.code)) return PORTAL_UNAVAILABLE_MESSAGE;
+  if (body.code === "RESOURCE_CONFLICT") {
     return body.message ?? fallback;
   }
   return parseApiError(body, fallback);

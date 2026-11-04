@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { API_UNAVAILABLE_MESSAGE } from "@/shared/lib/api-unavailable";
 import { apiUrl } from "@/shared/lib/api-url";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES } from "@/shared/lib/session";
@@ -107,7 +108,7 @@ async function handler(
       {
         error: true,
         code: "API_UNAVAILABLE",
-        message: "Não foi possível falar com o servidor. Tente novamente em instantes.",
+        message: API_UNAVAILABLE_MESSAGE,
       },
       { status: 502 },
     );

@@ -72,6 +72,29 @@ describe("ResetPasswordForm", () => {
     expect(screen.getByLabelText("Nova senha")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("no erro 5xx ignora os details do corpo e mostra o aviso geral, sem erro de campo nem link morto", async () => {
+    mockFetch([
+      {
+        ...RESET_PASSWORD,
+        status: 500,
+        body: {
+          code: "SERVER_ERROR",
+          details: { token: ["SQLSTATE[08006] token lookup"], password: ["SQLSTATE[08006] hash"] },
+        },
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithProviders(<ResetPasswordForm />);
+
+    await submitNewPassword(user);
+
+    expect(
+      await screen.findByText("Não foi possível redefinir a senha agora. Tente novamente em instantes."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Nova senha")).toHaveAttribute("aria-invalid", "false");
+  });
+
   it("redefine com o token do link, avisa o sucesso e encerra a sessão do dispositivo", async () => {
     mockFetch([{ ...RESET_PASSWORD, status: 204 }]);
     const user = userEvent.setup();

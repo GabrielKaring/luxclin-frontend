@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { api } from "@/shared/api";
+import { api, errorBody } from "@/shared/api";
 import { PERMISSION_MATRIX_KEY } from "@/shared/lib/queryKeys";
 import type { PermissionMatrix, PermissionMatrixRole } from "@/shared/types/permission";
 
@@ -40,8 +40,7 @@ export function useUpdateRolePermissions() {
         },
       );
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new RolePermissionsUpdateError(body, response.status);
+        throw new RolePermissionsUpdateError(await errorBody(response), response.status);
       }
       const { data }: RoleResponse = await response.json();
       return data;

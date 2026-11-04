@@ -1,3 +1,6 @@
+import { API_UNAVAILABLE_MESSAGE } from "@/shared/lib/api-unavailable";
+import { isServerErrorStatus } from "@/shared/lib/http-status";
+
 export interface ApiErrorBody {
   error?: boolean;
   code?: string;
@@ -10,10 +13,21 @@ export interface ApiErrorBody {
   blocked_at?: string | null;
 }
 
+export function displayableErrorBody(status: number, body: ApiErrorBody): ApiErrorBody {
+  if (!isServerErrorStatus(status)) return body;
+
+  const message = body.code === "API_UNAVAILABLE" ? API_UNAVAILABLE_MESSAGE : undefined;
+
+  return { ...body, message, details: undefined };
+}
+
 export async function errorBody(response: Response): Promise<ApiErrorBody> {
   const body: unknown = await response.json().catch(() => null);
 
-  return body !== null && typeof body === "object" ? (body as ApiErrorBody) : {};
+  return displayableErrorBody(
+    response.status,
+    body !== null && typeof body === "object" ? (body as ApiErrorBody) : {},
+  );
 }
 
 export function parseApiError(

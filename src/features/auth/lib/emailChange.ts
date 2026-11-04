@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { api, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { api, errorBody, parseFieldErrors } from "@/shared/api";
 import type { MeResponse } from "@/shared/hooks/useMe";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
@@ -40,9 +40,9 @@ export async function emailChangeFailure(
     return new EmailChangeError(waitMessage(seconds), { retryAfterSeconds: seconds });
   }
 
-  const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+  const body = await errorBody(response);
   const serverMessage = typeof body.message === "string" ? body.message.trim() : "";
-  const message = response.status < 500 && serverMessage ? serverMessage : fallback;
+  const message = serverMessage || fallback;
 
   return new EmailChangeError(message, { code: body.code, fields: parseFieldErrors(body) });
 }

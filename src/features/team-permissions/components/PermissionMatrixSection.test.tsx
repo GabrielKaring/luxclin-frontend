@@ -261,6 +261,34 @@ describe("PermissionMatrixSection", () => {
     );
   });
 
+  it("erro do servidor com details não vira erro na célula da permissão e mostra a falha genérica do papel", async () => {
+    mockFetch([
+      { path: "/api/proxy/api/v1/settings/permissions", body: { data: ESSENCIAL_MATRIX } },
+      {
+        method: "PUT",
+        path: "/api/proxy/api/v1/settings/permissions/receptionist",
+        status: 500,
+        body: {
+          error: true,
+          code: "INTERNAL_ERROR",
+          message: "SQLSTATE[08006] connection refused",
+          details: { "permissions.1": ["SQLSTATE[23503] foreign key violation"] },
+        },
+      },
+    ]);
+
+    renderSection();
+
+    const user = userEvent.setup();
+    const viewOwn = await screen.findByRole("checkbox", { name: "Ver a própria agenda: Recepcionista" });
+    await user.click(viewOwn);
+    await user.click(inTable().getByRole("button", { name: "Salvar permissões de Recepcionista" }));
+
+    expect(await screen.findByText("Não foi possível salvar as permissões de Recepcionista.")).toBeInTheDocument();
+    expect(viewOwn).not.toHaveAccessibleDescription(expect.stringContaining("SQLSTATE"));
+    expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument();
+  });
+
   it("salvar recusado com o teste vencido mostra ao owner a clínica em somente leitura e o caminho para assinar", async () => {
     mockFetch([
       { path: "/api/proxy/api/v1/settings/permissions", body: { data: MATRIX } },
