@@ -71,11 +71,12 @@ docker run --rm -p 3000:3000 -e API_URL=<endereço da API visto de dentro do con
 - **Origens que vêm de env.** O `img-src` acrescenta a origem do `API_URL` (o disco local do back) e
   o R2 (`https://*.r2.cloudflarestorage.com`, das URLs assinadas). O `connect-src` acrescenta o
   WebSocket do Reverb, montado de `NEXT_PUBLIC_REVERB_HOST`, `NEXT_PUBLIC_REVERB_PORT` e
-  `NEXT_PUBLIC_REVERB_SCHEME` (`wss` com `https`, `ws` no resto). Nenhum dos dois casos quebra a
-  CSP, mas a tolerância não é a mesma: o `API_URL` passa por `new URL`, e vazio ou inválido tira a
-  origem do `img-src`; no Reverb, só o host vazio tira a origem do `connect-src`. Host inválido
-  entra na diretiva como veio, e porta vazia ou não numérica tira só a porta (`realtimeOrigin`). Em
-  dev, o `script-src` ganha `'unsafe-eval'`, que o `next dev` exige.
+  `NEXT_PUBLIC_REVERB_SCHEME` (`wss` com `https`, vazio ou ausente, que vale `https`; `ws` só com
+  outro scheme explícito). Nenhum dos dois casos quebra a CSP, mas a tolerância não é a mesma: o
+  `API_URL` passa por `new URL`, e vazio ou inválido tira a origem do `img-src`; no Reverb, só o host
+  vazio tira a origem do `connect-src`. Host inválido entra na diretiva como veio, e porta vazia ou
+  não numérica tira só a porta (`realtimeOrigin`). Em dev, o `script-src` ganha `'unsafe-eval'`, que
+  o `next dev` exige.
 - **Origem nova.** Entra na lista de diretivas de `buildContentSecurityPolicy`, no mesmo arquivo; se
   depender de ambiente, como um campo novo de `ContentSecurityPolicySources` preenchido em
   `contentSecurityPolicy()`.

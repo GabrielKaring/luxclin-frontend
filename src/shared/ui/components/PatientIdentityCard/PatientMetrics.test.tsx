@@ -32,6 +32,13 @@ describe("PatientMetrics", () => {
     expect(container.querySelector("dl")).toHaveClass("lg:grid-cols-4");
   });
 
+  it("mostra cada valor do resumo sob o seu rótulo, com Nenhuma agendada sem próxima sessão", () => {
+    renderWithProviders(<PatientMetrics summary={loaded(1234.5)} />, { permissions: PRICE_VIEWER });
+
+    const values = screen.getAllByRole("definition").map((value) => value.textContent);
+    expect(values).toEqual(["4", "Nenhuma ainda", "Nenhuma agendada", expect.stringMatching(/R\$\s1\.234,50/)]);
+  });
+
   it.each([
     ["a quem não vê preço, mesmo com o valor preenchido", PROFESSIONAL, 1234.5],
     ["quando o valor vem nulo para quem vê preço", PRICE_VIEWER, null],

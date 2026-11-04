@@ -60,7 +60,7 @@ sombra.
 |---|---|---|
 | `text-hero` | clamp(28px, 4vw, 40px), 500 | saudação do painel |
 | `text-display` | 28px, 600 | título de tela de acesso |
-| `text-h1` | 24px, 600 | título de página |
+| `text-h1` | 24px, 600 | título de página; valores do resumo do paciente (`PatientMetrics`) |
 | `text-h2` | 17px, 600 | título de seção e de card |
 | `text-h3` | 13px, 500, caixa normal, `neutral-600` | rótulo |
 | `text-stat` | clamp(28px, 3vw, 40px), 500; dentro do `LuxStatCard`, encolhe até 20px para caber no card | número de KPI |
@@ -211,7 +211,7 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxToggle` | Chave de ativo/inativo dos cadastros: `role="switch"` com `aria-label` próprio |
 | `LuxSegmentedControl` | Alternância de visão em pílulas (dia, semana, mês), no trilho `surface-sunken` igual ao das `Tabs` `pill` |
 | `LuxConfirmDialog` | Diálogo de confirmação de ação destrutiva; `confirmDisabled` trava até a digitação exigida |
-| `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário |
+| `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário e da ficha do paciente |
 | `LuxSuggestInput` | Campo com sugestões do vocabulário da clínica |
 | `LuxClientSearch` | Busca de paciente com lista de resultados clicáveis (`{id, name}`); recebe o termo, os resultados e os estados de busca por props, e é alimentado pelo `useClientSearch` |
 | `LuxPhotoLightbox` | Ampliação de foto do antes e depois |

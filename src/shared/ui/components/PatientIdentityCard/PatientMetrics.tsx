@@ -27,10 +27,10 @@ export function PatientMetrics({ summary }: Readonly<{ summary: PatientSummarySt
     return (
       <output className={metricsGrid(canViewPrices)}>
         <span className="sr-only">Carregando os números do paciente</span>
-        <LuxSkeleton className="h-11 w-40" />
-        <LuxSkeleton className="h-11 w-40" />
-        <LuxSkeleton className="h-11 w-40" />
-        {canViewPrices && <LuxSkeleton className="h-11 w-40" />}
+        <LuxSkeleton className="h-13 w-40" />
+        <LuxSkeleton className="h-13 w-40" />
+        <LuxSkeleton className="h-13 w-40" />
+        {canViewPrices && <LuxSkeleton className="h-13 w-40" />}
       </output>
     );
   }
@@ -87,7 +87,7 @@ function Metric({ label, value }: Readonly<{ label: string; value: ReactNode }>)
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-h3">{label}</dt>
-      <dd className="lux-num text-stat">{value}</dd>
+      <dd className="lux-num text-h1">{value}</dd>
     </div>
   );
 }
