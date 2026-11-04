@@ -127,6 +127,23 @@ describe("Configurações, seção Equipe", () => {
   });
 });
 
+describe("Configurações, seção Importar pacientes", () => {
+  it.each([
+    { quem: "gerencia a clínica e cadastra pacientes", permissions: ["settings.manage-clinic", "patients.create"], ve: true },
+    { quem: "só gerencia a clínica", permissions: ["settings.manage-clinic"], ve: false },
+    { quem: "só cadastra pacientes", permissions: ["patients.create"], ve: false },
+  ])("a quem $quem, oferecer a seção pedida na URL é $ve", async ({ permissions, ve }) => {
+    mockQuery = "section=import";
+    signedIn({ canManage: false, contactName: "Ana" }, permissions);
+
+    await renderPage(permissions);
+
+    expect(await screen.findByRole("button", { name: "Segurança" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Importar pacientes" }) !== null).toBe(ve);
+    expect(screen.queryByRole("heading", { name: "Importar pacientes" }) !== null).toBe(ve);
+  });
+});
+
 describe("Configurações, seção Ajuda", () => {
   const RECEPTION = ["patients.view", "patients.create", "appointments.view-all", "appointments.create"];
   const ADMIN = ["settings.view-clinic", "settings.manage-clinic", "users.view", "users.manage", "settings.manage-team", ...RECEPTION];

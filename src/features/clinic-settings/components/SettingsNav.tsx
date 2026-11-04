@@ -1,6 +1,14 @@
 "use client";
 
-import { Building2, CreditCard, HelpCircle, KeyRound, ShieldCheck, Users } from "lucide-react";
+import {
+  Building2,
+  CreditCard,
+  FileUp,
+  HelpCircle,
+  KeyRound,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
@@ -8,6 +16,7 @@ export const SETTINGS_SECTIONS = [
   { id: "clinic", label: "Clínica", icon: Building2 },
   { id: "team", label: "Equipe", icon: Users },
   { id: "permissions", label: "Permissões", icon: KeyRound },
+  { id: "import", label: "Importar pacientes", icon: FileUp },
   { id: "subscription", label: "Assinatura", icon: CreditCard },
   { id: "security", label: "Segurança", icon: ShieldCheck },
   { id: "help", label: "Ajuda", icon: HelpCircle },

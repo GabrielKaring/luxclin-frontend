@@ -10,6 +10,7 @@ import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordFor
 import { EmailAccessSection } from "@/features/auth/components/EmailAccessSection";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
 import { SubscriptionSummary } from "@/features/billing/components/SubscriptionSummary";
+import { PatientImportSection } from "@/features/patient-import/components/PatientImportSection";
 import { SetupTourHelpSection } from "@/features/setup-tour/components/SetupTourHelpSection";
 import { PermissionMatrixSection } from "@/features/team-permissions/components/PermissionMatrixSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
@@ -77,6 +78,9 @@ function sectionsFor({ permissions, billing, access, plan }: CurrentUser) {
     );
   }
   if (can(permissions, "settings.manage-team")) sections.permissions = <PermissionMatrixSection />;
+  if (can(permissions, "settings.manage-clinic") && can(permissions, "patients.create")) {
+    sections.import = <PatientImportSection access={access} />;
+  }
   if (billing?.canManage) {
     sections.subscription = <SubscriptionSummary access={access} plan={plan} />;
   }
