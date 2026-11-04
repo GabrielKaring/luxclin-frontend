@@ -48,45 +48,51 @@ A aplicação estará disponível em `http://localhost:3000`.
 
 ## Arquitetura
 
-O projeto segue o padrão **Feature-Sliced Design (FSD)** com três camadas principais dentro de `src/`:
+O projeto segue o **Feature-Sliced Design (FSD) adaptado**: das camadas do FSD ficam só três, `app`, `features` e `shared`. Não há `entities/`, `widgets/` nem `pages/`. As rotas do Next ocupam o papel de `app` e de `pages`, e os tipos de domínio (paciente, agendamento, profissional e o resto) moram em `shared/types`, onde qualquer feature pode usá-los sem depender de outra.
 
 ```
 src/
-├── app/            # Rotas, layouts e API Routes (Next.js App Router)
-│   ├── (public)/   # Área pública (landing, login, registro)
-│   └── (private)/  # Área privada (requer autenticação)
-├── features/       # Módulos de negócio independentes
-│   ├── auth/
-│   ├── agendamentos/
-│   ├── pacientes/
-│   ├── financeiro/
-│   ├── profissionais/
-│   ├── dashboard/
-│   └── landing/
-└── shared/         # Código reutilizável sem dependência de negócio
-    ├── api/        # Cliente HTTP com refresh token automático
-    ├── config/     # Configuração de auth
-    ├── lib/        # Utilitários (formatadores, cn)
-    ├── providers/  # Providers globais (TanStack, Theme, Sonner)
-    ├── types/      # Tipos globais TypeScript
-    └── ui/         # Design system (shadcn/ui + barrel exports)
+├── app/                # Next.js App Router: rotas, layouts e route handlers
+│   ├── (public)/       # Sem autenticação: login, registro, onboarding, senha, confirmação de agendamento
+│   ├── (private)/      # Área da clínica, exige sessão
+│   ├── (client)/       # Portal do paciente (portal/)
+│   └── api/            # Route handlers: proxy/[...path] (BFF) e auth/ (refresh-token, session-expired)
+├── features/           # Uma fatia por domínio, espelhando o backend
+│   └── <feature>/      # components/, hooks/, lib/, schemas/ e actions/, conforme a fatia precisa
+├── shared/             # Código sem dono de domínio
+│   ├── api/            # Cliente api() com refresh do token, leitura de erros da API e serverApi
+│   ├── hooks/          # Hooks de dados e de tela usados por mais de uma feature
+│   ├── lib/            # Utilitários (sessão, proxy, rotas, formatadores, cn)
+│   ├── providers/      # Globais (TanStack Query, tema, toasts) e de área (permissões, fuso, cobrança da clínica)
+│   ├── types/          # Tipos de domínio e globais
+│   └── ui/             # Design system: primitives/, components/, layout/ e charts/, com barrel em index.ts
+├── middleware.ts       # Proteção de rotas pela sessão e CSP com nonce por requisição
+└── instrumentation*.ts # Sentry no servidor e no navegador
 ```
+
+As fatias de `features/` hoje são `analytics`, `appointment-confirmation`, `appointments`, `auth`, `billing`, `client-portal`, `client-privacy`, `clinic-settings`, `dashboard`, `financial`, `medical-records`, `onboarding`, `patients`, `procedures`, `professionals`, `rooms`, `setup-tour`, `team-permissions` e `users`. O detalhe das camadas e o porquê das regras estão em [`docs/arquitetura/01-fsd.md`](docs/arquitetura/01-fsd.md).
 
 ### Regras de importação
 
-- **app/** pode importar de `@/shared/ui`, `@/features/*/components`
-- **features/** pode importar de `@/shared/*`, **nunca** entre features
-- **shared/** importa apenas de bibliotecas externas
+A direção é sempre de cima para baixo:
+
+- **app/** pode importar de `features/` e de `shared/`, e não guarda regra de negócio: a página compõe o que a feature entrega
+- **features/** importa só de `shared/`, **nunca** de outra feature; o que duas features precisam vai para `shared/`
+- **shared/** não importa de `features/` nem de `app/`
 
 ### Cliente HTTP
 
-**Sempre** use o `api()` de `@/shared/api` para chamadas protegidas — ele gerencia o refresh token automaticamente:
+O navegador não fala com o backend: toda chamada de dados vai ao proxy do próprio Next, em `/api/proxy/...`, que encaminha à `API_URL` com o token do cookie httpOnly. Como as rotas do backend começam em `/api/v1`, a URL completa fica `/api/proxy/api/v1/...`. Detalhes em [`docs/arquitetura/02-bff-proxy-api.md`](docs/arquitetura/02-bff-proxy-api.md).
+
+**Sempre** use o `api()` de `@/shared/api` para chamadas protegidas, porque ele renova o token automaticamente:
 
 ```typescript
 import { api } from "@/shared/api";
 
-const response = await api("/api/proxy/v1/appointments");
+const response = await api("/api/proxy/api/v1/appointments");
 ```
+
+Server Component importa o `serverApi` de `@/shared/api/server`, que não é reexportado pelo `@/shared/api`.
 
 ### Componentes UI
 

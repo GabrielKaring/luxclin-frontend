@@ -13,18 +13,21 @@ isso transformando fronteiras de import em **regra de arquitetura**, não em bom
 src/
 ├── app/        # Next.js App Router — rotas, layouts, route handlers (camada de cima)
 │   ├── (private)/   # rotas protegidas — cada pasta mapeia para uma feature
-│   ├── (public)/    # rotas sem autenticação (login, registro, landing)
+│   ├── (public)/    # rotas sem autenticação (login, registro, onboarding, senha); a raiz só redireciona para /login
+│   ├── (client)/    # portal do paciente
 │   └── api/         # route handlers (BFF proxy, auth)
 ├── features/   # uma fatia por domínio (camada do meio)
 │   └── <feature>/
 │       ├── components/   # UI da feature
 │       ├── hooks/        # TanStack Query (fetch + mutations)
+│       ├── lib/          # regras e utilitários da feature
 │       ├── actions/      # server actions (quando necessário)
 │       └── schemas/      # schemas Zod da feature
 └── shared/     # código sem dono de domínio (camada de baixo)
     ├── api/         # cliente HTTP api()
+    ├── hooks/       # hooks usados por mais de uma feature
     ├── lib/         # utilitários (session, proxy, cn())
-    ├── providers/   # context providers
+    ├── providers/   # globais (TanStack Query, tema, toasts) e de área (permissões, fuso, cobrança)
     ├── types/       # tipos globais
     └── ui/          # primitivas, componentes e layout compartilhados
 ```

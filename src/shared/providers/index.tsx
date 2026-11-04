@@ -12,9 +12,12 @@ const TOAST_ICONS = {
   info: <Info className="size-icon-sm text-info-fg" />,
 };
 
-export function Providers({ children }: Readonly<{ children: React.ReactNode }>) {
+export function Providers({
+  children,
+  nonce,
+}: Readonly<{ children: React.ReactNode; nonce?: string }>) {
   return (
-    <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
+    <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange nonce={nonce}>
       <TanstackProvider>
         {children}
         <Toaster

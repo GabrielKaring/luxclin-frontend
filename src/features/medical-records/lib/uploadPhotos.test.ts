@@ -73,6 +73,19 @@ describe("uploadPhotos", () => {
     await expect(upload()).rejects.toThrow("Erro ao enviar as fotos.");
   });
 
+  test("erro do servidor mostra a mensagem genérica sem expor a exceção crua, e o 503 mantém o code", async () => {
+    const rawException =
+      "Unable to write file at location: photos/r1/a.png. Error retrieving credentials from the instance profile metadata service (http://169.254.169.254/latest/meta-data/iam/security-credentials/)";
+    replies = [{ status: 500, body: JSON.stringify({ code: "INTERNAL_ERROR", message: rawException }) }];
+    const crashed = await upload().catch((error: Error) => error);
+
+    replies = [{ status: 503, body: JSON.stringify({ code: "SERVICE_UNAVAILABLE", message: rawException }) }];
+    const unavailable = await upload().catch((error: Error) => error);
+
+    expect(crashed).toMatchObject({ status: 500, message: "Erro ao enviar as fotos." });
+    expect(unavailable).toMatchObject({ status: 503, message: "Erro ao enviar as fotos.", code: "SERVICE_UNAVAILABLE" });
+  });
+
   test("sem conexão falha com o erro de rede em português", async () => {
     replies = [{ status: 0, offline: true }];
     const { NetworkError } = await import("@/shared/api");

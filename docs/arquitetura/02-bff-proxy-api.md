@@ -110,9 +110,16 @@ cliente já entende:
   injeta linha falsa no log.
 - **O navegador não recebe detalhe**: nem endereço, nem código de erro de rede, só a mensagem fixa.
 - **Resposta da API não é falha**: um 4xx ou 5xx que o backend devolveu, inclusive o 504 do nginx
-  interno, é repassado como veio. O 502 é só para quando nenhuma resposta chegou.
-- No navegador, o `api()` não trata 502 como sessão expirada: não chama o refresh nem leva ao
-  `/login`; o `parseApiError` lê a mensagem do corpo como lê qualquer outro erro da API.
+  interno, é repassado pelo proxy como veio. O 502 é só para quando nenhuma resposta chegou.
+- **Quem esconde o texto de 5xx é o cliente.** No navegador, o `api()` não trata 502 como sessão
+  expirada: não chama o refresh nem leva ao `/login`. O corpo de erro é lido por `errorBody`
+  (`src/shared/api/parseApiError.ts`), que passa por `displayableErrorBody`: em todo status a partir
+  de 500 ele descarta `message` e `details` e mantém o `code`. A tela mostra então a mensagem
+  do próprio hook (ou o fallback de `parseApiError`), e não o texto cru do servidor. A exceção é
+  o 502 `API_UNAVAILABLE`: a mensagem que aparece é a constante `API_UNAVAILABLE_MESSAGE` do
+  próprio front
+  (`src/shared/lib/api-unavailable.ts`), nunca a que veio no corpo. A regra completa está no
+  [documento 3](03-dados-estado.md#erro-de-api-se-identifica-pelo-code).
 
 ## IP do cliente: login e BFF
 

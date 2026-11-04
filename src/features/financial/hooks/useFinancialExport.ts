@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, parseApiError } from "@/shared/api";
+import { api, errorBody, parseApiError } from "@/shared/api";
 import type { ApiErrorBody } from "@/shared/api";
 import { filenameFromDisposition, saveBlob } from "@/shared/lib/download";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
@@ -42,8 +42,7 @@ export function useFinancialExport() {
       }
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-        throw new Error(exportErrorMessage(body));
+        throw new Error(exportErrorMessage(await errorBody(response)));
       }
 
       saveBlob(

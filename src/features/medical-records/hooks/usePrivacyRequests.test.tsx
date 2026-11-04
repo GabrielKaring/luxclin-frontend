@@ -82,4 +82,15 @@ describe("pedidos LGPD com a escrita recusada", () => {
 
     expect(await screen.findByText(mensagem)).toBeInTheDocument();
   });
+
+  it.each([
+    { ...EXPORT, motivo: "vazio", message: "", mensagem: "Erro ao executar a exportação." },
+    { ...REGISTER, motivo: "só com espaços", message: "   ", mensagem: "Não foi possível registrar a solicitação." },
+  ])("no conflito com o motivo $motivo, $acao mostra o texto padrão", async ({ path, run, message, mensagem }) => {
+    mockFetch([{ method: "POST", path, status: 409, body: { code: "RESOURCE_CONFLICT", message } }]);
+
+    await run();
+
+    expect(await screen.findByText(mensagem)).toBeInTheDocument();
+  });
 });

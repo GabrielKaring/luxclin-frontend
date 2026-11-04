@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
-import { api, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { api, errorBody, parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import {
   bodyCode,
@@ -72,9 +72,12 @@ export function useProfessionalAbsences(professionalId: string) {
 }
 
 async function saveError(response: Response, startDate: string): Promise<Error> {
-  const body = await response.json().catch(() => ({}));
+  const body = (await errorBody(response)) as ApiErrorBody & {
+    conflict?: unknown;
+    appointments_count?: unknown;
+  };
 
-  if (body?.code === "RESOURCE_CONFLICT" && body?.conflict === "appointments") {
+  if (body.code === "RESOURCE_CONFLICT" && body.conflict === "appointments") {
     const count = Number(body.appointments_count) || 0;
     return new AbsenceConflictError(parseApiError(body), count, startDate);
   }
@@ -97,7 +100,7 @@ async function saveError(response: Response, startDate: string): Promise<Error> 
     message,
     fields,
     !placed || unplaced.length > 0,
-    body ?? {},
+    body,
   );
 }
 

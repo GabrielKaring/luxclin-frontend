@@ -89,11 +89,24 @@ describe("pacientes com a escrita recusada", () => {
       body: { code: "RESOURCE_CONFLICT" },
       mensagem: "Já existe um paciente com este CPF.",
     },
+    {
+      caso: "com motivo vazio, avisa que o CPF já existe",
+      body: { code: "RESOURCE_CONFLICT", message: "" },
+      mensagem: "Já existe um paciente com este CPF.",
+    },
   ])("no conflito do cadastro, $caso", async ({ body, mensagem }) => {
     mockFetch([{ method: "POST", path: CLIENTS_PATH, status: 409, body }]);
 
     await createClient();
 
     expect(await screen.findByText(mensagem)).toBeInTheDocument();
+  });
+
+  it("no conflito da edição sem motivo, avisa que o CPF já existe", async () => {
+    mockFetch([{ method: "PUT", path: `${CLIENTS_PATH}/c1`, status: 409, body: { code: "RESOURCE_CONFLICT" } }]);
+
+    await updateClient();
+
+    expect(await screen.findByText("Já existe um paciente com este CPF.")).toBeInTheDocument();
   });
 });

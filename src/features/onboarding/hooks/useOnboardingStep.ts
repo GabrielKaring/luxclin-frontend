@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { api, NetworkError, parseApiError } from "@/shared/api";
+import { api, errorBody, NetworkError, parseApiError } from "@/shared/api";
 import { OnboardingStepError } from "../lib/stepErrors";
 
 function isStepConflict(body: unknown): boolean {
@@ -33,7 +33,7 @@ export function useOnboardingStep<TPayload>(path: string) {
 
       if (response.ok) return;
 
-      const body = await response.json().catch(() => ({}));
+      const body = await errorBody(response);
 
       if (response.status === 409 && isStepConflict(body)) return;
 

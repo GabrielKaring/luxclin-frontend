@@ -266,7 +266,6 @@ describe("registro do atendimento com salvamento automático", () => {
   });
 
   it.each([
-    ["com a mensagem do servidor", { status: 500, body: { message: "Erro interno." } }, "Erro interno."],
     ["sem rede, com a mensagem de conexão", OFFLINE_REPLY, "Não foi possível falar com o servidor. Verifique a conexão."],
   ])("na falha avisa o motivo %s com nova tentativa, mantém o texto e o aviso ao sair, e a nova tentativa salva o mesmo texto", async (_case, reply, reason) => {
     const api = serveRecordApi({ record: draft() });
@@ -288,9 +287,9 @@ describe("registro do atendimento com salvamento automático", () => {
     expect(leaveIsWarned()).toBe(false);
   });
 
-  it("na falha do servidor sem mensagem avisa só que não foi possível salvar, sem uma segunda frase de motivo", async () => {
+  it("na falha do servidor avisa só que não foi possível salvar, sem a mensagem dele como segunda frase de motivo", async () => {
     const api = serveRecordApi({ record: draft() });
-    api.failNextUpdate({ status: 500, body: {} });
+    api.failNextUpdate({ status: 500, body: { message: "Erro interno." } });
     const { user } = renderRecord();
 
     await user.type(await notesField(), "Pele oleosa");

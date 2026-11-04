@@ -8,10 +8,11 @@ export const metadata = { title: "Atendimento · Luxclin" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }
 
-export default async function Page({ params }: Readonly<PageProps>) {
-  const [{ id }, result] = await Promise.all([params, requireSession()]);
+export default async function Page({ params, searchParams }: Readonly<PageProps>) {
+  const [{ id }, { from }, result] = await Promise.all([params, searchParams, requireSession()]);
 
   if (result.status === "forbidden") {
     return (
@@ -40,5 +41,5 @@ export default async function Page({ params }: Readonly<PageProps>) {
     );
   }
 
-  return <SessionScreen appointmentId={id} />;
+  return <SessionScreen appointmentId={id} fromPatient={from === "patient"} />;
 }

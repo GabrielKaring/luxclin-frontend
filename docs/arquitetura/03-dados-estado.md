@@ -71,6 +71,14 @@ A exceção: quando o backend reusa um mesmo `code` para razões distintas, quem
 `details`. Para esses casos existe o `parseApiError` de `shared/api`; `useCloseCommissionsPeriod` é
 o precedente.
 
+O corpo de erro se lê por `errorBody` (`src/shared/api/parseApiError.ts`), ou pelos que já o
+chamam, `httpLoadError` (`src/shared/lib/http-error.ts`) e `fieldSaveError`
+(`src/shared/api/fieldSaveError.ts`), nunca por `response.json()` direto. O `errorBody` esconde o
+texto de 5xx: em todo status a partir de 500, `displayableErrorBody` descarta `message` e `details`
+e mantém o `code`, para que nenhum texto cru do servidor chegue à tela. No 502 `API_UNAVAILABLE` do
+proxy, a mensagem passa a ser a constante `API_UNAVAILABLE_MESSAGE` do front
+(`src/shared/lib/api-unavailable.ts`).
+
 ## Store de UI — só o que o servidor não conhece
 
 Store é para estado que pertence exclusivamente à interface (nenhum backend sabe se a sidebar

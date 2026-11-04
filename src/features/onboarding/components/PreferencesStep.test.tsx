@@ -67,7 +67,7 @@ describe("passo de preferências", () => {
     expect(calls).toEqual([]);
   });
 
-  it("anuncia como alerta a mensagem do servidor quando a falha não aponta campo", async () => {
+  it("erro do servidor anuncia como alerta o texto genérico, sem a mensagem dele", async () => {
     mockFetch([
       {
         method: "POST",
@@ -83,7 +83,7 @@ describe("passo de preferências", () => {
     await chooseTime(user, "Fecha às", "18:00");
     await user.click(screen.getByRole("button", { name: "Concluir cadastro" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Erro interno no servidor.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível salvar. Tente de novo.");
     expect(refresh).not.toHaveBeenCalled();
   });
 
