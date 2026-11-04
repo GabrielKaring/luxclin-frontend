@@ -1,10 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import type { ClinicAccess, ClinicAccessStatus } from "@/shared/types/billing";
-import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
+import { fakeResponse, mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { MockEcho, disableRealtime, enableRealtime } from "../../../../tests/support/realtime";
 import { createTestQueryClient } from "../../../../tests/support/render";
 import {
@@ -12,7 +12,7 @@ import {
   CANCELED_SUBSCRIPTION_BODY,
   CANCELED_SUBSCRIPTION_TOAST,
 } from "../../../../tests/support/toastHook";
-import type { ClientImport, ClientImportStatus } from "../lib/clientImport";
+import type { ClientImport, ClientImportStatus, ImportProblem, ImportRow } from "../lib/clientImport";
 import { PatientImportSection } from "./PatientImportSection";
 
 jest.mock("laravel-echo", () => ({
@@ -25,6 +25,7 @@ const LATEST_PATH = "/api/proxy/api/v1/clients/imports/latest";
 const IMPORTS_PATH = "/api/proxy/api/v1/clients/imports";
 const TEMPLATE_PATH = "/api/proxy/api/v1/clients/import/template";
 const IMPORT_PATH = "/api/proxy/api/v1/clients/imports/imp-1";
+const ROWS_PATH = "/api/proxy/api/v1/clients/imports/imp-1/rows";
 const ME_PATH = "/api/proxy/api/v1/me";
 const ME_ROUTE: FakeRoute = { path: ME_PATH, body: { data: { id: "u1", name: "Ana" } } };
 
@@ -60,7 +61,28 @@ interface SentRequest {
   body: BodyInit | null | undefined;
 }
 
-function serve(routes: FakeRoute[], template?: () => Response) {
+function rowsPage(rows: ImportRow[], url: URL): Response {
+  const perPage = Number(url.searchParams.get("per_page") ?? "50");
+  const page = Number(url.searchParams.get("page") ?? "1");
+  const status = url.searchParams.get("status");
+  const filtered = status ? rows.filter((row) => row.status === status) : rows;
+  return fakeResponse(200, {
+    data: filtered.slice((page - 1) * perPage, page * perPage),
+    links: {},
+    meta: {
+      current_page: page,
+      last_page: Math.max(1, Math.ceil(filtered.length / perPage)),
+      per_page: perPage,
+      total: filtered.length,
+    },
+  });
+}
+
+function serve(
+  routes: FakeRoute[],
+  template?: () => Response,
+  rows: (url: URL) => Response = (url) => rowsPage([], url),
+) {
   mockFetch(routes);
   const answered = globalThis.fetch;
   const sent: SentRequest[] = [];
@@ -69,6 +91,8 @@ function serve(routes: FakeRoute[], template?: () => Response) {
     const method = (init?.method ?? "GET").toUpperCase();
     sent.push({ method, url, body: init?.body });
     if (template && method === "GET" && url.endsWith(TEMPLATE_PATH)) return template();
+    const parsed = new URL(url, "http://localhost");
+    if (method === "GET" && parsed.pathname === ROWS_PATH) return rows(parsed);
     return answered(input, init);
   }) as typeof fetch;
   return sent;
@@ -448,5 +472,183 @@ describe("PatientImportSection, acompanhando o pedido em andamento", () => {
 
     expect(await screen.findByRole("button", { name: "Enviar arquivo" })).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+});
+
+describe("PatientImportSection, prévia do pedido analisado", () => {
+  const COLUMNS: ClientImport["columns"] = [
+    { index: 0, header: "Paciente", field: "full_name" },
+    { index: 2, header: "Nascimento", field: "birth_date" },
+    { index: 1, header: "Documento", field: "cpf" },
+    { index: 3, header: "Contato", field: "email" },
+    { index: 4, header: "Etiqueta", field: null },
+  ];
+
+  function analyzedImport(): ClientImport {
+    return {
+      ...clientImport("analyzed", "imp-1", { processed: 12, total: 12 }),
+      columns: COLUMNS,
+      totals: { rows: 12, valid: 7, duplicated: 3, rejected: 2 },
+    };
+  }
+
+  function problem(column: number | null, message: string): ImportProblem {
+    return { column, header: null, field: null, value: null, message };
+  }
+
+  function importRow(line: number, status: ImportRow["status"], overrides: Partial<ImportRow> = {}): ImportRow {
+    return {
+      line,
+      status,
+      values: [`Paciente ${line}`, "111.222.333-44", "01/02/1990", `p${line}@clinica.com`, "vip"],
+      errors: [],
+      warnings: [],
+      ...overrides,
+    };
+  }
+
+  function servePreview(rows: (url: URL) => Response) {
+    return serve(
+      [
+        { path: LATEST_PATH, body: { data: analyzedImport() } },
+        { path: IMPORT_PATH, body: { data: analyzedImport() } },
+        ME_ROUTE,
+      ],
+      undefined,
+      rows,
+    );
+  }
+
+  function rowOf(line: number) {
+    return screen
+      .queryAllByRole("row")
+      .find((row) => within(row).queryAllByRole("cell")[0]?.textContent === String(line));
+  }
+
+  function cellOf(line: number, header: string) {
+    const headers = screen.getAllByRole("columnheader");
+    const position = headers.findIndex((th) => within(th).queryByText(header, { exact: true }) !== null);
+    return within(rowOf(line)!).getAllByRole("cell")[position];
+  }
+
+  function rowRequests(sent: SentRequest[]) {
+    return sent
+      .filter((request) => request.method === "GET" && request.url.includes("/imports/imp-1/rows"))
+      .map((request) => Object.fromEntries(new URL(request.url, "http://localhost").searchParams));
+  }
+
+  it("mostra os totais de linhas, válidas, duplicadas e recusadas", async () => {
+    servePreview((url) => rowsPage([importRow(2, "valid")], url));
+
+    renderSection();
+
+    await waitFor(() => expect(rowOf(2)).toBeDefined());
+    const totals = Object.fromEntries(
+      screen.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+    );
+    expect(totals).toEqual({ "Linhas no arquivo": "12", "Válidas": "7", "Duplicadas": "3", "Recusadas": "2" });
+  });
+
+  it("mostra cada cabeçalho original com o campo associado ou Ignorada e o valor tirado pelo índice da coluna", async () => {
+    servePreview((url) => rowsPage([importRow(2, "valid")], url));
+
+    renderSection();
+
+    await waitFor(() => expect(rowOf(2)).toBeDefined());
+    expect(screen.getByRole("columnheader", { name: /Nascimento/ })).toHaveTextContent("Data de nascimento");
+    expect(screen.getByRole("columnheader", { name: /Documento/ })).toHaveTextContent("CPF");
+    expect(screen.getByRole("columnheader", { name: /Etiqueta/ })).toHaveTextContent("Ignorada");
+    expect(cellOf(2, "Nascimento")).toHaveTextContent("01/02/1990");
+    expect(cellOf(2, "Documento")).toHaveTextContent("111.222.333-44");
+    expect(cellOf(2, "Etiqueta")).toHaveTextContent("vip");
+  });
+
+  it("destaca a célula da coluna com erro e a do aviso com marcações diferentes, cada uma descrita pela sua mensagem", async () => {
+    servePreview((url) =>
+      rowsPage(
+        [
+          importRow(5, "rejected", {
+            values: ["Bia", "123.456", "01/02/1990", "bia@clinica.com", ""],
+            errors: [problem(1, "CPF: CPF inválido (123.456)")],
+            warnings: [problem(3, "E-mail: e-mail não importado: endereço já em uso")],
+          }),
+        ],
+        url,
+      ),
+    );
+
+    renderSection();
+
+    await waitFor(() => expect(rowOf(5)).toBeDefined());
+    const cpf = cellOf(5, "Documento");
+    const email = cellOf(5, "Contato");
+    expect(cpf).toHaveAccessibleDescription(/CPF inválido \(123\.456\)/);
+    expect(email).toHaveAccessibleDescription(/endereço já em uso/);
+    expect(cpf).not.toHaveAccessibleDescription(/endereço já em uso/);
+    expect(cellOf(5, "Paciente")).not.toHaveAttribute("aria-describedby");
+    expect(cellOf(5, "Nascimento")).not.toHaveAttribute("aria-describedby");
+    expect(cpf.className).toMatch(/danger/);
+    expect(email.className).toMatch(/warning/);
+    expect(email.className).not.toMatch(/danger/);
+  });
+
+  it("mostra o problema da linha inteira na faixa logo abaixo da linha, sem marcar célula", async () => {
+    servePreview((url) =>
+      rowsPage(
+        [
+          importRow(6, "duplicated", { errors: [problem(null, "CPF repetido na linha 4")] }),
+          importRow(7, "valid"),
+        ],
+        url,
+      ),
+    );
+
+    renderSection();
+
+    await waitFor(() => expect(rowOf(6)).toBeDefined());
+    expect(rowOf(6)!.nextElementSibling).toHaveTextContent("CPF repetido na linha 4");
+    within(rowOf(6)!)
+      .getAllByRole("cell")
+      .forEach((cell) => expect(cell).not.toHaveAttribute("aria-describedby"));
+  });
+
+  it("a página escolhida vai na consulta e trocar o filtro consulta a situação escolhida a partir da página 1", async () => {
+    const all = Array.from({ length: 60 }, (_, index) =>
+      importRow(index + 2, index + 2 === 10 || index + 2 === 61 ? "rejected" : "valid"),
+    );
+    const sent = servePreview((url) => rowsPage(all, url));
+    const user = userEvent.setup();
+    renderSection();
+    await waitFor(() => expect(rowOf(2)).toBeDefined());
+    expect(rowRequests(sent)).toEqual([{ page: "1", per_page: "50" }]);
+
+    await user.click(screen.getByRole("button", { name: "Página 2" }));
+
+    await waitFor(() => expect(rowOf(52)).toBeDefined());
+    expect(rowRequests(sent).at(-1)).toEqual({ page: "2", per_page: "50" });
+
+    await user.click(screen.getByRole("button", { name: "Recusadas" }));
+
+    await waitFor(() => expect(rowOf(10)).toBeDefined());
+    expect(rowOf(61)).toBeDefined();
+    expect(rowOf(52)).toBeUndefined();
+    expect(rowRequests(sent).at(-1)).toEqual({ page: "1", per_page: "50", status: "rejected" });
+  });
+
+  it("com o pedido vencido ao consultar as linhas, passa para o estado de importação vencida", async () => {
+    servePreview(() =>
+      fakeResponse(409, {
+        error: true,
+        code: "RESOURCE_CONFLICT",
+        message: "Esta importação venceu. Envie o arquivo de novo para importar.",
+      }),
+    );
+
+    renderSection();
+
+    expect(await screen.findByText("Esta importação venceu. Envie o arquivo de novo para importar.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Recusadas" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar outro arquivo" })).toBeInTheDocument();
   });
 });

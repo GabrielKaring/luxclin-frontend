@@ -86,6 +86,25 @@ export const IMPORT_STATUS_LABELS: Record<ClientImportStatus, string> = {
   expired: "Importação vencida",
 };
 
+export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
+  full_name: "Nome completo",
+  cpf: "CPF",
+  birth_date: "Data de nascimento",
+  phone: "Telefone",
+  email: "E-mail",
+  gender: "Gênero",
+  guardian_name: "Responsável",
+  guardian_cpf: "CPF do responsável",
+  notes: "Observações",
+};
+
+export const IMPORT_ROW_STATUS_LABELS: Record<ImportRowStatus, string> = {
+  valid: "Válida",
+  duplicated: "Duplicada",
+  rejected: "Recusada",
+  imported: "Importada",
+};
+
 export function isImportRunning(status: ClientImportStatus): boolean {
   return status === "analyzing" || status === "importing";
 }

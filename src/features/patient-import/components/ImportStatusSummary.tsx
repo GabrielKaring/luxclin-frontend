@@ -4,6 +4,7 @@ import { Clock, FileUp } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, FormAlert } from "@/shared/ui";
 import { IMPORT_STATUS_LABELS, isImportRunning, type ClientImport } from "../lib/clientImport";
+import { ImportPreview } from "./ImportPreview";
 import { ImportProgressBar } from "./ImportProgressBar";
 
 interface ImportStatusSummaryProps {
@@ -30,6 +31,8 @@ function ImportStatusDetail({ clientImport }: Readonly<{ clientImport: ClientImp
           Esta importação venceu. Envie o arquivo de novo para importar.
         </p>
       );
+    case "analyzed":
+      return <ImportPreview clientImport={clientImport} />;
     default:
       return (
         <p role="status" className="text-body-sm text-neutral-800">
