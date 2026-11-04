@@ -2,6 +2,12 @@ import "server-only";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_NAMES } from "@/shared/lib/session";
+import {
+  CONTENT_SECURITY_POLICY_HEADER,
+  contentSecurityPolicy,
+  generateNonce,
+  NONCE_HEADER,
+} from "@/shared/lib/content-security-policy";
 import { clearAuthCookies, refreshAuthTokens, setAuthCookies } from "@/shared/lib/auth-tokens";
 import {
   isAuthRoute,
@@ -19,8 +25,20 @@ function shouldSkipMiddleware(pathname: string): boolean {
   );
 }
 
-function forward(request: NextRequest): NextResponse {
+interface PagePolicy {
+  nonce: string;
+  header: string;
+}
+
+function headersWithPolicy(request: NextRequest, policy: PagePolicy): Headers {
   const headers = new Headers(request.headers);
+  headers.set(NONCE_HEADER, policy.nonce);
+  headers.set(CONTENT_SECURITY_POLICY_HEADER, policy.header);
+  return headers;
+}
+
+function forward(request: NextRequest, policy: PagePolicy): NextResponse {
+  const headers = headersWithPolicy(request, policy);
   headers.set(
     PATHNAME_HEADER,
     requestedPath(request.nextUrl.pathname, request.nextUrl.search)
@@ -66,7 +84,8 @@ function readSessionFromCookies(request: NextRequest): SessionContext {
 
 async function handleUnauthenticated(
   request: NextRequest,
-  session: SessionContext
+  session: SessionContext,
+  policy: PagePolicy
 ): Promise<NextResponse> {
   const { refreshToken, isPrivate } = session;
 
@@ -88,30 +107,42 @@ async function handleUnauthenticated(
     return redirectToLogin(request, refreshToken);
   }
 
-  return forward(request);
+  return forward(request, policy);
 }
 
 function handleAuthenticated(
   request: NextRequest,
-  session: SessionContext
+  session: SessionContext,
+  policy: PagePolicy
 ): NextResponse {
   if (session.isAuth) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  return forward(request);
+  return forward(request, policy);
 }
 
-export async function proxy(request: NextRequest): Promise<NextResponse> {
+async function route(request: NextRequest, policy: PagePolicy): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
-  if (shouldSkipMiddleware(pathname)) return NextResponse.next();
+  if (shouldSkipMiddleware(pathname)) {
+    return NextResponse.next({ request: { headers: headersWithPolicy(request, policy) } });
+  }
 
   const session = readSessionFromCookies(request);
 
   if (!session.accessToken) {
-    return handleUnauthenticated(request, session);
+    return handleUnauthenticated(request, session, policy);
   }
 
-  return handleAuthenticated(request, session);
+  return handleAuthenticated(request, session, policy);
+}
+
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const nonce = generateNonce();
+  const policy: PagePolicy = { nonce, header: contentSecurityPolicy(nonce) };
+
+  const response = await route(request, policy);
+  response.headers.set(CONTENT_SECURITY_POLICY_HEADER, policy.header);
+  return response;
 }

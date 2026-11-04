@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { NONCE_HEADER } from "@/shared/lib/content-security-policy";
 import { Providers } from "@/shared/providers";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -9,11 +11,13 @@ export const metadata: Metadata = {
     "Plataforma SaaS B2B para modernizar a gestão operacional de clínicas estéticas.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+
   return (
     <html
       lang="pt-BR"
@@ -21,7 +25,7 @@ export default function RootLayout({
       className={fontVariables}
     >
       <body className="antialiased">
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
       </body>
     </html>
   );
