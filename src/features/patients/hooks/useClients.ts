@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api, NetworkError, parseApiError } from "@/shared/api";
+import { api, fieldSaveError, NetworkError, parseApiError, showFieldSaveErrors } from "@/shared/api";
+import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { onlyDigits } from "@/shared/lib/cpf";
 import { HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
@@ -36,6 +37,33 @@ function saveError(response: Response, fallback: string): Promise<HttpLoadError>
   });
 }
 
+const CLIENT_SERVER_FIELDS = [
+  "full_name",
+  "cpf",
+  "birth_date",
+  "phone",
+  "email",
+  "gender",
+  "notes",
+  "guardian_name",
+  "guardian_cpf",
+] as const;
+
+type ClientServerField = (typeof CLIENT_SERVER_FIELDS)[number];
+
+export function showClientFieldErrors(
+  error: unknown,
+  setError: (field: ClientServerField, error: { message: string }) => void,
+) {
+  showFieldSaveErrors(error, CLIENT_SERVER_FIELDS, setError);
+}
+
+function clientSaveError(response: Response, fallback: string) {
+  return fieldSaveError(response, CLIENT_SERVER_FIELDS, {
+    fallback: response.status === CONFLICT ? "Já existe um paciente com este CPF." : fallback,
+  });
+}
+
 export function useClients(search: string, active: boolean | null, page = 1) {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("search", search);
@@ -57,7 +85,7 @@ export function useClients(search: string, active: boolean | null, page = 1) {
 
 export function useCreateClient() {
   const queryClient = useQueryClient();
-  const showError = useMutationErrorToast();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: ClientSchema) => {
@@ -67,7 +95,7 @@ export function useCreateClient() {
         body: JSON.stringify(toPayload(data)),
       });
       if (!response.ok) {
-        throw await saveError(response, "Erro ao cadastrar paciente.");
+        throw await clientSaveError(response, "Erro ao cadastrar paciente.");
       }
       return response.json();
     },
@@ -75,13 +103,13 @@ export function useCreateClient() {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       toast.success("Paciente cadastrado com sucesso.");
     },
-    onError: showError,
+    onError: notifyFieldSaveError,
   });
 }
 
 export function useUpdateClient(id: string) {
   const queryClient = useQueryClient();
-  const showError = useMutationErrorToast();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: ClientSchema) => {
@@ -91,7 +119,7 @@ export function useUpdateClient(id: string) {
         body: JSON.stringify(toPayload(data)),
       });
       if (!response.ok) {
-        throw await saveError(response, "Erro ao salvar alterações.");
+        throw await clientSaveError(response, "Erro ao salvar alterações.");
       }
       return response.json();
     },
@@ -100,7 +128,7 @@ export function useUpdateClient(id: string) {
       queryClient.invalidateQueries({ queryKey: [CLIENT_KEY, id] });
       toast.success("Alterações salvas com sucesso.");
     },
-    onError: showError,
+    onError: notifyFieldSaveError,
   });
 }
 

@@ -21,7 +21,7 @@ import { maskCpf } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
 import type { Client } from "@/shared/types/client";
 import { clientSchema, ageFrom, type ClientSchema } from "../schemas";
-import { useCreateClient, useUpdateClient } from "../hooks/useClients";
+import { showClientFieldErrors, useCreateClient, useUpdateClient } from "../hooks/useClients";
 import { FormField as Field } from "./FormField";
 import { GuardianFields } from "./GuardianFields";
 
@@ -58,6 +58,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
     control,
     watch,
     reset,
+    setError,
     formState: { errors },
   } = useForm<ClientSchema>({
     resolver: zodResolver(clientSchema),
@@ -70,12 +71,14 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
 
   const birthDate = watch("birth_date");
   const isMinor = Boolean(birthDate) && ageFrom(birthDate) < 18;
+  const showGuardian = isMinor || Boolean(errors.guardian_name || errors.guardian_cpf);
 
   async function onSubmit(data: ClientSchema) {
     try {
       await mutation.mutateAsync(data);
       onOpenChange(false);
-    } catch {
+    } catch (err) {
+      showClientFieldErrors(err, setError);
     }
   }
 
@@ -194,7 +197,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
         <Label htmlFor="is_vip">Paciente VIP</Label>
       </div>
 
-      {isMinor && <GuardianFields register={register} control={control} errors={errors} />}
+      {showGuardian && <GuardianFields register={register} control={control} errors={errors} />}
 
       <p className="text-h3 mt-1">
         Observações

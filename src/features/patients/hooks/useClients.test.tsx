@@ -96,4 +96,12 @@ describe("pacientes com a escrita recusada", () => {
 
     expect(await screen.findByText(mensagem)).toBeInTheDocument();
   });
+
+  it("no conflito da edição sem motivo, avisa que o CPF já existe", async () => {
+    mockFetch([{ method: "PUT", path: `${CLIENTS_PATH}/c1`, status: 409, body: { code: "RESOURCE_CONFLICT" } }]);
+
+    await updateClient();
+
+    expect(await screen.findByText("Já existe um paciente com este CPF.")).toBeInTheDocument();
+  });
 });

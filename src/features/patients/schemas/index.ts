@@ -2,12 +2,35 @@ import { z } from "zod";
 import { isValidCpf } from "@/shared/lib/cpf";
 import { PHONE_PATTERN } from "@/shared/lib/phone";
  
+interface CalendarDay {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function calendarDay(isoDate: string): CalendarDay {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return { year, month, day };
+}
+
+function localToday(): CalendarDay {
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+}
+
+function dayKey({ year, month, day }: CalendarDay): number {
+  return year * 10000 + month * 100 + day;
+}
+
+function isBeforeToday(isoDate: string): boolean {
+  return dayKey(calendarDay(isoDate)) < dayKey(localToday());
+}
+
 export function ageFrom(birthDate: string): number {
-  const birth = new Date(birthDate);
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDiff = today.getMonth() - birth.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+  const birth = calendarDay(birthDate);
+  const today = localToday();
+  let age = today.year - birth.year;
+  if (today.month < birth.month || (today.month === birth.month && today.day < birth.day)) {
     age--;
   }
   return age;
@@ -23,7 +46,7 @@ export const clientSchema = z
     birth_date: z
       .string()
       .min(1, "Data de nascimento é obrigatória")
-      .refine((v) => new Date(v) < new Date(), "Data deve estar no passado"),
+      .refine((v) => isBeforeToday(v), "Data deve estar no passado"),
     phone: z
       .string()
       .min(1, "Telefone é obrigatório")
