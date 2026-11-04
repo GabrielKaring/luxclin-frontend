@@ -62,6 +62,7 @@ export function PatientImportSection({ access }: Readonly<PatientImportSectionPr
     return (
       <ImportStatusSummary
         clientImport={current}
+        writable={writable}
         onSendAnother={() => setReplacingId(current.id)}
       />
     );

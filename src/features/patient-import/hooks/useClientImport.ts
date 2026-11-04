@@ -1,6 +1,6 @@
 "use client";
 
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { httpLoadError, isAutoRetryable } from "@/shared/lib/http-error";
 import { isImportRunning, type ClientImport } from "../lib/clientImport";
@@ -15,6 +15,15 @@ export async function fetchClientImport(id: string): Promise<ClientImport> {
 
   const body = (await response.json()) as { data: ClientImport };
   return body.data;
+}
+
+export async function storeAcceptedClientImport(
+  queryClient: QueryClient,
+  accepted: ClientImport,
+): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: ["client-imports", "latest"], exact: true });
+  queryClient.setQueryData(["client-imports", "latest"], accepted);
+  queryClient.setQueryData(["client-imports", accepted.id], accepted);
 }
 
 export function retryClientImport(failureCount: number, error: Error): boolean {

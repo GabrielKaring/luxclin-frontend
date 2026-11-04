@@ -8,6 +8,7 @@ import { errorCode, httpLoadError } from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 import type { ClientImport } from "../lib/clientImport";
+import { storeAcceptedClientImport } from "./useClientImport";
 
 const START_FALLBACK = "Não foi possível enviar o arquivo. Tente novamente.";
 
@@ -50,11 +51,7 @@ export function useStartClientImport() {
       const body = (await response.json()) as { data: ClientImport };
       return body.data;
     },
-    onSuccess: async (accepted) => {
-      await queryClient.cancelQueries({ queryKey: ["client-imports", "latest"], exact: true });
-      queryClient.setQueryData(["client-imports", "latest"], accepted);
-      queryClient.setQueryData(["client-imports", accepted.id], accepted);
-    },
+    onSuccess: (accepted) => storeAcceptedClientImport(queryClient, accepted),
     onError: (error) => {
       if (isClinicAccessDenial(error)) showError(error);
     },

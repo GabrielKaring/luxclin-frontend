@@ -4,22 +4,39 @@ import { Clock, FileUp } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, FormAlert } from "@/shared/ui";
 import { IMPORT_STATUS_LABELS, isImportRunning, type ClientImport } from "../lib/clientImport";
+import { ImportMappingPanel } from "./ImportMappingPanel";
 import { ImportPreview } from "./ImportPreview";
 import { ImportProgressBar } from "./ImportProgressBar";
 
 interface ImportStatusSummaryProps {
   clientImport: ClientImport;
+  writable: boolean;
   onSendAnother: () => void;
 }
 
-function ImportStatusDetail({ clientImport }: Readonly<{ clientImport: ClientImport }>) {
+interface ImportStatusDetailProps {
+  clientImport: ClientImport;
+  writable: boolean;
+}
+
+function ImportStatusDetail({ clientImport, writable }: Readonly<ImportStatusDetailProps>) {
   switch (clientImport.status) {
     case "analyzing":
     case "importing":
       return <ImportProgressBar stage={clientImport.status} progress={clientImport.progress} />;
     case "analysis_failed":
       return (
-        <FormAlert>A análise do arquivo falhou. Confira a planilha e envie outro arquivo.</FormAlert>
+        <div className="space-y-4">
+          <FormAlert>
+            A análise do arquivo falhou. Confira a associação das colunas e reanalise, ou envie
+            outro arquivo.
+          </FormAlert>
+          <ImportMappingPanel
+            key={clientImport.id}
+            clientImport={clientImport}
+            writable={writable}
+          />
+        </div>
       );
     case "expired":
       return (
@@ -32,7 +49,9 @@ function ImportStatusDetail({ clientImport }: Readonly<{ clientImport: ClientImp
         </p>
       );
     case "analyzed":
-      return <ImportPreview clientImport={clientImport} />;
+      return (
+        <ImportPreview key={clientImport.id} clientImport={clientImport} writable={writable} />
+      );
     default:
       return (
         <p role="status" className="text-body-sm text-neutral-800">
@@ -45,13 +64,14 @@ function ImportStatusDetail({ clientImport }: Readonly<{ clientImport: ClientImp
 
 export function ImportStatusSummary({
   clientImport,
+  writable,
   onSendAnother,
 }: Readonly<ImportStatusSummaryProps>) {
   const hydrated = useHydrated();
 
   return (
     <div className="space-y-4">
-      <ImportStatusDetail clientImport={clientImport} />
+      <ImportStatusDetail clientImport={clientImport} writable={writable} />
 
       {!isImportRunning(clientImport.status) && (
         <Button type="button" variant="outline" disabled={!hydrated} onClick={onSendAnother}>

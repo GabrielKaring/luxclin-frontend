@@ -59,6 +59,7 @@ interface SentRequest {
   method: string;
   url: string;
   body: BodyInit | null | undefined;
+  headers: Headers;
 }
 
 function rowsPage(rows: ImportRow[], url: URL): Response {
@@ -89,7 +90,7 @@ function serve(
   globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = (init?.method ?? "GET").toUpperCase();
-    sent.push({ method, url, body: init?.body });
+    sent.push({ method, url, body: init?.body, headers: new Headers(init?.headers) });
     if (template && method === "GET" && url.endsWith(TEMPLATE_PATH)) return template();
     const parsed = new URL(url, "http://localhost");
     if (method === "GET" && parsed.pathname === ROWS_PATH) return rows(parsed);
@@ -252,7 +253,7 @@ describe("PatientImportSection, com pedido anterior", () => {
     ["analyzing", "Analisando 0 de 2 linhas", false],
     ["importing", "Importando 0 de 2 linhas", false],
     ["analyzed", "Prévia pronta para conferir", true],
-    ["analysis_failed", "A análise do arquivo falhou. Confira a planilha e envie outro arquivo.", true],
+    ["analysis_failed", "A análise do arquivo falhou. Confira a associação das colunas e reanalise, ou envie outro arquivo.", true],
     ["completed", "Importação concluída", true],
     ["import_failed", "A importação parou antes de terminar", true],
     ["expired", "Esta importação venceu. Envie o arquivo de novo para importar.", true],
@@ -650,5 +651,242 @@ describe("PatientImportSection, prévia do pedido analisado", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Recusadas" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Enviar outro arquivo" })).toBeInTheDocument();
+  });
+});
+
+describe("PatientImportSection, associação das colunas e confirmação", () => {
+  const PREVIEW_PATH = "/api/proxy/api/v1/clients/imports/imp-1/preview";
+  const CONFIRM_PATH = "/api/proxy/api/v1/clients/imports/imp-1/confirm";
+  const COLUMNS: ClientImport["columns"] = [
+    { index: 0, header: "Paciente", field: "full_name" },
+    { index: 2, header: "Nascimento", field: "birth_date" },
+    { index: 1, header: "Documento", field: "cpf" },
+    { index: 4, header: "Celular", field: "phone" },
+    { index: 3, header: "Etiqueta", field: null },
+  ];
+  const ASSOCIATED = { full_name: 0, birth_date: 2, cpf: 1, phone: 4 };
+
+  function withMapping(status: ClientImportStatus, valid = 7): ClientImport {
+    return {
+      ...clientImport(status),
+      columns: COLUMNS,
+      mapping: ASSOCIATED,
+      default_gender: "female",
+      totals: status === "analyzed" ? { rows: 12, valid, duplicated: 3, rejected: 2 } : null,
+    };
+  }
+
+  function serveImport(initial: ClientImport, actions: FakeRoute[] = []) {
+    let current = initial;
+    const sent = serve([
+      ...actions.map((route) => ({
+        ...route,
+        body: () => {
+          const body = typeof route.body === "function" ? route.body() : route.body;
+          const accepted = (body as { data?: ClientImport }).data;
+          if (accepted) current = accepted;
+          return body;
+        },
+      })),
+      { path: LATEST_PATH, body: { data: initial } },
+      { path: IMPORT_PATH, body: () => ({ data: current }) },
+      ME_ROUTE,
+    ]);
+    return sent;
+  }
+
+  function posts(sent: SentRequest[]) {
+    return sent.filter((request) => request.method === "POST");
+  }
+
+  async function enabledButton(name: string) {
+    const button = await screen.findByRole("button", { name });
+    await waitFor(() => expect(button).toBeEnabled());
+    return button;
+  }
+
+  async function column(header: string) {
+    const select = await screen.findByRole("combobox", { name: header });
+    await waitFor(() => expect(select).toBeEnabled());
+    return select;
+  }
+
+  it.each([
+    { escolha: "Masculino", gender: { default_gender: "male" } },
+    { escolha: "Nenhum", gender: {} },
+  ])(
+    "reanalisar com gênero padrão $escolha manda em JSON a associação pelo índice de cada coluna e volta ao progresso da análise",
+    async ({ escolha, gender }) => {
+      const sent = serveImport(withMapping("analyzed"), [
+        { method: "POST", path: PREVIEW_PATH, status: 202, body: { data: clientImport("analyzing") } },
+      ]);
+      const user = userEvent.setup();
+      renderSection();
+
+      await user.selectOptions(await column("Etiqueta"), "Observações");
+      await user.selectOptions(screen.getByRole("combobox", { name: "Gênero padrão" }), escolha);
+      await user.click(await enabledButton("Reanalisar"));
+
+      expect(await screen.findByText("Analisando 0 de 2 linhas")).toBeInTheDocument();
+      expect(posts(sent)).toHaveLength(1);
+      const [preview] = posts(sent);
+      expect(preview.url).toMatch(/\/clients\/imports\/imp-1\/preview$/);
+      expect(preview.headers.get("Content-Type")).toBe("application/json");
+      expect(JSON.parse(String(preview.body))).toStrictEqual({ mapping: { ...ASSOCIATED, notes: 3 }, ...gender });
+    },
+  );
+
+  it.each([
+    { alvo: "a associação de uma coluna", combobox: "Etiqueta", changed: "E-mail", original: "Ignorar coluna" },
+    { alvo: "o gênero padrão", combobox: "Gênero padrão", changed: "Outro", original: "Feminino" },
+  ])("mudar $alvo bloqueia Importar até reanalisar, e voltar ao valor original libera", async ({ combobox, changed, original }) => {
+    serveImport(withMapping("analyzed"));
+    const user = userEvent.setup();
+    renderSection();
+    const importButton = await enabledButton("Importar");
+
+    await user.selectOptions(await column(combobox), changed);
+
+    expect(importButton).toBeDisabled();
+    expect(importButton).toHaveAccessibleDescription("Reanalise para aplicar as mudanças");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: combobox }), original);
+
+    expect(importButton).toBeEnabled();
+    expect(screen.queryByText("Reanalise para aplicar as mudanças")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { caso: "sem coluna para um campo obrigatório", combobox: "Celular", option: "Ignorar coluna", message: /Associe uma coluna a Telefone/ },
+    { caso: "com o mesmo campo em duas colunas", combobox: "Etiqueta", option: "CPF", message: /Cada campo vai em uma coluna só/ },
+  ])("$caso, reanalisar mostra o problema junto da associação sem chamar o servidor", async ({ combobox, option, message }) => {
+    const sent = serveImport(withMapping("analyzed"), [
+      { method: "POST", path: PREVIEW_PATH, status: 202, body: { data: clientImport("analyzing") } },
+    ]);
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.selectOptions(await column(combobox), option);
+    await user.click(await enabledButton("Reanalisar"));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(posts(sent)).toHaveLength(0);
+    expect(screen.getByRole("combobox", { name: combobox })).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      caso: "422 da associação",
+      status: 422,
+      body: {
+        error: true,
+        code: "VALIDATION_ERROR",
+        message: "Dados inválidos.",
+        details: { mapping: ["A coluna 9 não existe no arquivo."] },
+      },
+      headers: {} as Record<string, string>,
+      message: "A coluna 9 não existe no arquivo.",
+    },
+    {
+      caso: "422 do gênero padrão",
+      status: 422,
+      body: {
+        error: true,
+        code: "VALIDATION_ERROR",
+        message: "Dados inválidos.",
+        details: { default_gender: ["O gênero padrão escolhido é inválido."] },
+      },
+      headers: {} as Record<string, string>,
+      message: "O gênero padrão escolhido é inválido.",
+    },
+    {
+      caso: "409 do pedido vencido",
+      status: 409,
+      body: {
+        error: true,
+        code: "RESOURCE_CONFLICT",
+        message: "Esta importação venceu. Envie o arquivo de novo para importar.",
+      },
+      headers: {} as Record<string, string>,
+      message: "Esta importação venceu. Envie o arquivo de novo para importar.",
+    },
+    {
+      caso: "429 do limite de envios",
+      status: 429,
+      body: { error: true, code: "TOO_MANY_REQUESTS", message: "Too many." },
+      headers: { "Retry-After": "30" },
+      message: "Muitas requisições em pouco tempo. Aguarde 30 segundos antes de tentar de novo.",
+    },
+  ])("no $caso ao reanalisar, mostra a mensagem junto da associação", async ({ status, body, headers, message }) => {
+    serveImport(withMapping("analyzed"), [{ method: "POST", path: PREVIEW_PATH, status, body, headers }]);
+    renderSection();
+
+    await userEvent.setup().click(await enabledButton("Reanalisar"));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Etiqueta" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reanalisar" })).toBeInTheDocument();
+  });
+
+  it("no bloqueio de escrita da clínica ao reanalisar, avisa por toast e não junto da associação", async () => {
+    serveImport(withMapping("analyzed"), [
+      { method: "POST", path: PREVIEW_PATH, status: 403, body: CANCELED_SUBSCRIPTION_BODY },
+    ]);
+    renderSection();
+
+    await userEvent.setup().click(await enabledButton("Reanalisar"));
+
+    expect(await screen.findByText(CANCELED_SUBSCRIPTION_TOAST)).toBeInTheDocument();
+    expect(screen.queryByText(CANCELED_SUBSCRIPTION_BODY.message)).not.toBeInTheDocument();
+  });
+
+  it("importar confirma o pedido sem corpo e passa ao progresso da importação", async () => {
+    const sent = serveImport(withMapping("analyzed"), [
+      { method: "POST", path: CONFIRM_PATH, status: 202, body: { data: clientImport("importing") } },
+    ]);
+    renderSection();
+
+    await userEvent.setup().click(await enabledButton("Importar"));
+
+    expect(await screen.findByText("Importando 0 de 2 linhas")).toBeInTheDocument();
+    expect(posts(sent)).toHaveLength(1);
+    expect(posts(sent)[0].url).toMatch(/\/clients\/imports\/imp-1\/confirm$/);
+    expect(posts(sent)[0].body).toBeUndefined();
+  });
+
+  it("sem linha válida na prévia, importar fica desabilitado e reanalisar continua disponível", async () => {
+    serveImport(withMapping("analyzed", 0));
+    renderSection();
+
+    await enabledButton("Reanalisar");
+
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+  });
+
+  it("com a clínica em somente leitura, a associação, reanalisar e importar ficam desabilitados", async () => {
+    serveImport(withMapping("analyzed"));
+    renderSection("trial_expired");
+
+    await enabledButton("Enviar outro arquivo");
+
+    expect(screen.getByRole("button", { name: "Reanalisar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Etiqueta" })).toBeDisabled();
+  });
+
+  it("com a análise falha, reanalisar manda a associação atual e não oferece importar", async () => {
+    const sent = serveImport(withMapping("analysis_failed"), [
+      { method: "POST", path: PREVIEW_PATH, status: 202, body: { data: clientImport("analyzing") } },
+    ]);
+    renderSection();
+    const reanalyze = await enabledButton("Reanalisar");
+
+    expect(screen.queryByRole("button", { name: "Importar" })).not.toBeInTheDocument();
+
+    await userEvent.setup().click(reanalyze);
+
+    expect(await screen.findByText("Analisando 0 de 2 linhas")).toBeInTheDocument();
+    expect(posts(sent).map((request) => request.url)).toEqual([expect.stringMatching(/\/imp-1\/preview$/)]);
+    expect(JSON.parse(String(posts(sent)[0].body))).toStrictEqual({ mapping: ASSOCIATED, default_gender: "female" });
   });
 });

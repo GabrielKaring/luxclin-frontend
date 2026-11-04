@@ -1,12 +1,14 @@
 import { IMPORT_STATUS_LABELS, type ClientImport } from "../lib/clientImport";
+import { ImportMappingPanel } from "./ImportMappingPanel";
 import { ImportRowsBrowser } from "./ImportRowsBrowser";
 import { ImportTotals } from "./ImportTotals";
 
 interface ImportPreviewProps {
   clientImport: ClientImport;
+  writable: boolean;
 }
 
-export function ImportPreview({ clientImport }: Readonly<ImportPreviewProps>) {
+export function ImportPreview({ clientImport, writable }: Readonly<ImportPreviewProps>) {
   return (
     <section aria-label="Prévia da importação" className="min-w-0 space-y-4">
       <div className="space-y-1">
@@ -20,6 +22,7 @@ export function ImportPreview({ clientImport }: Readonly<ImportPreviewProps>) {
         </p>
       </div>
       {clientImport.totals && <ImportTotals totals={clientImport.totals} />}
+      <ImportMappingPanel clientImport={clientImport} writable={writable} />
       <ImportRowsBrowser importId={clientImport.id} columns={clientImport.columns} />
     </section>
   );
