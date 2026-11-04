@@ -12,7 +12,7 @@ async function extractError(response: Response, fallback: string): Promise<strin
   const body = await errorBody(response);
   if (isPortalUnavailable(body.code)) return PORTAL_UNAVAILABLE_MESSAGE;
   if (body.code === "RESOURCE_CONFLICT") {
-    return body.message ?? fallback;
+    return body.message?.trim() ? body.message : fallback;
   }
   return parseApiError(body, fallback);
 }

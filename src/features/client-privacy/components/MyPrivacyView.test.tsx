@@ -18,13 +18,20 @@ const COMPLETED_REQUEST = {
 };
 
 describe("MyPrivacyView", () => {
-  it("mostra em toast a mensagem do servidor quando já existe pedido pendente do mesmo tipo", async () => {
+  it.each([
+    {
+      caso: "a mensagem do servidor",
+      message: "A clínica já registrou uma exportação pendente para você.",
+      mensagem: "A clínica já registrou uma exportação pendente para você.",
+    },
+    { caso: "o texto padrão quando o servidor manda o motivo vazio", message: "", mensagem: "Erro ao registrar a solicitação." },
+  ])("mostra em toast $caso quando já existe pedido pendente do mesmo tipo", async ({ message, mensagem }) => {
     mockFetch([
       {
         method: "POST",
         path: "/api/proxy/api/v1/privacy/requests",
         status: 409,
-        body: { code: "RESOURCE_CONFLICT", message: "A clínica já registrou uma exportação pendente para você." },
+        body: { code: "RESOURCE_CONFLICT", message },
       },
       { path: "/api/proxy/api/v1/privacy/requests", body: { data: [] } },
     ]);
@@ -35,9 +42,7 @@ describe("MyPrivacyView", () => {
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("A clínica já registrou uma exportação pendente para você."),
-    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(mensagem));
     expect(toast.success).not.toHaveBeenCalled();
   });
 

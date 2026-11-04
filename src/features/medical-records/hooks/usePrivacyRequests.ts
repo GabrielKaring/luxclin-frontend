@@ -40,7 +40,7 @@ export class RegisterPrivacyRequestError extends HttpLoadError {
 function executeError(response: Response, fallback: string): Promise<HttpLoadError> {
   return httpLoadError(response, (body) => {
     if (body.code === "RESOURCE_CONFLICT") {
-      return body.message ?? fallback;
+      return body.message?.trim() ? body.message : fallback;
     }
     return parseApiError(body, fallback);
   });
@@ -72,7 +72,7 @@ async function registerPrivacyRequest(
     if (body.code === "RESOURCE_CONFLICT") {
       throw new RegisterPrivacyRequestError(
         response.status,
-        body.message || REGISTER_FAILED,
+        body.message?.trim() ? body.message : REGISTER_FAILED,
         {},
         body,
       );

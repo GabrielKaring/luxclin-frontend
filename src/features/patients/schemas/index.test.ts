@@ -52,6 +52,12 @@ describe("clientSchema", () => {
     ]);
   });
 
+  it("reprova o nome acima de 255 caracteres com a mensagem em português", () => {
+    expect(issuesOn({ ...ADULT, full_name: "A".repeat(256) }, "full_name")).toEqual([
+      expect.objectContaining({ message: "Nome deve ter no máximo 255 caracteres" }),
+    ]);
+  });
+
   it.each([
     { quando: "hoje", birth_date: isoDate(NOW) },
     { quando: "amanhã", birth_date: daysAfter(1) },
@@ -68,6 +74,21 @@ describe("clientSchema", () => {
     expect(issuesOn(MINOR, "guardian_cpf")).toEqual([
       expect.objectContaining({ message: "Obrigatório para menores de 18 anos" }),
     ]);
+  });
+
+  it.each([
+    { regra: "o CPF do responsável inválido", guardian: { guardian_cpf: "111.444.777-36" }, campo: "guardian_cpf" as const },
+    { regra: "o nome do responsável acima de 255 caracteres", guardian: { guardian_name: "M".repeat(256) }, campo: "guardian_name" as const },
+  ])("reprova no menor de 18 anos $regra", ({ guardian, campo }) => {
+    const data = { ...MINOR, guardian_name: "Marta Lima", guardian_cpf: "111.444.777-35", ...guardian };
+
+    expect(issuesOn(data, campo)).toHaveLength(1);
+  });
+
+  it("aceita o adulto com o responsável que sobrou digitado inválido", () => {
+    expect(
+      clientSchema.safeParse({ ...ADULT, guardian_name: "M".repeat(256), guardian_cpf: "111.444.777-36" }).success,
+    ).toBe(true);
   });
 
   it("aceita o menor de 18 anos com responsável de CPF válido", () => {

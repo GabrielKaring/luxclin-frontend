@@ -57,6 +57,10 @@ type User = ReturnType<typeof userEvent.setup>;
 
 async function submitNew(user: User) {
   renderDrawer();
+  await fillAndSubmitNew(user);
+}
+
+async function fillAndSubmitNew(user: User) {
   for (const [label, value] of [
     ["Nome completo *", "Ana Lima Souza"],
     ["CPF *", "52998224725"],
@@ -149,5 +153,51 @@ describe("ClientFormDrawer com o 422 do servidor", () => {
 
     expect(await screen.findByText(toast)).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Editar paciente" })).toBeInTheDocument();
+  });
+});
+
+function postedBodies(): Record<string, unknown>[] {
+  return (globalThis.fetch as jest.Mock).mock.calls
+    .filter(([, init]) => (init as RequestInit | undefined)?.method === "POST")
+    .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+}
+
+describe("ClientFormDrawer no cadastro", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date("2026-11-04T12:00:00Z"), advanceTimers: true });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("mostra o gênero em Selecionar e escolher a opção não troca o Select de não controlado para controlado", async () => {
+    const consoleWarn = jest.spyOn(console, "warn");
+    const user = userEvent.setup();
+    renderDrawer();
+
+    const gender = screen.getByRole("combobox", { name: "Gênero *" });
+    expect(gender).toHaveTextContent("Selecionar");
+    await user.click(gender);
+    await user.click(await screen.findByRole("option", { name: "Feminino" }));
+
+    expect(gender).toHaveTextContent("Feminino");
+    expect(consoleWarn).not.toHaveBeenCalledWith(expect.stringMatching(/uncontrolled to controlled/));
+    consoleWarn.mockRestore();
+  });
+
+  it("com o nascimento trocado de menor para adulto, cadastra sem o responsável que ficou digitado", async () => {
+    mockFetch([{ method: "POST", path: CLIENTS_PATH, status: 201, body: { data: ANA } }]);
+    const user = userEvent.setup();
+    renderDrawer();
+    await user.type(screen.getByLabelText("Data de nascimento *"), "2015-05-10");
+    await user.type(await screen.findByLabelText("Nome do responsável *"), "Marta Lima");
+    await user.type(screen.getByLabelText("CPF do responsável *"), "11144477736");
+
+    await user.clear(screen.getByLabelText("Data de nascimento *"));
+    await fillAndSubmitNew(user);
+
+    expect(await screen.findByText("Paciente cadastrado com sucesso.")).toBeInTheDocument();
+    expect(postedBodies()).toEqual([expect.objectContaining({ guardian_name: null, guardian_cpf: null })]);
   });
 });

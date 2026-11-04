@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useAppointment } from "@/shared/hooks/useAppointment";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
 import { isOpen } from "@/shared/lib/appointments/eligibility";
@@ -20,6 +19,7 @@ import {
   LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
+import { BackToPatientLink } from "../BackToPatientLink";
 import { SessionAlerts } from "./SessionAlerts";
 import { SessionHeader } from "./SessionHeader";
 import { SessionLastVisit } from "./SessionLastVisit";
@@ -65,18 +65,6 @@ function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string 
   );
 }
 
-function BackToPatient({ patientId }: Readonly<{ patientId: string }>) {
-  return (
-    <Link
-      href={`/patients/${encodeURIComponent(patientId)}`}
-      className="inline-flex items-center gap-1.5 self-start text-body-sm text-neutral-600 hover:text-neutral-800 pointer-coarse:min-h-11"
-    >
-      <ArrowLeft className="size-4" />
-      Voltar para a paciente
-    </Link>
-  );
-}
-
 interface SessionContentProps {
   appointment: Appointment;
   fromPatient: boolean;
@@ -107,7 +95,11 @@ function SessionContent({ appointment, fromPatient, refreshError }: Readonly<Ses
   return (
     <>
       {fromPatient && appointment.status === "completed" && (
-        <BackToPatient patientId={appointment.patient_id} />
+        <BackToPatientLink
+          patientId={appointment.patient_id}
+          label="Voltar para a paciente"
+          className="self-start"
+        />
       )}
 
       {refreshError}

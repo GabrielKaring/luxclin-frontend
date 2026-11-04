@@ -26,7 +26,7 @@ function isBeforeToday(isoDate: string): boolean {
   return dayKey(calendarDay(isoDate)) < dayKey(localToday());
 }
 
-export function ageFrom(birthDate: string): number {
+function ageFrom(birthDate: string): number {
   const birth = calendarDay(birthDate);
   const today = localToday();
   let age = today.year - birth.year;
@@ -36,9 +36,16 @@ export function ageFrom(birthDate: string): number {
   return age;
 }
 
+export function isMinor(birthDate: string): boolean {
+  return Boolean(birthDate) && ageFrom(birthDate) < 18;
+}
+
 export const clientSchema = z
   .object({
-    full_name: z.string().min(2, "Nome deve ter no mínimo 2 caracteres").max(255),
+    full_name: z
+      .string()
+      .min(2, "Nome deve ter no mínimo 2 caracteres")
+      .max(255, "Nome deve ter no máximo 255 caracteres"),
     cpf: z
       .string()
       .min(1, "CPF é obrigatório")
@@ -54,30 +61,38 @@ export const clientSchema = z
     email: z.string().email("E-mail inválido").optional().or(z.literal("")),
     gender: z.enum(["male", "female", "other"], { message: "Selecione o gênero" }),
     notes: z.string().max(1000).optional().or(z.literal("")),
-    guardian_name: z.string().max(255).optional().or(z.literal("")),
-    guardian_cpf: z
-      .string()
-      .optional()
-      .or(z.literal(""))
-      .refine((v) => !v || isValidCpf(v), "CPF do responsável inválido"),
+    guardian_name: z.string().optional().or(z.literal("")),
+    guardian_cpf: z.string().optional().or(z.literal("")),
     is_vip: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    if (data.birth_date && ageFrom(data.birth_date) < 18) {
-      if (!data.guardian_name) {
-        ctx.addIssue({
-          path: ["guardian_name"],
-          code: z.ZodIssueCode.custom,
-          message: "Obrigatório para menores de 18 anos",
-        });
-      }
-      if (!data.guardian_cpf) {
-        ctx.addIssue({
-          path: ["guardian_cpf"],
-          code: z.ZodIssueCode.custom,
-          message: "Obrigatório para menores de 18 anos",
-        });
-      }
+    if (!isMinor(data.birth_date)) return;
+
+    if (!data.guardian_name) {
+      ctx.addIssue({
+        path: ["guardian_name"],
+        code: z.ZodIssueCode.custom,
+        message: "Obrigatório para menores de 18 anos",
+      });
+    } else if (data.guardian_name.length > 255) {
+      ctx.addIssue({
+        path: ["guardian_name"],
+        code: z.ZodIssueCode.custom,
+        message: "Nome do responsável deve ter no máximo 255 caracteres",
+      });
+    }
+    if (!data.guardian_cpf) {
+      ctx.addIssue({
+        path: ["guardian_cpf"],
+        code: z.ZodIssueCode.custom,
+        message: "Obrigatório para menores de 18 anos",
+      });
+    } else if (!isValidCpf(data.guardian_cpf)) {
+      ctx.addIssue({
+        path: ["guardian_cpf"],
+        code: z.ZodIssueCode.custom,
+        message: "CPF do responsável inválido",
+      });
     }
   });
 

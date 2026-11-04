@@ -20,7 +20,7 @@ import {
 import { maskCpf } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
 import type { Client } from "@/shared/types/client";
-import { clientSchema, ageFrom, type ClientSchema } from "../schemas";
+import { clientSchema, isMinor, type ClientSchema } from "../schemas";
 import { showClientFieldErrors, useCreateClient, useUpdateClient } from "../hooks/useClients";
 import { FormField as Field } from "./FormField";
 import { GuardianFields } from "./GuardianFields";
@@ -70,8 +70,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
   }, [open, client, reset]);
 
   const birthDate = watch("birth_date");
-  const isMinor = Boolean(birthDate) && ageFrom(birthDate) < 18;
-  const showGuardian = isMinor || Boolean(errors.guardian_name || errors.guardian_cpf);
+  const showGuardian = isMinor(birthDate) || Boolean(errors.guardian_name || errors.guardian_cpf);
 
   async function onSubmit(data: ClientSchema) {
     try {
@@ -156,7 +155,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
             control={control}
             name="gender"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
+              <Select value={field.value ?? ""} onValueChange={field.onChange}>
                 <SelectTrigger id="gender">
                   <SelectValue placeholder="Selecionar" />
                 </SelectTrigger>

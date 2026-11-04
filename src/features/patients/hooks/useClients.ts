@@ -11,9 +11,10 @@ import { HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
 import { CONFLICT } from "@/shared/lib/http-status";
 import { CLIENT_KEY } from "@/shared/lib/queryKeys";
 import type { Client, PaginatedClients } from "@/shared/types/client";
-import type { ClientSchema } from "../schemas";
+import { isMinor, type ClientSchema } from "../schemas";
 
 function toPayload(data: ClientSchema) {
+  const minor = isMinor(data.birth_date);
   return {
     full_name: data.full_name,
     cpf: onlyDigits(data.cpf),
@@ -22,8 +23,8 @@ function toPayload(data: ClientSchema) {
     email: data.email || null,
     gender: data.gender,
     notes: data.notes || null,
-    guardian_name: data.guardian_name || null,
-    guardian_cpf: data.guardian_cpf ? onlyDigits(data.guardian_cpf) : null,
+    guardian_name: minor && data.guardian_name ? data.guardian_name : null,
+    guardian_cpf: minor && data.guardian_cpf ? onlyDigits(data.guardian_cpf) : null,
     is_vip: data.is_vip,
   };
 }
@@ -31,7 +32,7 @@ function toPayload(data: ClientSchema) {
 function saveError(response: Response, fallback: string): Promise<HttpLoadError> {
   return httpLoadError(response, (body) => {
     if (body.code === "RESOURCE_CONFLICT") {
-      return body.message ?? "Já existe um paciente com este CPF.";
+      return body.message?.trim() ? body.message : "Já existe um paciente com este CPF.";
     }
     return parseApiError(body, fallback);
   });

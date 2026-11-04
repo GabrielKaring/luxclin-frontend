@@ -590,4 +590,25 @@ describe("resumo do atendimento finalizado", () => {
     expect(within(summary).queryByText(/Comissão/)).not.toBeInTheDocument();
     expect(within(summary).getByRole("link", { name: "Próxima paciente" })).toHaveAttribute("href", "/dashboard");
   });
+
+  it("quando a atualização logo depois de finalizar falha, o resumo aparece com o aviso de atualização acima dele", async () => {
+    serveFinalizableSession(null);
+    let refreshFails = false;
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (refreshFails && new URL(String(input), "http://localhost").pathname === APPOINTMENT_PATH) {
+        return fakeResponse(500, { message: "Erro interno." });
+      }
+      return answered(input, init);
+    }) as typeof fetch;
+    await renderSession(WRITER);
+    await screen.findByRole("region", { name: "Registro do atendimento" });
+
+    refreshFails = true;
+    await finalizeSession();
+
+    const summary = await screen.findByRole("region", { name: "Atendimento finalizado" });
+    const warning = await screen.findByText("Não foi possível atualizar o atendimento.", undefined, { timeout: 4000 });
+    expect(follows(warning, summary)).toBe(true);
+  });
 });

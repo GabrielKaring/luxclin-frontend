@@ -89,6 +89,11 @@ describe("pacientes com a escrita recusada", () => {
       body: { code: "RESOURCE_CONFLICT" },
       mensagem: "Já existe um paciente com este CPF.",
     },
+    {
+      caso: "com motivo vazio, avisa que o CPF já existe",
+      body: { code: "RESOURCE_CONFLICT", message: "" },
+      mensagem: "Já existe um paciente com este CPF.",
+    },
   ])("no conflito do cadastro, $caso", async ({ body, mensagem }) => {
     mockFetch([{ method: "POST", path: CLIENTS_PATH, status: 409, body }]);
 
