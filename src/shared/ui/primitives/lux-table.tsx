@@ -37,9 +37,13 @@ export function LuxTh({
 export function LuxTr({
   children,
   className,
-}: Readonly<{ children: React.ReactNode; className?: string }>) {
+  ...props
+}: Readonly<React.ComponentPropsWithoutRef<"tr">>) {
   return (
-    <tr className={cn("border-b border-neutral-100 transition-colors last:border-0", className)}>
+    <tr
+      {...props}
+      className={cn("border-b border-neutral-100 transition-colors last:border-0", className)}
+    >
       {children}
     </tr>
   );
@@ -47,21 +51,11 @@ export function LuxTr({
 
 export function LuxTd({
   children,
-  colSpan,
   className,
-  "aria-hidden": ariaHidden,
-}: Readonly<{
-  children?: React.ReactNode;
-  colSpan?: number;
-  className?: string;
-  "aria-hidden"?: boolean;
-}>) {
+  ...props
+}: Readonly<React.ComponentPropsWithoutRef<"td">>) {
   return (
-    <td
-      colSpan={colSpan}
-      aria-hidden={ariaHidden}
-      className={cn("px-4 py-3 align-middle", className)}
-    >
+    <td {...props} className={cn("px-4 py-3 align-middle", className)}>
       {children}
     </td>
   );

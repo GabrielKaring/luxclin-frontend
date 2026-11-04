@@ -11,7 +11,7 @@ import {
   LuxRetryButton,
   LuxSegmentedControl,
 } from "@/shared/ui";
-import { useClientImportRows } from "../hooks/useClientImportRows";
+import { leavesPreview, useClientImportRows } from "../hooks/useClientImportRows";
 import type { ImportColumn, ImportRowStatus } from "../lib/clientImport";
 import { ImportRowsTable } from "./ImportRowsTable";
 
@@ -43,7 +43,9 @@ export function ImportRowsBrowser({ importId, columns }: Readonly<ImportRowsBrow
   }
 
   function renderRows() {
-    if (rows.isPending) return <LuxLinesSkeleton label="Carregando as linhas da prévia" />;
+    if (rows.isPending || (rows.data === undefined && leavesPreview(rows.error))) {
+      return <LuxLinesSkeleton label="Carregando as linhas da prévia" />;
+    }
 
     if (rows.isError && rows.data === undefined) {
       if (isAccessDenied(rows.error)) return <AccessDeniedNotice error={rows.error} />;

@@ -1,35 +1,20 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { isNotFound } from "@/shared/lib/http-error";
 import { isImportRunning, type ClientImport } from "../lib/clientImport";
-import { fetchClientImport, retryClientImport, useClientImport } from "./useClientImport";
+import {
+  refreshClientImport,
+  replaceLatestClientImport,
+  useClientImport,
+} from "./useClientImport";
 import { useClientImportUpdated, type ClientImportUpdate } from "./useClientImportUpdated";
 
-async function replaceLatest(
-  queryClient: QueryClient,
-  id: string,
-  next: ClientImport | null,
-): Promise<void> {
-  await queryClient.cancelQueries({ queryKey: ["client-imports", "latest"], exact: true });
-  queryClient.setQueryData<ClientImport | null>(["client-imports", "latest"], (current) =>
-    current?.id === id ? next : current,
-  );
-}
+function patientsChangedKey(current: ClientImport | null): string | null {
+  if (current?.status !== "completed" && current?.status !== "import_failed") return null;
 
-async function refreshClientImport(queryClient: QueryClient, id: string): Promise<void> {
-  try {
-    const fresh = await queryClient.fetchQuery({
-      queryKey: ["client-imports", id],
-      queryFn: () => fetchClientImport(id),
-      staleTime: 0,
-      retry: retryClientImport,
-    });
-    await replaceLatest(queryClient, id, fresh);
-  } catch (error) {
-    if (isNotFound(error)) await replaceLatest(queryClient, id, null);
-  }
+  return `${current.id}:${current.status}`;
 }
 
 export function useClientImportTracking(current: ClientImport | null, currentUpdatedAt: number) {
@@ -45,6 +30,8 @@ export function useClientImportTracking(current: ClientImport | null, currentUpd
 
         const cached = queryClient.getQueryData<ClientImport>(["client-imports", event.id]);
         if (event.id === trackedId && cached?.status === event.status) {
+          if (event.processed < cached.progress.processed) return;
+
           queryClient.setQueryData<ClientImport>(["client-imports", event.id], {
             ...cached,
             progress: { processed: event.processed, total: event.total },
@@ -63,18 +50,18 @@ export function useClientImportTracking(current: ClientImport | null, currentUpd
 
   useEffect(() => {
     if (!fresh || freshUpdatedAt <= currentUpdatedAt) return;
-    void replaceLatest(queryClient, fresh.id, fresh);
+    void replaceLatestClientImport(queryClient, fresh.id, fresh);
   }, [fresh, freshUpdatedAt, currentUpdatedAt, queryClient]);
 
-  const completedId = current?.status === "completed" ? current.id : null;
+  const finishedKey = patientsChangedKey(current);
 
   useEffect(() => {
-    if (completedId) void queryClient.invalidateQueries({ queryKey: ["clients"] });
-  }, [completedId, queryClient]);
+    if (finishedKey) void queryClient.invalidateQueries({ queryKey: ["clients"] });
+  }, [finishedKey, queryClient]);
 
   const lost = trackedId !== null && isNotFound(tracked.error);
 
   useEffect(() => {
-    if (lost && trackedId) void replaceLatest(queryClient, trackedId, null);
+    if (lost && trackedId) void replaceLatestClientImport(queryClient, trackedId, null);
   }, [lost, trackedId, queryClient]);
 }

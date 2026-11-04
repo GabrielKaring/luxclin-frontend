@@ -3,7 +3,8 @@
 import { Clock, FileUp } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, FormAlert } from "@/shared/ui";
-import { IMPORT_STATUS_LABELS, isImportRunning, type ClientImport } from "../lib/clientImport";
+import { isImportRunning, type ClientImport } from "../lib/clientImport";
+import { assignmentKey } from "../lib/importMapping";
 import { ImportCompleted } from "./ImportCompleted";
 import { ImportFailed } from "./ImportFailed";
 import { ImportMappingPanel } from "./ImportMappingPanel";
@@ -34,7 +35,7 @@ function ImportStatusDetail({ clientImport, writable }: Readonly<ImportStatusDet
             outro arquivo.
           </FormAlert>
           <ImportMappingPanel
-            key={clientImport.id}
+            key={assignmentKey(clientImport.id, clientImport.columns, clientImport.default_gender)}
             clientImport={clientImport}
             writable={writable}
           />
@@ -59,13 +60,16 @@ function ImportStatusDetail({ clientImport, writable }: Readonly<ImportStatusDet
     case "import_failed":
       return <ImportFailed key={clientImport.id} clientImport={clientImport} writable={writable} />;
     default:
-      return (
-        <p role="status" className="text-body-sm text-neutral-800">
-          <span className="font-semibold">Situação: </span>
-          {IMPORT_STATUS_LABELS[clientImport.status]}
-        </p>
-      );
+      return <UnknownStatusNotice status={clientImport.status} />;
   }
+}
+
+function UnknownStatusNotice({ status }: Readonly<{ status: never }>) {
+  return (
+    <p role="status" data-status={status} className="text-body-sm text-neutral-800">
+      Não foi possível mostrar a situação desta importação. Recarregue a página para tentar de novo.
+    </p>
+  );
 }
 
 export function ImportStatusSummary({

@@ -437,13 +437,15 @@ describe("ClientExportAction com o aviso em tempo real", () => {
     expect(screen.getByRole("button", { name: "Preparando exportação..." })).toBeDisabled();
   });
 
-  it("deixa o canal ao sair da tela", async () => {
+  it("para de ouvir e deixa o canal ao sair da tela", async () => {
     mockFetch(routes(() => "pending"));
     const { unmount } = renderAction();
     const echo = await subscribedEcho();
+    await waitFor(() => expect(echo.listening("users.u1", FINISHED_EVENT)).toBe(1));
 
     unmount();
 
+    expect(echo.listening("users.u1", FINISHED_EVENT)).toBe(0);
     expect(echo.left).toEqual(["users.u1"]);
   });
 

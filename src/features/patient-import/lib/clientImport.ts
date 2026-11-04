@@ -105,6 +105,10 @@ export const IMPORT_ROW_STATUS_LABELS: Record<ImportRowStatus, string> = {
   imported: "Importada",
 };
 
+export function columnHeader(column: ImportColumn): string {
+  return column.header || `Coluna ${column.index + 1}`;
+}
+
 export function isImportRunning(status: ClientImportStatus): boolean {
   return status === "analyzing" || status === "importing";
 }

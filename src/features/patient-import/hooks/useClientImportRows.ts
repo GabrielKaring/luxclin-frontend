@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
-import { codeMatches, httpLoadError, HttpLoadError } from "@/shared/lib/http-error";
-import { CONFLICT } from "@/shared/lib/http-status";
+import { httpLoadError, isNotFound } from "@/shared/lib/http-error";
 import type { PaginationMeta } from "@/shared/types/client";
 import type { ClientImport, ImportRow, ImportRowStatus } from "../lib/clientImport";
-import { retryClientImport } from "./useClientImport";
+import { isResourceConflict } from "../lib/importActionError";
+import { replaceLatestClientImport, retryClientImport } from "./useClientImport";
 
 export interface ClientImportRowsPage {
   data: ImportRow[];
@@ -19,27 +18,30 @@ interface ClientImportRowsFilter {
   page: number;
 }
 
-function isExpiredConflict(error: unknown): boolean {
-  return (
-    error instanceof HttpLoadError &&
-    codeMatches(error.code, "RESOURCE_CONFLICT", error.status, CONFLICT)
-  );
+export function leavesPreview(error: unknown): boolean {
+  return isResourceConflict(error) || isNotFound(error);
 }
 
-function markExpired(queryClient: QueryClient, id: string): void {
-  queryClient.setQueryData<ClientImport | null>(["client-imports", "latest"], (current) =>
-    current?.id === id ? { ...current, status: "expired" } : current,
-  );
+async function markExpired(queryClient: QueryClient, id: string): Promise<void> {
   queryClient.setQueryData<ClientImport>(
     ["client-imports", id],
     (current) => current && { ...current, status: "expired" },
   );
+  await queryClient.cancelQueries({ queryKey: ["client-imports", "latest"], exact: true });
+  queryClient.setQueryData<ClientImport | null>(["client-imports", "latest"], (current) =>
+    current?.id === id ? { ...current, status: "expired" } : current,
+  );
+}
+
+async function leavePreview(queryClient: QueryClient, id: string, error: unknown): Promise<void> {
+  if (isResourceConflict(error)) await markExpired(queryClient, id);
+  else if (isNotFound(error)) await replaceLatestClientImport(queryClient, id, null);
 }
 
 export function useClientImportRows(id: string, { status, page }: ClientImportRowsFilter) {
   const queryClient = useQueryClient();
 
-  const rows = useQuery<ClientImportRowsPage>({
+  return useQuery<ClientImportRowsPage>({
     queryKey: ["client-imports", id, "rows", { status, page }],
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), per_page: "50" });
@@ -47,7 +49,12 @@ export function useClientImportRows(id: string, { status, page }: ClientImportRo
 
       const response = await api(`/api/proxy/api/v1/clients/imports/${id}/rows?${params}`);
       if (!response.ok) {
-        throw await httpLoadError(response, "Não foi possível carregar as linhas da prévia.");
+        const error = await httpLoadError(
+          response,
+          "Não foi possível carregar as linhas da prévia.",
+        );
+        await leavePreview(queryClient, id, error);
+        throw error;
       }
 
       return (await response.json()) as ClientImportRowsPage;
@@ -60,12 +67,4 @@ export function useClientImportRows(id: string, { status, page }: ClientImportRo
     },
     retry: retryClientImport,
   });
-
-  const expired = isExpiredConflict(rows.error);
-
-  useEffect(() => {
-    if (expired) markExpired(queryClient, id);
-  }, [expired, id, queryClient]);
-
-  return rows;
 }

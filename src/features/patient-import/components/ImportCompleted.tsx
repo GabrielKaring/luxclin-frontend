@@ -24,7 +24,9 @@ export function ImportCompleted({ clientImport }: Readonly<ImportCompletedProps>
         className="flex items-start gap-2 rounded-lg bg-success-bg p-3 text-body-sm text-success-fg"
       >
         <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
-        Importação concluída. Os pacientes importados já estão na lista de pacientes.
+        {(result?.imported ?? 0) > 0
+          ? "Importação concluída. Os pacientes importados já estão na lista de pacientes."
+          : "Importação concluída, mas nenhum paciente novo entrou na lista de pacientes."}
       </p>
 
       {result && <ImportResultCounts result={result} />}

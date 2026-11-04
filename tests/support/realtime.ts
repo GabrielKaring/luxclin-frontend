@@ -4,14 +4,13 @@ type Authorizer = (channel: { name: string }) => {
   authorize: (socketId: string, callback: (error: Error | null, data: ChannelAuthorization) => void) => void;
 };
 
-// Não abre socket nem reproduz reconexão: o evento só chega pelo emit, de forma síncrona, ao listener do canal.
 export class MockEcho {
   static readonly instances: MockEcho[] = [];
 
   subscribed: string[] = [];
   left: string[] = [];
   authorizations: Promise<ChannelAuthorization>[] = [];
-  private readonly listeners = new Map<string, (payload: unknown) => void>();
+  private readonly listeners = new Map<string, Set<(payload: unknown) => void>>();
 
   constructor(private readonly options: { authorizer: Authorizer }) {
     MockEcho.instances.push(this);
@@ -37,7 +36,14 @@ export class MockEcho {
     );
     const channel = {
       listen: (event: string, callback: (payload: unknown) => void) => {
-        this.listeners.set(`${name}|${event}`, callback);
+        const key = `${name}|${event}`;
+        const callbacks = this.listeners.get(key) ?? new Set();
+        callbacks.add(callback);
+        this.listeners.set(key, callbacks);
+        return channel;
+      },
+      stopListening: (event: string, callback: (payload: unknown) => void) => {
+        this.listeners.get(`${name}|${event}`)?.delete(callback);
         return channel;
       },
     };
@@ -51,8 +57,12 @@ export class MockEcho {
     }
   }
 
+  listening(name: string, event: string) {
+    return this.listeners.get(`${name}|${event}`)?.size ?? 0;
+  }
+
   emit(name: string, event: string, payload: unknown) {
-    this.listeners.get(`${name}|${event}`)?.(payload);
+    this.listeners.get(`${name}|${event}`)?.forEach((callback) => callback(payload));
   }
 }
 

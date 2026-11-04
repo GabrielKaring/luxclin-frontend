@@ -5,6 +5,7 @@ import { CircleAlert, TriangleAlert } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { LuxBadge, LuxTable, LuxTd, LuxTh, LuxTr, type LuxBadgeVariant } from "@/shared/ui";
 import {
+  columnHeader,
   IMPORT_FIELD_LABELS,
   IMPORT_ROW_STATUS_LABELS,
   type ImportColumn,
@@ -52,10 +53,10 @@ function ValueCell({
   const Icon = hasError ? CircleAlert : TriangleAlert;
 
   return (
-    <td
+    <LuxTd
       aria-describedby={marked ? problems.map((item) => item.id).join(" ") : undefined}
       className={cn(
-        "min-w-28 max-w-72 px-4 py-3 align-top whitespace-pre-wrap break-words",
+        "min-w-28 max-w-72 align-top whitespace-pre-wrap break-words",
         marked && hasError && "bg-danger-bg text-danger-fg",
         marked && !hasError && "bg-warning-bg text-warning-fg",
       )}
@@ -64,7 +65,7 @@ function ValueCell({
         {marked && <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />}
         <span>{value ?? ""}</span>
       </span>
-    </td>
+    </LuxTd>
   );
 }
 
@@ -73,8 +74,8 @@ function ProblemsBand({
   colSpan,
 }: Readonly<{ problems: RowProblem[]; colSpan: number }>) {
   return (
-    <tr className="border-b border-neutral-100 last:border-0">
-      <td colSpan={colSpan} className="bg-neutral-50 px-4 pt-1 pb-3">
+    <LuxTr>
+      <LuxTd colSpan={colSpan} className="bg-neutral-50 pt-1 pb-3">
         <ul className="space-y-1">
           {problems.map(({ id, kind, problem }) => {
             const Icon = kind === "error" ? CircleAlert : TriangleAlert;
@@ -97,8 +98,8 @@ function ProblemsBand({
             );
           })}
         </ul>
-      </td>
-    </tr>
+      </LuxTd>
+    </LuxTr>
   );
 }
 
@@ -118,7 +119,7 @@ export function ImportRowsTable({ columns, rows }: Readonly<ImportRowsTableProps
           <LuxTh>Situação</LuxTh>
           {columns.map((column) => (
             <LuxTh key={column.index} className="align-bottom">
-              <span className="block">{column.header}</span>
+              <span className="block">{columnHeader(column)}</span>
               <span className="block text-caption font-normal">
                 {column.field ? IMPORT_FIELD_LABELS[column.field] : "Ignorada"}
               </span>

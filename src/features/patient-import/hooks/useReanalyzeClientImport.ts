@@ -4,9 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import type { ClientImport, ImportGender } from "../lib/clientImport";
-import { importActionError } from "../lib/importActionError";
+import { importActionError, isResourceConflict } from "../lib/importActionError";
 import type { ImportMapping } from "../lib/importMapping";
-import { storeAcceptedClientImport } from "./useClientImport";
+import { refreshClientImport, storeAcceptedClientImport } from "./useClientImport";
 import { isClinicAccessDenial } from "./useStartClientImport";
 
 export interface ReanalyzeClientImport {
@@ -39,11 +39,12 @@ export function useReanalyzeClientImport() {
       return body.data;
     },
     onSuccess: async (accepted) => {
-      queryClient.removeQueries({ queryKey: ["client-imports", accepted.id, "rows"] });
       await storeAcceptedClientImport(queryClient, accepted);
+      queryClient.removeQueries({ queryKey: ["client-imports", accepted.id, "rows"] });
     },
-    onError: (error) => {
+    onError: async (error, { id }) => {
       if (isClinicAccessDenial(error)) showError(error);
+      if (isResourceConflict(error)) await refreshClientImport(queryClient, id);
     },
   });
 }

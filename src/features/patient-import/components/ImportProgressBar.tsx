@@ -8,6 +8,13 @@ const STAGE_VERBS = {
   importing: "Importando",
 } as const;
 
+const STAGE_NOUNS: Record<keyof typeof STAGE_VERBS, string> = {
+  analyzing: "Análise",
+  importing: "Importação",
+};
+
+const ANNOUNCE_STEP_PERCENT = 10;
+
 const lineCount = new Intl.NumberFormat("pt-BR");
 
 interface ImportProgressBarProps {
@@ -19,12 +26,17 @@ export function ImportProgressBar({ stage, progress }: Readonly<ImportProgressBa
   const labelId = useId();
   const total = Math.max(progress.total, 0);
   const processed = Math.min(Math.max(progress.processed, 0), total);
-  const percent = total === 0 ? 0 : (processed / total) * 100;
+  const ratio = total === 0 ? 0 : processed / total;
+  const announcedPercent =
+    Math.floor((ratio * 100) / ANNOUNCE_STEP_PERCENT) * ANNOUNCE_STEP_PERCENT;
 
   return (
     <div className="space-y-2">
       <p id={labelId} className="text-body-sm text-neutral-800">
         {`${STAGE_VERBS[stage]} ${lineCount.format(processed)} de ${lineCount.format(total)} linhas`}
+      </p>
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {`${STAGE_NOUNS[stage]} em ${announcedPercent}%`}
       </p>
       <div
         role="progressbar"
@@ -35,8 +47,8 @@ export function ImportProgressBar({ stage, progress }: Readonly<ImportProgressBa
         className="h-2 w-full overflow-hidden rounded-full bg-neutral-200"
       >
         <div
-          className="h-full rounded-full bg-primary-600 motion-safe:transition-[width] motion-safe:duration-300"
-          style={{ width: `${percent}%` }}
+          className="h-full w-full origin-left bg-primary-600 motion-safe:transition-transform motion-safe:duration-300"
+          style={{ transform: `scaleX(${ratio})` }}
         />
       </div>
     </div>

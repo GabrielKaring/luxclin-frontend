@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import type { ClientImport } from "../lib/clientImport";
-import { importActionError } from "../lib/importActionError";
-import { storeAcceptedClientImport } from "./useClientImport";
+import { importActionError, isResourceConflict } from "../lib/importActionError";
+import { refreshClientImport, storeAcceptedClientImport } from "./useClientImport";
 import { isClinicAccessDenial } from "./useStartClientImport";
 
 export function useConfirmClientImport() {
@@ -28,8 +28,9 @@ export function useConfirmClientImport() {
       return body.data;
     },
     onSuccess: (accepted) => storeAcceptedClientImport(queryClient, accepted),
-    onError: (error) => {
+    onError: async (error, id) => {
       if (isClinicAccessDenial(error)) showError(error);
+      if (isResourceConflict(error)) await refreshClientImport(queryClient, id);
     },
   });
 }

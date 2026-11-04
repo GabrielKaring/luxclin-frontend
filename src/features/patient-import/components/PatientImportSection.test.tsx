@@ -114,6 +114,18 @@ function renderSection(status: ClinicAccessStatus | null = "active", client = cr
   );
 }
 
+function watchFor(text: string) {
+  let seen = false;
+  const observer = new MutationObserver(() => {
+    seen ||= document.body.textContent?.includes(text) ?? false;
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  return () => {
+    observer.disconnect();
+    return seen;
+  };
+}
+
 function fileInput() {
   return document.querySelector<HTMLInputElement>('input[type="file"]')!;
 }
@@ -435,6 +447,31 @@ describe("PatientImportSection, acompanhando o pedido em andamento", () => {
     expect(screen.getByRole("button", { name: "Enviar outro arquivo" })).toBeInTheDocument();
   });
 
+  it("o evento atrasado com menos linhas processadas não recua a barra", async () => {
+    enableRealtime();
+    const running = clientImport("importing", "imp-1", { processed: 0, total: 2000 });
+    serve([
+      { path: LATEST_PATH, body: { data: running } },
+      { path: IMPORT_PATH, body: { data: running } },
+      ME_ROUTE,
+    ]);
+    renderSection();
+    await screen.findByText("Importando 0 de 2.000 linhas");
+    const echo = await subscribedEcho();
+    await waitFor(() => expect(echo.listening("users.u1", UPDATED_EVENT)).toBe(1));
+    act(() =>
+      echo.emit("users.u1", UPDATED_EVENT, { id: "imp-1", status: "importing", processed: 1500, total: 2000 }),
+    );
+    await screen.findByText("Importando 1.500 de 2.000 linhas");
+
+    act(() =>
+      echo.emit("users.u1", UPDATED_EVENT, { id: "imp-1", status: "importing", processed: 1000, total: 2000 }),
+    );
+
+    expect(screen.getByText("Importando 1.500 de 2.000 linhas")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1500");
+  });
+
   it("sem evento, consulta o pedido a cada 5 s enquanto analisa e para de consultar quando a análise termina", async () => {
     jest.useFakeTimers({ advanceTimers: true });
     let current = clientImport("analyzing", "imp-1", { processed: 0, total: 2000 });
@@ -540,8 +577,17 @@ describe("PatientImportSection, prévia do pedido analisado", () => {
       .map((request) => Object.fromEntries(new URL(request.url, "http://localhost").searchParams));
   }
 
-  it("mostra os totais de linhas, válidas, duplicadas e recusadas", async () => {
-    servePreview((url) => rowsPage([importRow(2, "valid")], url));
+  it("mostra os totais de linhas, válidas, duplicadas e recusadas com milhar em pt-BR", async () => {
+    const large = { ...analyzedImport(), totals: { rows: 2000, valid: 1250, duplicated: 700, rejected: 50 } };
+    serve(
+      [
+        { path: LATEST_PATH, body: { data: large } },
+        { path: IMPORT_PATH, body: { data: large } },
+        ME_ROUTE,
+      ],
+      undefined,
+      (url) => rowsPage([importRow(2, "valid")], url),
+    );
 
     renderSection();
 
@@ -549,7 +595,7 @@ describe("PatientImportSection, prévia do pedido analisado", () => {
     const totals = Object.fromEntries(
       screen.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent]),
     );
-    expect(totals).toEqual({ "Linhas no arquivo": "12", "Válidas": "7", "Duplicadas": "3", "Recusadas": "2" });
+    expect(totals).toEqual({ "Linhas no arquivo": "2.000", "Válidas": "1.250", "Duplicadas": "700", "Recusadas": "50" });
   });
 
   it("mostra cada cabeçalho original com o campo associado ou Ignorada e o valor tirado pelo índice da coluna", async () => {
@@ -564,6 +610,27 @@ describe("PatientImportSection, prévia do pedido analisado", () => {
     expect(cellOf(2, "Nascimento")).toHaveTextContent("01/02/1990");
     expect(cellOf(2, "Documento")).toHaveTextContent("111.222.333-44");
     expect(cellOf(2, "Etiqueta")).toHaveTextContent("vip");
+  });
+
+  it("mostra o cabeçalho vazio como Coluna e a posição dela no arquivo", async () => {
+    const unnamed = {
+      ...analyzedImport(),
+      columns: [...COLUMNS.slice(0, 4), { index: 4, header: "", field: null }],
+    };
+    serve(
+      [
+        { path: LATEST_PATH, body: { data: unnamed } },
+        { path: IMPORT_PATH, body: { data: unnamed } },
+        ME_ROUTE,
+      ],
+      undefined,
+      (url) => rowsPage([importRow(2, "valid")], url),
+    );
+
+    renderSection();
+
+    await waitFor(() => expect(rowOf(2)).toBeDefined());
+    expect(screen.getByRole("columnheader", { name: /Coluna 5/ })).toHaveTextContent("Ignorada");
   });
 
   it("destaca a célula da coluna com erro e a do aviso com marcações diferentes, cada uma descrita pela sua mensagem", async () => {
@@ -638,7 +705,8 @@ describe("PatientImportSection, prévia do pedido analisado", () => {
     expect(rowRequests(sent).at(-1)).toEqual({ page: "1", per_page: "50", status: "rejected" });
   });
 
-  it("com o pedido vencido ao consultar as linhas, passa para o estado de importação vencida", async () => {
+  it("com o pedido vencido ao consultar as linhas, passa para o estado de importação vencida sem mostrar o erro de carga", async () => {
+    const shownLoadFailure = watchFor("Não foi possível carregar as linhas da prévia");
     servePreview(() =>
       fakeResponse(409, {
         error: true,
@@ -653,6 +721,18 @@ describe("PatientImportSection, prévia do pedido analisado", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Recusadas" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Enviar outro arquivo" })).toBeInTheDocument();
+    expect(shownLoadFailure()).toBe(false);
+  });
+
+  it("com o pedido não encontrado ao consultar as linhas, volta ao envio do arquivo sem mostrar o erro de carga", async () => {
+    const shownLoadFailure = watchFor("Não foi possível carregar as linhas da prévia");
+    servePreview(() => fakeResponse(404, { error: true, code: "NOT_FOUND", message: "Não encontrado." }));
+
+    renderSection();
+
+    expect(await screen.findByRole("button", { name: "Enviar arquivo" })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(shownLoadFailure()).toBe(false);
   });
 });
 
@@ -856,6 +936,63 @@ describe("PatientImportSection, associação das colunas e confirmação", () =>
     expect(posts(sent)[0].body).toBeUndefined();
   });
 
+  it("no 409 ao importar, consulta o pedido de novo e passa ao estado real sem oferecer importar outra vez", async () => {
+    const expired = "Esta importação venceu. Envie o arquivo de novo para importar.";
+    let current = withMapping("analyzed");
+    const sent = serve([
+      {
+        method: "POST",
+        path: CONFIRM_PATH,
+        status: 409,
+        body: () => {
+          current = { ...withMapping("analyzed"), status: "expired", totals: null };
+          return { error: true, code: "RESOURCE_CONFLICT", message: expired };
+        },
+      },
+      { path: LATEST_PATH, body: () => ({ data: current }) },
+      { path: IMPORT_PATH, body: () => ({ data: current }) },
+      ME_ROUTE,
+    ]);
+    renderSection();
+
+    await userEvent.setup().click(await enabledButton("Importar"));
+
+    expect(await screen.findByRole("button", { name: "Enviar outro arquivo" })).toBeInTheDocument();
+    expect(screen.getByText(expired)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Importar" })).not.toBeInTheDocument();
+    expect(posts(sent)).toHaveLength(1);
+  });
+
+  it("no 409 ao importar com o pedido já apagado no servidor, volta ao envio do arquivo", async () => {
+    let gone = false;
+    serve([
+      {
+        method: "POST",
+        path: CONFIRM_PATH,
+        status: 409,
+        body: () => {
+          gone = true;
+          return { error: true, code: "RESOURCE_CONFLICT", message: "Conflito." };
+        },
+      },
+      { path: LATEST_PATH, body: () => ({ data: gone ? null : withMapping("analyzed") }) },
+      { path: IMPORT_PATH, body: { data: withMapping("analyzed") } },
+      ME_ROUTE,
+    ]);
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      gone && (init?.method ?? "GET") === "GET" && String(input).endsWith(IMPORT_PATH)
+        ? fakeResponse(404, { error: true, code: "NOT_FOUND", message: "Não encontrado." })
+        : answered(input, init),
+    ) as typeof fetch;
+    renderSection();
+
+    await userEvent.setup().click(await enabledButton("Importar"));
+
+    expect(await screen.findByRole("button", { name: "Enviar arquivo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Importar" })).not.toBeInTheDocument();
+  });
+
   it("sem linha válida na prévia, importar fica desabilitado e reanalisar continua disponível", async () => {
     serveImport(withMapping("analyzed", 0));
     renderSection();
@@ -933,6 +1070,44 @@ describe("PatientImportSection, resultado da importação", () => {
     expect(count("Já cadastrados")).toBe("1.200");
     expect(count("Recusados")).toBe("0");
     expect(screen.queryByRole("button", { name: DOWNLOAD })).not.toBeInTheDocument();
+  });
+
+  it("concluída sem nenhum importado, diz que nenhum paciente novo entrou na lista", async () => {
+    const done = finished("completed", { imported: 0, duplicated: 3, rejected: 2 });
+    serve([
+      { path: LATEST_PATH, body: { data: done } },
+      { path: IMPORT_PATH, body: { data: done } },
+      ME_ROUTE,
+    ]);
+
+    renderSection();
+
+    expect(
+      await screen.findByText("Importação concluída, mas nenhum paciente novo entrou na lista de pacientes."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/já estão na lista de pacientes/)).not.toBeInTheDocument();
+  });
+
+  it("baixar linhas recusadas com o pedido já vencido na nova consulta passa ao estado vencido e não navega", async () => {
+    const expired = "Esta importação venceu. Envie o arquivo de novo para importar.";
+    let current = finished("completed", { imported: 10, duplicated: 0, rejected: 4 }, "https://r2.example/antigo.csv");
+    serve([
+      { path: LATEST_PATH, body: { data: current } },
+      { path: IMPORT_PATH, body: () => ({ data: current }) },
+      ME_ROUTE,
+    ]);
+    renderSection();
+    const download = await enabledButton(DOWNLOAD);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    current = { ...clientImport("expired"), result: null, report_url: null };
+    await userEvent.setup().click(download);
+
+    expect(await screen.findByText(expired)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: DOWNLOAD })).not.toBeInTheDocument();
+    expect(navigateToExternal).not.toHaveBeenCalled();
   });
 
   it("baixar linhas recusadas consulta o pedido de novo e abre o link renovado, não o que estava na tela", async () => {
@@ -1025,7 +1200,10 @@ describe("PatientImportSection, resultado da importação", () => {
     expect(screen.getByRole("button", { name: "Retomar importação" })).toBeDisabled();
   });
 
-  it("ao terminar a importação acompanhada, a lista de pacientes em cache fica invalidada", async () => {
+  it.each([
+    { status: "completed" as const, result: { imported: 2, duplicated: 0, rejected: 0 }, shown: /^Importação concluída/ },
+    { status: "import_failed" as const, result: { imported: 1, duplicated: 0, rejected: 0 }, shown: /1 paciente já entrou\./ },
+  ])("ao terminar a importação acompanhada em $status, a lista de pacientes em cache fica invalidada", async ({ status, result, shown }) => {
     enableRealtime();
     const CLIENTS_KEY = ["clients", "", true, 1];
     let current = clientImport("importing", "imp-1", { processed: 1, total: 2 });
@@ -1042,17 +1220,17 @@ describe("PatientImportSection, resultado da importação", () => {
 
     expect(client.getQueryState(CLIENTS_KEY)?.isInvalidated).toBe(false);
 
-    current = finished("completed", { imported: 2, duplicated: 0, rejected: 0 });
+    current = finished(status, result);
     act(() =>
       (MockEcho.current() as MockEcho).emit("users.u1", ".clients.import.updated", {
         id: "imp-1",
-        status: "completed",
+        status,
         processed: 2,
         total: 2,
       }),
     );
 
-    expect(await screen.findByText(/^Importação concluída/)).toBeInTheDocument();
+    expect(await screen.findByText(shown)).toBeInTheDocument();
     await waitFor(() => expect(client.getQueryState(CLIENTS_KEY)?.isInvalidated).toBe(true));
   });
 });

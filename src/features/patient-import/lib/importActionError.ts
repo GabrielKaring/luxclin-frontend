@@ -1,6 +1,6 @@
 import { parseApiError, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
-import { httpLoadError, type HttpLoadError } from "@/shared/lib/http-error";
-import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
+import { codeMatches, httpLoadError, HttpLoadError } from "@/shared/lib/http-error";
+import { CONFLICT, TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
 
 function importActionMessage(response: Response, body: ApiErrorBody, fallback: string): string {
@@ -18,6 +18,13 @@ function importActionMessage(response: Response, body: ApiErrorBody, fallback: s
     default:
       return fallback;
   }
+}
+
+export function isResourceConflict(error: unknown): boolean {
+  return (
+    error instanceof HttpLoadError &&
+    codeMatches(error.code, "RESOURCE_CONFLICT", error.status, CONFLICT)
+  );
 }
 
 export function importActionError(response: Response, fallback: string): Promise<HttpLoadError> {

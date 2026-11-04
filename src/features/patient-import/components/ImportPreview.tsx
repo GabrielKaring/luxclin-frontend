@@ -1,4 +1,5 @@
 import { IMPORT_STATUS_LABELS, type ClientImport } from "../lib/clientImport";
+import { assignmentKey } from "../lib/importMapping";
 import { ImportMappingPanel } from "./ImportMappingPanel";
 import { ImportRowsBrowser } from "./ImportRowsBrowser";
 import { ImportTotals } from "./ImportTotals";
@@ -22,7 +23,11 @@ export function ImportPreview({ clientImport, writable }: Readonly<ImportPreview
         </p>
       </div>
       {clientImport.totals && <ImportTotals totals={clientImport.totals} />}
-      <ImportMappingPanel clientImport={clientImport} writable={writable} />
+      <ImportMappingPanel
+        key={assignmentKey(clientImport.id, clientImport.columns, clientImport.default_gender)}
+        clientImport={clientImport}
+        writable={writable}
+      />
       <ImportRowsBrowser importId={clientImport.id} columns={clientImport.columns} />
     </section>
   );

@@ -23,6 +23,16 @@ export function assignmentOf(columns: readonly ImportColumn[]): ColumnAssignment
   return columns.map((column) => column.field);
 }
 
+export function assignmentKey(
+  id: string,
+  columns: readonly ImportColumn[],
+  defaultGender: ImportGender | null,
+): string {
+  const fields = columns.map((column) => `${column.index}=${column.field ?? ""}`).join(",");
+
+  return `${id}|${fields}|${defaultGender ?? ""}`;
+}
+
 export function sameAssignment(a: ColumnAssignment, b: ColumnAssignment): boolean {
   return a.length === b.length && a.every((field, position) => field === b[position]);
 }

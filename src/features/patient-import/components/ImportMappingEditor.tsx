@@ -2,6 +2,7 @@
 
 import { Label, NativeSelect } from "@/shared/ui";
 import {
+  columnHeader,
   IMPORT_FIELD_LABELS,
   type ImportColumn,
   type ImportField,
@@ -41,11 +42,12 @@ export function ImportMappingEditor({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {columns.map((column, position) => {
             const id = `import-column-${column.index}`;
+            const header = columnHeader(column);
 
             return (
               <div key={column.index} className="min-w-0 space-y-1">
-                <Label htmlFor={id} className="block truncate">
-                  {column.header || `Coluna ${column.index + 1}`}
+                <Label htmlFor={id} title={header} className="block truncate">
+                  {header}
                 </Label>
                 <NativeSelect
                   id={id}
@@ -86,7 +88,7 @@ export function ImportMappingEditor({
             </option>
           ))}
         </NativeSelect>
-        <p id="import-default-gender-help" className="text-caption text-neutral-600">
+        <p id="import-default-gender-help" className="text-caption">
           Vale para as linhas sem gênero. Com Nenhum, essas linhas são recusadas.
         </p>
       </div>

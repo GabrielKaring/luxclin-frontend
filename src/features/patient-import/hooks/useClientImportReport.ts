@@ -2,15 +2,15 @@
 
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { navigateToExternal } from "@/shared/lib/navigation";
-import { fetchClientImport, retryClientImport } from "./useClientImport";
+import { fetchFreshClientImport, replaceLatestClientImport } from "./useClientImport";
 
 async function openReport(queryClient: QueryClient, id: string): Promise<void> {
-  const fresh = await queryClient.fetchQuery({
-    queryKey: ["client-imports", id],
-    queryFn: () => fetchClientImport(id),
-    staleTime: 0,
-    retry: retryClientImport,
-  });
+  const fresh = await fetchFreshClientImport(queryClient, id);
+
+  if (fresh.status !== "completed") {
+    await replaceLatestClientImport(queryClient, id, fresh);
+    return;
+  }
 
   if (!fresh.report_url) {
     throw new Error("O relatório das linhas recusadas não está mais disponível.");
