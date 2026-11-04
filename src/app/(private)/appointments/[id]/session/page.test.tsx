@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { CurrentUser } from "@/shared/lib/get-current-user";
 import type { FinalizedCommission } from "@/shared/types/medicalRecord";
@@ -59,9 +60,9 @@ function signedIn(permissions: string[]) {
   requireSession.mockResolvedValue({ status: "ok", user });
 }
 
-async function renderSession(permissions: string[]) {
+async function renderSession(permissions: string[], searchParams: { from?: string | string[] } = {}) {
   signedIn(permissions);
-  const page = await SessionPage({ params: Promise.resolve({ id: "a1" }) });
+  const page = await SessionPage({ params: Promise.resolve({ id: "a1" }), searchParams: Promise.resolve(searchParams) });
   return renderWithProviders(page, { permissions, timezone: "America/Sao_Paulo" });
 }
 
@@ -257,6 +258,55 @@ describe("estados do atendimento pelo status", () => {
       expect(screen.queryByText("Este agendamento não teve atendimento.")).not.toBeInTheDocument();
     },
   );
+});
+
+describe("volta para a paciente", () => {
+  it("no atendimento finalizado aberto pelo histórico da paciente leva à ficha dela", async () => {
+    answerAppointment("completed");
+
+    await renderSession(PROFESSIONAL, { from: "patient" });
+
+    expect(await screen.findByRole("link", { name: "Voltar para a paciente" })).toHaveAttribute("href", "/patients/c1");
+  });
+
+  it.each([
+    ["finalizado aberto sem o marcador do histórico", "completed", {}],
+    ["finalizado aberto com outra origem", "completed", { from: "agenda" }],
+    ["em andamento aberto pelo histórico da paciente", "in_progress", { from: "patient" }],
+    ["finalizado aberto com a origem repetida no endereço", "completed", { from: ["patient", "x"] }],
+  ])("no atendimento %s não oferece a volta para a paciente", async (_case, status, searchParams) => {
+    answerAppointment(status);
+
+    await renderSession(PROFESSIONAL, searchParams);
+
+    expect(await screen.findByRole("region", { name: "Registro do atendimento" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Voltar para a paciente" })).not.toBeInTheDocument();
+  });
+
+  it("quando a atualização do atendimento finalizado falha, a volta para a paciente continua acima do aviso", async () => {
+    let refreshFails = false;
+    answerAppointment("completed");
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (refreshFails && new URL(String(input), "http://localhost").pathname === APPOINTMENT_PATH) {
+        return fakeResponse(500, { message: "Erro interno." });
+      }
+      return answered(input, init);
+    }) as typeof fetch;
+
+    await renderSession(PROFESSIONAL, { from: "patient" });
+    const back = await screen.findByRole("link", { name: "Voltar para a paciente" });
+
+    refreshFails = true;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    const warning = await screen.findByText("Não foi possível atualizar o atendimento.", undefined, { timeout: 4000 });
+    focusManager.setFocused(undefined);
+
+    expect(follows(back, warning)).toBe(true);
+  });
 });
 
 const ALERTS_PATH = "/api/proxy/api/v1/clients/c1/alerts";

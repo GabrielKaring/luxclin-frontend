@@ -81,7 +81,7 @@ describe("ClientAppointmentsTab", () => {
       { ...pricedBotox, id: "a5", status: "cancelled", procedure: { id: "pr5", name: "Drenagem" } },
     ];
 
-    it("torna link só as linhas em andamento e concluídas para quem vê prontuário", async () => {
+    it("torna link só as linhas em andamento e concluídas para quem vê prontuário, marcando a origem no histórico da paciente", async () => {
       serveAppointments(rows);
 
       renderWithProviders(<ClientAppointmentsTab clientId="c1" />, {
@@ -90,8 +90,8 @@ describe("ClientAppointmentsTab", () => {
 
       await screen.findByText("Botox");
       expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-        "/appointments/a1/session",
-        "/appointments/a2/session",
+        "/appointments/a1/session?from=patient",
+        "/appointments/a2/session?from=patient",
       ]);
     });
 
