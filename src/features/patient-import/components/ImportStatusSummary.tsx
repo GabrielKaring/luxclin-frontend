@@ -4,6 +4,8 @@ import { Clock, FileUp } from "lucide-react";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { Button, FormAlert } from "@/shared/ui";
 import { IMPORT_STATUS_LABELS, isImportRunning, type ClientImport } from "../lib/clientImport";
+import { ImportCompleted } from "./ImportCompleted";
+import { ImportFailed } from "./ImportFailed";
 import { ImportMappingPanel } from "./ImportMappingPanel";
 import { ImportPreview } from "./ImportPreview";
 import { ImportProgressBar } from "./ImportProgressBar";
@@ -52,6 +54,10 @@ function ImportStatusDetail({ clientImport, writable }: Readonly<ImportStatusDet
       return (
         <ImportPreview key={clientImport.id} clientImport={clientImport} writable={writable} />
       );
+    case "completed":
+      return <ImportCompleted key={clientImport.id} clientImport={clientImport} />;
+    case "import_failed":
+      return <ImportFailed key={clientImport.id} clientImport={clientImport} writable={writable} />;
     default:
       return (
         <p role="status" className="text-body-sm text-neutral-800">

@@ -66,6 +66,12 @@ export function useClientImportTracking(current: ClientImport | null, currentUpd
     void replaceLatest(queryClient, fresh.id, fresh);
   }, [fresh, freshUpdatedAt, currentUpdatedAt, queryClient]);
 
+  const completedId = current?.status === "completed" ? current.id : null;
+
+  useEffect(() => {
+    if (completedId) void queryClient.invalidateQueries({ queryKey: ["clients"] });
+  }, [completedId, queryClient]);
+
   const lost = trackedId !== null && isNotFound(tracked.error);
 
   useEffect(() => {

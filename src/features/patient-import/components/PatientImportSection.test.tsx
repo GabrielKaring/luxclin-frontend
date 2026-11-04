@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
+import { navigateToExternal } from "@/shared/lib/navigation";
 import type { ClinicAccess, ClinicAccessStatus } from "@/shared/types/billing";
 import { fakeResponse, mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { MockEcho, disableRealtime, enableRealtime } from "../../../../tests/support/realtime";
@@ -20,6 +21,7 @@ jest.mock("laravel-echo", () => ({
   default: jest.requireActual("../../../../tests/support/realtime").MockEcho,
 }));
 jest.mock("pusher-js", () => ({ __esModule: true, default: jest.fn() }));
+jest.mock("../../../shared/lib/navigation", () => ({ navigateToExternal: jest.fn() }));
 
 const LATEST_PATH = "/api/proxy/api/v1/clients/imports/latest";
 const IMPORTS_PATH = "/api/proxy/api/v1/clients/imports";
@@ -249,13 +251,13 @@ describe("PatientImportSection, sem pedido anterior", () => {
 });
 
 describe("PatientImportSection, com pedido anterior", () => {
-  it.each<[ClientImportStatus, string, boolean]>([
+  it.each<[ClientImportStatus, string | RegExp, boolean]>([
     ["analyzing", "Analisando 0 de 2 linhas", false],
     ["importing", "Importando 0 de 2 linhas", false],
     ["analyzed", "Prévia pronta para conferir", true],
     ["analysis_failed", "A análise do arquivo falhou. Confira a associação das colunas e reanalise, ou envie outro arquivo.", true],
-    ["completed", "Importação concluída", true],
-    ["import_failed", "A importação parou antes de terminar", true],
+    ["completed", /^Importação concluída/, true],
+    ["import_failed", /^A importação parou antes de terminar/, true],
     ["expired", "Esta importação venceu. Envie o arquivo de novo para importar.", true],
   ])("em %s, mostra a situação e oferece enviar outro arquivo só fora da análise e da importação", async (status, label, offersAnother) => {
     serve([
@@ -888,5 +890,169 @@ describe("PatientImportSection, associação das colunas e confirmação", () =>
     expect(await screen.findByText("Analisando 0 de 2 linhas")).toBeInTheDocument();
     expect(posts(sent).map((request) => request.url)).toEqual([expect.stringMatching(/\/imp-1\/preview$/)]);
     expect(JSON.parse(String(posts(sent)[0].body))).toStrictEqual({ mapping: ASSOCIATED, default_gender: "female" });
+  });
+});
+
+describe("PatientImportSection, resultado da importação", () => {
+  const CONFIRM_PATH = "/api/proxy/api/v1/clients/imports/imp-1/confirm";
+  const DOWNLOAD = "Baixar linhas recusadas";
+
+  function finished(
+    status: ClientImportStatus,
+    result: ClientImport["result"],
+    reportUrl: string | null = null,
+  ): ClientImport {
+    return { ...clientImport(status), result, report_url: reportUrl };
+  }
+
+  function count(label: string) {
+    return screen.getByText(label).nextElementSibling?.textContent;
+  }
+
+  async function enabledButton(name: string) {
+    const button = await screen.findByRole("button", { name });
+    await waitFor(() => expect(button).toBeEnabled());
+    return button;
+  }
+
+  beforeEach(() => jest.mocked(navigateToExternal).mockReset());
+  afterEach(() => disableRealtime());
+
+  it("concluída, mostra importados, já cadastrados e recusados com milhar em pt-BR e não oferece baixar recusadas sem recusa", async () => {
+    const done = finished("completed", { imported: 1990, duplicated: 1200, rejected: 0 });
+    serve([
+      { path: LATEST_PATH, body: { data: done } },
+      { path: IMPORT_PATH, body: { data: done } },
+      ME_ROUTE,
+    ]);
+
+    renderSection();
+
+    await enabledButton("Enviar outro arquivo");
+    expect(count("Importados")).toBe("1.990");
+    expect(count("Já cadastrados")).toBe("1.200");
+    expect(count("Recusados")).toBe("0");
+    expect(screen.queryByRole("button", { name: DOWNLOAD })).not.toBeInTheDocument();
+  });
+
+  it("baixar linhas recusadas consulta o pedido de novo e abre o link renovado, não o que estava na tela", async () => {
+    let reportUrl = "https://r2.example/antigo.csv";
+    const sent = serve([
+      { path: LATEST_PATH, body: { data: finished("completed", { imported: 10, duplicated: 0, rejected: 4 }, reportUrl) } },
+      {
+        path: IMPORT_PATH,
+        body: () => ({ data: finished("completed", { imported: 10, duplicated: 0, rejected: 4 }, reportUrl) }),
+      },
+      ME_ROUTE,
+    ]);
+    renderSection();
+    const download = await enabledButton(DOWNLOAD);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    const lookupsBefore = sent.filter((request) => request.method === "GET" && request.url.endsWith(IMPORT_PATH)).length;
+
+    reportUrl = "https://r2.example/renovado.csv";
+    await userEvent.setup().click(download);
+
+    await waitFor(() => expect(navigateToExternal).toHaveBeenCalledWith("https://r2.example/renovado.csv"));
+    expect(navigateToExternal).toHaveBeenCalledTimes(1);
+    expect(sent.filter((request) => request.method === "GET" && request.url.endsWith(IMPORT_PATH)).length).toBe(
+      lookupsBefore + 1,
+    );
+  });
+
+  it("sem link do relatório na nova consulta, avisa que o relatório não está mais disponível e não navega", async () => {
+    serve([
+      {
+        path: LATEST_PATH,
+        body: { data: finished("completed", { imported: 10, duplicated: 0, rejected: 4 }, "https://r2.example/antigo.csv") },
+      },
+      { path: IMPORT_PATH, body: { data: finished("completed", { imported: 10, duplicated: 0, rejected: 4 }, null) } },
+      ME_ROUTE,
+    ]);
+    renderSection();
+
+    await userEvent.setup().click(await enabledButton(DOWNLOAD));
+
+    expect(await screen.findByText("O relatório das linhas recusadas não está mais disponível.")).toBeInTheDocument();
+    expect(navigateToExternal).not.toHaveBeenCalled();
+  });
+
+  it("parada no meio, mostra quantos entraram e as parciais, e retomar confirma sem corpo e volta ao progresso da importação", async () => {
+    let current = finished("import_failed", { imported: 1500, duplicated: 3, rejected: 2 });
+    const sent = serve([
+      {
+        method: "POST",
+        path: CONFIRM_PATH,
+        status: 202,
+        body: () => {
+          current = clientImport("importing");
+          return { data: current };
+        },
+      },
+      { path: LATEST_PATH, body: { data: current } },
+      { path: IMPORT_PATH, body: () => ({ data: current }) },
+      ME_ROUTE,
+    ]);
+    renderSection();
+    const resume = await enabledButton("Retomar importação");
+
+    expect(screen.getByText(/1\.500 pacientes já entraram\./)).toBeInTheDocument();
+    expect(count("Importados")).toBe("1.500");
+    expect(count("Já cadastrados")).toBe("3");
+    expect(count("Recusados")).toBe("2");
+
+    await userEvent.setup().click(resume);
+
+    expect(await screen.findByText("Importando 0 de 2 linhas")).toBeInTheDocument();
+    const posts = sent.filter((request) => request.method === "POST");
+    expect(posts.map((request) => request.url)).toEqual([expect.stringMatching(/\/clients\/imports\/imp-1\/confirm$/)]);
+    expect(posts[0].body).toBeUndefined();
+  });
+
+  it("parada no meio com a clínica em somente leitura, retomar fica desabilitado", async () => {
+    const stopped = finished("import_failed", { imported: 1500, duplicated: 3, rejected: 2 });
+    serve([
+      { path: LATEST_PATH, body: { data: stopped } },
+      { path: IMPORT_PATH, body: { data: stopped } },
+      ME_ROUTE,
+    ]);
+    renderSection("trial_expired");
+
+    await enabledButton("Enviar outro arquivo");
+
+    expect(screen.getByRole("button", { name: "Retomar importação" })).toBeDisabled();
+  });
+
+  it("ao terminar a importação acompanhada, a lista de pacientes em cache fica invalidada", async () => {
+    enableRealtime();
+    const CLIENTS_KEY = ["clients", "", true, 1];
+    let current = clientImport("importing", "imp-1", { processed: 1, total: 2 });
+    serve([
+      { path: LATEST_PATH, body: { data: current } },
+      { path: IMPORT_PATH, body: () => ({ data: current }) },
+      ME_ROUTE,
+    ]);
+    const client = createTestQueryClient();
+    client.setQueryData(CLIENTS_KEY, { data: [] });
+    renderSection("active", client);
+    await screen.findByText("Importando 1 de 2 linhas");
+    await waitFor(() => expect(MockEcho.current()?.subscribed).toEqual(["users.u1"]));
+
+    expect(client.getQueryState(CLIENTS_KEY)?.isInvalidated).toBe(false);
+
+    current = finished("completed", { imported: 2, duplicated: 0, rejected: 0 });
+    act(() =>
+      (MockEcho.current() as MockEcho).emit("users.u1", ".clients.import.updated", {
+        id: "imp-1",
+        status: "completed",
+        processed: 2,
+        total: 2,
+      }),
+    );
+
+    expect(await screen.findByText(/^Importação concluída/)).toBeInTheDocument();
+    await waitFor(() => expect(client.getQueryState(CLIENTS_KEY)?.isInvalidated).toBe(true));
   });
 });
