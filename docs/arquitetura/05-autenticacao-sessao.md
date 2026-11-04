@@ -72,7 +72,9 @@ concentra a lógica de sessão de borda:
   duas vezes).
 - Assets e `/api/*` são ignorados (`shouldSkipMiddleware` + o `matcher` do `middleware.ts`) — a
   proteção das rotas de API é dos próprios handlers/backend, e rodar middleware em asset é custo
-  sem benefício.
+  sem benefício. Ignorados pela sessão, não pela CSP: o path de `shouldSkipMiddleware` que o
+  `matcher` deixa passar segue sem leitura de cookie, mas ainda recebe a CSP e o nonce
+  ([documento 10](10-imagem-e-deploy.md#csp-com-nonce-no-middleware)).
 
 ## Renovação em três lugares, de propósito
 

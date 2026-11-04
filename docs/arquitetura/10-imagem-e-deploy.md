@@ -36,6 +36,12 @@ Três estágios, todos sobre a mesma base:
   `.git`, `.github` e a configuração de Jest e Sonar: nenhum `.env` local entra na imagem. O
   servidor também não anuncia o framework: com `poweredByHeader: false`, nenhuma resposta leva o
   cabeçalho `X-Powered-By`.
+- **Headers de segurança no Next.** O `headers()` do `next.config.ts` põe em toda resposta
+  (`source: "/:path*"`) `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e
+  `Referrer-Policy: strict-origin-when-cross-origin`. O HSTS fica no nginx do back, que não
+  acrescenta outro header ao domínio do app. A CSP não está no `next.config`: ela fica no middleware
+  ([CSP com nonce](#csp-com-nonce-no-middleware)), porque leva um nonce novo por requisição, e
+  declará-la nos dois lugares faria o header sair duas vezes.
 - **O build não precisa de `API_URL`.** O endereço da API é lido em runtime
   ([documento 2](02-bff-proxy-api.md#o-endereço-da-api-api_url-lida-em-runtime)), e a mesma imagem
   serve a qualquer ambiente. A ressalva são as variáveis `NEXT_PUBLIC_*`, embutidas no build: o
@@ -48,6 +54,44 @@ Para gerar e rodar a imagem localmente:
 docker build -t luxclin-frontend .
 docker run --rm -p 3000:3000 -e API_URL=<endereço da API visto de dentro do container> luxclin-frontend
 ```
+
+## CSP com nonce no middleware
+
+- **Quem monta.** `src/shared/lib/content-security-policy.ts`. O `proxy()` de
+  `src/shared/lib/proxy.ts`, que o `src/middleware.ts` chama, gera um nonce novo por requisição
+  (`generateNonce`) e pede a CSP a `contentSecurityPolicy(nonce)`. A CSP vai no header da requisição
+  repassada ao Next, junto do nonce em `x-nonce`, e no header da resposta, em toda saída do
+  middleware, inclusive nos redirects.
+- **Quem aplica o nonce.** O Next lê o nonce da CSP que chega na requisição e o aplica aos próprios
+  scripts. O `src/app/layout.tsx` lê o `x-nonce` de `headers()` e o repassa ao `ThemeProvider` do
+  `next-themes` (`src/shared/providers/index.tsx`), cujo script inline também precisa dele.
+- **Toda página é dinâmica.** O nonce muda a cada requisição, então nenhum HTML pode sair pronto do
+  build; o layout raiz ler `headers()` já obriga a renderização por requisição. A área privada já
+  era dinâmica por cookie; o efeito novo fica nas páginas públicas.
+- **Origens que vêm de env.** O `img-src` acrescenta a origem do `API_URL` (o disco local do back) e
+  o R2 (`https://*.r2.cloudflarestorage.com`, das URLs assinadas). O `connect-src` acrescenta o
+  WebSocket do Reverb, montado de `NEXT_PUBLIC_REVERB_HOST`, `NEXT_PUBLIC_REVERB_PORT` e
+  `NEXT_PUBLIC_REVERB_SCHEME` (`wss` com `https`, `ws` no resto). Nenhum dos dois casos quebra a
+  CSP, mas a tolerância não é a mesma: o `API_URL` passa por `new URL`, e vazio ou inválido tira a
+  origem do `img-src`; no Reverb, só o host vazio tira a origem do `connect-src`. Host inválido
+  entra na diretiva como veio, e porta vazia ou não numérica tira só a porta (`realtimeOrigin`). Em
+  dev, o `script-src` ganha `'unsafe-eval'`, que o `next dev` exige.
+- **Origem nova.** Entra na lista de diretivas de `buildContentSecurityPolicy`, no mesmo arquivo; se
+  depender de ambiente, como um campo novo de `ContentSecurityPolicySources` preenchido em
+  `contentSecurityPolicy()`.
+- **Prova no build de produção.** CSP errada não quebra o build: o navegador bloqueia o recurso e o
+  app para de funcionar só em execução, com a violação no console. Por isso a conferência se faz no
+  mesmo servidor que a imagem roda ([saída `standalone`](#a-imagem-dockerfile)), com o console
+  aberto, e não no `next dev`, que roda com outra CSP. Nem no `npm run start`: o `next start` avisa
+  que não funciona com `output: "standalone"`. O caminho repete o do `Dockerfile`, que copia o
+  `.next/static` para dentro do standalone (o projeto não tem `public/`):
+
+  ```bash
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  cd .next/standalone
+  PORT=3000 API_URL=<endereço da API> node server.js
+  ```
 
 ## Boot recusado sem `API_URL`: `src/instrumentation.ts`
 

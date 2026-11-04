@@ -66,7 +66,7 @@ src/
 │   ├── providers/      # Globais (TanStack Query, tema, toasts) e de área (permissões, fuso, cobrança da clínica)
 │   ├── types/          # Tipos de domínio e globais
 │   └── ui/             # Design system: primitives/, components/, layout/ e charts/, com barrel em index.ts
-├── middleware.ts       # Proteção de rotas pela sessão
+├── middleware.ts       # Proteção de rotas pela sessão e CSP com nonce por requisição
 └── instrumentation*.ts # Sentry no servidor e no navegador
 ```
 
