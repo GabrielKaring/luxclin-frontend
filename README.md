@@ -139,6 +139,14 @@ Um caso por regra de comportamento, só o necessário. Estratégia, regra de vol
 
 A especificação de requisitos do sistema é mantida no repositório do backend: [`luxclin-backend/docs/requisitos`](https://github.com/GabrielKaring/luxclin-backend/tree/develop/docs/requisitos).
 
+## Autoria e metodologia
+
+- [`AUTORIA.md`](AUTORIA.md): autor, contexto acadêmico, o que é de terceiros e como o assistente de IA foi usado.
+- [`LICENCAS-TERCEIROS.md`](LICENCAS-TERCEIROS.md): as dependências com a licença de cada uma e como regenerar a lista.
+- [Metodologia](https://github.com/GabrielKaring/luxclin-backend/blob/main/docs/metodologia.md): o processo de desenvolvimento do sistema, documentado no repositório do backend.
+
+O código é proprietário, com todos os direitos reservados: pode ser lido e avaliado, sem permissão de reuso, cópia, modificação ou distribuição. O texto está em [`LICENSE`](LICENSE).
+
 ## Fluxo de contribuição (Git Flow)
 
 1. Crie uma branch a partir de `develop`: `git checkout -b feat/nome-da-feature`
