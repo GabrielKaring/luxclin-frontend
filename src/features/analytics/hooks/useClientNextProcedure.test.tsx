@@ -14,8 +14,8 @@ describe("useClientNextProcedure", () => {
           data: {
             client_id: CLIENT_ID,
             feature_date: "2026-09-27",
-            feature_version: "v2",
-            model_version: "next-procedure-0.1.0",
+            feature_version: "v3",
+            model_version: "age-band-sequence-0.3.0",
             age_band: "25-34",
             missing_age: false,
             below_minimum_age: false,
