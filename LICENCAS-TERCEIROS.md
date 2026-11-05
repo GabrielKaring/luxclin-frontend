@@ -82,7 +82,7 @@ jq -r '.packages | to_entries[] | select(.key != "") | .value.license // "não d
 
 ## Licenças que pedem atenção
 
-Nenhuma dependência direta tem licença restritiva. Entre as indiretas, a grande maioria é MIT, ISC, Apache-2.0 ou BSD, sozinhas ou combinadas entre si (como `victory-vendor`, sob `MIT AND ISC`); toda indireta com alguma licença fora dessas quatro está na tabela abaixo e estão registradas com o motivo de serem compatíveis com o uso do projeto. O Luxclin é oferecido como serviço (SaaS): o código e a imagem de produção não são entregues a terceiros, e nenhuma destas bibliotecas teve o código modificado.
+Nenhuma dependência direta tem licença restritiva. Entre as indiretas, a grande maioria é MIT, ISC, Apache-2.0 ou BSD, sozinhas ou combinadas entre si (como `victory-vendor`, sob `MIT AND ISC`); toda indireta com alguma licença fora dessas quatro está na tabela abaixo, registrada com o motivo de ser compatível com o uso do projeto. O Luxclin é oferecido como serviço (SaaS): o código e a imagem de produção não são entregues a terceiros, e nenhuma destas bibliotecas teve o código modificado.
 
 | Licença | Pacotes | Chega por | Por que é compatível |
 |---|---|---|---|

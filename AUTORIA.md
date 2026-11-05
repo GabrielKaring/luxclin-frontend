@@ -12,7 +12,7 @@ O Luxclin é um projeto acadêmico desenvolvido na Disciplina de Portfólio da C
 
 O código deste repositório é original, escrito para o Luxclin, com exceção das dependências declaradas em [`LICENCAS-TERCEIROS.md`](LICENCAS-TERCEIROS.md) e do código de terceiros versionado aqui dentro:
 
-- os primitivos de interface sem o prefixo `lux-` em `src/shared/ui/primitives` (`avatar`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `input`, `label`, `popover`, `select`, `separator`, `sheet`, `tabs` e `textarea`) partiram dos componentes do [shadcn/ui](https://ui.shadcn.com), sob a licença MIT, e foram adaptados ao design system do Luxclin; os componentes `lux-*` da mesma pasta são do projeto;
+- os primitivos de interface listados a seguir, em `src/shared/ui/primitives` (`<nome>.tsx`): `avatar`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `input`, `label`, `popover`, `select`, `separator`, `sheet`, `tabs` e `textarea`. Eles partiram dos componentes do [shadcn/ui](https://ui.shadcn.com), sob a licença MIT, e foram adaptados ao design system do Luxclin; os componentes `lux-*` da mesma pasta são do projeto;
 - a fonte `src/app/fonts/plus-jakarta-sans-latin.woff2` é a Plus Jakarta Sans, sob a SIL Open Font License 1.1.
 
 ## Uso de assistente de IA
