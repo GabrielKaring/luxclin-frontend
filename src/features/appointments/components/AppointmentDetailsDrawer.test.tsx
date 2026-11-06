@@ -1,9 +1,10 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { holdRequests, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { appointment } from "../../../../tests/support/factories";
+import type { Appointment } from "@/shared/types/appointment";
 import { AppointmentDetailsDrawer } from "./AppointmentDetailsDrawer";
 
 const mockPush = jest.fn();
@@ -48,6 +49,75 @@ describe("rodapé da gaveta de agendamento pendente", () => {
       "Iniciar atendimento",
     ]);
     expect(footer).toHaveClass("sm:grid", "sm:grid-cols-2");
+  });
+});
+
+describe("motivo de cancelamento na gaveta", () => {
+  it("esconde o rodapé de ações enquanto o motivo está aberto e Voltar devolve o rodapé", async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(
+      <AppointmentDetailsDrawer
+        appointment={appointment({ status: "scheduled", scheduled_at: "2026-10-08T13:00:00Z" })}
+        open
+        onOpenChange={jest.fn()}
+        onEdit={jest.fn()}
+        onReschedule={jest.fn()}
+      />,
+      { permissions: ["appointments.create", "appointments.edit", "appointments.check-in"] },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
+
+    expect(screen.getByLabelText("Motivo do cancelamento *")).toBeInTheDocument();
+    for (const action of ["Editar", "Confirmar presença", "Cancelar agendamento", "Iniciar atendimento"]) {
+      expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+
+    expect(screen.queryByLabelText("Motivo do cancelamento *")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Iniciar atendimento" })).toBeInTheDocument();
+  });
+});
+
+describe("ações da gaveta durante o envio", () => {
+  function renderPendingWithHeldWrites() {
+    mockFetch([]);
+    holdRequests("PATCH");
+    renderWithProviders(
+      <AppointmentDetailsDrawer
+        appointment={appointment({ status: "scheduled", scheduled_at: "2026-10-08T13:00:00Z" })}
+        open
+        onOpenChange={jest.fn()}
+        onEdit={jest.fn()}
+        onReschedule={jest.fn()}
+      />,
+      { permissions: ["appointments.create", "appointments.edit", "appointments.check-in"] },
+    );
+    return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  }
+
+  it.each([
+    ["Confirmar presença", "Confirmando..."],
+    ["Iniciar atendimento", "Iniciando atendimento..."],
+  ])("%s mostra %s e fica desabilitado enquanto o servidor não responde", async (action, pendingLabel) => {
+    const user = renderPendingWithHeldWrites();
+
+    await user.click(screen.getByRole("button", { name: action }));
+
+    expect(await screen.findByRole("button", { name: pendingLabel })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
+  });
+
+  it("Confirmar cancelamento mostra Cancelando... e desabilita o Voltar enquanto o servidor não responde", async () => {
+    const user = renderPendingWithHeldWrites();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
+    await user.type(screen.getByLabelText("Motivo do cancelamento *"), "Paciente pediu");
+    await user.click(screen.getByRole("button", { name: "Confirmar cancelamento" }));
+
+    expect(await screen.findByRole("button", { name: "Cancelando..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
   });
 });
 
@@ -195,5 +265,34 @@ describe("link da gaveta para a tela de atendimento", () => {
     });
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
+
+describe("linha do lembrete na gaveta", () => {
+  function reminderRow() {
+    return screen.queryByText("Lembrete", { selector: "dt" })?.nextElementSibling?.textContent;
+  }
+
+  function renderDrawer(reminder: Appointment["reminder"]) {
+    renderWithProviders(
+      <AppointmentDetailsDrawer appointment={appointment({ reminder })} open onOpenChange={jest.fn()} onEdit={jest.fn()} onReschedule={jest.fn()} />,
+      { timezone: "America/Manaus" },
+    );
+  }
+
+  it.each([
+    { reminder: { status: "sent", sentAt: "2026-10-07T13:30:00Z" }, row: /^Enviado em 07\/10\/2026,? 09:30$/ },
+    { reminder: { status: "queued" }, row: /^Na fila de envio$/ },
+  ] as const)("com o lembrete $reminder.status, mostra $row", ({ reminder, row }) => {
+    renderDrawer(reminder);
+
+    expect(reminderRow()).toMatch(row);
+  });
+
+  it("sem rotina de lembrete, a linha não aparece", () => {
+    renderDrawer(null);
+
+    expect(screen.getByText("Procedimento", { selector: "dt" })).toBeInTheDocument();
+    expect(reminderRow()).toBeUndefined();
   });
 });

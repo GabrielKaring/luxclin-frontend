@@ -7,11 +7,13 @@ import {
   LuxclinMark,
   LuxclinWordmark,
   LuxProfileUnavailable,
+  MobileNavProvider,
 } from "@/shared/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { AccessBanner } from "@/features/billing/components/AccessBanner";
 import { accessBanner } from "@/features/billing/lib/accessBanner";
 import { SetupTourButton } from "@/features/setup-tour/components/SetupTourButton";
+import { SetupTourProvider } from "@/features/setup-tour/components/SetupTourProvider";
 import { ClinicBillingProvider } from "@/shared/providers/clinic-billing-provider";
 import { ClinicTimezoneProvider } from "@/shared/providers/clinic-timezone-provider";
 import { PermissionsProvider } from "@/shared/providers/permissions-provider";
@@ -81,28 +83,30 @@ export default async function PrivateLayout({
 
   return (
     <PermissionsProvider permissions={user.permissions}>
-      <AppLayout
-        user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
-        permissions={user.permissions}
-        features={features}
-        onLogout={signOutAction}
-        help={
-          <SetupTourButton
+      <MobileNavProvider>
+        <SetupTourProvider
+          permissions={user.permissions}
+          features={features}
+          tourCompletedAt={user.setupTourCompletedAt}
+        >
+          <AppLayout
+            user={{ name: user.name, role: ROLE_LABELS[roles[0] as UserRole] ?? roles[0] ?? "" }}
             permissions={user.permissions}
             features={features}
-            tourCompletedAt={user.setupTourCompletedAt}
-          />
-        }
-        notice={
-          <AccessBanner
-            banner={accessBanner(user.access, user.billing, safeTimeZone(user.clinicTimezone))}
-          />
-        }
-      >
-        <ClinicTimezoneProvider timezone={user.clinicTimezone}>
-          <ClinicBillingProvider billing={user.billing}>{children}</ClinicBillingProvider>
-        </ClinicTimezoneProvider>
-      </AppLayout>
+            onLogout={signOutAction}
+            help={<SetupTourButton />}
+            notice={
+              <AccessBanner
+                banner={accessBanner(user.access, user.billing, safeTimeZone(user.clinicTimezone))}
+              />
+            }
+          >
+            <ClinicTimezoneProvider timezone={user.clinicTimezone}>
+              <ClinicBillingProvider billing={user.billing}>{children}</ClinicBillingProvider>
+            </ClinicTimezoneProvider>
+          </AppLayout>
+        </SetupTourProvider>
+      </MobileNavProvider>
     </PermissionsProvider>
   );
 }

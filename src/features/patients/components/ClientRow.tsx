@@ -34,6 +34,7 @@ export function ClientNameLink({ client }: Readonly<{ client: ClientListItem }>)
   return (
     <Link
       href={`/patients/${client.id}`}
+      title={client.full_name}
       className="min-w-0 truncate font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       {client.full_name}
@@ -49,7 +50,11 @@ export function ClientContact({ client, className }: Readonly<{ client: ClientLi
       ) : (
         <p className="text-neutral-600">Telefone não informado</p>
       )}
-      {client.email && <p className="text-caption truncate">{client.email}</p>}
+      {client.email && (
+        <p className="text-caption truncate" title={client.email}>
+          {client.email}
+        </p>
+      )}
     </div>
   );
 }
@@ -65,7 +70,7 @@ export function ClientRow({ client }: Readonly<{ client: ClientListItem }>) {
       <LuxTd>
         <div className="flex items-center gap-3">
           <LuxAvatar name={client.full_name} color={avatarColor(client.full_name)} />
-          <div className="min-w-0 max-w-xs flex-1">
+          <div className="min-w-0 max-w-44 flex-1 xl:max-w-xs">
             <div className="flex items-center gap-2">
               <ClientNameLink client={client} />
               <ClientBadges client={client} />
@@ -77,7 +82,7 @@ export function ClientRow({ client }: Readonly<{ client: ClientListItem }>) {
         </div>
       </LuxTd>
       <LuxTd>
-        <ClientContact client={client} className="max-w-xs" />
+        <ClientContact client={client} className="max-w-44 xl:max-w-xs" />
       </LuxTd>
       <LuxTd className="lux-num">{client.completed_sessions}</LuxTd>
       <LuxTd className={client.last_visit ? "lux-num font-medium" : "text-neutral-600"}>

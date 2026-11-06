@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { mockFetch } from "../../../../tests/support/fetch";
@@ -18,6 +18,7 @@ const appointment: Appointment = {
   scheduled_at: "2026-10-07T13:00:00Z",
   duration_minutes: 60,
   status: "scheduled",
+  reminder: null,
   created_at: "2026-10-01T00:00:00Z",
   updated_at: "2026-10-01T00:00:00Z",
   patient_name: "Ana Lima",
@@ -62,6 +63,46 @@ describe("EditAppointmentDrawer", () => {
     expect(patient).toBeDisabled();
     expect(screen.getByRole("button", { name: "Procedimento *" })).toHaveTextContent("Limpeza de pele");
     expect(calls.some((call) => call.url.includes("/api/v1/clients"))).toBe(false);
+  });
+
+  it("ao editar, os dias antes de hoje ficam habilitados no calendário", async () => {
+    serveUpdateConflict({});
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Abrir calendário" }));
+    const grid = await screen.findByRole("grid");
+
+    expect(within(grid).getByRole("button", { name: /\b6 de outubro de 2026/ })).toBeEnabled();
+  });
+
+  it("ao editar, data passada digitada é aceita sem aviso no campo", async () => {
+    serveUpdateConflict({});
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    const date = await screen.findByLabelText("Data *");
+    await user.clear(date);
+    await user.type(date, "01102026");
+
+    expect(date).toHaveValue("01/10/2026");
+    expect(date).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Escolha hoje ou uma data futura.")).not.toBeInTheDocument();
+  });
+
+  it("ao editar, o horário atual aparece selecionado na grade mesmo fora dos horários livres devolvidos", async () => {
+    mockFetch([
+      { path: "/api/v1/appointments/availability?", body: { data: ["2026-10-07T14:00:00Z"] } },
+      { path: "/api/v1/procedures/x1/professionals", body: { data: [{ id: "p1", name: "Dra. Bia" }] } },
+      { path: "/api/v1/procedures/x1/rooms", body: { data: [{ id: "r1", name: "Sala 1" }] } },
+      { path: "/api/v1/procedures?", body: { data: [], meta: { current_page: 1, last_page: 1, per_page: 10, total: 0 } } },
+    ]);
+    renderWithProviders(<EditAppointmentDrawer appointment={appointment} open onOpenChange={jest.fn()} />);
+
+    const slots = await screen.findByRole("group", { name: "Horário *" });
+
+    expect(within(slots).getByRole("button", { name: "10:00" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(slots).getByRole("button", { name: "11:00" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it.each([

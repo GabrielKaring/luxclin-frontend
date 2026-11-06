@@ -4,10 +4,11 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { formatDateTimeIn } from "@/shared/lib/datetime";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import { cn } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Appointment } from "@/shared/types/appointment";
-import { Button } from "@/shared/ui";
+import { Button, LuxRefreshFailed, LuxRetryButton } from "@/shared/ui";
 import { useUnfinishedAppointments } from "../hooks/useUnfinishedAppointments";
 import { sessionHref } from "../lib/myDay";
 import { UNFINISHED_PREVIEW, ownUnfinishedMessage, unfinishedCountLabel } from "../lib/unfinished";
@@ -56,12 +57,31 @@ function UnfinishedItem({ appointment, showsProfessional, timeZone }: Readonly<U
 
 export function UnfinishedNotice({ scope, timeZone }: Readonly<UnfinishedNoticeProps>) {
   const allowed = useCan(SCOPE_PERMISSION[scope]);
-  const { data } = useUnfinishedAppointments({ enabled: allowed });
+  const { data, isError, isFetching, error, refetch } = useUnfinishedAppointments({
+    enabled: allowed,
+  });
   const [expanded, setExpanded] = useState(false);
   const titleId = useId();
   const listId = useId();
 
-  if (!allowed || !data || data.total === 0 || data.appointments.length === 0) return null;
+  if (!allowed || isAccessDenied(error)) return null;
+
+  if (!data) {
+    return (
+      <LuxRefreshFailed
+        failed={isError}
+        message="Não foi possível verificar os atendimentos não finalizados."
+        detail={failureMessage(error)}
+        action={
+          isUserRetryable(error) ? (
+            <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  if (data.total === 0 || data.appointments.length === 0) return null;
 
   const { appointments, total } = data;
   const canExpand = appointments.length > UNFINISHED_PREVIEW;

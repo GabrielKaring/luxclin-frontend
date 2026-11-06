@@ -234,3 +234,38 @@ describe("hoje e a linha de agora, no fuso da clínica", () => {
     expect(nowLines(container)).toHaveLength(0);
   });
 });
+
+describe("marcador de lembrete não enviado na agenda", () => {
+  const notSent = { ...twoHoursAtNine, reminder: { status: "not_sent", reason: "quota_exhausted" } } as const;
+
+  it.each([
+    [
+      "no dia",
+      () => <AgendaGrid date={DAY} today={OTHER_DAY} appointments={[notSent]} professionals={[PROFESSIONAL]} onSelectAppointment={jest.fn()} />,
+    ],
+    [
+      "na semana",
+      () => <AgendaWeekGrid days={[DAY, "2026-10-09"]} today={OTHER_DAY} appointments={[notSent]} onSelectAppointment={jest.fn()} />,
+    ],
+  ])("%s, o bloco anuncia Lembrete não enviado no nome acessível e o cartão mostra o marcador", (_where, grid) => {
+    renderWithProviders(grid());
+
+    expect(screen.getByRole("button", { name: /^09:00 Pendente .*Lembrete não enviado.* Ana Lima/ })).toBeInTheDocument();
+    expect(screen.getAllByText("Lembrete não enviado")).toHaveLength(2);
+  });
+
+  it("sem lembrete, na fila ou enviado, nenhum bloco nem cartão mostra o marcador", () => {
+    const appointments = [
+      { ...twoHoursAtNine, id: "sem", reminder: null },
+      { ...twoHoursAtNine, id: "fila", scheduled_at: "2026-10-08T15:00:00Z", reminder: { status: "queued" } },
+      { ...twoHoursAtNine, id: "enviado", scheduled_at: "2026-10-08T18:00:00Z", reminder: { status: "sent", sentAt: "2026-10-07T13:00:00Z" } },
+    ] as const;
+
+    renderWithProviders(
+      <AgendaGrid date={DAY} today={OTHER_DAY} appointments={[...appointments]} professionals={[PROFESSIONAL]} onSelectAppointment={jest.fn()} />,
+    );
+
+    expect(screen.getAllByRole("button", { name: /Ana Lima/ }).length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText("Lembrete não enviado")).not.toBeInTheDocument();
+  });
+});

@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
+import { localDate } from "./datetime";
 
 const twMerge = extendTailwindMerge({
   extend: {
@@ -44,15 +45,8 @@ export function formatCurrency(value: number, fromCents = false): string {
   }).format(amount);
 }
 
-const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 function toLocalDate(date: Date | string): Date {
-  if (typeof date === "string" && CALENDAR_DATE.test(date)) {
-    const [year, month, day] = date.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  }
-
-  return new Date(date);
+  return (typeof date === "string" ? localDate(date) : undefined) ?? new Date(date);
 }
 
 export function formatDate(date: Date | string): string {

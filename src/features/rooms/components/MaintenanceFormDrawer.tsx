@@ -10,6 +10,8 @@ import { RoomSelect } from "./RoomSelect";
 
 const FORM_ID = "maintenance-form";
 
+const REVIEW_WARNING_ID = "maintenance-review-warning";
+
 interface MaintenanceFormDrawerProps {
   onClose: () => void;
 }
@@ -55,7 +57,12 @@ export function MaintenanceFormDrawer({ onClose }: Readonly<MaintenanceFormDrawe
           <Button type="button" variant="ghost" onClick={onClose} disabled={schedule.isPending}>
             Cancelar
           </Button>
-          <Button type="submit" form={FORM_ID} disabled={schedule.isPending}>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            aria-describedby={REVIEW_WARNING_ID}
+            disabled={schedule.isPending}
+          >
             {schedule.isPending ? "Agendando..." : "Agendar manutenção"}
           </Button>
         </>
@@ -126,6 +133,12 @@ export function MaintenanceFormDrawer({ onClose }: Readonly<MaintenanceFormDrawe
           />
           <FieldError message={errors.notes?.message} />
         </div>
+
+        <p id={REVIEW_WARNING_ID} className="text-body-sm font-medium text-warning-fg">
+          {type === "room"
+            ? "Os agendamentos desta sala no período irão para revisão."
+            : "Os agendamentos com este equipamento no período irão para revisão."}
+        </p>
       </form>
     </LuxDrawer>
   );

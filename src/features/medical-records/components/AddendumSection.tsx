@@ -52,7 +52,7 @@ export function AddendumSection({ recordId, addenda }: Readonly<AddendumSectionP
             disabled={notes.trim().length < 3 || addAddendum.isPending}
             onClick={submit}
           >
-            <Plus className="size-4" /> Adicionar adendo
+            <Plus className="size-4" /> {addAddendum.isPending ? "Adicionando..." : "Adicionar adendo"}
           </Button>
         </>
       )}

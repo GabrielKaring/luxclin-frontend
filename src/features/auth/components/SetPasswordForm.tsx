@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, errorBody, parseApiError } from "@/shared/api";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { networkMessage } from "@/shared/lib/http-error";
 import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { PASSWORD_HINT } from "@/shared/lib/password";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
@@ -29,20 +30,27 @@ export function SetPasswordForm() {
   const hydrated = useHydrated();
 
   async function onSubmit(data: NewPasswordSchema) {
-    const response = await api(
-      "/api/proxy/api/v1/auth/set-password",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          email,
-          password: data.password,
-          password_confirmation: data.confirmPassword,
-        }),
-      },
-      false,
-    );
+    let response: Response;
+
+    try {
+      response = await api(
+        "/api/proxy/api/v1/auth/set-password",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token,
+            email,
+            password: data.password,
+            password_confirmation: data.confirmPassword,
+          }),
+        },
+        false,
+      );
+    } catch (error) {
+      toast.error(networkMessage(error) ?? "Não foi possível definir a senha. Tente de novo.");
+      return;
+    }
 
     if (response.status === TOO_MANY_REQUESTS) {
       toast.error(`Muitas tentativas. ${waitSuffix(retryAfterOrDefault(response))}`);

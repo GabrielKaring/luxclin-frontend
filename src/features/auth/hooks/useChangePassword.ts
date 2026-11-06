@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { api, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { api, errorBody, parseFieldErrors } from "@/shared/api";
 
 const FALLBACK_MESSAGE = "Não foi possível alterar a senha agora. Tente novamente em instantes.";
 const CONNECTION_MESSAGE =
@@ -43,9 +43,7 @@ export function useChangePassword() {
       }
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-
-        throw new ChangePasswordError(FALLBACK_MESSAGE, parseFieldErrors(body));
+        throw new ChangePasswordError(FALLBACK_MESSAGE, parseFieldErrors(await errorBody(response)));
       }
     },
   });

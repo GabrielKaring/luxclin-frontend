@@ -1,5 +1,6 @@
 export interface XhrReply {
   status: number;
+  offline?: boolean;
   body?: string;
   headers?: Record<string, string>;
 }
@@ -40,6 +41,10 @@ export function installFakeXhr(answer: (request: { method: string; url: string }
     send(form: FormData) {
       sent.push({ method: this.method, url: this.url, form });
       const reply = answer({ method: this.method, url: this.url });
+      if (reply.offline) {
+        setTimeout(() => this.onerror?.(), 0);
+        return;
+      }
       this.status = reply.status;
       this.responseText = reply.body ?? "";
       this.headers = reply.headers ?? {};

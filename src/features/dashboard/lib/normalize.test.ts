@@ -41,7 +41,7 @@ describe("normalizeClinicDashboard", () => {
     expect(() => normalizeClinicDashboard(clinic({ inactive_resources: {} }))).toThrow("os recursos desativados");
 
     const dashboard = normalizeClinicDashboard(
-      clinic({ today: today({ comparison: { date: "2026-10-07" }, occupancy: "x", revenue: { today: "10" } }) }),
+      clinic({ today: today({ comparison: { date: "2026-10-07" }, occupancy: "x", revenue: { today: "abc" } }) }),
     );
     expect(dashboard.today).toMatchObject({ comparison: null, occupancy: null, revenue: null });
   });
@@ -61,6 +61,55 @@ describe("normalizeClinicDashboard", () => {
   });
 });
 
+describe("normalizeClinicDashboard: faturamento do dia", () => {
+  test.each([
+    ["decimal em texto", { today: "4820.00", previous: "4000.00", delta_percent: 20.5 }],
+    ["número", { today: 4820, previous: 4000, delta_percent: 20.5 }],
+  ])("lê o valor do dia e o anterior chegando como %s", (_, revenue) => {
+    const dashboard = normalizeClinicDashboard(clinic({ today: today({ revenue }) }));
+
+    expect(dashboard.today.revenue).toEqual({ today: 4820, previous: 4000, delta_percent: 20.5 });
+  });
+});
+
+describe("normalizeClinicDashboard: faltas no mês", () => {
+  const month = { period: "2026-10", procedures_completed: 40, comparison: null };
+
+  function noShowOf(noShow: unknown) {
+    return normalizeClinicDashboard(clinic({ month: { ...month, no_show: noShow } })).month.no_show;
+  }
+
+  test("lê contagem, valor e comparação com os valores em texto decimal", () => {
+    expect(
+      noShowOf({
+        count: 4,
+        amount: "320.00",
+        comparison: { period: "2026-09", count: 6, amount: "480.50", delta_percent: -33.3 },
+      }),
+    ).toEqual({
+      count: 4,
+      amount: 320,
+      comparison: { period: "2026-09", count: 6, amount: 480.5, delta_percent: -33.3 },
+    });
+  });
+
+  test("sem permissão financeira os valores nulos continuam nulos, e comparação nula continua nula", () => {
+    expect(noShowOf({ count: 2, amount: null, comparison: null })).toEqual({ count: 2, amount: null, comparison: null });
+    expect(
+      noShowOf({ count: 2, amount: null, comparison: { period: "2026-09", count: 1, amount: null, delta_percent: 100 } })
+        ?.comparison,
+    ).toEqual({ period: "2026-09", count: 1, amount: null, delta_percent: 100 });
+  });
+
+  test.each([
+    ["ausente", undefined],
+    ["fora de objeto", "4"],
+    ["com contagem inválida", { count: "4", amount: "10.00", comparison: null }],
+  ])("bloco %s vira null sem derrubar o painel", (_, noShow) => {
+    expect(noShowOf(noShow)).toBeNull();
+  });
+});
+
 describe("normalizeProfessionalDashboard", () => {
   const month = { period: "2026-10", procedures_completed: 4 };
 
@@ -73,5 +122,16 @@ describe("normalizeProfessionalDashboard", () => {
     const dashboard = normalizeProfessionalDashboard({ today: today(overrides), month });
 
     expect(dashboard.today.commission_amount).toBe(expected);
+  });
+
+  test.each([
+    ["decimal em texto vira número", { commission_amount: "1250.00" }, 1250],
+    ["zero continua zero", { commission_amount: "0.00" }, 0],
+    ["null continua null", { commission_amount: null }, null],
+    ["ausente vira null", {}, null],
+  ])("a comissão do mês: %s", (_, overrides, expected) => {
+    const dashboard = normalizeProfessionalDashboard({ today: today(), month: { ...month, ...overrides } });
+
+    expect(dashboard.month.commission_amount).toBe(expected);
   });
 });

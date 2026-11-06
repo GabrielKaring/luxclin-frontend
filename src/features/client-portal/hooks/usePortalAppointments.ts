@@ -13,7 +13,7 @@ import { httpLoadError } from "@/shared/lib/http-error";
 import { PORTAL_APPOINTMENTS_KEY } from "@/shared/lib/queryKeys";
 import type { PortalAppointment } from "@/shared/types/portalAppointment";
 import { normalizePortalAppointment, type ApiPortalAppointment } from "../lib/appointments";
-import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "../lib/unavailable";
+import { isPortalUnavailable, PORTAL_UNAVAILABLE_MESSAGE } from "@/shared/lib/portal-unavailable";
 
 export type PortalAppointmentScope = "upcoming" | "past";
 

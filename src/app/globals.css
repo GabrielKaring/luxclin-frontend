@@ -335,12 +335,17 @@
   animation: lux-rise var(--dur-fast) var(--ease-lux) both;
 }
 
+[data-slot="route-content"] {
+  animation: lux-rise var(--dur-fast) var(--ease-lux) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot="sheet-content"][data-state],
   [data-slot="overlay"][data-state],
   [data-slot="dialog-content"][data-state],
   [data-slot="select-content"][data-state],
-  [data-slot="tabs-content"][data-state="active"] {
+  [data-slot="tabs-content"][data-state="active"],
+  [data-slot="route-content"] {
     animation-duration: 1ms;
   }
 }
@@ -456,5 +461,22 @@
     justify-content: center;
     min-width: calc(var(--spacing) * 11);
     min-height: calc(var(--spacing) * 11);
+  }
+}
+
+@media (max-height: 567px) {
+  .driver-popover.lux-tour {
+    padding: calc(var(--spacing) * 4);
+    max-width: min(calc(var(--spacing) * 64), calc(100vw - var(--spacing) * 5));
+  }
+
+  .driver-popover.lux-tour .driver-popover-description {
+    max-height: 4.5lh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .driver-popover.lux-tour .driver-popover-footer {
+    margin-top: calc(var(--spacing) * 3);
   }
 }

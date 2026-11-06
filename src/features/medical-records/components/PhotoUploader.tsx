@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { accessDenialCode } from "@/shared/lib/billing/access-denial";
+import { errorCode } from "@/shared/lib/http-error";
 import { Button, LuxFileDropzone } from "@/shared/ui";
 import type { PhotoType, RecordPhoto } from "@/shared/types/medicalRecord";
 import { useUploadPhotos } from "../hooks/useMedicalRecords";
-import { PhotoUploadError } from "../lib/errors";
+import { PhotoUploadError, RECORD_SAVE_FAILED_MESSAGE } from "../lib/errors";
 import { PHOTO_TYPE_LABELS } from "../lib/photoLabels";
 import { preparePhotos, type RejectedPhoto } from "../lib/preparePhotos";
 import { PreviewPhotoGrid, SavedPhotoGrid, type SavedPhotoSize } from "./PhotoThumbnailGrid";
@@ -48,6 +51,15 @@ export function PhotoUploader({
   const [rejected, setRejected] = useState<RejectedPhoto[]>([]);
   const [photoErrors, setPhotoErrors] = useState<ReadonlyMap<File, string>>(new Map());
   const upload = useUploadPhotos();
+  const showError = useMutationErrorToast();
+
+  function fail(cause: unknown, fallback: string) {
+    if (cause instanceof Error && accessDenialCode(errorCode(cause))) {
+      showError(cause);
+      return;
+    }
+    setError(cause instanceof Error ? cause.message : fallback);
+  }
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
@@ -83,7 +95,7 @@ export function PhotoUploader({
     try {
       return await resolveRecordId();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Erro ao salvar o prontuário.");
+      fail(cause, RECORD_SAVE_FAILED_MESSAGE);
       return null;
     }
   }
@@ -107,7 +119,7 @@ export function PhotoUploader({
       {
         onSuccess: () => setFiles((current) => current.filter((file) => !batch.includes(file))),
         onError: (uploadError) => {
-          setError(uploadError.message);
+          fail(uploadError, uploadError.message);
           if (uploadError instanceof PhotoUploadError) {
             setPhotoErrors(
               new Map([...uploadError.photoErrors].map(([index, message]) => [batch[index], message] as const)),

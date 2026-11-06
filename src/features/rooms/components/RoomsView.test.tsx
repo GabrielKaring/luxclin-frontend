@@ -18,22 +18,34 @@ const EMPTY = { data: [], meta: { current_page: 1, last_page: 1, per_page: 15, t
 const IMPERATIVE_TITLE = /^(?!Nenhum|A clínica ainda não tem)/;
 const FORBIDDEN = { status: 403, body: { code: "FORBIDDEN", message: "Proibido" } };
 
+const DENIED_NOTICE = /Seu perfil não tem acesso às salas e aos equipamentos da clínica/;
+const NOT_FOUND = { status: 404, body: { code: "NOT_FOUND" } };
+
 const LISTS = {
   rooms: "/api/proxy/api/v1/rooms?",
   equipment: "/api/proxy/api/v1/equipment?",
   maintenance: "/api/proxy/api/v1/maintenance-windows?",
+  roomOccupancy: "/api/proxy/api/v1/rooms/occupancy",
+  equipmentOccupancy: "/api/proxy/api/v1/equipment/occupancy",
 } as const;
 
 type ListName = keyof typeof LISTS;
 
-function serve(overrides: Partial<Record<ListName, Omit<FakeRoute, "path">>> = {}) {
+const DEFAULT_RESPONSE: Record<ListName, Omit<FakeRoute, "path">> = {
+  rooms: { body: EMPTY },
+  equipment: { body: EMPTY },
+  maintenance: { body: EMPTY },
+  roomOccupancy: NOT_FOUND,
+  equipmentOccupancy: NOT_FOUND,
+};
+
+function serve(overrides: Partial<Record<ListName, Omit<FakeRoute, "path">>> = {}, first: FakeRoute[] = []) {
   return mockFetch([
-    { path: "/api/proxy/api/v1/rooms/occupancy", status: 404, body: { code: "NOT_FOUND" } },
-    { path: "/api/proxy/api/v1/equipment/occupancy", status: 404, body: { code: "NOT_FOUND" } },
-    { path: "/api/proxy/api/v1/equipment/lookup", status: 404, body: { code: "NOT_FOUND" } },
+    ...first,
+    { path: "/api/proxy/api/v1/equipment/lookup", ...NOT_FOUND },
     ...(Object.keys(LISTS) as ListName[]).map((name) => ({
       path: LISTS[name],
-      body: EMPTY,
+      ...DEFAULT_RESPONSE[name],
       ...overrides[name],
     })),
   ]);
@@ -42,6 +54,42 @@ function serve(overrides: Partial<Record<ListName, Omit<FakeRoute, "path">>> = {
 function callsTo(calls: FetchCall[], name: ListName) {
   return calls.filter((call) => call.url.includes(LISTS[name])).length;
 }
+
+function callsMatching(calls: FetchCall[], fragment: string) {
+  return calls.filter((call) => call.url.includes(fragment)).length;
+}
+
+function expectWholePageDenied() {
+  expect(screen.getByRole("heading", { level: 1, name: "Salas e equipamentos" })).toBeInTheDocument();
+  expect(screen.getByText(DENIED_NOTICE)).toBeInTheDocument();
+  expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+  expect(screen.queryByText(/O servidor não respondeu/)).not.toBeInTheDocument();
+}
+
+const FIRST_PAGE_OF_TWO = { current_page: 1, last_page: 2, per_page: 15, total: 16 };
+
+const ONE_ROOM_PAGE = {
+  data: [{ id: "r1", name: "Sala Rosa", capacity: 1, is_active: true, created_at: "2026-10-01T10:00:00Z" }],
+  meta: FIRST_PAGE_OF_TWO,
+};
+
+const ONE_EQUIPMENT_PAGE = {
+  data: [
+    {
+      id: "e1",
+      name: "Laser Lavieen",
+      model: null,
+      serial_number: null,
+      is_active: true,
+      room_id: null,
+      room: null,
+      sessions_count: 0,
+      created_at: "2026-10-01T10:00:00Z",
+    },
+  ],
+  meta: FIRST_PAGE_OF_TWO,
+};
 
 function renderView(tab: string | null, permissions: string[]) {
   currentTab = tab;
@@ -54,31 +102,79 @@ function renderView(tab: string | null, permissions: string[]) {
 }
 
 describe("RoomsView, acesso", () => {
-  it.each<ListName>(["rooms", "equipment"])(
-    "403 na lista %s troca a página pelo aviso de falta de permissão, sem nenhum botão, e não repete a chamada",
-    async (denied) => {
+  it.each<{ denied: ListName; tab: string | null }>([
+    { denied: "rooms", tab: null },
+    { denied: "equipment", tab: null },
+    { denied: "maintenance", tab: "maintenance" },
+    { denied: "roomOccupancy", tab: null },
+    { denied: "equipmentOccupancy", tab: "equipment" },
+  ])(
+    "403 na leitura $denied troca a página inteira pelo aviso de falta de permissão, sem abas nem botões, e não repete a chamada",
+    async ({ denied, tab }) => {
       const calls = serve({ [denied]: FORBIDDEN });
-      renderView(null, [MANAGE]);
+      renderView(tab, [MANAGE]);
 
       expect(await screen.findByText("Sem permissão de acesso")).toBeInTheDocument();
-      expect(screen.getByText(/Seu perfil não tem acesso às salas e aos equipamentos da clínica/)).toBeInTheDocument();
-      expect(screen.queryAllByRole("button")).toHaveLength(0);
-      expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+      expectWholePageDenied();
       expect(callsTo(calls, denied)).toBe(1);
     },
   );
 
-  it("403 na lista de manutenções mostra o aviso de falta de permissão no lugar da nova tentativa, sem repetir a chamada", async () => {
-    const calls = serve({ maintenance: FORBIDDEN });
-    renderView("maintenance", [MANAGE]);
+  it.each([
+    { name: "Salas", tab: null, firstPage: ONE_ROOM_PAGE, list: "/api/proxy/api/v1/rooms?" },
+    { name: "Equipamentos", tab: "equipment", firstPage: ONE_EQUIPMENT_PAGE, list: "/api/proxy/api/v1/equipment?" },
+  ])(
+    "na aba $name, 403 ao buscar com a tela já carregada troca a página inteira pelo aviso de falta de permissão, com uma chamada só",
+    async ({ tab, firstPage, list }) => {
+      const deniedSearch = `${list}page=1&search=Laser`;
+      const calls = serve({}, [
+        { path: deniedSearch, ...FORBIDDEN },
+        { path: list, body: firstPage },
+      ]);
+      renderView(tab, [MANAGE]);
+      await screen.findByRole("navigation", { name: "Paginação" });
 
-    expect(await screen.findByText("Sem permissão de acesso")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Não foi possível carregar as manutenções")).not.toBeInTheDocument();
-    expect(callsTo(calls, "maintenance")).toBe(1);
+      await userEvent.type(screen.getByPlaceholderText("Buscar por nome..."), "Laser");
+
+      expect(await screen.findByText(DENIED_NOTICE, undefined, { timeout: 3000 })).toBeInTheDocument();
+      expectWholePageDenied();
+      expect(callsMatching(calls, deniedSearch)).toBe(1);
+    },
+  );
+
+  it.each([
+    { name: "Salas", tab: null, firstPage: ONE_ROOM_PAGE, list: "/api/proxy/api/v1/rooms?" },
+    { name: "Equipamentos", tab: "equipment", firstPage: ONE_EQUIPMENT_PAGE, list: "/api/proxy/api/v1/equipment?" },
+  ])(
+    "na aba $name, 403 ao ir para a página 2 troca a página inteira pelo aviso de falta de permissão, com uma chamada só",
+    async ({ tab, firstPage, list }) => {
+      const deniedPage = `${list}page=2`;
+      const calls = serve({}, [
+        { path: deniedPage, ...FORBIDDEN },
+        { path: list, body: firstPage },
+      ]);
+      renderView(tab, [MANAGE]);
+
+      await userEvent.click(await screen.findByRole("button", { name: "Próxima página" }));
+
+      expect(await screen.findByText(DENIED_NOTICE)).toBeInTheDocument();
+      expectWholePageDenied();
+      expect(callsMatching(calls, deniedPage)).toBe(1);
+    },
+  );
+
+  it("500 na ocupação de salas e de equipamentos mantém a tela com as abas e a ocupação indisponível, sem o aviso de falta de permissão", async () => {
+    const SERVER_ERROR = { status: 500, body: { message: "erro" } };
+    serve({ equipment: { body: ONE_EQUIPMENT_PAGE }, roomOccupancy: SERVER_ERROR, equipmentOccupancy: SERVER_ERROR });
+    renderView("equipment", [MANAGE]);
+
+    const summary = await screen.findByText("Ocupação dos equipamentos hoje", undefined, { timeout: 4000 });
+    expect(summary.parentElement).toHaveTextContent("Indisponível");
+    expect(screen.getByRole("tab", { name: /^Equipamentos/ })).toBeInTheDocument();
+    expect(screen.queryByText("Sem permissão de acesso")).not.toBeInTheDocument();
   });
 
-  it("403 de clínica bloqueada na lista de manutenções mostra o bloqueio, não a falta de permissão", async () => {
+  it("403 de clínica bloqueada na lista de manutenções troca a página inteira pelo bloqueio, não pela falta de permissão", async () => {
     serve({
       maintenance: {
         status: 403,
@@ -89,6 +185,7 @@ describe("RoomsView, acesso", () => {
 
     expect(await screen.findByText("O acesso da clínica está bloqueado")).toBeInTheDocument();
     expect(screen.queryByText("Sem permissão de acesso")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -116,6 +213,35 @@ describe("RoomsView, acesso", () => {
       }
     },
   );
+});
+
+describe("RoomsView, ocupação das salas", () => {
+  it("enquanto a ocupação carrega, os indicadores e o cartão da sala mostram carregamento, não um valor", async () => {
+    serve({ rooms: { body: ONE_ROOM_PAGE } });
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes(LISTS.roomOccupancy) ? new Promise<Response>(() => {}) : answered(input, init),
+    ) as typeof fetch;
+    renderView(null, [MANAGE]);
+
+    await screen.findByRole("heading", { level: 3, name: "Sala Rosa" });
+
+    expect(screen.getByText("Carregando os indicadores das salas")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Carregando ocupação" })).toBeInTheDocument();
+    expect(screen.queryByText("Ocupação indisponível")).not.toBeInTheDocument();
+  });
+
+  it("500 na ocupação avisa nos indicadores com tentar de novo e marca a ocupação da sala como indisponível", async () => {
+    serve({ rooms: { body: ONE_ROOM_PAGE }, roomOccupancy: { status: 500, body: { message: "erro" } } });
+    renderView(null, [MANAGE]);
+
+    expect(
+      await screen.findByText("Não foi possível carregar os indicadores das salas.", undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+    expect(screen.getByText("Ocupação indisponível")).toBeInTheDocument();
+    expect(screen.queryByText("Carregando os indicadores das salas")).not.toBeInTheDocument();
+  });
 });
 
 describe("RoomsView, lista vazia", () => {

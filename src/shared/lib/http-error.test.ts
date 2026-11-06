@@ -1,6 +1,7 @@
 /** @jest-environment node */
 
 import { jsonResponse } from "../../../tests/support/fetch";
+import { NetworkError } from "@/shared/api/client";
 import {
   accessRestriction,
   failureMessage,
@@ -53,6 +54,7 @@ describe("retentativa", () => {
     ["outro 4xx não repete", new HttpLoadError(422, "x"), false, false],
     ["resposta ilegível nunca repete", new PayloadError("x"), false, false],
     ["erro desconhecido, como falha de rede, sempre repete", new TypeError("Failed to fetch"), true, true],
+    ["erro de rede do cliente da API sempre repete", new NetworkError(new TypeError("Failed to fetch")), true, true],
   ])("%s", (_regra, error, user, auto) => {
     expect(isUserRetryable(error)).toBe(user);
     expect(isAutoRetryable(error)).toBe(auto);

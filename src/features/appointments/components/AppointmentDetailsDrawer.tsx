@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, User, DoorOpen, Stethoscope } from "lucide-react";
+import { Clock, User, DoorOpen, Mail, Stethoscope } from "lucide-react";
 import { LuxConfirmDialog, LuxConflictBanner, LuxDrawer, LuxStatusBadge, Label, Separator } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
 import { isOpen } from "@/shared/lib/appointments/eligibility";
 import { canConfirmPresence, canMarkNoShow } from "../lib/eligibility";
+import { reminderLabel } from "../lib/reminder";
 import { useCheckInAppointment } from "@/shared/hooks/useCheckInAppointment";
 import {
   useCancelAppointment,
@@ -133,25 +134,27 @@ export function AppointmentDetailsDrawer({
       subtitle={formatRange(appointment, timeZone)}
       footerGrid
       footer={
-        <AppointmentDetailsActions
-          status={appointment.status}
-          sessionHref={showSession ? sessionHref : undefined}
-          showCheckIn={showCheckIn}
-          showEdit={showEdit}
-          showConfirm={showConfirm}
-          showReschedule={showReschedule}
-          showCancel={showCancel}
-          showNoShow={showNoShow}
-          confirming={confirm.isPending}
-          checkingIn={checkIn.isPending}
-          onEdit={() => onEdit?.(appointment)}
-          onConfirm={handleConfirm}
-          onReschedule={() => onReschedule?.(appointment)}
-          onCheckIn={handleCheckIn}
-          onNoShow={() => setMarkingNoShow(true)}
-          onCancel={() => setCancelling(true)}
-          onClose={() => onOpenChange(false)}
-        />
+        !cancelling && (
+          <AppointmentDetailsActions
+            status={appointment.status}
+            sessionHref={showSession ? sessionHref : undefined}
+            showCheckIn={showCheckIn}
+            showEdit={showEdit}
+            showConfirm={showConfirm}
+            showReschedule={showReschedule}
+            showCancel={showCancel}
+            showNoShow={showNoShow}
+            confirming={confirm.isPending}
+            checkingIn={checkIn.isPending}
+            onEdit={() => onEdit?.(appointment)}
+            onConfirm={handleConfirm}
+            onReschedule={() => onReschedule?.(appointment)}
+            onCheckIn={handleCheckIn}
+            onNoShow={() => setMarkingNoShow(true)}
+            onCancel={() => setCancelling(true)}
+            onClose={() => onOpenChange(false)}
+          />
+        )
       }
     >
       <div className="flex items-center gap-2">
@@ -170,6 +173,7 @@ export function AppointmentDetailsDrawer({
         <AppointmentDetailRow icon={<Stethoscope className="size-4" />} label="Procedimento" value={appointment.procedure_name} />
         <AppointmentDetailRow icon={<User className="size-4" />} label="Profissional" value={appointment.professional_name} />
         <AppointmentDetailRow icon={<DoorOpen className="size-4" />} label="Sala" value={appointment.room_name} />
+        {appointment.reminder && <AppointmentDetailRow icon={<Mail className="size-4" />} label="Lembrete" value={reminderLabel(appointment.reminder, timeZone)} />}
       </dl>
 
       {appointment.notes && (

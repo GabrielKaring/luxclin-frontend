@@ -32,6 +32,7 @@ export function appointment(overrides: Partial<Appointment> = {}): Appointment {
     scheduled_at: "2026-10-08T13:00:00Z",
     duration_minutes: 30,
     status: "scheduled",
+    reminder: null,
     created_at: "2026-10-01T10:00:00Z",
     updated_at: "2026-10-01T10:00:00Z",
     ...overrides,

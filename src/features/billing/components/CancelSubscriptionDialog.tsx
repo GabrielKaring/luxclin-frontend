@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useIsMutating } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
@@ -121,8 +122,10 @@ export function CancelSubscriptionDialog({
   onOpenChange,
   periodEnd,
 }: Readonly<CancelSubscriptionDialogProps>) {
+  const pending = useIsMutating({ mutationKey: ["billing-subscription", "cancel"] }) > 0;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Cancelar assinatura</DialogTitle>

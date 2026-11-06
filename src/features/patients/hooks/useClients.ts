@@ -3,14 +3,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api, errorBody, parseApiError } from "@/shared/api";
+import { api, fieldSaveError, NetworkError, parseApiError, showFieldSaveErrors } from "@/shared/api";
+import { useFieldSaveErrorToast } from "@/shared/hooks/useFieldSaveErrorToast";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { onlyDigits } from "@/shared/lib/cpf";
+import { HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
 import { CONFLICT } from "@/shared/lib/http-status";
 import { CLIENT_KEY } from "@/shared/lib/queryKeys";
 import type { Client, PaginatedClients } from "@/shared/types/client";
-import type { ClientSchema } from "../schemas";
+import { isMinor, type ClientSchema } from "../schemas";
 
 function toPayload(data: ClientSchema) {
+  const minor = isMinor(data.birth_date);
   return {
     full_name: data.full_name,
     cpf: onlyDigits(data.cpf),
@@ -19,18 +23,46 @@ function toPayload(data: ClientSchema) {
     email: data.email || null,
     gender: data.gender,
     notes: data.notes || null,
-    guardian_name: data.guardian_name || null,
-    guardian_cpf: data.guardian_cpf ? onlyDigits(data.guardian_cpf) : null,
+    guardian_name: minor && data.guardian_name ? data.guardian_name : null,
+    guardian_cpf: minor && data.guardian_cpf ? onlyDigits(data.guardian_cpf) : null,
     is_vip: data.is_vip,
   };
 }
 
-async function extractError(response: Response, fallback: string): Promise<string> {
-  const body = await response.json().catch(() => ({}));
-  if (body?.code === "RESOURCE_CONFLICT") {
-    return body.message ?? "Já existe um paciente com este CPF.";
-  }
-  return parseApiError(body, fallback);
+function saveError(response: Response, fallback: string): Promise<HttpLoadError> {
+  return httpLoadError(response, (body) => {
+    if (body.code === "RESOURCE_CONFLICT") {
+      return body.message?.trim() ? body.message : "Já existe um paciente com este CPF.";
+    }
+    return parseApiError(body, fallback);
+  });
+}
+
+const CLIENT_SERVER_FIELDS = [
+  "full_name",
+  "cpf",
+  "birth_date",
+  "phone",
+  "email",
+  "gender",
+  "notes",
+  "guardian_name",
+  "guardian_cpf",
+] as const;
+
+type ClientServerField = (typeof CLIENT_SERVER_FIELDS)[number];
+
+export function showClientFieldErrors(
+  error: unknown,
+  setError: (field: ClientServerField, error: { message: string }) => void,
+) {
+  showFieldSaveErrors(error, CLIENT_SERVER_FIELDS, setError);
+}
+
+function clientSaveError(response: Response, fallback: string) {
+  return fieldSaveError(response, CLIENT_SERVER_FIELDS, {
+    fallback: response.status === CONFLICT ? "Já existe um paciente com este CPF." : fallback,
+  });
 }
 
 export function useClients(search: string, active: boolean | null, page = 1) {
@@ -54,6 +86,7 @@ export function useClients(search: string, active: boolean | null, page = 1) {
 
 export function useCreateClient() {
   const queryClient = useQueryClient();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: ClientSchema) => {
@@ -63,7 +96,7 @@ export function useCreateClient() {
         body: JSON.stringify(toPayload(data)),
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao cadastrar paciente."));
+        throw await clientSaveError(response, "Erro ao cadastrar paciente.");
       }
       return response.json();
     },
@@ -71,12 +104,13 @@ export function useCreateClient() {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       toast.success("Paciente cadastrado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: notifyFieldSaveError,
   });
 }
 
 export function useUpdateClient(id: string) {
   const queryClient = useQueryClient();
+  const notifyFieldSaveError = useFieldSaveErrorToast();
 
   return useMutation({
     mutationFn: async (data: ClientSchema) => {
@@ -86,7 +120,7 @@ export function useUpdateClient(id: string) {
         body: JSON.stringify(toPayload(data)),
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao salvar alterações."));
+        throw await clientSaveError(response, "Erro ao salvar alterações.");
       }
       return response.json();
     },
@@ -95,12 +129,13 @@ export function useUpdateClient(id: string) {
       queryClient.invalidateQueries({ queryKey: [CLIENT_KEY, id] });
       toast.success("Alterações salvas com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: notifyFieldSaveError,
   });
 }
 
 export function useDeactivateClient() {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -108,7 +143,7 @@ export function useDeactivateClient() {
         method: "DELETE",
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao inativar paciente."));
+        throw await saveError(response, "Erro ao inativar paciente.");
       }
     },
     onSuccess: (_data, id) => {
@@ -116,29 +151,29 @@ export function useDeactivateClient() {
       queryClient.invalidateQueries({ queryKey: [CLIENT_KEY, id] });
       toast.success("Paciente inativado com sucesso.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 const DELETE_CLIENT_FALLBACK = "Não foi possível excluir o paciente.";
 
-async function deleteClientError(response: Response): Promise<Error> {
-  if (response.status === CONFLICT) {
-    return new Error(parseApiError(await errorBody(response), DELETE_CLIENT_FALLBACK));
-  }
-
-  return new Error(DELETE_CLIENT_FALLBACK);
+function deleteClientError(response: Response): Promise<HttpLoadError> {
+  return httpLoadError(response, (body) =>
+    response.status === CONFLICT ? parseApiError(body, DELETE_CLIENT_FALLBACK) : DELETE_CLIENT_FALLBACK,
+  );
 }
 
 export function useDeleteClient() {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const showError = useMutationErrorToast();
 
   return useMutation<void, Error, Client>({
     mutationFn: async (client) => {
       const response = await api(`/api/proxy/api/v1/clients/${client.id}/account`, {
         method: "DELETE",
-      }).catch(() => {
+      }).catch((cause: unknown) => {
+        if (cause instanceof NetworkError) throw cause;
         throw new Error(DELETE_CLIENT_FALLBACK);
       });
       if (!response.ok) throw await deleteClientError(response);
@@ -149,6 +184,6 @@ export function useDeleteClient() {
       queryClient.removeQueries({ queryKey: [CLIENT_KEY, client.id] });
       queryClient.invalidateQueries({ queryKey: ["clients"] });
     },
-    onError: (err) => toast.error(err.message),
+    onError: showError,
   });
 }

@@ -1,20 +1,23 @@
 "use client";
 
-import { LuxBadge } from "@/shared/ui";
-import type { RoomOccupancyEntry } from "@/shared/types/room";
+import { LuxBadge, LuxSkeleton } from "@/shared/ui";
+import type { RoomOccupancyState } from "../lib/occupancy";
 
 interface RoomStatusBadgeProps {
-  occupancy: RoomOccupancyEntry | undefined;
+  state: RoomOccupancyState;
 }
 
-export function RoomStatusBadge({ occupancy }: Readonly<RoomStatusBadgeProps>) {
-  if (occupancy === undefined) return null;
+export function RoomStatusBadge({ state }: Readonly<RoomStatusBadgeProps>) {
+  if (state.kind === "loading") return <LuxSkeleton className="h-5 w-14 rounded-pill" />;
+  if (state.kind === "error" || state.entry === undefined) return null;
 
-  if (occupancy.maintenance !== null) {
+  const { entry } = state;
+
+  if (entry.maintenance !== null) {
     return <LuxBadge variant="warning">Manutenção</LuxBadge>;
   }
 
-  if (occupancy.in_use !== null) {
+  if (entry.in_use !== null) {
     return <LuxBadge variant="danger">Em uso</LuxBadge>;
   }
 

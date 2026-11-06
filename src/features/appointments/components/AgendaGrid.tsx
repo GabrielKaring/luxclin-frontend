@@ -5,15 +5,15 @@ import { cn } from "@/shared/lib/utils";
 import {
   CARD_FRAME,
   LuxAppointmentBlock,
-  LuxAppointmentCard,
   LuxEmptyState,
 } from "@/shared/ui";
 import type { Appointment } from "@/shared/types/appointment";
-import { needsReview } from "@/shared/lib/appointments/eligibility";
+import { needsReview, reminderNotSent } from "@/shared/lib/appointments/eligibility";
 import { agendaTimeline, blockDensity, type PlacedAppointment } from "../lib/timeline";
 import { nowPosition } from "../lib/now";
 import { useAgendaNow } from "../hooks/useAgendaNow";
 import { AgendaHourCell, AgendaHourLabel, hourRows } from "./AgendaHourCell";
+import { AgendaListCard } from "./AgendaListCard";
 import { ConfirmPresenceButton } from "./ConfirmPresenceButton";
 import { formatTime } from "@/shared/lib/datetime";
 import { useClinicSettings } from "@/shared/hooks/useClinicSettings";
@@ -74,6 +74,7 @@ export function AgendaGrid({
         service={a.procedure_name}
         status={a.status}
         inReview={needsReview(a)}
+        reminderNotSent={reminderNotSent(a)}
         density={blockDensity(height)}
         onClick={() => onSelectAppointment(a)}
         action={
@@ -89,9 +90,9 @@ export function AgendaGrid({
 
   return (
     <>
-      <div className={cn(CARD_FRAME, "hidden overflow-x-auto lg:block")}>
+      <div className={cn(CARD_FRAME, "hidden lg:block")}>
         <div
-          className="grid min-w-180"
+          className="grid"
           style={{
             gridTemplateColumns: `72px repeat(${professionals.length}, minmax(0, 1fr))`,
             gridTemplateRows: hourRows(timeline.hours.length),
@@ -152,24 +153,12 @@ export function AgendaGrid({
           [...appointments]
             .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
             .map((a) => (
-              <LuxAppointmentCard
+              <AgendaListCard
                 key={a.id}
-                time={formatTime(a.scheduled_at, timeZone)}
-                duration={`${a.duration_minutes}min`}
-                patient={a.patient_name ?? "Paciente"}
-                service={a.procedure_name ?? ""}
-                professional={a.professional_name}
-                room={a.room_name}
-                status={a.status}
-                inReview={needsReview(a)}
-                onClick={() => onSelectAppointment(a)}
-                action={
-                  <ConfirmPresenceButton
-                    appointment={a}
-                    onConfirm={onConfirmPresence}
-                    confirmingIds={confirmingIds}
-                  />
-                }
+                appointment={a}
+                onSelect={onSelectAppointment}
+                onConfirmPresence={onConfirmPresence}
+                confirmingIds={confirmingIds}
               />
             ))
         )}

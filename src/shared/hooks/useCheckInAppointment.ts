@@ -5,17 +5,15 @@ import { toast } from "sonner";
 import { api } from "@/shared/api";
 import { AGENDA_KEY, CLIENT_APPOINTMENTS_KEY, CLIENT_SUMMARY_KEY } from "@/shared/lib/queryKeys";
 import { throwAppointmentError } from "@/shared/lib/appointments/errors";
+import { useMutationErrorToast } from "./useMutationErrorToast";
 
 interface CheckInOptions {
   onError?: (error: Error) => void;
 }
 
-function notifyFailure(error: Error) {
-  toast.error(error.message);
-}
-
-export function useCheckInAppointment({ onError = notifyFailure }: Readonly<CheckInOptions> = {}) {
+export function useCheckInAppointment({ onError }: Readonly<CheckInOptions> = {}) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -31,6 +29,6 @@ export function useCheckInAppointment({ onError = notifyFailure }: Readonly<Chec
       queryClient.invalidateQueries({ queryKey: [CLIENT_SUMMARY_KEY] });
       toast.success("Atendimento iniciado.");
     },
-    onError,
+    onError: onError ?? showError,
   });
 }

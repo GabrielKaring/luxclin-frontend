@@ -225,7 +225,7 @@ describe("passo da clínica com CNPJ já cadastrado", () => {
     expect(sent).toEqual([]);
   });
 
-  it("anuncia como alerta a mensagem do servidor quando a falha não aponta campo", async () => {
+  it("erro do servidor anuncia como alerta o texto genérico, sem a mensagem dele", async () => {
     serveSaveClinic(500, { code: "INTERNAL_ERROR", message: "Erro interno no servidor." });
     const user = userEvent.setup();
     renderWithProviders(<ClinicStep cnpj="12345678000195" />);
@@ -233,7 +233,7 @@ describe("passo da clínica com CNPJ já cadastrado", () => {
     await fillAllButDocument(user);
     await user.click(screen.getByRole("button", { name: "Continuar" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Erro interno no servidor.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível salvar. Tente de novo.");
     expect(refresh).not.toHaveBeenCalled();
   });
 });

@@ -16,8 +16,8 @@ const propensity: FakeRoute = {
       missing_age: false,
       below_minimum_age: false,
       feature_date: "2026-09-27",
-      feature_version: "v2",
-      model_version: "m1",
+      feature_version: "v3",
+      model_version: "age-band-popularity-0.1.0",
       low_confidence: false,
       recommendations: [
         {
@@ -57,8 +57,8 @@ function nextProcedure(overrides: Record<string, unknown> = {}): FakeRoute {
       data: {
         client_id: CLIENT_ID,
         feature_date: "2026-09-27",
-        feature_version: "v2",
-        model_version: "next-procedure-0.1.0",
+        feature_version: "v3",
+        model_version: "age-band-sequence-0.3.0",
         age_band: "25-34",
         missing_age: false,
         below_minimum_age: false,
@@ -193,4 +193,17 @@ describe("bloco de próximos procedimentos no modo cliente", () => {
 
     await waitFor(() => expect(nextProcedureCalls(calls)).toBeGreaterThan(before));
   }, 15000);
+});
+
+describe("confirmação do paciente no modo cliente sem permissão", () => {
+  it("um 403 na busca do paciente mostra o acesso negado, sem Tentar novamente e sem as recomendações", async () => {
+    const calls = renderPanel(
+      [nextProcedure(), { path: `/api/v1/clients/${CLIENT_ID}`, status: 403, body: { error: true, code: "FORBIDDEN", message: "Acesso negado." } }],
+      { id: CLIENT_ID, name: null },
+    );
+
+    expect(await screen.findByText("Você não tem acesso a esta área.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /tentar novamente/i })).not.toBeInTheDocument();
+    expect(nextProcedureCalls(calls)).toBe(0);
+  });
 });

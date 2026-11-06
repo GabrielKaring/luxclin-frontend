@@ -1,26 +1,79 @@
 "use client";
 
-import { LuxStatCard } from "@/shared/ui";
+import { failureMessage, isUserRetryable } from "@/shared/lib/http-error";
+import { cn } from "@/shared/lib/utils";
+import {
+  LuxBlockSkeleton,
+  LuxRefreshFailed,
+  LuxRetryButton,
+  LuxStatCard,
+  LuxStatCardSkeleton,
+} from "@/shared/ui";
 import type { RoomOccupancyToday } from "@/shared/types/room";
 
-interface RoomsIndicatorsProps {
-  occupancy: RoomOccupancyToday | undefined;
-  activeEquipment: number | undefined;
-  totalEquipment: number | undefined;
+const GRID = "grid gap-4 md:grid-cols-2 lg:grid-cols-4";
+const CARDS = [0, 1, 2, 3];
+
+interface OccupancyQuery {
+  data: RoomOccupancyToday | undefined;
+  error: unknown;
+  isError: boolean;
+  isFetching: boolean;
+  refetch: () => unknown;
 }
 
-export function RoomsIndicators({
-  occupancy,
-  activeEquipment,
-  totalEquipment,
-}: Readonly<RoomsIndicatorsProps>) {
-  if (occupancy === undefined) return null;
+interface EquipmentCount {
+  active: number | undefined;
+  total: number | undefined;
+  failed: boolean;
+}
 
-  const rooms = occupancy.rooms;
+interface RoomsIndicatorsProps {
+  occupancy: OccupancyQuery;
+  equipment: EquipmentCount;
+}
+
+function equipmentValue({ active, total, failed }: EquipmentCount): React.ReactNode {
+  if (active !== undefined && total !== undefined) return `${active} de ${total}`;
+  if (failed) return "Indisponível";
+
+  return <LuxBlockSkeleton label="Carregando" className="h-7 w-20" />;
+}
+
+export function RoomsIndicators({ occupancy, equipment }: Readonly<RoomsIndicatorsProps>) {
+  const { data, error, isError, isFetching, refetch } = occupancy;
+
+  if (!data && isError) {
+    return (
+      <LuxRefreshFailed
+        failed
+        message="Não foi possível carregar os indicadores das salas."
+        detail={failureMessage(error)}
+        action={
+          isUserRetryable(error) ? (
+            <LuxRetryButton size="sm" isFetching={isFetching} onRetry={refetch} />
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  if (!data) {
+    return (
+      <output className={cn("block", GRID)}>
+        <span className="sr-only">Carregando os indicadores das salas</span>
+        {CARDS.map((card) => (
+          <LuxStatCardSkeleton key={card} />
+        ))}
+      </output>
+    );
+  }
+
+  const { rooms } = data;
   const free = rooms.filter((room) => room.in_use === null && room.maintenance === null).length;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className={GRID}>
       <LuxStatCard
         label="Salas disponíveis"
         value={`${free} de ${rooms.length}`}
@@ -28,20 +81,13 @@ export function RoomsIndicators({
       />
       <LuxStatCard
         label="Ocupação hoje"
-        value={occupancy.rate === null ? "—" : `${occupancy.rate}%`}
-        sub={occupancy.rate === null ? "Fechada hoje" : "do expediente"}
+        value={data.rate === null ? "—" : `${data.rate}%`}
+        sub={data.rate === null ? "Fechada hoje" : "do expediente"}
       />
-      <LuxStatCard
-        label="Equipamentos ativos"
-        value={
-          activeEquipment === undefined || totalEquipment === undefined
-            ? "—"
-            : `${activeEquipment} de ${totalEquipment}`
-        }
-      />
+      <LuxStatCard label="Equipamentos ativos" value={equipmentValue(equipment)} />
       <LuxStatCard
         label="Manutenções previstas"
-        value={occupancy.maintenance_upcoming}
+        value={data.maintenance_upcoming}
         sub="próximos 30 dias"
       />
     </div>

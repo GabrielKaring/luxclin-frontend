@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { api, parseFieldErrors, type ApiErrorBody } from "@/shared/api";
+import { api, errorBody, parseFieldErrors } from "@/shared/api";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { retryAfterOrDefault, waitSuffix } from "@/shared/lib/throttle";
 
@@ -55,9 +55,7 @@ export function useResetPassword() {
       }
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-
-        throw new ResetPasswordError(FALLBACK_MESSAGE, parseFieldErrors(body));
+        throw new ResetPasswordError(FALLBACK_MESSAGE, parseFieldErrors(await errorBody(response)));
       }
     },
   });

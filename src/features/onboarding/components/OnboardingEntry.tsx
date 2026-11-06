@@ -19,15 +19,15 @@ export function OnboardingEntry({ token }: Readonly<{ token: string }>) {
     spent.current = true;
     setPhase("exchanging");
 
-    const result = await startOnboardingSessionAction(token);
+    const result = await startOnboardingSessionAction(token).catch(() => null);
 
-    if (result.status === "ok") {
+    if (result?.status === "ok") {
       router.replace("/onboarding");
       return;
     }
 
     spent.current = false;
-    setPhase(result.status);
+    setPhase(result?.status ?? "unavailable");
   }, [router, token]);
 
   useEffect(() => {

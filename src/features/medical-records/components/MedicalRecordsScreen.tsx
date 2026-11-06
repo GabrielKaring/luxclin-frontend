@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { LuxPageHeader } from "@/shared/ui";
+import { BackToPatientLink } from "./BackToPatientLink";
 import { MedicalRecordsView } from "./MedicalRecordsView";
 import { RecordsAccessDenied } from "./RecordsAccessDenied";
 
@@ -32,13 +31,5 @@ export function MedicalRecordsAccessDenied({ patientId }: Readonly<{ patientId: 
 }
 
 function BackToPatient({ patientId }: Readonly<{ patientId: string }>) {
-  return (
-    <Link
-      href={`/patients/${patientId}`}
-      className="mb-6 inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
-    >
-      <ArrowLeft className="size-4" />
-      Voltar para o paciente
-    </Link>
-  );
+  return <BackToPatientLink patientId={patientId} label="Voltar para o paciente" className="mb-6" />;
 }

@@ -13,6 +13,7 @@ import {
   LuxRetryButton,
 } from "@/shared/ui";
 import { useSearchFilter } from "@/shared/hooks/useSearchFilter";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import type { Room } from "@/shared/types/room";
 import {
   useActivateRoom,
@@ -22,21 +23,28 @@ import {
 } from "../hooks/useRooms";
 import { RoomCard } from "./RoomCard";
 import { useRoomOccupancy } from "../hooks/useRoomOccupancy";
-import { byRoomId } from "../lib/occupancy";
+import { useReportAccessDenied } from "../hooks/useReportAccessDenied";
+import { roomOccupancyStateFor } from "../lib/occupancy";
 import { RoomFormDrawer } from "./RoomFormDrawer";
 
-export function RoomsPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
+interface RoomsPanelProps {
+  onCreate?: () => void;
+  onAccessDenied?: (error: unknown) => void;
+}
+
+export function RoomsPanel({ onCreate, onAccessDenied }: Readonly<RoomsPanelProps>) {
   const { search, setSearch, debouncedSearch, page, setPage, clearSearch } =
     useSearchFilter();
   const [drawerRoom, setDrawerRoom] = useState<Room | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
 
-  const { data, isLoading, isError, isFetching, refetch } = useRooms(debouncedSearch, page);
+  const { data, error, isLoading, isError, isFetching, refetch } = useRooms(debouncedSearch, page);
   const occupancy = useRoomOccupancy();
-  const occupancyByRoom = byRoomId(occupancy.data?.rooms);
+  const occupancyOf = roomOccupancyStateFor(occupancy);
   const deactivate = useDeactivateRoom();
   const activate = useActivateRoom();
   const deleteRoom = useDeleteRoom();
+  useReportAccessDenied(error, onAccessDenied);
 
   const togglingId = [deactivate, activate].find((mutation) => mutation.isPending)?.variables ?? null;
 
@@ -64,7 +72,7 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
       />
 
       {isLoading && <LuxCardGridSkeleton label="Carregando salas" />}
-      {isError && (
+      {isError && !isAccessDenied(error) && (
         <LuxLoadFailed
           title="Não foi possível carregar as salas"
           action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
@@ -101,7 +109,7 @@ export function RoomsPanel({ onCreate }: Readonly<{ onCreate?: () => void }>) {
             <RoomCard
               key={room.id}
               room={room}
-              occupancy={occupancyByRoom.get(room.id)}
+              occupancy={occupancyOf(room.id)}
               busy={room.id === togglingId}
               onToggleActive={() => toggleActive(room)}
               onEdit={() => setDrawerRoom(room)}

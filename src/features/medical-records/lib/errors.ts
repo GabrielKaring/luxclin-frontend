@@ -1,3 +1,5 @@
+export const RECORD_SAVE_FAILED_MESSAGE = "Erro ao salvar o prontuário.";
+
 export class PatientNotFoundError extends Error {
   constructor() {
     super("Paciente não encontrado.");

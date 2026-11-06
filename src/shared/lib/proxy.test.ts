@@ -120,4 +120,70 @@ describe("proxy de sessão", () => {
     expect(anonymous.headers.get("location")).toBeNull();
     expect(anonymous.headers.get("x-middleware-request-x-pathname")).toBe("/forgot-password?q=a");
   });
+
+  test("o link de confirmação de presença abre sem redirecionar, com sessão, sem sessão ou só com refresh, e sem tentar renovar a sessão", async () => {
+    for (const cookies of [{}, { access_token: "A" }, { refresh_token: "R" }] as Record<string, string>[]) {
+      const response = await runMiddleware(request("/confirm-appointment?token=abc", cookies));
+
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  describe("Content-Security-Policy por requisição", () => {
+    function nonceOf(policy: string | null): string | undefined {
+      return policy?.match(/'nonce-([^']+)'/)?.[1];
+    }
+
+    test("toda saída do proxy, redirect ou não, responde com a CSP da requisição", async () => {
+      backendRefresh({
+        valido: () =>
+          new Response(JSON.stringify({ data: { access_token: "A2", refresh_token: "R2" } }), { status: 200 }),
+        fora: () => new Response("", { status: 503 }),
+      });
+
+      const cases: [NextRequest, string | null][] = [
+        [request("/forgot-password"), null],
+        [request("/_next/static/a.js"), null],
+        [request("/patients", { access_token: "A" }), null],
+        [request("/patients"), "http://app.test/login"],
+        [request("/login", { access_token: "A" }), "http://app.test/dashboard"],
+        [request("/patients", { refresh_token: "valido" }), "http://app.test/patients"],
+        [request("/patients", { refresh_token: "fora" }), "http://app.test/session-unavailable?next=%2Fpatients"],
+      ];
+
+      for (const [req, location] of cases) {
+        const response = await run(req);
+        const policy = response.headers.get("content-security-policy");
+
+        expect(response.headers.get("location")).toBe(location);
+        expect(nonceOf(policy)).toEqual(expect.any(String));
+      }
+    });
+
+    test("ao seguir para a página, entrega à renderização a mesma CSP e o mesmo nonce da resposta", async () => {
+      for (const req of [
+        request("/forgot-password"),
+        request("/_next/static/a.js"),
+        request("/patients", { access_token: "A" }),
+      ]) {
+        const response = await run(req);
+        const policy = response.headers.get("content-security-policy");
+
+        expect(response.headers.get("x-middleware-next")).toBe("1");
+        expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(policy);
+        expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonceOf(policy));
+      }
+    });
+
+    test("duas requisições à mesma página recebem nonces diferentes", async () => {
+      const first = await run(request("/forgot-password"));
+      const second = await run(request("/forgot-password"));
+
+      expect(nonceOf(first.headers.get("content-security-policy"))).not.toBe(
+        nonceOf(second.headers.get("content-security-policy"))
+      );
+    });
+  });
 });

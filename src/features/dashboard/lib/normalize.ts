@@ -7,11 +7,14 @@ import type {
   DashboardOccupancy,
   DashboardRevenue,
   MonthComparison,
+  MonthNoShow,
+  NoShowComparison,
   OccupancyComparison,
   RoomOccupancy,
   ClinicResourceType,
   InactiveResource,
   ProfessionalDashboard,
+  ProfessionalMonth,
   ProfessionalToday,
 } from "@/shared/types/dashboard";
 import { decimalAmount } from "@/shared/lib/decimal-amount";
@@ -144,17 +147,21 @@ function normalizeOccupancy(occupancy: unknown): DashboardOccupancy | null {
   };
 }
 
+function optionalAmount(value: unknown): number | null {
+  return decimalAmount(value) ?? optionalCount(value);
+}
+
 function normalizeRevenue(revenue: unknown): DashboardRevenue | null {
   if (typeof revenue !== "object" || revenue === null) return null;
 
   const data = revenue as Record<string, unknown>;
-  const today = optionalCount(data.today);
+  const today = optionalAmount(data.today);
 
   if (today === null) return null;
 
   return {
     today,
-    previous: optionalCount(data.previous) ?? 0,
+    previous: optionalAmount(data.previous) ?? 0,
     delta_percent: optionalCount(data.delta_percent),
   };
 }
@@ -200,6 +207,37 @@ function optionalTally(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
+function normalizeNoShowComparison(comparison: unknown): NoShowComparison | null {
+  if (typeof comparison !== "object" || comparison === null) return null;
+
+  const data = comparison as Record<string, unknown>;
+  const total = optionalTally(data.count);
+
+  if (typeof data.period !== "string" || total === null) return null;
+
+  return {
+    period: data.period,
+    count: total,
+    amount: decimalAmount(data.amount),
+    delta_percent: optionalCount(data.delta_percent),
+  };
+}
+
+function normalizeNoShow(noShow: unknown): MonthNoShow | null {
+  if (typeof noShow !== "object" || noShow === null) return null;
+
+  const data = noShow as Record<string, unknown>;
+  const total = optionalTally(data.count);
+
+  if (total === null) return null;
+
+  return {
+    count: total,
+    amount: decimalAmount(data.amount),
+    comparison: normalizeNoShowComparison(data.comparison),
+  };
+}
+
 function normalizeClinicMonth(month: unknown): ClinicMonth {
   const data = record(month, "os indicadores do mês");
 
@@ -207,6 +245,7 @@ function normalizeClinicMonth(month: unknown): ClinicMonth {
     ...normalizeMonth(month),
     comparison: normalizeMonthComparison(data.comparison),
     conflicts_blocked: optionalTally(data.conflicts_blocked),
+    no_show: normalizeNoShow(data.no_show),
   };
 }
 
@@ -233,11 +272,20 @@ function normalizeProfessionalToday(today: unknown): ProfessionalToday {
   };
 }
 
+function normalizeProfessionalMonth(month: unknown): ProfessionalMonth {
+  const data = record(month, "os indicadores do mês");
+
+  return {
+    ...normalizeMonth(month),
+    commission_amount: decimalAmount(data.commission_amount),
+  };
+}
+
 export function normalizeProfessionalDashboard(data: unknown): ProfessionalDashboard {
   const payload = record(data, "o painel do profissional");
 
   return {
     today: normalizeProfessionalToday(payload.today),
-    month: normalizeMonth(payload.month),
+    month: normalizeProfessionalMonth(payload.month),
   };
 }

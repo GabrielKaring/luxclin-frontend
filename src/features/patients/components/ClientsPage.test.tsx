@@ -59,7 +59,7 @@ describe("ClientsPage", () => {
     renderWithProviders(<ClientsPage />, { permissions: ["patients.create", "patients.view"] });
     await screen.findByRole("button", { name: /Cadastrar paciente/ });
 
-    await userEvent.type(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone..."), "Zuleica");
+    await userEvent.type(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" }), "Zuleica");
 
     expect(await screen.findByText("Nenhum paciente corresponde a “Zuleica”.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cadastrar paciente/ })).not.toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("ClientsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
 
     expect(await screen.findByRole("button", { name: /Cadastrar paciente/ })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone...")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" })).toHaveValue("");
   });
 
   it("só com o filtro de situação, a lista vazia cita o filtro, e Limpar filtros volta a Todos e ao primeiro uso", async () => {
@@ -92,7 +92,7 @@ describe("ClientsPage", () => {
     await screen.findByRole("button", { name: /Cadastrar paciente/ });
 
     await userEvent.click(screen.getByRole("button", { name: "Inativos" }));
-    await userEvent.type(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone..."), "Zuleica");
+    await userEvent.type(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" }), "Zuleica");
 
     expect(await screen.findByText("Nenhum paciente corresponde a “Zuleica”.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Limpar busca" })).not.toBeInTheDocument();
@@ -100,7 +100,7 @@ describe("ClientsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
 
     expect(await screen.findByRole("button", { name: /Cadastrar paciente/ })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Buscar por nome, CPF ou telefone...")).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Buscar paciente por nome, CPF ou telefone" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -148,6 +148,30 @@ describe("ClientsPage", () => {
     expect(within(card).getByText("Inativo")).toBeInTheDocument();
     expect(within(card).getByText("11999990000")).toBeInTheDocument();
     expect(within(card).getByText("ana@exemplo.com")).toBeInTheDocument();
+  });
+
+  it("na linha da tabela, o nome e o e-mail cortados com reticências mostram o texto inteiro no título, e o link segue nomeado pelo nome inteiro", async () => {
+    const longName = "Maria Aparecida dos Santos Vasconcelos de Albuquerque";
+    const longEmail = "maria.aparecida.vasconcelos.albuquerque@clinica-exemplo.com.br";
+    mockFetch([
+      {
+        path: "/api/v1/clients?",
+        body: {
+          data: [{ ...anaLima, full_name: longName, email: longEmail }],
+          meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+        },
+      },
+    ]);
+
+    renderWithProviders(<ClientsPage />, { permissions: ["patients.view"] });
+
+    const table = screen.getByRole("table", { name: "Pacientes" });
+    const link = await within(table).findByRole("link", { name: longName });
+    expect(link).toHaveAttribute("title", longName);
+    expect(link).toHaveClass("truncate");
+    const email = within(table).getByText(longEmail);
+    expect(email).toHaveAttribute("title", longEmail);
+    expect(email).toHaveClass("truncate");
   });
 
   it("oferece Exportar pacientes no cabeçalho a quem tem patients.export", async () => {

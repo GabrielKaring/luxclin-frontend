@@ -2,22 +2,19 @@
 
 import { Separator } from "@/shared/ui/primitives/separator";
 import { LuxAvatar } from "@/shared/ui/primitives/lux-avatar";
+import { MobileNav } from "./MobileNav";
+import type { SidebarProps } from "./Sidebar";
 
-interface TopBarUser {
-  name: string;
-  avatarSrc?: string;
-}
-
-interface TopBarProps {
-  user?: TopBarUser;
+interface TopBarProps extends SidebarProps {
   help?: React.ReactNode;
-  menu?: React.ReactNode;
 }
 
-export function TopBar({ user, help, menu }: Readonly<TopBarProps>) {
+export function TopBar({ help, ...nav }: Readonly<TopBarProps>) {
+  const { user } = nav;
+
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-neutral-200 bg-surface px-4 lg:px-7">
-      {menu}
+      <MobileNav {...nav} />
       <div className="ml-auto flex items-center gap-1">
         {help}
         {user && (

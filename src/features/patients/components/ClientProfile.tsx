@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Ban, UserX, FileText, Sparkles, Trash2 } from "lucide-react";
 import {
+  AccessDeniedNotice,
   Button,
   LuxEmptyState,
   LuxListSkeleton,
@@ -17,6 +18,7 @@ import {
 } from "@/shared/ui";
 import { useClient } from "@/shared/hooks/useClient";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { formatDate } from "@/shared/lib/utils";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { Client, Gender } from "@/shared/types/client";
@@ -26,6 +28,7 @@ import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ConfirmDeactivateClientDialog } from "./ConfirmDeactivateClientDialog";
 import { ConfirmDeleteClientDialog } from "./ConfirmDeleteClientDialog";
 import { ClientAppointmentsTab } from "./ClientAppointmentsTab";
+import { ACCESS_DENIED_MESSAGE } from "../lib/accessDenied";
 
 const GENDER_LABELS: Record<Gender, string> = {
   male: "Masculino",
@@ -56,10 +59,14 @@ export function ClientProfile({ clientId }: Readonly<{ clientId: string }>) {
   if (isError && !(error instanceof ClientNotFoundError)) {
     return (
       <ProfileFallback>
-        <LuxLoadFailed
-          title="Não foi possível carregar o paciente"
-          action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
-        />
+        {isAccessDenied(error) ? (
+          <AccessDeniedNotice error={error} message={ACCESS_DENIED_MESSAGE} />
+        ) : (
+          <LuxLoadFailed
+            title="Não foi possível carregar o paciente"
+            action={<LuxRetryButton isFetching={isFetching} onRetry={refetch} />}
+          />
+        )}
       </ProfileFallback>
     );
   }
@@ -161,7 +168,7 @@ function ClientDataView({ client }: Readonly<{ client: Client }>) {
       : "—";
 
   return (
-    <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 max-w-2xl">
+    <div className="grid max-w-2xl grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
       <InfoRow label="Nome completo" value={client.full_name} />
       <InfoRow label="CPF" value={client.cpf ?? "—"} />
       <InfoRow label="Nascimento" value={birth} />
@@ -181,7 +188,7 @@ function BackToPatients() {
   return (
     <Link
       href="/patients"
-      className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800"
+      className="inline-flex items-center gap-1.5 text-body-sm text-neutral-600 hover:text-neutral-800 pointer-coarse:min-h-11"
     >
       <ArrowLeft className="size-4" />
       Voltar para pacientes
@@ -203,7 +210,7 @@ function InfoRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-h3">{label}</span>
-      <span className="text-body-sm text-neutral-800">{value}</span>
+      <span className="text-body-sm text-neutral-800 wrap-anywhere">{value}</span>
     </div>
   );
 }

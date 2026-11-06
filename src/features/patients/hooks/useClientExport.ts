@@ -4,7 +4,9 @@ import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/reac
 import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { api, errorBody, parseApiError } from "@/shared/api";
+import { api, NetworkError, parseApiError } from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import { HttpLoadError, httpLoadError } from "@/shared/lib/http-error";
 import { FORBIDDEN, NOT_FOUND, NO_CONTENT, TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { navigateToExternal } from "@/shared/lib/navigation";
 import { retryAfterOrDefault, waitMessage } from "@/shared/lib/throttle";
@@ -59,14 +61,14 @@ async function replaceLatest(
   queryClient.setQueryData<ExportState | null>(["client-exports", "latest"], update);
 }
 
-async function requestErrorMessage(response: Response): Promise<string> {
-  const body = await errorBody(response);
+function requestError(response: Response): Promise<HttpLoadError> {
+  return httpLoadError(response, (body) => {
+    if (response.status === TOO_MANY_REQUESTS) {
+      return parseApiError(body, waitMessage(retryAfterOrDefault(response)));
+    }
 
-  if (response.status === TOO_MANY_REQUESTS) {
-    return parseApiError(body, waitMessage(retryAfterOrDefault(response)));
-  }
-
-  return REQUEST_MESSAGES[body.code ?? ""] ?? REQUEST_FALLBACK;
+    return REQUEST_MESSAGES[body.code ?? ""] ?? REQUEST_FALLBACK;
+  });
 }
 
 async function openExport(queryClient: QueryClient, id: string): Promise<void> {
@@ -104,6 +106,7 @@ export function useClientExport() {
   const queryClient = useQueryClient();
   const announced = useRef(new Set<string>());
   const latest = useLatestClientExport();
+  const showError = useMutationErrorToast();
 
   const trackedId = latest.data && isPreparing(latest.data.status) ? latest.data.id : null;
 
@@ -132,17 +135,18 @@ export function useClientExport() {
   const request = useMutation<ExportState, Error, void>({
     mutationFn: async () => {
       const response = await api("/api/proxy/api/v1/clients/export", { method: "POST" }).catch(
-        () => {
+        (cause: unknown) => {
+          if (cause instanceof NetworkError) throw cause;
           throw new Error(REQUEST_FALLBACK);
         }
       );
-      if (!response.ok) throw new Error(await requestErrorMessage(response));
+      if (!response.ok) throw await requestError(response);
 
       const body = (await response.json()) as { data: Pick<ClientExport, "id" | "status"> };
       return body.data;
     },
     onSuccess: (accepted) => replaceLatest(queryClient, () => accepted),
-    onError: (error) => toast.error(error.message),
+    onError: showError,
   });
 
   const settled = tracked.data;

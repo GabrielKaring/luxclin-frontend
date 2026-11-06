@@ -64,9 +64,11 @@ export function PreviewPhotoGrid({ previews, errorOf, onRemove }: Readonly<Previ
               type="button"
               aria-label={`Remover foto ${index + 1}`}
               onClick={() => onRemove(index)}
-              className="absolute -right-1.5 -top-1.5 rounded-full bg-neutral-800 p-0.5 text-white"
+              className="absolute -right-1.5 -top-1.5 rounded-full pointer-coarse:right-0 pointer-coarse:rounded-none pointer-coarse:top-0 pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:items-start pointer-coarse:justify-end pointer-coarse:p-1"
             >
-              <X className="size-3" />
+              <span className="block rounded-full bg-neutral-800 p-0.5 text-white">
+                <X className="size-3" />
+              </span>
             </button>
           </div>
         );

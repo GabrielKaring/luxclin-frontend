@@ -2,11 +2,13 @@
 
 import type { ReactNode } from "react";
 import { calendarDate, formatTime, monthYearLabel } from "@/shared/lib/datetime";
+import { isAccessDenied } from "@/shared/lib/http-error";
 import { cn, formatCurrency, formatDate } from "@/shared/lib/utils";
 import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import type { ClientSummary } from "@/shared/types/client";
 import { LuxSkeleton } from "../../primitives/lux-skeleton";
+import { AccessDeniedNotice } from "../AccessRestrictionNotice/AccessDeniedNotice";
 
 const NO_DATA = "—";
 
@@ -14,6 +16,7 @@ export interface PatientSummaryState {
   data?: ClientSummary;
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
 }
 
 export function PatientMetrics({ summary }: Readonly<{ summary: PatientSummaryState }>) {
@@ -24,12 +27,16 @@ export function PatientMetrics({ summary }: Readonly<{ summary: PatientSummarySt
     return (
       <output className={metricsGrid(canViewPrices)}>
         <span className="sr-only">Carregando os números do paciente</span>
-        <LuxSkeleton className="h-11 w-40" />
-        <LuxSkeleton className="h-11 w-40" />
-        <LuxSkeleton className="h-11 w-40" />
-        {canViewPrices && <LuxSkeleton className="h-11 w-40" />}
+        <LuxSkeleton className="h-13 w-40" />
+        <LuxSkeleton className="h-13 w-40" />
+        <LuxSkeleton className="h-13 w-40" />
+        {canViewPrices && <LuxSkeleton className="h-13 w-40" />}
       </output>
     );
+  }
+
+  if (summary.isError && isAccessDenied(summary.error)) {
+    return <AccessDeniedNotice error={summary.error} />;
   }
 
   const data = summary.isError ? undefined : summary.data;
@@ -80,7 +87,7 @@ function Metric({ label, value }: Readonly<{ label: string; value: ReactNode }>)
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-h3">{label}</dt>
-      <dd className="lux-num text-stat">{value}</dd>
+      <dd className="lux-num text-h1">{value}</dd>
     </div>
   );
 }

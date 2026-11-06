@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Monitor } from "lucide-react";
 import { toast } from "sonner";
 import { useHydrated } from "@/shared/hooks/useHydrated";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
 import { formatDateTimeIn } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import {
@@ -53,6 +54,7 @@ export function SessionsSection() {
   const timeZone = useClinicTimezone();
   const { data: sessions, isPending, isError, isFetching, refetch } = useSessions();
   const revoke = useRevokeSession();
+  const showError = useMutationErrorToast();
   const [pending, setPending] = useState<PendingRevoke | null>(null);
 
   const copy = dialogCopy(pending);
@@ -68,7 +70,8 @@ export function SessionsSection() {
         endsOwnAccess,
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível encerrar a sessão.");
+      if (error instanceof Error) showError(error);
+      else toast.error("Não foi possível encerrar a sessão.");
       return;
     }
 

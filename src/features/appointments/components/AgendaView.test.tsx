@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { fakeResponse, mockFetch } from "../../../../tests/support/fetch";
+import { type FakeRoute, fakeResponse, mockFetch } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { numberedRooms, roomId, serveRooms, type RecordedCall } from "../../../../tests/support/rooms";
 import { toast } from "sonner";
@@ -447,5 +447,142 @@ describe("AgendaView, chips de filtro com contador", () => {
       expect(within(chip).getByText("· 2")).toHaveAttribute("aria-hidden", "true");
     }
     consoleError.mockRestore();
+  });
+});
+
+describe("AgendaView, mês sem agendamentos", () => {
+  async function showEmptyMonth(permissions: string[], viewer = RECEPTION) {
+    mockFetch([
+      { path: "/api/v1/appointments?", body: { data: [] } },
+      { path: "/api/v1/professionals", body: { data: [] } },
+    ]);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={viewer} />, { permissions });
+    await user.click(await screen.findByRole("button", { name: "Mês" }));
+    const message = await screen.findByText("Nenhum agendamento neste mês.");
+    return { user, emptyState: message.parentElement as HTMLElement };
+  }
+
+  it("com appointments.create oferece Novo agendamento no estado vazio, que abre a gaveta de novo agendamento", async () => {
+    const { user, emptyState } = await showEmptyMonth(["appointments.create", "professionals.view"]);
+
+    await user.click(within(emptyState).getByRole("button", { name: /Novo agendamento/ }));
+
+    expect(await screen.findByRole("dialog", { name: "Novo agendamento" })).toBeInTheDocument();
+  });
+
+  it.each([
+    { who: "sem appointments.create", permissions: ["professionals.view"], viewer: RECEPTION },
+    { who: "na agenda própria do profissional", permissions: ["appointments.view-own", "appointments.create"], viewer: { id: "p1", name: "Dra. Bia" } },
+  ])("$who mostra o estado vazio sem Novo agendamento", async ({ permissions, viewer }) => {
+    const { emptyState } = await showEmptyMonth(permissions, viewer);
+
+    expect(within(emptyState).queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("AgendaView, falhas das cargas que acompanham a grade", () => {
+  const SERVER_ERROR = { status: 500, body: { error: true, code: "SERVER_ERROR", message: "Erro interno." } };
+  const BIA = { id: "p1", name: "Dra. Bia" };
+
+  async function showDay() {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.click(await screen.findByRole("button", { name: "Dia" }));
+    return user;
+  }
+
+  it.each([
+    { caso: "num erro do servidor avisa que não verificou e oferece tentar de novo", review: SERVER_ERROR, warned: true },
+    { caso: "sem acesso não mostra aviso", review: { status: 403, body: { code: "FORBIDDEN" } }, warned: false },
+  ])("a revisão de agendamentos $caso, mantendo a agenda", async ({ review, warned }) => {
+    const calls = mockFetch([
+      { path: "/api/v1/appointments?date=2026-10-07&to=2026-11-04", ...review },
+      { path: "/api/v1/appointments?", body: { data: [pendingAppointment] } },
+    ]);
+
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, { permissions: ["appointments.edit"] });
+
+    await screen.findAllByText(/Ana Lima/);
+    await waitFor(() => expect(calls.filter((call) => call.url.includes("to=2026-11-04")).length).toBeGreaterThan(0));
+    if (warned) {
+      expect(
+        await screen.findByText("Não foi possível verificar os agendamentos em revisão.", undefined, { timeout: 3_000 }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+    } else {
+      await act(() => jest.advanceTimersByTimeAsync(3_000));
+      expect(screen.queryByText(/agendamentos em revisão/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+    }
+    expect(screen.getAllByText(/Ana Lima/).length).toBeGreaterThan(0);
+  });
+
+  it("quando a atualização da agenda falha, avisa e continua mostrando os agendamentos já carregados", async () => {
+    const agenda: FakeRoute = { path: "/api/v1/appointments?", body: { data: [pendingAppointment] } };
+    mockFetch([agenda]);
+
+    const { client } = renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />);
+
+    await screen.findAllByText(/Ana Lima/);
+    Object.assign(agenda, SERVER_ERROR);
+    act(() => void client.refetchQueries({ queryKey: ["appointments"] }));
+
+    expect(
+      await screen.findByText(
+        "Não foi possível atualizar a agenda. Você está vendo os últimos dados carregados.",
+        undefined,
+        { timeout: 3_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+    expect(screen.getAllByText(/Ana Lima/).length).toBeGreaterThan(0);
+  });
+
+  it("na visão dia, se os profissionais não carregam, a grade mostra o erro no lugar de Sem profissionais, sem o filtro de profissional, e Tentar novamente traz as colunas", async () => {
+    const professionals: FakeRoute = { path: "/api/v1/professionals", ...SERVER_ERROR };
+    mockFetch([{ path: "/api/v1/appointments?", body: { data: [] } }, professionals]);
+
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, { permissions: ["professionals.view"] });
+    const user = await showDay();
+
+    expect(
+      await screen.findByText("Não foi possível carregar os profissionais", undefined, { timeout: 3_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Sem profissionais")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /^Filtrar por profissional/ })).not.toBeInTheDocument();
+
+    Object.assign(professionals, { status: 200, body: { data: [BIA] } });
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await screen.findByText(BIA.name, { selector: "div" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /^Filtrar por profissional/ })).toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível carregar os profissionais")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { caso: "enquanto os profissionais carregam, mostra o carregamento e não Sem profissionais", answer: "held", empty: false },
+    { caso: "com a lista de profissionais vazia, mostra Sem profissionais", answer: "empty", empty: true },
+  ])("na visão dia, $caso", async ({ answer, empty }) => {
+    mockFetch([
+      { path: "/api/v1/appointments?", body: { data: [] } },
+      { path: "/api/v1/professionals", body: { data: [] } },
+    ]);
+    const answered = globalThis.fetch;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      answer === "held" && String(input).includes("/api/v1/professionals")
+        ? new Promise<Response>(() => {})
+        : answered(input, init),
+    ) as typeof fetch;
+
+    renderWithProviders(<AgendaView initialDate="2026-10-07" viewer={RECEPTION} />, { permissions: ["professionals.view"] });
+    await showDay();
+
+    if (empty) {
+      expect(await screen.findByText("Sem profissionais")).toBeInTheDocument();
+    } else {
+      expect(await screen.findByText("Carregando os profissionais")).toBeInTheDocument();
+      expect(screen.queryByText("Sem profissionais")).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText("Não foi possível carregar os profissionais")).not.toBeInTheDocument();
   });
 });

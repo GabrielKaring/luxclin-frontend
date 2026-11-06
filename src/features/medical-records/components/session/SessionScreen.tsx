@@ -19,6 +19,7 @@ import {
   LuxRefreshFailed,
   LuxRetryButton,
 } from "@/shared/ui";
+import { BackToPatientLink } from "../BackToPatientLink";
 import { SessionAlerts } from "./SessionAlerts";
 import { SessionHeader } from "./SessionHeader";
 import { SessionLastVisit } from "./SessionLastVisit";
@@ -64,7 +65,13 @@ function StartSessionButton({ appointmentId }: Readonly<{ appointmentId: string 
   );
 }
 
-function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>) {
+interface SessionContentProps {
+  appointment: Appointment;
+  fromPatient: boolean;
+  refreshError: React.ReactNode;
+}
+
+function SessionContent({ appointment, fromPatient, refreshError }: Readonly<SessionContentProps>) {
   const timeZone = useClinicTimezone();
   const canCheckIn = useCan("appointments.check-in");
   const toMyDay = useReturnsToMyDay();
@@ -74,16 +81,29 @@ function SessionContent({ appointment }: Readonly<{ appointment: Appointment }>)
 
   if (finalized) {
     return (
-      <SessionSummary
-        appointment={appointment}
-        record={finalized}
-        nextHref={toMyDay ? "/dashboard" : agendaHref}
-      />
+      <>
+        {refreshError}
+        <SessionSummary
+          appointment={appointment}
+          record={finalized}
+          nextHref={toMyDay ? "/dashboard" : agendaHref}
+        />
+      </>
     );
   }
 
   return (
     <>
+      {fromPatient && appointment.status === "completed" && (
+        <BackToPatientLink
+          patientId={appointment.patient_id}
+          label="Voltar para a paciente"
+          className="self-start"
+        />
+      )}
+
+      {refreshError}
+
       <SessionHeader
         appointment={appointment}
         timeZone={timeZone}
@@ -139,15 +159,23 @@ function SessionRefreshError({ error, isFetching, onRetry }: Readonly<RetryProps
   );
 }
 
-export function SessionScreen({ appointmentId }: Readonly<{ appointmentId: string }>) {
+interface SessionScreenProps {
+  appointmentId: string;
+  fromPatient: boolean;
+}
+
+export function SessionScreen({ appointmentId, fromPatient }: Readonly<SessionScreenProps>) {
   const { data, error, isFetching, refetch } = useAppointment(appointmentId, { enabled: true });
   const retry = { error, isFetching, onRetry: () => void refetch() };
 
   if (data) {
     return (
       <div className={SESSION_COLUMN}>
-        <SessionRefreshError {...retry} />
-        <SessionContent appointment={data} />
+        <SessionContent
+          appointment={data}
+          fromPatient={fromPatient}
+          refreshError={<SessionRefreshError {...retry} />}
+        />
       </div>
     );
   }

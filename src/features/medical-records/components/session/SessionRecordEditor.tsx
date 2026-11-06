@@ -135,7 +135,14 @@ export function SessionRecordEditor({
 
       <SessionSection
         title="Registro do atendimento"
-        action={<RecordSaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={flush} />}
+        action={
+          <RecordSaveStatus
+            status={autosave.status}
+            savedAt={autosave.savedAt}
+            error={autosave.error}
+            onRetry={flush}
+          />
+        }
       >
         {finalized && (
           <output className="mb-4 flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">

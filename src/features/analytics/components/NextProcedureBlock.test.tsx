@@ -17,8 +17,8 @@ const propensity: FakeRoute = {
     data: {
       age_band: BAND,
       feature_date: "2026-09-27",
-      feature_version: "v2",
-      model_version: "m1",
+      feature_version: "v3",
+      model_version: "age-band-popularity-0.1.0",
       low_confidence: false,
       recommendations: [
         {
@@ -66,8 +66,8 @@ function nextProcedure(overrides: Record<string, unknown> = {}, status = 200): F
         procedure_name: "Limpeza de pele",
         age_band: BAND,
         feature_date: "2026-09-27",
-        feature_version: "v2",
-        model_version: "next-procedure-0.1.0",
+        feature_version: "v3",
+        model_version: "age-band-sequence-0.3.0",
         horizon_days: 180,
         cohort_size: 24,
         low_confidence: false,

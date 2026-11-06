@@ -20,8 +20,8 @@ import {
 import { maskCpf } from "@/shared/lib/cpf";
 import { maskPhone } from "@/shared/lib/phone";
 import type { Client } from "@/shared/types/client";
-import { clientSchema, ageFrom, type ClientSchema } from "../schemas";
-import { useCreateClient, useUpdateClient } from "../hooks/useClients";
+import { clientSchema, isMinor, type ClientSchema } from "../schemas";
+import { showClientFieldErrors, useCreateClient, useUpdateClient } from "../hooks/useClients";
 import { FormField as Field } from "./FormField";
 import { GuardianFields } from "./GuardianFields";
 
@@ -58,6 +58,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
     control,
     watch,
     reset,
+    setError,
     formState: { errors },
   } = useForm<ClientSchema>({
     resolver: zodResolver(clientSchema),
@@ -69,13 +70,14 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
   }, [open, client, reset]);
 
   const birthDate = watch("birth_date");
-  const isMinor = Boolean(birthDate) && ageFrom(birthDate) < 18;
+  const showGuardian = isMinor(birthDate) || Boolean(errors.guardian_name || errors.guardian_cpf);
 
   async function onSubmit(data: ClientSchema) {
     try {
       await mutation.mutateAsync(data);
       onOpenChange(false);
-    } catch {
+    } catch (err) {
+      showClientFieldErrors(err, setError);
     }
   }
 
@@ -153,7 +155,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
             control={control}
             name="gender"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
+              <Select value={field.value ?? ""} onValueChange={field.onChange}>
                 <SelectTrigger id="gender">
                   <SelectValue placeholder="Selecionar" />
                 </SelectTrigger>
@@ -194,7 +196,7 @@ export function ClientFormDrawer({ open, onOpenChange, client }: Readonly<Props>
         <Label htmlFor="is_vip">Paciente VIP</Label>
       </div>
 
-      {isMinor && <GuardianFields register={register} control={control} errors={errors} />}
+      {showGuardian && <GuardianFields register={register} control={control} errors={errors} />}
 
       <p className="text-h3 mt-1">
         Observações

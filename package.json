@@ -2,6 +2,7 @@
   "name": "luxclin-frontend",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
@@ -36,6 +37,7 @@
     "next-themes": "^0.4.6",
     "pusher-js": "^8.6.0",
     "react": "^19.0.0",
+    "react-day-picker": "^9.14.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.55.0",
     "recharts": "^3.10.1",

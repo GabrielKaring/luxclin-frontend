@@ -1,28 +1,16 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  Button,
-  LuxSegmentedControl,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui";
+import { Button, LuxSegmentedControl } from "@/shared/ui";
+import { useEquipmentOptions } from "@/shared/api/lookups";
 import { todayDate } from "@/shared/lib/datetime";
 import { useClinicTimezone } from "@/shared/providers/clinic-timezone-provider";
 import { useCan } from "@/shared/providers/permissions-provider";
 import type { AgendaFilters } from "../hooks/useAgendaFilters";
 import { shiftPeriod, type AgendaRange } from "../lib/period";
+import { AgendaFilterSelect, type FilterOptionsQuery } from "./AgendaFilterSelect";
 import { AgendaRoomFilter } from "./AgendaRoomFilter";
-import { filterChipClass, filterChipLabel, filterChipSuffix } from "./filterChip";
 import { StatusLegend } from "./StatusLegend";
-
-interface Option {
-  id: string;
-  name: string;
-}
 
 interface AgendaToolbarProps {
   date: string;
@@ -31,13 +19,10 @@ interface AgendaToolbarProps {
   onRangeChange: (range: AgendaRange) => void;
   filters: AgendaFilters;
   onFiltersChange: (filters: AgendaFilters) => void;
-  professionals: Option[];
+  professionals: FilterOptionsQuery;
   showsProfessionalFilter: boolean;
-  equipment: Option[];
   count?: number;
 }
-
-const ALL = "all";
 
 const RANGES = [
   { value: "day", label: "Dia" },
@@ -51,55 +36,6 @@ const NAV_LABELS: Record<AgendaRange, { previous: string; next: string }> = {
   month: { previous: "Mês anterior", next: "Próximo mês" },
 };
 
-interface FilterSelectProps {
-  label: string;
-  placeholder: string;
-  value: string;
-  allLabel: string;
-  options: Option[];
-  count?: number;
-  onChange: (value: string) => void;
-}
-
-function FilterSelect({
-  label,
-  placeholder,
-  value,
-  allLabel,
-  options,
-  count,
-  onChange,
-}: Readonly<FilterSelectProps>) {
-  const suffix = count !== undefined && <span aria-hidden>{filterChipSuffix(count)}</span>;
-  const selected = options.find((option) => option.id === value);
-
-  return (
-    <Select value={value} onValueChange={(v) => onChange(v === ALL ? "" : v)}>
-      <SelectTrigger className={filterChipClass(value !== "")} aria-label={filterChipLabel(label, count)}>
-        <SelectValue
-          placeholder={
-            <>
-              {placeholder}
-              {suffix}
-            </>
-          }
-        >
-          {selected?.name ?? ""}
-          {suffix}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{allLabel}</SelectItem>
-        {options.map((option) => (
-          <SelectItem key={option.id} value={option.id}>
-            {option.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 export function AgendaToolbar({
   date,
   onDateChange,
@@ -109,10 +45,10 @@ export function AgendaToolbar({
   onFiltersChange,
   professionals,
   showsProfessionalFilter,
-  equipment,
   count,
 }: Readonly<AgendaToolbarProps>) {
   const showsResourceFilters = useCan("resources.manage");
+  const equipment = useEquipmentOptions({ enabled: showsResourceFilters });
   const timeZone = useClinicTimezone();
   const nav = NAV_LABELS[range];
 
@@ -148,12 +84,17 @@ export function AgendaToolbar({
       />
 
       {showsProfessionalFilter && (
-        <FilterSelect
+        <AgendaFilterSelect
           label="Filtrar por profissional"
           placeholder="Profissionais"
           value={filters.professionalId}
           allLabel="Todos os profissionais"
           options={professionals}
+          messages={{
+            loading: "Carregando profissionais...",
+            error: "Erro ao carregar os profissionais.",
+            empty: "Nenhum profissional cadastrado.",
+          }}
           count={count}
           onChange={(professionalId) => onFiltersChange({ ...filters, professionalId })}
         />
@@ -165,12 +106,17 @@ export function AgendaToolbar({
             count={count}
             onChange={(roomId) => onFiltersChange({ ...filters, roomId })}
           />
-          <FilterSelect
+          <AgendaFilterSelect
             label="Filtrar por equipamento"
             placeholder="Equipamentos"
             value={filters.equipmentId}
             allLabel="Todos os equipamentos"
             options={equipment}
+            messages={{
+              loading: "Carregando equipamentos...",
+              error: "Erro ao carregar os equipamentos.",
+              empty: "Nenhum equipamento cadastrado.",
+            }}
             count={count}
             onChange={(equipmentId) => onFiltersChange({ ...filters, equipmentId })}
           />

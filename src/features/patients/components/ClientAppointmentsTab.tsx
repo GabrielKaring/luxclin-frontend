@@ -61,7 +61,7 @@ export function ClientAppointmentsTab({ clientId }: Readonly<{ clientId: string 
           const status = toAppointmentStatus(appointment.status);
           const href =
             canOpenSession && allowsMedicalRecord(status)
-              ? `/appointments/${encodeURIComponent(appointment.id)}/session`
+              ? `/appointments/${encodeURIComponent(appointment.id)}/session?from=patient`
               : undefined;
 
           return (

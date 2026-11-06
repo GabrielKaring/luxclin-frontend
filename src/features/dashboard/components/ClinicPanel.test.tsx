@@ -16,6 +16,7 @@ const KPI_LABELS = [
   "Procedimentos realizados",
   "Faturamento mensal",
   "Total de comissões",
+  "Faltas no mês",
   "Conflitos evitados",
 ];
 
@@ -27,6 +28,7 @@ const OPERATIONAL_ARRANGEMENT = {
   "Procedimentos realizados": "apoio",
   "Faturamento mensal": "ausente",
   "Total de comissões": "ausente",
+  "Faltas no mês": "ausente",
   "Conflitos evitados": "ausente",
 };
 
@@ -102,6 +104,19 @@ function dashboardWithConflicts(conflictsBlocked: unknown): FakeRoute {
     path: DASHBOARD.path,
     body: { data: { ...data, month: { ...data.month, conflicts_blocked: conflictsBlocked } } },
   };
+}
+
+function dashboardWithNoShow(noShow: unknown): FakeRoute {
+  const { data } = DASHBOARD.body as { data: { month: Record<string, unknown> } };
+
+  return {
+    path: DASHBOARD.path,
+    body: { data: { ...data, month: { ...data.month, no_show: noShow } } },
+  };
+}
+
+function noShowCard() {
+  return screen.getByText("Faltas no mês", { exact: true }).parentElement!;
 }
 
 function renderPanel(permissions: string[], usesCommission = false) {
@@ -204,6 +219,7 @@ describe("ClinicPanel", () => {
       "Procedimentos realizados": "outros",
       "Faturamento mensal": "outros",
       "Total de comissões": "outros",
+      "Faltas no mês": "ausente",
       "Conflitos evitados": "ausente",
     });
   });
@@ -354,6 +370,107 @@ describe("ClinicPanel", () => {
         });
       },
     );
+  });
+
+  describe("Faltas no mês", () => {
+    it("sem o relatório financeiro abre Outros indicadores com a contagem, a alta das faltas como piora e o período, sem valor em reais", async () => {
+      mockFetch([
+        EMPTY_ACTIVITY,
+        EMPTY_AGENDA,
+        dashboardWithNoShow({
+          count: 3,
+          amount: null,
+          comparison: { period: "2026-09", count: 2, amount: null, delta_percent: 50 },
+        }),
+      ]);
+
+      renderPanel(["appointments.view-all"]);
+
+      await screen.findByRole("region", { name: "Outros indicadores" });
+      expect(kpiArrangement()).toEqual({ ...OPERATIONAL_ARRANGEMENT, "Faltas no mês": "outros" });
+      const card = noShowCard();
+      expect(within(card).getByText("3", { exact: true })).toBeInTheDocument();
+      expect(within(card).getByText("+50%")).toHaveClass("text-danger-fg");
+      expect(within(card).getByText("outubro de 2026 · vs. mesmo período do mês anterior")).toBeInTheDocument();
+      expect(card).not.toHaveTextContent("R$");
+    });
+
+    it("com o relatório financeiro mostra quanto não entrou, o valor do mês anterior e a queda das faltas como melhora", async () => {
+      mockFetch([
+        EMPTY_ACTIVITY,
+        SUMMARY,
+        REVENUE_DAILY,
+        EMPTY_AGENDA,
+        dashboardWithNoShow({
+          count: 4,
+          amount: "320.00",
+          comparison: { period: "2026-09", count: 6, amount: "1480.00", delta_percent: -33.3 },
+        }),
+      ]);
+
+      renderPanel(["financial.view-reports", "appointments.view-all"], true);
+
+      await waitFor(() => expect(screen.getByText("Total de comissões")).toBeInTheDocument());
+      expect(kpiArrangement()).toMatchObject({ "Faltas no mês": "outros" });
+      const card = noShowCard();
+      expect(within(card).getByText("4", { exact: true })).toBeInTheDocument();
+      expect(within(card).getByText("−33.3%")).toHaveClass("text-success-fg");
+      expect(
+        within(card).getByText(
+          "outubro de 2026 · R$ 320,00 que não entraram · vs. R$ 1.480,00 no mesmo período do mês anterior",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("com zero faltas nos dois meses mostra 0 e R$ 0,00, sem variação", async () => {
+      mockFetch([
+        EMPTY_ACTIVITY,
+        SUMMARY,
+        REVENUE_DAILY,
+        EMPTY_AGENDA,
+        dashboardWithNoShow({
+          count: 0,
+          amount: "0.00",
+          comparison: { period: "2026-09", count: 0, amount: "0.00", delta_percent: null },
+        }),
+      ]);
+
+      renderPanel(["financial.view-reports", "appointments.view-all"], true);
+
+      await waitFor(() => expect(screen.getByText("Total de comissões")).toBeInTheDocument());
+      const card = noShowCard();
+      expect(within(card).getByText("0", { exact: true })).toBeInTheDocument();
+      expect(
+        within(card).getByText(
+          "outubro de 2026 · R$ 0,00 que não entraram · vs. R$ 0,00 no mesmo período do mês anterior",
+        ),
+      ).toBeInTheDocument();
+      expect(within(card).queryByText(/%/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["carregando", [SUMMARY, { ...REVENUE_DAILY, body: () => new Promise(() => {}) }]],
+      [
+        "fora do plano",
+        [
+          { path: "/api/proxy/api/v1/financial/summary", ...PLAN_UPGRADE },
+          { path: "/api/proxy/api/v1/financial/revenue-daily", ...PLAN_UPGRADE },
+        ],
+      ],
+    ])("com o financeiro %s o cartão de faltas já aparece em Outros indicadores", async (_, financial) => {
+      mockFetch([
+        EMPTY_ACTIVITY,
+        ...(financial as FakeRoute[]),
+        EMPTY_AGENDA,
+        dashboardWithNoShow({ count: 2, amount: null, comparison: null }),
+      ]);
+
+      renderPanel(["financial.view-reports", "appointments.view-all"], true);
+
+      const more = await screen.findByRole("region", { name: "Outros indicadores" });
+      await waitFor(() => expect(within(more).getByText("Faltas no mês")).toBeInTheDocument());
+      expect(within(noShowCard()).getByText("2", { exact: true })).toBeInTheDocument();
+    });
   });
 
   describe("atendimentos não finalizados", () => {

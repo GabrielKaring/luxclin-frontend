@@ -47,6 +47,7 @@ describe("useAppointment com o indicador de comissão na resposta", () => {
       notes: undefined,
       review_reason: undefined,
       generates_commission: generatesCommission,
+      reminder: null,
       created_at: "2026-10-20T10:00:00Z",
       updated_at: "2026-10-20T10:00:00Z",
       patient_name: "Maria",

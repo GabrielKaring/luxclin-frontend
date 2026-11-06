@@ -48,6 +48,7 @@ export {
   SelectSeparator,
 } from "./primitives/select";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./primitives/tabs";
+export { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from "./primitives/popover";
 export {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -93,6 +94,8 @@ export { LuxPhotoLightbox } from "./primitives/lux-photo-lightbox";
 export { LuxConfirmDialog } from "./primitives/lux-confirm-dialog";
 export { LuxSuggestInput } from "./primitives/lux-suggest-input";
 export type { LuxSuggestInputProps } from "./primitives/lux-suggest-input";
+export { LuxDatePicker } from "./primitives/lux-date-picker";
+export type { LuxDatePickerProps } from "./primitives/lux-date-picker";
 
 export {
   LuxStatusBadge,
@@ -103,6 +106,7 @@ export type { AppointmentStatus, AppointmentStatusTone } from "./components/Stat
 export { LuxAppointmentCard } from "./components/AppointmentCard";
 export { LuxAppointmentBlock } from "./components/AppointmentCard/AppointmentBlock";
 export { LuxReviewMarker } from "./components/ReviewMarker";
+export { LuxReminderMarker } from "./components/ReminderMarker";
 export { LuxConflictBanner } from "./components/ConflictBanner";
 export { LuxDrawer } from "./components/Drawer";
 export { ControlledSelect } from "./components/ControlledSelect";
@@ -116,6 +120,7 @@ export type { ProfileFieldsProps } from "./components/ProfileFields";
 export { LuxPatientIdentityCard } from "./components/PatientIdentityCard";
 export { LuxClientSearch } from "./components/ClientSearch";
 export { FormAlert } from "./components/FormAlert";
+export { TooManyAttemptsNotice } from "./components/TooManyAttemptsNotice";
 export { AccessRestrictionNotice } from "./components/AccessRestrictionNotice";
 export { AccessDeniedNotice } from "./components/AccessRestrictionNotice/AccessDeniedNotice";
 export { LuxAccessRestricted } from "./components/AccessRestrictionNotice/LuxAccessRestricted";
@@ -124,10 +129,12 @@ export { LuxclinMark, LuxclinWordmark } from "./components/LuxclinLogo";
 export { LuxclinSparkle } from "./primitives/lux-sparkle";
 
 export { AppLayout } from "./layout/AppLayout";
+export { MobileNavProvider, useMobileNav } from "./layout/AppLayout/MobileNavProvider";
 export { AuthLayout } from "./layout/AuthLayout";
 export type { AuthLayoutProps } from "./layout/AuthLayout";
 export { PortalLayout } from "./layout/PortalLayout";
 export { PublicLayout } from "./layout/PublicLayout";
+export { RouteContent } from "./layout/RouteContent";
 export { Sidebar } from "./layout/AppLayout/Sidebar";
 export { TopBar } from "./layout/AppLayout/TopBar";
 export { NavLink } from "./layout/AppLayout/NavLink";

@@ -2,7 +2,21 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, errorBody, parseApiError, parseFieldErrors } from "@/shared/api";
+import {
+  api,
+  errorBody,
+  parseApiError,
+  parseFieldErrors,
+  type ApiErrorBody,
+} from "@/shared/api";
+import { useMutationErrorToast } from "@/shared/hooks/useMutationErrorToast";
+import {
+  bodyCode,
+  errorMeta,
+  HttpLoadError,
+  httpLoadError,
+  networkMessage,
+} from "@/shared/lib/http-error";
 import type { ClinicPrivacyRequest, ClinicPrivacyRequestList } from "@/shared/types/privacyRequest";
 import { downloadJson } from "../lib/downloadJson";
 import type { RegisterPrivacyRequestSchema } from "../schemas";
@@ -11,22 +25,25 @@ export const REGISTER_PRIVACY_REQUEST_FIELDS = ["type", "channel", "notes"] as c
 
 const REGISTER_FAILED = "Não foi possível registrar a solicitação.";
 
-export class RegisterPrivacyRequestError extends Error {
+export class RegisterPrivacyRequestError extends HttpLoadError {
   constructor(
+    status: number,
     message: string,
     readonly fields: Record<string, string>,
+    body: ApiErrorBody = {},
   ) {
-    super(message);
+    super(status, message, undefined, bodyCode(body), errorMeta(body));
     this.name = "RegisterPrivacyRequestError";
   }
 }
 
-async function extractError(response: Response, fallback: string): Promise<string> {
-  const body = await response.json().catch(() => ({}));
-  if (body?.code === "RESOURCE_CONFLICT") {
-    return body.message ?? fallback;
-  }
-  return parseApiError(body, fallback);
+function executeError(response: Response, fallback: string): Promise<HttpLoadError> {
+  return httpLoadError(response, (body) => {
+    if (body.code === "RESOURCE_CONFLICT") {
+      return body.message?.trim() ? body.message : fallback;
+    }
+    return parseApiError(body, fallback);
+  });
 }
 
 export function usePrivacyRequests(clientId: string) {
@@ -53,13 +70,19 @@ async function registerPrivacyRequest(
   if (!response.ok) {
     const body = await errorBody(response);
     if (body.code === "RESOURCE_CONFLICT") {
-      throw new RegisterPrivacyRequestError(body.message || REGISTER_FAILED, {});
+      throw new RegisterPrivacyRequestError(
+        response.status,
+        body.message?.trim() ? body.message : REGISTER_FAILED,
+        {},
+        body,
+      );
     }
     if (response.status !== 422) {
-      throw new RegisterPrivacyRequestError(REGISTER_FAILED, {});
+      throw new RegisterPrivacyRequestError(response.status, REGISTER_FAILED, {}, body);
     }
     const fields = parseFieldErrors(body);
     throw new RegisterPrivacyRequestError(
+      response.status,
       parseApiError(body, REGISTER_FAILED),
       Object.fromEntries(
         REGISTER_PRIVACY_REQUEST_FIELDS.filter((field) => fields[field]).map((field) => [
@@ -67,6 +90,7 @@ async function registerPrivacyRequest(
           fields[field],
         ]),
       ),
+      body,
     );
   }
 
@@ -75,28 +99,39 @@ async function registerPrivacyRequest(
   return payload.data;
 }
 
+function unexpectedRegisterFailure(error: unknown): RegisterPrivacyRequestError {
+  const message = networkMessage(error) ?? REGISTER_FAILED;
+
+  const failure = new RegisterPrivacyRequestError(0, message, {});
+  failure.cause = error;
+
+  return failure;
+}
+
 export function useRegisterPrivacyRequest(clientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation<ClinicPrivacyRequest, RegisterPrivacyRequestError, RegisterPrivacyRequestSchema>({
     mutationFn: (input) =>
       registerPrivacyRequest(clientId, input).catch((error: unknown) => {
         throw error instanceof RegisterPrivacyRequestError
           ? error
-          : new RegisterPrivacyRequestError(REGISTER_FAILED, {});
+          : unexpectedRegisterFailure(error);
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["privacy-requests", clientId] });
       toast.success("Solicitação registrada.");
     },
     onError: (err) => {
-      if (Object.keys(err.fields).length === 0) toast.error(err.message);
+      if (Object.keys(err.fields).length === 0) showError(err);
     },
   });
 }
 
 export function useExecuteExport(clientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (requestId: string) => {
@@ -104,7 +139,7 @@ export function useExecuteExport(clientId: string) {
         method: "POST",
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao executar a exportação."));
+        throw await executeError(response, "Erro ao executar a exportação.");
       }
       const body = (await response.json()) as { data?: unknown };
       if (body.data === undefined) {
@@ -117,12 +152,13 @@ export function useExecuteExport(clientId: string) {
       queryClient.invalidateQueries({ queryKey: ["privacy-requests", clientId] });
       toast.success("Exportação concluída. O download foi iniciado.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }
 
 export function useExecuteAnonymize(clientId: string) {
   const queryClient = useQueryClient();
+  const showError = useMutationErrorToast();
 
   return useMutation({
     mutationFn: async (requestId: string) => {
@@ -130,7 +166,7 @@ export function useExecuteAnonymize(clientId: string) {
         method: "POST",
       });
       if (!response.ok) {
-        throw new Error(await extractError(response, "Erro ao executar a anonimização."));
+        throw await executeError(response, "Erro ao executar a anonimização.");
       }
       return response.json();
     },
@@ -138,6 +174,6 @@ export function useExecuteAnonymize(clientId: string) {
       queryClient.invalidateQueries({ queryKey: ["privacy-requests", clientId] });
       toast.success("Anonimização concluída.");
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: showError,
   });
 }

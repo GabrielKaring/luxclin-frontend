@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { api, parseApiError } from "@/shared/api";
+import { api, errorBody, NetworkError, parseApiError } from "@/shared/api";
 import { OnboardingStepError } from "../lib/stepErrors";
 
 function isStepConflict(body: unknown): boolean {
@@ -25,19 +25,15 @@ export function useOnboardingStep<TPayload>(path: string) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       }).catch((cause: unknown) => {
-        const offline = cause instanceof TypeError;
+        const failure =
+          cause instanceof Error && !(cause instanceof TypeError) ? cause : new NetworkError(cause);
 
-        throw new OnboardingStepError(
-          offline || !(cause instanceof Error)
-            ? "Não foi possível falar com o servidor. Verifique a conexão."
-            : cause.message,
-          null,
-        );
+        throw new OnboardingStepError(failure.message, null);
       });
 
       if (response.ok) return;
 
-      const body = await response.json().catch(() => ({}));
+      const body = await errorBody(response);
 
       if (response.status === 409 && isStepConflict(body)) return;
 

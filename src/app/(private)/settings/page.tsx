@@ -3,12 +3,14 @@ import { Suspense, type ReactNode } from "react";
 import { BusinessHoursSection } from "@/features/clinic-settings/components/BusinessHoursSection";
 import { ClinicProfileSection } from "@/features/clinic-settings/components/ClinicProfileSection";
 import { CommissionModeSection } from "@/features/clinic-settings/components/CommissionModeSection";
+import { NotificationsSection } from "@/features/clinic-settings/components/NotificationsSection";
 import type { SettingsSection } from "@/features/clinic-settings/components/SettingsNav";
 import { SettingsSections } from "@/features/clinic-settings/components/SettingsSections";
 import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
 import { EmailAccessSection } from "@/features/auth/components/EmailAccessSection";
 import { SessionsSection } from "@/features/auth/components/SessionsSection";
 import { SubscriptionSummary } from "@/features/billing/components/SubscriptionSummary";
+import { SetupTourHelpSection } from "@/features/setup-tour/components/SetupTourHelpSection";
 import { PermissionMatrixSection } from "@/features/team-permissions/components/PermissionMatrixSection";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { can } from "@/shared/lib/can";
@@ -34,6 +36,7 @@ const clinicSection = (
     <ClinicProfileSection />
     <BusinessHoursSection />
     <CommissionModeSection />
+    <NotificationsSection />
   </>
 );
 
@@ -78,6 +81,7 @@ function sectionsFor({ permissions, billing, access, plan }: CurrentUser) {
     sections.subscription = <SubscriptionSummary access={access} plan={plan} />;
   }
   sections.security = securitySection;
+  sections.help = <SetupTourHelpSection />;
 
   return sections;
 }

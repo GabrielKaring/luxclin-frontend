@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Download, FileText, UserX } from "lucide-react";
 import { useClient } from "@/shared/hooks/useClient";
@@ -8,15 +9,16 @@ import { useCanViewPrices } from "@/shared/hooks/useCanViewPrices";
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useCan } from "@/shared/providers/permissions-provider";
 import { ClientNotFoundError } from "@/shared/lib/clients/errors";
+import { failureMessage, isAccessDenied, isUserRetryable } from "@/shared/lib/http-error";
 import {
   Button,
   LuxEmptyState,
   LuxPageHeader,
   LuxPatientIdentityCard,
+  LuxRefreshFailed,
+  LuxRetryButton,
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
 } from "@/shared/ui";
 import { PatientFinancialTab } from "./PatientFinancialTab";
 import { PatientPhotosTab } from "./PatientPhotosTab";
@@ -25,6 +27,8 @@ import { ClinicalNotesTab } from "./ClinicalNotesTab";
 import { PatientDocumentsTab } from "./PatientDocumentsTab";
 import { PatientTimeline } from "./PatientTimeline";
 import { PrivacyRequestsSection } from "./PrivacyRequestsSection";
+import { RecordSectionNav, type RecordSection } from "./RecordSectionNav";
+import { RecordsAccessDenied } from "./RecordsAccessDenied";
 import { usePatientTimeline } from "../hooks/useMedicalRecords";
 import { useMedicalRecordExport } from "../hooks/useMedicalRecordExport";
 import { usePrivacyRequests } from "../hooks/usePrivacyRequests";
@@ -41,13 +45,22 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
 
   const { data: timeline } = usePatientTimeline(patientId);
 
-  const { data: patient, error: patientError } = useClient(patientId);
+  const {
+    data: patient,
+    error: patientError,
+    isLoading: patientLoading,
+    isError: patientFailed,
+    isFetching: patientFetching,
+    refetch: refetchPatient,
+  } = useClient(patientId);
 
   const summary = useClientSummary(patientId);
 
   const { data: privacyRequests } = usePrivacyRequests(canManageLgpd ? patientId : "");
 
   const exportRecord = useMedicalRecordExport();
+
+  const [section, setSection] = useState("history");
 
   if (patientError instanceof ClientNotFoundError) {
     return (
@@ -62,6 +75,15 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
     );
   }
 
+  if (isAccessDenied(patientError)) {
+    return (
+      <div>
+        <LuxPageHeader title="Prontuário do paciente" />
+        <RecordsAccessDenied error={patientError} />
+      </div>
+    );
+  }
+
   const recordAction = appointmentId ? (
     <Button asChild variant="secondary" size="sm">
       <Link href={`/appointments/${encodeURIComponent(appointmentId)}/session`}>
@@ -69,6 +91,15 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
       </Link>
     </Button>
   ) : undefined;
+
+  const sections: RecordSection[] = [
+    { value: "history", label: "Histórico", count: timeline?.total },
+    { value: "notes", label: "Anotações clínicas" },
+    { value: "photos", label: "Antes & depois" },
+    { value: "documents", label: "Documentos" },
+    ...(canViewPrices ? [{ value: "financial", label: "Financeiro" }] : []),
+    ...(canManageLgpd ? [{ value: "lgpd", label: "LGPD", count: privacyRequests?.data.length }] : []),
+  ];
 
   const headerActions = (
     <>
@@ -90,32 +121,31 @@ export function MedicalRecordsView({ patientId, appointmentId }: Readonly<Medica
       {patient ? (
         <LuxPatientIdentityCard client={patient.data} summary={summary} actions={headerActions} />
       ) : (
-        <LuxPageHeader
-          title="Prontuário do paciente"
-          subtitle="Evolução clínica, fotos e histórico de atendimentos"
-          actions={headerActions}
-        />
+        <>
+          <LuxPageHeader
+            title="Prontuário do paciente"
+            subtitle={
+              patientLoading
+                ? "Carregando os dados do paciente..."
+                : "Evolução clínica, fotos e histórico de atendimentos"
+            }
+            actions={headerActions}
+          />
+          <LuxRefreshFailed
+            failed={patientFailed}
+            message="Não foi possível carregar os dados do paciente. O prontuário abaixo continua disponível."
+            detail={failureMessage(patientError)}
+            action={
+              isUserRetryable(patientError) ? (
+                <LuxRetryButton isFetching={patientFetching} onRetry={refetchPatient} />
+              ) : undefined
+            }
+          />
+        </>
       )}
 
-      <Tabs defaultValue="history" variant="underline" className="mt-6">
-        <TabsList aria-label="Seções do prontuário">
-          <TabsTrigger value="history">
-            Histórico
-            {timeline && <span className="lux-num ml-1.5">{timeline.total}</span>}
-          </TabsTrigger>
-          <TabsTrigger value="notes">Anotações clínicas</TabsTrigger>
-          <TabsTrigger value="photos">Antes &amp; depois</TabsTrigger>
-          <TabsTrigger value="documents">Documentos</TabsTrigger>
-          {canViewPrices && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
-          {canManageLgpd && (
-            <TabsTrigger value="lgpd">
-              LGPD
-              {privacyRequests && (
-                <span className="lux-num ml-1.5">{privacyRequests.data.length}</span>
-              )}
-            </TabsTrigger>
-          )}
-        </TabsList>
+      <Tabs value={section} onValueChange={setSection} variant="underline" className="mt-6">
+        <RecordSectionNav sections={sections} active={section} onSelect={setSection} />
 
         <TabsContent value="history" className="pt-5">
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr] xl:items-start">
