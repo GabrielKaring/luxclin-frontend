@@ -20,10 +20,11 @@ Três estágios, todos sobre a mesma base:
 | `build` | `npm run build` com o `node_modules` do estágio anterior, e apaga os `.map` no mesmo passo |
 | `runtime` | só a saída `standalone` do Next e os estáticos; é a imagem publicada |
 
-- **Base fixada por digest.** `NODE_IMAGE` (Node 22 em Alpine) e `NODE_IMAGE_DIGEST` são `ARG` no topo
-  do arquivo, e os três `FROM` usam `${NODE_IMAGE}@${NODE_IMAGE_DIGEST}`: trocar a tag sem trocar o
-  digest não muda a base. O estágio final grava os dois em `LABEL org.opencontainers.image.base.name`
-  e `org.opencontainers.image.base.digest`, para quem inspeciona a imagem saber de qual base ela veio.
+- **Base fixada por digest.** `NODE_IMAGE` (Node 22 em Alpine) e `NODE_IMAGE_DIGEST` são `ARG` no
+  topo do arquivo, e os três `FROM` usam `${NODE_IMAGE}@${NODE_IMAGE_DIGEST}`: trocar a tag sem
+  trocar o digest não muda a base. O estágio final grava os dois em
+  `LABEL org.opencontainers.image.base.name` e `org.opencontainers.image.base.digest`, para quem
+  inspeciona a imagem saber de qual base ela veio.
 - **Saída `standalone`** (`output: "standalone"` no `next.config.ts`): o build gera um `server.js`
   com só os módulos que ele usa. O runtime copia `.next/standalone` e `.next/static` e roda
   `node server.js`, na porta `3000` (`HOSTNAME=0.0.0.0`, `PORT=3000`, `NODE_ENV=production`).
@@ -114,14 +115,14 @@ requisição que precisaria da API: sem isso, o container subiria saudável (a p
 sem falar com a API) e cada chamada de dados falharia depois.
 
 Consequência no deploy: um `web.env` sem `API_URL` faz o container sair a cada tentativa de subir, o
-health do `deploy.sh web` não recebe 2xx nem 3xx no prazo, o script volta o serviço para a tag e para o
-`web.env` que estavam publicados e **sai com 6**. O job do pipeline fica vermelho e o que estava no ar
-continua no ar.
+health do `deploy.sh web` não recebe 2xx nem 3xx no prazo, o script volta o serviço para a tag e
+para o `web.env` que estavam publicados e **sai com 6**. O job do pipeline fica vermelho e o que
+estava no ar continua no ar.
 
 Isso vale depois que o front já foi publicado uma vez. No primeiro deploy, a tag anterior no `.env`
-da pilha é o placeholder `nao-publicada` que o bootstrap da VPS grava: o rollback tenta subir essa tag,
-que não existe no registry, e o script **sai com 7**. O `web` fica fora do ar, como já estava, até um
-deploy com `API_URL` passar.
+da pilha é o placeholder `nao-publicada` que o bootstrap da VPS grava: o rollback tenta subir essa
+tag, que não existe no registry, e o script **sai com 7**. O `web` fica fora do ar, como já estava,
+até um deploy com `API_URL` passar.
 
 Fora de produção nada disso acontece: `npm run dev` sem `API_URL` usa `http://localhost:8000`.
 
@@ -131,9 +132,9 @@ Fora de produção nada disso acontece: `npm run dev` sem `API_URL` usa `http://
 
 - **Gatilho:** `workflow_run` do `CI — Frontend`, concluído, na `main`. O job só roda quando o CI
   terminou com sucesso e veio de um push (não de PR).
-- **Um deploy por vez:** `concurrency` no grupo `deploy-production`, sem cancelar o que está rodando.
-  O job usa o environment `production` e roda em `vars.DEPLOY_RUNS_ON`, ou `ubuntu-latest` se a
-  variável estiver vazia.
+- **Um deploy por vez:** `concurrency` no grupo `deploy-production`, sem cancelar o que está
+  rodando. O job usa o environment `production` e roda em `vars.DEPLOY_RUNS_ON`, ou `ubuntu-latest`
+  se a variável estiver vazia.
 - **Guarda da ponta da `main`:** os CIs terminam fora de ordem, e um Re-run traz de volta um commit
   velho. O passo `Conferir se o commit ainda é a ponta da main` publica quando o SHA é a ponta, ou
   quando é ancestral dela e, entre os dois, só mudou o que o `paths-ignore` do push do `ci.yml` da
@@ -182,9 +183,9 @@ liga o envio de erros do servidor ([documento 11](11-observabilidade.md)).
 deploy.sh web <sha> --registry-user <ator do workflow>
 ```
 
-O token do GitHub vai pela entrada padrão para o login de uso único no `ghcr.io`. O `deploy.sh` grava
-`FRONTEND_TAG`, recria só o serviço `web`, espera o health pelo nginx e, sem resposta, volta à tag e
-à config publicadas. Qualquer saída diferente de 0 deixa o job vermelho:
+O token do GitHub vai pela entrada padrão para o login de uso único no `ghcr.io`. O `deploy.sh`
+grava `FRONTEND_TAG`, recria só o serviço `web`, espera o health pelo nginx e, sem resposta, volta à
+tag e à config publicadas. Qualquer saída diferente de 0 deixa o job vermelho:
 
 | Saída | Significado |
 |---|---|
@@ -201,21 +202,21 @@ O token do GitHub vai pela entrada padrão para o login de uso único no `ghcr.i
 Depois da publicação verde, o passo `Apagar do GHCR as versões antigas da imagem` mantém os
 `KEEP: 10` índices com tag mais novos e tudo o que cada um referencia (com `provenance`, cada
 publicação deixa o índice com a tag do SHA e, sem tag, a imagem e a atestação). Todo o resto sai,
-inclusive versão órfã de Re-run. O rollback automático não depende desse número: ele volta para a tag
-que estava no ar, que é a publicada no deploy anterior. As outras servem para voltar à mão a uma
+inclusive versão órfã de Re-run. O rollback automático não depende desse número: ele volta para a
+tag que estava no ar, que é a publicada no deploy anterior. As outras servem para voltar à mão a uma
 versão mais velha.
 
 - **Falha fechada:** se a tag recém-publicada não está entre as 10 mais novas, ou se a listagem ou o
   `docker buildx imagetools inspect` são recusados, o passo fica vermelho **sem apagar nada**. Um
-  `DELETE` recusado no meio para o passo; o que já saiu fica fora. Uma causa possível do primeiro caso
-  é o GHCR ainda não listar a versão recém-publicada: a listagem roda minutos depois do push e o SHA
-  publicado não aparece nela. Não é deploy ruim: a versão nova já está no ar, nada foi apagado e a
-  próxima publicação faz a limpeza.
+  `DELETE` recusado no meio para o passo; o que já saiu fica fora. Uma causa possível do primeiro
+  caso é o GHCR ainda não listar a versão recém-publicada: a listagem roda minutos depois do push e
+  o SHA publicado não aparece nela. Não é deploy ruim: a versão nova já está no ar, nada foi apagado
+  e a próxima publicação faz a limpeza.
 - **Só depois do deploy verde:** é passo comum, sem `always()`. Rollback (saída 6) ou qualquer falha
   antes pula a limpeza.
 - **Permissão:** o passo usa o `GITHUB_TOKEN` com o `packages: write` do job. Se a listagem ou o
-  `DELETE` derem 403, o ajuste é no pacote, não um token pessoal: **Package settings → Manage Actions
-  access**, com o repositório `luxclin-frontend` no papel **Admin**.
+  `DELETE` derem 403, o ajuste é no pacote, não um token pessoal: **Package settings → Manage
+  Actions access**, com o repositório `luxclin-frontend` no papel **Admin**.
 
 O último passo, `Remover a chave`, roda sempre e apaga o diretório do SSH no `RUNNER_TEMP`.
 
