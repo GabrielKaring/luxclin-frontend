@@ -68,12 +68,15 @@ docker run --rm -p 3000:3000 -e API_URL=<endereço da API visto de dentro do con
 - **Toda página é dinâmica.** O nonce muda a cada requisição, então nenhum HTML pode sair pronto do
   build; o layout raiz ler `headers()` já obriga a renderização por requisição. A área privada já
   era dinâmica por cookie; o efeito novo fica nas páginas públicas.
-- **Origens que vêm de env.** O `img-src` acrescenta a origem do `API_URL` (o disco local do back) e
-  o R2 (`https://*.r2.cloudflarestorage.com`, das URLs assinadas). O `connect-src` acrescenta o
-  WebSocket do Reverb, montado de `NEXT_PUBLIC_REVERB_HOST`, `NEXT_PUBLIC_REVERB_PORT` e
-  `NEXT_PUBLIC_REVERB_SCHEME` (`wss` com `https`, vazio ou ausente, que vale `https`; `ws` só com
-  outro scheme explícito). Nenhum dos dois casos quebra a CSP, mas a tolerância não é a mesma: o
-  `API_URL` passa por `new URL`, e vazio ou inválido tira a origem do `img-src`; no Reverb, só o host
+- **Origens que vêm de env.** O `img-src` acrescenta o R2 (`https://*.r2.cloudflarestorage.com`,
+  das URLs temporárias assinadas) em todo ambiente. A origem do `API_URL` entra no `img-src` só em
+  dev, para as fotos servidas pela rota assinada do disco local do back. Nos ambientes publicados,
+  as imagens chegam só pelas URLs temporárias do R2, e o `API_URL` ali é o endereço interno da rede
+  do Docker, que não entra na CSP. O `connect-src` acrescenta o WebSocket do Reverb, montado de
+  `NEXT_PUBLIC_REVERB_HOST`, `NEXT_PUBLIC_REVERB_PORT` e `NEXT_PUBLIC_REVERB_SCHEME` (`wss` com
+  `https`, vazio ou ausente, que vale `https`; `ws` só com outro scheme explícito). Nenhum dos dois
+  casos quebra a CSP, mas a tolerância não é a mesma: em dev, o `API_URL` passa por `new URL`, e
+  vazio ou inválido tira a origem do `img-src` (fora de dev nem é validado); no Reverb, só o host
   vazio tira a origem do `connect-src`. Host inválido entra na diretiva como veio, e porta vazia ou
   não numérica tira só a porta (`realtimeOrigin`). Em dev, o `script-src` ganha `'unsafe-eval'`, que
   o `next dev` exige.
@@ -84,8 +87,10 @@ docker run --rm -p 3000:3000 -e API_URL=<endereço da API visto de dentro do con
   app para de funcionar só em execução, com a violação no console. Por isso a conferência se faz no
   mesmo servidor que a imagem roda ([saída `standalone`](#a-imagem-dockerfile)), com o console
   aberto, e não no `next dev`, que roda com outra CSP. Nem no `npm run start`: o `next start` avisa
-  que não funciona com `output: "standalone"`. O caminho repete o do `Dockerfile`, que copia o
-  `.next/static` para dentro do standalone (o projeto não tem `public/`):
+  que não funciona com `output: "standalone"`. O standalone local roda com `NODE_ENV=production`,
+  então o `img-src` não traz a origem do `API_URL` e as fotos servidas pelo disco local do back não
+  carregam ali; isso é esperado e não indica CSP errada. O caminho repete o do `Dockerfile`, que
+  copia o `.next/static` para dentro do standalone (o projeto não tem `public/`):
 
   ```bash
   npm run build
