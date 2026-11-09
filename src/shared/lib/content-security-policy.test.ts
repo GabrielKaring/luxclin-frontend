@@ -35,16 +35,23 @@ describe("montagem da Content-Security-Policy", () => {
     expect(policy.get("object-src")).toEqual(["'none'"]);
   });
 
-  test("img-src aceita a origem do backend e o R2", () => {
-    expect(directives({ apiUrl: "https://api.luxclin.test/api/v1" }).get("img-src")).toEqual(
+  test.each([["http://nginx:8080/api/v1"], ["https://api.luxclin.test/api/v1"]])(
+    "img-src fora de development ignora a origem do API_URL (%p) e fica só com as fontes fixas e o R2",
+    (apiUrl) => {
+      expect(directives({ apiUrl }).get("img-src")).toEqual(["'self'", "blob:", "data:", R2]);
+    }
+  );
+
+  test("img-src em development aceita a origem do backend e o R2", () => {
+    expect(directives({ development: true, apiUrl: "https://api.luxclin.test/api/v1" }).get("img-src")).toEqual(
       expect.arrayContaining(["'self'", "https://api.luxclin.test", R2])
     );
   });
 
   test.each([[undefined], [""], ["   "], ["não é url"]])(
-    "img-src sem API_URL utilizável (%p) fica só com as fontes fixas e o R2",
+    "img-src em development sem API_URL utilizável (%p) fica só com as fontes fixas e o R2",
     (apiUrl) => {
-      expect(directives({ apiUrl }).get("img-src")).toEqual(["'self'", "blob:", "data:", R2]);
+      expect(directives({ development: true, apiUrl }).get("img-src")).toEqual(["'self'", "blob:", "data:", R2]);
     }
   );
 
