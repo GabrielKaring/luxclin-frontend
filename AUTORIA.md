@@ -17,15 +17,27 @@ O código deste repositório é original, escrito para o Luxclin, com exceção 
 
 ## Uso de assistente de IA
 
-O desenvolvimento usou o assistente Claude, da Anthropic, pelo Claude Code, com o plugin luxclin, que organiza o trabalho em agentes com papéis separados:
+O desenvolvimento usa o Claude Code, assistente de programação da Anthropic, conduzido por um conjunto de agentes e travas mantido pelo autor (o processo está em [docs/metodologia.md](https://github.com/GabrielKaring/luxclin-backend/blob/main/docs/metodologia.md), no repositório do backend).
 
-- **refino de cards:** o agente propõe e refina o texto do card e dos critérios de aceite, que só vai para o Jira depois do OK do autor; o assistente também escreve no Jira descrições e comentários de fechamento;
-- **planejamento:** a partir do card, o agente investiga o código e propõe o plano, com os comportamentos a entregar e como cada um se prova;
-- **implementação:** o agente escreve o código do plano, seguindo a arquitetura e as convenções documentadas no repositório;
-- **review:** outro agente lê o diff contra o plano, as convenções e os critérios de aceite, e aponta os achados;
-- **QA:** outro agente escreve e roda os testes, e confere cada critério de aceite contra o código.
+**O que o assistente faz:**
 
-Ficou com o autor: aprovar o card e os critérios de aceite, aprovar o plano, tomar as decisões de produto, revisar o diff, fazer os commits e fazer o merge. Nenhuma mudança entra no repositório sem passar por ele.
+- lê o card e o código e monta o plano da tarefa, com os checkpoints;
+- escreve o código de produção e os testes, em agentes separados;
+- revisa o diff e roda os testes, em agentes que dão o veredito de cada checkpoint;
+- sugere a mensagem de commit;
+- abre o PR e redige a descrição quando o autor pede.
+
+**O que fica com o autor:**
+
+- escrever e aprovar o card no Jira e os critérios de aceite;
+- aprovar o plano antes de qualquer código;
+- decidir produto, escopo e exceções, inclusive quando o assistente para com uma pergunta;
+- revisar o diff de cada checkpoint;
+- fazer todo commit e push, decidir quando abrir o PR e fazer o merge.
+
+O assistente não roda git de escrita. O autor responde por cada linha deste repositório.
+
+Os commits não levam marca de coautoria do assistente, por regra do próprio processo: esta seção é o lugar onde o uso é declarado.
 
 ## Licença
 
