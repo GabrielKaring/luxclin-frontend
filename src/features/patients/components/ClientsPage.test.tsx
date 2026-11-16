@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { mockFetch } from "../../../../tests/support/fetch";
+import { Toaster } from "sonner";
+import { mockFetch, type FakeRoute } from "../../../../tests/support/fetch";
 import { renderWithProviders } from "../../../../tests/support/render";
 import { ClientsPage } from "./ClientsPage";
 
@@ -202,5 +203,162 @@ describe("ClientsPage", () => {
 
     await screen.findByText("Nenhum paciente atendido ainda");
     expect(container.querySelector("svg.lucide-search")).toHaveClass("text-neutral-500");
+  });
+});
+
+const mariaRequest = {
+  id: "r1",
+  status: "pending",
+  name: "Maria Souza",
+  email: "maria.souza@exemplo.com",
+  phone: "11988887777",
+  client: { id: "c9", name: "Maria Aparecida Souza", cpf: "123.456.789-09" },
+  created_at: "2026-11-15T01:30:00Z",
+  decided_at: null,
+  decided_by_name: null,
+};
+
+const joanaRequest = {
+  ...mariaRequest,
+  id: "r2",
+  name: "Joana Prado",
+  email: "joana@exemplo.com",
+  phone: null,
+  client: { id: "c10", name: "Joana Prado", cpf: "***.456.789-**" },
+};
+
+const TEAM_EDITOR = ["patients.view", "patients.edit"];
+
+function pendingRequests(rows: unknown[]) {
+  return { data: rows, meta: { current_page: 1, last_page: 1, per_page: 15, total: rows.length } };
+}
+
+function servePortalRequests(initial: unknown[], decisions: FakeRoute[] = []) {
+  const state = { rows: initial };
+  const calls = mockFetch([
+    { path: "/api/v1/clients?", body: emptyPage },
+    { path: "/api/v1/portal-link-requests?", body: () => pendingRequests(state.rows) },
+    ...decisions,
+  ]);
+  return {
+    state,
+    calls,
+    listCalls: () => calls.filter((call) => call.method === "GET" && call.url.includes("/api/v1/portal-link-requests")),
+  };
+}
+
+function renderClientsPage(permissions: string[]) {
+  return renderWithProviders(
+    <>
+      <Toaster />
+      <ClientsPage />
+    </>,
+    { permissions },
+  );
+}
+
+describe("pedidos de acesso ao portal em Pacientes", () => {
+  it("a quem edita pacientes, avisa quantos pedidos aguardam e lista cada um com os dados informados, a ficha e a data", async () => {
+    const { listCalls } = servePortalRequests([mariaRequest, joanaRequest]);
+
+    renderClientsPage(TEAM_EDITOR);
+
+    const section = await screen.findByRole("region", { name: "Pedidos de acesso ao portal" });
+    expect(screen.getByText(/2 pedidos de acesso ao portal aguardando aprovação/)).toBeInTheDocument();
+    expect(section).toHaveTextContent("Maria Souza");
+    expect(section).toHaveTextContent("maria.souza@exemplo.com");
+    expect(section).toHaveTextContent("11988887777");
+    expect(section).toHaveTextContent("Maria Aparecida Souza");
+    expect(section).toHaveTextContent("123.456.789-09");
+    expect(section).toHaveTextContent("14/11/2026");
+    expect(section).toHaveTextContent("***.456.789-**");
+    expect(within(section).getAllByRole("button", { name: "Aprovar" })).toHaveLength(2);
+    expect(within(section).getAllByRole("button", { name: "Recusar" })).toHaveLength(2);
+    const query = Object.fromEntries(new URL(listCalls()[0].url, "http://localhost").searchParams);
+    expect(query).toEqual(expect.objectContaining({ status: "pending", page: "1" }));
+  });
+
+  it("sem pedido pendente, não mostra o aviso nem a seção", async () => {
+    const { listCalls } = servePortalRequests([]);
+
+    renderClientsPage(TEAM_EDITOR);
+
+    await waitFor(() => expect(listCalls()).toHaveLength(1));
+    await screen.findByRole("heading", { level: 3, name: NEUTRAL_TITLE });
+    expect(screen.queryByRole("region", { name: "Pedidos de acesso ao portal" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/aguardando aprovação/)).not.toBeInTheDocument();
+  });
+
+  it("Aprovar envia a aprovação do pedido e a lista volta do servidor sem ele", async () => {
+    const approve: FakeRoute = {
+      method: "POST",
+      path: "/api/v1/portal-link-requests/r1/approve",
+      body: () => {
+        portal.state.rows = [];
+        return { data: { ...mariaRequest, status: "approved" } };
+      },
+    };
+    const portal = servePortalRequests([mariaRequest], [approve]);
+    renderClientsPage(TEAM_EDITOR);
+    const section = await screen.findByRole("region", { name: "Pedidos de acesso ao portal" });
+
+    await userEvent.click(within(section).getByRole("button", { name: "Aprovar" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Pedidos de acesso ao portal" })).not.toBeInTheDocument(),
+    );
+    expect(portal.calls.filter((call) => call.method === "POST").map((call) => call.url)).toEqual([
+      expect.stringContaining("/api/v1/portal-link-requests/r1/approve"),
+    ]);
+  });
+
+  it("Recusar pede confirmação antes de enviar, e confirmada a recusa a lista volta do servidor sem o pedido", async () => {
+    const reject: FakeRoute = {
+      method: "POST",
+      path: "/api/v1/portal-link-requests/r1/reject",
+      body: () => {
+        portal.state.rows = [];
+        return { data: { ...mariaRequest, status: "rejected" } };
+      },
+    };
+    const portal = servePortalRequests([mariaRequest], [reject]);
+    renderClientsPage(TEAM_EDITOR);
+    const section = await screen.findByRole("region", { name: "Pedidos de acesso ao portal" });
+
+    await userEvent.click(within(section).getByRole("button", { name: "Recusar" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Recusar pedido" });
+    expect(portal.calls.some((call) => call.method === "POST")).toBe(false);
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Recusar" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Pedidos de acesso ao portal" })).not.toBeInTheDocument(),
+    );
+    expect(portal.calls.filter((call) => call.method === "POST").map((call) => call.url)).toEqual([
+      expect.stringContaining("/api/v1/portal-link-requests/r1/reject"),
+    ]);
+  });
+
+  it("no conflito ao aprovar um pedido já decidido, mostra o motivo do servidor e recarrega a lista", async () => {
+    const approve: FakeRoute = {
+      method: "POST",
+      path: "/api/v1/portal-link-requests/r1/approve",
+      status: 409,
+      body: () => {
+        portal.state.rows = [];
+        return { error: true, code: "RESOURCE_CONFLICT", message: "Este pedido já foi decidido." };
+      },
+    };
+    const portal = servePortalRequests([mariaRequest], [approve]);
+    renderClientsPage(TEAM_EDITOR);
+    const section = await screen.findByRole("region", { name: "Pedidos de acesso ao portal" });
+
+    await userEvent.click(within(section).getByRole("button", { name: "Aprovar" }));
+
+    expect(await screen.findByText("Este pedido já foi decidido.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Pedidos de acesso ao portal" })).not.toBeInTheDocument(),
+    );
   });
 });
