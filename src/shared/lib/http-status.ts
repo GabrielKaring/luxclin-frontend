@@ -1,5 +1,7 @@
 const RETRYABLE_CLIENT_STATUS = new Set([408, 429]);
 
+export const ACCEPTED = 202;
+
 export const NO_CONTENT = 204;
 
 export const FORBIDDEN = 403;
