@@ -14,14 +14,14 @@ export const procedureSchema = z
       .or(z.literal("")),
     category: z.enum(PROCEDURE_CATEGORY_VALUES).or(z.literal("")),
     duration_minutes: z.coerce
-      .number()
+      .number<number>()
       .int("Duração deve ser em minutos inteiros")
       .min(15, "Duração mínima é 15 minutos")
       .max(480, "Duração máxima é 480 minutos"),
-    price: z.coerce.number().gt(0, "Preço deve ser maior que zero"),
+    price: z.coerce.number<number>().gt(0, "Preço deve ser maior que zero"),
     commission_type: z.enum(["percentage", "fixed"]),
     commission_value: z.coerce
-      .number()
+      .number<number>()
       .min(0, "Valor da comissão não pode ser negativo"),
     room_required: z.boolean(),
     available_online: z.boolean(),
@@ -32,7 +32,7 @@ export const procedureSchema = z
     (data) => data.commission_type !== "percentage" || data.commission_value <= 100,
     {
       path: ["commission_value"],
-      message: "O valor de comissão percentual não pode ultrapassar 100%.",
+      error: "O valor de comissão percentual não pode ultrapassar 100%.",
     },
   )
   .refine(
@@ -42,7 +42,7 @@ export const procedureSchema = z
       data.commission_value < data.price,
     {
       path: ["commission_value"],
-      message: "A comissão fixa deve ser menor que o preço do procedimento.",
+      error: "A comissão fixa deve ser menor que o preço do procedimento.",
     },
   );
 

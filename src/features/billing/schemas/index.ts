@@ -18,7 +18,7 @@ const CANCELLATION_REASONS = Object.keys(CANCELLATION_REASON_LABELS) as [
 
 export const cancelSubscriptionSchema = z.object({
   reason: z.enum(CANCELLATION_REASONS, {
-    errorMap: () => ({ message: "Escolha o motivo do cancelamento." }),
+    error: "Escolha o motivo do cancelamento.",
   }),
   comment: z
     .string()

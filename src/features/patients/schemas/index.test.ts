@@ -58,6 +58,12 @@ describe("clientSchema", () => {
     ]);
   });
 
+  it("reprova as notas acima de 1000 caracteres com a mensagem em português", () => {
+    expect(issuesOn({ ...ADULT, notes: "A".repeat(1001) }, "notes")).toEqual([
+      expect.objectContaining({ message: "Notas devem ter no máximo 1000 caracteres" }),
+    ]);
+  });
+
   it.each([
     { quando: "hoje", birth_date: isoDate(NOW) },
     { quando: "amanhã", birth_date: daysAfter(1) },
