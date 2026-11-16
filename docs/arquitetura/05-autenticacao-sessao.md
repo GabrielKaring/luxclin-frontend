@@ -104,6 +104,17 @@ A camada do meio existe porque o middleware não valida o token, só a presença
 ou revogado passava e a área logada renderizava sem usuário. Quem detecta é o `/me` no render, e
 quem age é um route handler — **layout server component não pode gravar cookie**.
 
+Os redirects do `/api/auth/session-expired` saem com `Location` relativo (`/dashboard`, `/login`,
+`/session-unavailable?next=...`), montados com `new NextResponse(null, { status: 307 })` e não com
+`NextResponse.redirect`, que exige URL absoluta. No build standalone, o `request.url` de um route
+handler carrega a origem interna do container (`HOSTNAME=0.0.0.0`, `PORT=3000` e o protocolo do
+`X-Forwarded-Proto`), e o Next devolve o `Location` de route handler como foi escrito: resolver o
+destino contra `request.url` mandava o navegador para `https://0.0.0.0:3000/dashboard`. O
+middleware pode continuar usando `new URL(destino, request.url)` porque o Next relativiza o
+`Location` dos redirects dele antes de responder. O relativo também dispensa ler `Host`,
+`X-Forwarded-Host` ou variável de ambiente para descobrir a origem pública: o navegador resolve
+contra a URL que ele mesmo pediu.
+
 O gate é chamado no layout privado **e em cada página** que decide algo por papel ou permissão. A
 repetição não é descuido: o Next não re-renderiza o layout compartilhado ao trocar só de segmento,
 então navegação por link não passa pelo layout. Página privada nova que decida por papel ou
