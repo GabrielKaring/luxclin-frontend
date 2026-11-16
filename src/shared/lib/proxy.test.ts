@@ -65,6 +65,22 @@ describe("proxy de sessão", () => {
     }
   });
 
+  test("página com ponto no caminho passa pela sessão como as outras, e arquivo estático na raiz continua passando direto", async () => {
+    const anonymous = await run(request("/patients/maria.silva"));
+    expect(anonymous.headers.get("location")).toBe("http://app.test/login");
+
+    const logged = await run(request("/patients/maria.silva", { access_token: "A" }));
+    expect(logged.headers.get("location")).toBeNull();
+    expect(logged.headers.get("x-middleware-request-x-pathname")).toBe("/patients/maria.silva");
+
+    for (const path of ["/icon.svg", "/favicon.ico"]) {
+      const response = await run(request(path));
+
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-request-x-pathname")).toBeNull();
+    }
+  });
+
   test("o middleware leva rota privada sem sessão, ou com refresh recusado, para /login apagando os três cookies", async () => {
     for (const cookies of [{}, { refresh_token: "revogado" }] as Record<string, string>[]) {
       const response = await runMiddleware(request("/patients", cookies));
