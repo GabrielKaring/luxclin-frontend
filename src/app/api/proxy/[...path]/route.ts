@@ -25,7 +25,41 @@ const CLIENT_CONTROLLED_HEADERS = [
   "fastly-client-ip",
 ];
 
+const ALLOWED_PATH_PREFIX = ["api", "v1"];
+
+const TRAVERSAL_SEGMENTS = new Set(["", ".", ".."]);
+
+const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
 const LOG_UNSAFE_CHARACTERS = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
+
+function isAllowedPath(path: string[]): boolean {
+  return (
+    path.length > ALLOWED_PATH_PREFIX.length &&
+    ALLOWED_PATH_PREFIX.every((segment, index) => path[index] === segment) &&
+    !path.some((segment) => TRAVERSAL_SEGMENTS.has(segment))
+  );
+}
+
+function originHost(origin: string): string | null {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return null;
+  }
+}
+
+function isSameOriginWrite(req: NextRequest): boolean {
+  const fetchSite = req.headers.get("sec-fetch-site");
+
+  if (fetchSite !== null) return fetchSite === "same-origin";
+
+  const origin = req.headers.get("origin");
+
+  if (origin === null) return false;
+
+  return originHost(origin) === (req.headers.get("host") ?? req.nextUrl.host);
+}
 
 function loggable(value: string): string {
   return value.replace(LOG_UNSAFE_CHARACTERS, (char) => encodeURIComponent(char));
@@ -58,6 +92,15 @@ async function handler(
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await params;
+
+  if (!isAllowedPath(path)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  if (WRITE_METHODS.has(req.method) && !isSameOriginWrite(req)) {
+    return new NextResponse(null, { status: 403 });
+  }
+
   const targetUrl = `${apiUrl()}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
   const store = await cookies();

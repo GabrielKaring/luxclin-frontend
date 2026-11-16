@@ -28,5 +28,6 @@ export function browserBeforeSend(event: ErrorEvent, hint: EventHint): ErrorEven
 export const sentryBrowserOptions = {
   ...sentryPrivacyOptions,
   beforeSend: browserBeforeSend,
+  tunnel: "/monitoring",
   transportOptions: { fetchOptions: { credentials: "omit" } },
 } satisfies Omit<BrowserOptions, "dsn">;

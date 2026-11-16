@@ -15,9 +15,6 @@ export async function register(): Promise<void> {
     exitWithoutApiUrl();
     initSentry();
   }
-  if (process.env.NEXT_RUNTIME === "edge") {
-    initSentry();
-  }
 }
 
 export const onRequestError = Sentry.captureRequestError;

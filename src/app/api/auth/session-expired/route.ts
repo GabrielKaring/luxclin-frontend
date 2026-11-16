@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   if (store.has(COOKIE_NAMES.SESSION_RETRY)) return dropAccessToken(request);
 
   const next = safeNext(request.nextUrl.searchParams.get("next"));
-  const result = await refreshAuthTokens(refreshToken);
+  const result = await refreshAuthTokens(refreshToken, request.headers);
 
   if (result.status === "ok") {
     const response = redirectTo(request, next);

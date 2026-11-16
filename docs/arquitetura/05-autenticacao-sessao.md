@@ -37,7 +37,14 @@ export const cookieOptions = {
 ## Proteção de rotas: `src/middleware.ts` → `src/shared/lib/proxy.ts`
 
 O `middleware.ts` é fino — delega tudo para a função `proxy()` em `src/shared/lib/proxy.ts`, que
-concentra a lógica de sessão de borda:
+concentra a lógica de sessão de borda.
+
+O middleware roda no runtime **Node** (`runtime: "nodejs"` no `config` de `src/middleware.ts`),
+decisão de 16/11/2026. A renovação de sessão repassa o IP do cliente ao backend, e quem resolve o
+IP é `trustedClientIp` (`src/shared/lib/client-ip.ts`), que usa `BlockList` e `isIP` de
+`node:net`. No runtime edge esse módulo não existe e o `next build` falha
+(`UnhandledSchemeError: Reading from "node:net"`). Com o middleware em Node, nada mais roda em edge,
+e o `src/instrumentation.ts` só inicializa o Sentry no runtime Node.
 
 - **Listas explícitas de rotas** em `src/shared/lib/routes.ts`: `AUTH_ROUTES` (`/login`,
   `/register`, `/set-password`) e `PRIVATE_ROUTE_PREFIXES` (`/dashboard`, `/appointments`,
@@ -53,9 +60,11 @@ concentra a lógica de sessão de borda:
   `safeNext` aceita `/onboarding` como destino de volta, além dos prefixos privados.
 - **`x-pathname` no request que segue** (`forward()`): layout server component não recebe a rota
   sendo renderizada, e o gate de sessão precisa dela para devolver o usuário ao lugar certo depois
-  de renovar. O `set` sobrescreve qualquer valor que o cliente tenha mandado. Nas rotas que o
-  matcher não pega (caminho com ponto), o header do cliente passa — quem segura a linha ali é a
-  validação do destino, e o pior caso é o atacante redirecionar a si mesmo para outra rota privada.
+  de renovar. O `set` sobrescreve qualquer valor que o cliente tenha mandado. Página com ponto
+  no caminho (`/patients/maria.silva`) passa pelo matcher e pela sessão como as outras; só o
+  arquivo com extensão estática conhecida fica de fora. Nos caminhos que ficam de fora o header do cliente passa,
+  e quem segura a linha é a validação do destino: o pior caso é o atacante redirecionar a si mesmo
+  para outra rota privada.
 - **Sem sessão em rota privada** → redirect para `/login`, limpando cookies órfãos.
 - **Access token ausente mas refresh token presente** em rota privada → o middleware tenta
   renovar direto no backend (`POST /api/v1/auth/refresh`); sucesso grava os novos cookies e
@@ -70,7 +79,12 @@ concentra a lógica de sessão de borda:
   ficaria preso numa tela que insiste em recuperar a sessão que ele quer abandonar.
 - **Autenticado tentando acessar `/login`** → redirect para `/dashboard` (não faz sentido logar
   duas vezes).
-- Assets e `/api/*` são ignorados (`shouldSkipMiddleware` + o `matcher` do `middleware.ts`) — a
+- Assets e `/api/*` são ignorados (`shouldSkipMiddleware` + o `matcher` do `middleware.ts`). Asset
+  é reconhecido pela extensão (ico, png, jpe?g, gif, webp, avif, svg, woff2?, ttf, otf, txt, xml,
+  webmanifest, map), sem diferenciar maiúsculas (`/apple-icon.PNG` também é asset), e não por
+  qualquer ponto no caminho. A lista aparece duas vezes, de propósito: o
+  `matcher` precisa ser literal, porque o Next lê o `config` sem executar o módulo, e por isso
+  escreve cada letra como classe (`[pP][nN][gG]`) no lugar da flag `i` de `STATIC_FILE_EXTENSION`. A
   proteção das rotas de API é dos próprios handlers/backend, e rodar middleware em asset é custo
   sem benefício. Ignorados pela sessão, não pela CSP: o path de `shouldSkipMiddleware` que o
   `matcher` deixa passar segue sem leitura de cookie, mas ainda recebe a CSP e o nonce
