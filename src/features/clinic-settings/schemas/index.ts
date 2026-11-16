@@ -15,7 +15,7 @@ const businessHourSchema = z
 
     if (!day.opening_time) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["opening_time"],
         message: "Informe o horário de abertura",
       });
@@ -23,7 +23,7 @@ const businessHourSchema = z
 
     if (!day.closing_time) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["closing_time"],
         message: "Informe o horário de fechamento",
       });
@@ -31,7 +31,7 @@ const businessHourSchema = z
 
     if (day.opening_time && day.closing_time && day.opening_time >= day.closing_time) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["closing_time"],
         message: "O horário de abertura deve ser anterior ao de fechamento",
       });
@@ -40,13 +40,13 @@ const businessHourSchema = z
 
 export const clinicSettingsSchema = z.object({
   timezone: z.enum(TIMEZONE_VALUES, {
-    errorMap: () => ({ message: "Selecione um fuso horário válido" }),
+    error: "Selecione um fuso horário válido",
   }),
   business_hours: z
     .array(businessHourSchema)
     .length(7)
     .refine((days) => days.some((day) => day.is_open), {
-      message: "A clínica precisa atender em pelo menos um dia da semana",
+      error: "A clínica precisa atender em pelo menos um dia da semana",
     }),
 });
 
@@ -59,7 +59,7 @@ export const clinicProfileSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome fantasia").max(255, "Use no máximo 255 caracteres"),
   legal_name: optionalText(255),
   document: optionalText(20),
-  email: z.string().email("E-mail inválido").max(255).or(z.literal("")),
+  email: z.email("E-mail inválido").max(255, "E-mail deve ter no máximo 255 caracteres").or(z.literal("")),
   phone: optionalText(20),
   address: z.object({
     zip_code: optionalText(10),

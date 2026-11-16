@@ -12,43 +12,43 @@ import { safeNext, SESSION_UNAVAILABLE_ROUTE } from "@/shared/lib/routes";
 
 const RETRY_WINDOW_SECONDS = 15;
 
-function redirectTo(request: NextRequest, path: string): NextResponse {
-  return NextResponse.redirect(new URL(path, request.url));
+function redirectTo(path: string): NextResponse {
+  return new NextResponse(null, { status: 307, headers: { Location: path } });
 }
 
-function endSession(request: NextRequest, refreshToken: string | undefined): NextResponse {
-  const response = redirectTo(request, "/login");
+function endSession(refreshToken: string | undefined): NextResponse {
+  const response = redirectTo("/login");
   clearAuthCookies(response, refreshToken);
   return response;
 }
 
-function dropAccessTokenTo(request: NextRequest, path: string): NextResponse {
-  const response = redirectTo(request, path);
+function dropAccessTokenTo(path: string): NextResponse {
+  const response = redirectTo(path);
   clearAccessCookie(response);
   return response;
 }
 
-function dropAccessToken(request: NextRequest): NextResponse {
-  return dropAccessTokenTo(request, "/login");
+function dropAccessToken(): NextResponse {
+  return dropAccessTokenTo("/login");
 }
 
 export async function GET(request: NextRequest) {
   if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return dropAccessToken(request);
+    return dropAccessToken();
   }
 
   const store = await cookies();
   const refreshToken = store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
-  if (!refreshToken) return endSession(request, refreshToken);
+  if (!refreshToken) return endSession(refreshToken);
 
-  if (store.has(COOKIE_NAMES.SESSION_RETRY)) return dropAccessToken(request);
+  if (store.has(COOKIE_NAMES.SESSION_RETRY)) return dropAccessToken();
 
   const next = safeNext(request.nextUrl.searchParams.get("next"));
-  const result = await refreshAuthTokens(refreshToken);
+  const result = await refreshAuthTokens(refreshToken, request.headers);
 
   if (result.status === "ok") {
-    const response = redirectTo(request, next);
+    const response = redirectTo(next);
     setAuthCookies(response, result.tokens);
     response.cookies.set(COOKIE_NAMES.SESSION_RETRY, "1", {
       ...cookieOptions,
@@ -59,10 +59,9 @@ export async function GET(request: NextRequest) {
 
   if (result.status === "unavailable" || result.status === "invalid") {
     return dropAccessTokenTo(
-      request,
       `${SESSION_UNAVAILABLE_ROUTE}?next=${encodeURIComponent(next)}`
     );
   }
 
-  return endSession(request, refreshToken);
+  return endSession(refreshToken);
 }

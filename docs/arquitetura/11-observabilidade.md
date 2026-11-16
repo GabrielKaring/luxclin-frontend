@@ -14,8 +14,7 @@ sem token de build o source map não é enviado e o build segue verde.
 
 | Lado | Arquivo | DSN | Quando é lido |
 |---|---|---|---|
-| Servidor (Node) | `src/instrumentation.ts` | `SENTRY_DSN` | em runtime, no boot, depois da validação de `API_URL` |
-| Edge (middleware) | `src/instrumentation.ts` | `SENTRY_DSN` | em runtime, no boot do runtime edge |
+| Servidor (Node), inclusive o middleware | `src/instrumentation.ts` | `SENTRY_DSN` | em runtime, no boot, depois da validação de `API_URL` |
 | Navegador | `src/instrumentation-client.ts` | `NEXT_PUBLIC_SENTRY_DSN` | no build: o valor fica embutido no JavaScript enviado ao navegador |
 
 - **DSN vazio ou só com espaços desliga.** Os dois arquivos fazem `trim()` e só chamam `Sentry.init`
@@ -32,7 +31,7 @@ sem token de build o source map não é enviado e o build segue verde.
 
 ## O que não sai: o filtro de PII
 
-`src/shared/lib/sentry-scrub.ts` é compartilhado entre servidor, edge e navegador e entra em
+`src/shared/lib/sentry-scrub.ts` é compartilhado entre servidor e navegador e entra em
 `beforeSend` e `beforeBreadcrumb`. A coleta automática do SDK fica toda desligada (`dataCollection`:
 dados do usuário, cookies, headers, corpos, query string e variáveis da stack).
 
@@ -76,21 +75,24 @@ paciente e termo de busca.
 
 ## O túnel `/monitoring`
 
-O navegador não fala direto com o `ingest.us.sentry.io`: o `tunnelRoute: "/monitoring"` do
-`withSentryConfig` (`next.config.ts`) cria um rewrite na mesma origem que repassa o envelope ao
-Sentry, e bloqueador de anúncio não derruba o envio.
+O navegador não fala direto com o `ingest.us.sentry.io`: o SDK envia para `/monitoring` na mesma
+origem (`tunnel` em `src/shared/lib/sentry-browser.ts`), e o route handler
+`src/app/monitoring/route.ts` repassa o envelope ao Sentry. Bloqueador de anúncio não derruba o
+envio. O `tunnelRoute` do `withSentryConfig` não é usado: o rewrite dele repassava envelope de
+qualquer projeto do Sentry SaaS.
 
+- **Só o projeto do front.** O handler lê o DSN do cabeçalho do envelope e só encaminha quando o
+  host e o projeto são os do `NEXT_PUBLIC_SENTRY_DSN`; o destino sai do DSN configurado, nunca do
+  corpo. O resto responde 400 sem chamar o Sentry
+  ([documento 2](02-bff-proxy-api.md#o-túnel-do-sentry-monitoring)).
 - **Fora do middleware.** O `matcher` de `src/middleware.ts` exclui `monitoring`: o túnel não exige
   sessão nem redireciona para o login.
 - **`credentials: "omit"`.** O transporte do navegador envia sem cookie
-  (`transportOptions.fetchOptions` em `src/shared/lib/sentry-browser.ts`). Sem isso, o envelope sai
-  na mesma origem com os cookies do produto, o rewrite os repassa e o `access_token` chega ao ingest
-  do Sentry.
-- **IP do cliente.** O rewrite repassa o `X-Forwarded-For`. O evento sai com `infer_ip: never`, mas a
-  garantia de que o Sentry não guarda o IP é do projeto: ligue **Prevent Storing of IP Addresses**
-  (abaixo).
-- **Relay aberto.** O túnel aceita envelope de qualquer origem e só repassa a DSN no formato do
-  Sentry SaaS. É inerente ao `tunnelRoute` do SDK.
+  (`transportOptions.fetchOptions` em `src/shared/lib/sentry-browser.ts`). O handler também não
+  repassa header do navegador ao ingest: só o corpo segue.
+- **IP do cliente.** O handler não repassa o `X-Forwarded-For`, então o ingest vê o IP do servidor
+  do front. O evento sai com `infer_ip: never`, e **Prevent Storing of IP Addresses** no projeto
+  (abaixo) continua sendo a garantia.
 
 ## Source maps no build
 

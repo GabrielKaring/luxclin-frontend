@@ -4,7 +4,7 @@ import { passwordSchema } from "@/shared/lib/password";
 import { PHONE_PATTERN } from "@/shared/lib/phone";
 
 export const loginSchema = z.object({
-  email: z.string().email("E-mail inválido"),
+  email: z.email("E-mail inválido"),
   password: z.string().min(8, "A senha deve ter no mínimo 8 caracteres"),
 });
 
@@ -13,7 +13,7 @@ export type LoginSchema = z.infer<typeof loginSchema>;
 const accountEmailSchema = z
   .string()
   .min(1, "Informe o e-mail")
-  .email("E-mail inválido")
+  .regex(z.regexes.email, "E-mail inválido")
   .max(255, "E-mail deve ter no máximo 255 caracteres");
 
 export const forgotPasswordSchema = z.object({
@@ -37,11 +37,12 @@ function requiredRegisterText(emptyMessage: string) {
 export const registerClinicSchema = z.object({
   clinicName: requiredRegisterText("Informe o nome da clínica."),
   ownerName: requiredRegisterText("Informe seu nome."),
-  email: requiredRegisterText("Informe seu e-mail.").email(
+  email: requiredRegisterText("Informe seu e-mail.").regex(
+    z.regexes.email,
     "Digite um e-mail válido, como nome@clinica.com.br."
   ),
   termsAccepted: z.boolean().refine((accepted) => accepted, {
-    message: "Para criar a conta, aceite os Termos de uso e a Política de privacidade.",
+    error: "Para criar a conta, aceite os Termos de uso e a Política de privacidade.",
   }),
 });
 
@@ -49,7 +50,8 @@ export type RegisterClinicSchema = z.infer<typeof registerClinicSchema>;
 
 export const registerPatientSchema = z.object({
   name: requiredRegisterText("Informe seu nome."),
-  email: requiredRegisterText("Informe seu e-mail.").email(
+  email: requiredRegisterText("Informe seu e-mail.").regex(
+    z.regexes.email,
     "Digite um e-mail válido, como nome@email.com.br."
   ),
   cpf: z
@@ -82,11 +84,11 @@ export const changePasswordSchema = z
     confirmPassword: z.string().min(1, "Confirme a senha"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "As senhas não coincidem.",
+    error: "As senhas não coincidem.",
     path: ["confirmPassword"],
   })
   .refine((data) => data.password !== data.currentPassword, {
-    message: "A nova senha precisa ser diferente da atual.",
+    error: "A nova senha precisa ser diferente da atual.",
     path: ["password"],
   });
 
@@ -98,7 +100,7 @@ export const newPasswordSchema = z
     confirmPassword: z.string().min(1, "Confirme a senha"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "As senhas não coincidem.",
+    error: "As senhas não coincidem.",
     path: ["confirmPassword"],
   });
 

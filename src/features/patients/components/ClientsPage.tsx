@@ -26,6 +26,7 @@ import { ClientExportAction } from "./ClientExportAction";
 import { ClientsEmptyState } from "./ClientsEmptyState";
 import { ClientFormDrawer } from "./ClientFormDrawer";
 import { ClientRow } from "./ClientRow";
+import { PortalLinkRequestsSection } from "./PortalLinkRequestsSection";
 
 type ActiveFilter = "all" | "active" | "inactive";
 
@@ -87,6 +88,8 @@ export function ClientsPage() {
       />
 
       <div className="space-y-6">
+        <PortalLinkRequestsSection />
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-md sm:min-w-0 sm:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-500 pointer-events-none" />

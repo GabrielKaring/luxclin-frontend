@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_NAMES } from "@/shared/lib/session";
 import { clearAuthCookies, refreshAuthTokens, setAuthCookies } from "@/shared/lib/auth-tokens";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const store = await cookies();
   const refreshToken = store.get(COOKIE_NAMES.REFRESH_TOKEN)?.value;
 
@@ -13,7 +13,7 @@ export async function POST() {
     return res;
   }
 
-  const result = await refreshAuthTokens(refreshToken);
+  const result = await refreshAuthTokens(refreshToken, request.headers);
 
   if (result.status === "rejected") {
     const res = NextResponse.json({ error: "Sessão expirada." }, { status: 401 });

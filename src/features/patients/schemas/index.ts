@@ -58,9 +58,9 @@ export const clientSchema = z
       .string()
       .min(1, "Telefone é obrigatório")
       .regex(PHONE_PATTERN, "Telefone inválido (use (00) 00000-0000)"),
-    email: z.string().email("E-mail inválido").optional().or(z.literal("")),
-    gender: z.enum(["male", "female", "other"], { message: "Selecione o gênero" }),
-    notes: z.string().max(1000).optional().or(z.literal("")),
+    email: z.email("E-mail inválido").optional().or(z.literal("")),
+    gender: z.enum(["male", "female", "other"], { error: "Selecione o gênero" }),
+    notes: z.string().max(1000, "Notas devem ter no máximo 1000 caracteres").optional().or(z.literal("")),
     guardian_name: z.string().optional().or(z.literal("")),
     guardian_cpf: z.string().optional().or(z.literal("")),
     is_vip: z.boolean(),
@@ -71,26 +71,26 @@ export const clientSchema = z
     if (!data.guardian_name) {
       ctx.addIssue({
         path: ["guardian_name"],
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Obrigatório para menores de 18 anos",
       });
     } else if (data.guardian_name.length > 255) {
       ctx.addIssue({
         path: ["guardian_name"],
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Nome do responsável deve ter no máximo 255 caracteres",
       });
     }
     if (!data.guardian_cpf) {
       ctx.addIssue({
         path: ["guardian_cpf"],
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Obrigatório para menores de 18 anos",
       });
     } else if (!isValidCpf(data.guardian_cpf)) {
       ctx.addIssue({
         path: ["guardian_cpf"],
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "CPF do responsável inválido",
       });
     }

@@ -10,7 +10,7 @@ const profileFields = {
     .max(255, "Nome deve ter no máximo 255 caracteres"),
   ...professionalProfileFields,
   role: z.enum(["admin", "professional", "receptionist"], {
-    errorMap: () => ({ message: "Selecione um papel válido" }),
+    error: "Selecione um papel válido",
   }),
 };
 
@@ -20,7 +20,7 @@ export const createProfessionalSchema = z.object({
     .string()
     .trim()
     .min(1, "E-mail é obrigatório")
-    .email("Informe um e-mail válido")
+    .regex(z.regexes.email, "Informe um e-mail válido")
     .max(255, "E-mail deve ter no máximo 255 caracteres"),
 });
 

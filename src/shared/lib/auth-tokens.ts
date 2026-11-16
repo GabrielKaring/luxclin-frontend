@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { apiUrl } from "@/shared/lib/api-url";
+import { trustedClientIp } from "@/shared/lib/client-ip";
 import { isRetryableStatus } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
@@ -22,7 +23,10 @@ export type RefreshResult =
 const inFlight = new Map<string, Promise<RefreshResult>>();
 const issued = new Map<string, AuthTokens>();
 
-export function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> {
+export function refreshAuthTokens(
+  refreshToken: string,
+  requestHeaders: Headers,
+): Promise<RefreshResult> {
   const tokens = issued.get(refreshToken);
 
   if (tokens) return Promise.resolve({ status: "ok", tokens });
@@ -31,7 +35,7 @@ export function refreshAuthTokens(refreshToken: string): Promise<RefreshResult> 
 
   if (running) return running;
 
-  const attempt = requestRefresh(refreshToken)
+  const attempt = requestRefresh(refreshToken, trustedClientIp(requestHeaders))
     .then((result) => {
       if (result.status === "ok") retainIssued(refreshToken, result.tokens);
 
@@ -64,7 +68,10 @@ export function forgetIssuedTokens(refreshToken: string | undefined): void {
   }
 }
 
-async function requestRefresh(refreshToken: string): Promise<RefreshResult> {
+async function requestRefresh(
+  refreshToken: string,
+  clientIp: string | null,
+): Promise<RefreshResult> {
   let response: Response;
 
   try {
@@ -73,6 +80,7 @@ async function requestRefresh(refreshToken: string): Promise<RefreshResult> {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
       },
       body: JSON.stringify({ refresh_token: refreshToken }),
       signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),

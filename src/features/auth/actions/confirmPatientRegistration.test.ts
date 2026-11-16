@@ -89,6 +89,23 @@ describe("confirmação do cadastro do paciente", () => {
     expect(sessionCookies.delete).toHaveBeenCalledWith("session_retry");
   });
 
+  it("no 202 da ficha que aguarda a clínica, devolve a espera pela aprovação sem gravar sessão", async () => {
+    serveConfirm(() =>
+      json(202, {
+        data: {
+          status: "pending_approval",
+          message:
+            "Recebemos seu cadastro. A clínica vai conferir seus dados e liberar o acesso ao portal; avisaremos por e-mail.",
+        },
+      }),
+    );
+
+    await expect(confirm()).resolves.toEqual({ status: "pending-approval" });
+
+    expect(sessionCookies.set).not.toHaveBeenCalled();
+    expect(sessionCookies.delete).not.toHaveBeenCalled();
+  });
+
   it.each<[string, Reply, unknown]>([
     [
       "a recusa genérica do link",

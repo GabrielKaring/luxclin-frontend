@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest, type NextResponse } from "next/server";
 
 const ORIGINAL_API_URL = process.env.API_URL;
@@ -65,6 +66,34 @@ describe("proxy de sessão", () => {
     }
   });
 
+  test("página com ponto no caminho passa pela sessão como as outras, e arquivo estático na raiz continua passando direto", async () => {
+    const anonymous = await run(request("/patients/maria.silva"));
+    expect(anonymous.headers.get("location")).toBe("http://app.test/login");
+
+    const logged = await run(request("/patients/maria.silva", { access_token: "A" }));
+    expect(logged.headers.get("location")).toBeNull();
+    expect(logged.headers.get("x-middleware-request-x-pathname")).toBe("/patients/maria.silva");
+
+    for (const path of ["/icon.svg", "/favicon.ico"]) {
+      const response = await run(request(path));
+
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-request-x-pathname")).toBeNull();
+    }
+  });
+
+  test("arquivo estático com extensão em maiúsculas fica fora do matcher e passa direto pelo proxy como em minúsculas", async () => {
+    const { config } = await import("../../middleware");
+
+    for (const path of ["/apple-icon.PNG", "/fonts/Inter.WOFF2"]) {
+      const response = await run(request(path));
+
+      expect({ path, matched: unstable_doesMiddlewareMatch({ config, url: path }) }).toEqual({ path, matched: false });
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-request-x-pathname")).toBeNull();
+    }
+  });
+
   test("o middleware leva rota privada sem sessão, ou com refresh recusado, para /login apagando os três cookies", async () => {
     for (const cookies of [{}, { refresh_token: "revogado" }] as Record<string, string>[]) {
       const response = await runMiddleware(request("/patients", cookies));
@@ -85,6 +114,23 @@ describe("proxy de sessão", () => {
     expect(response.headers.get("location")).toBe("http://app.test/patients?q=ana");
     expect(response.cookies.get("access_token")?.value).toBe("A2");
     expect(response.cookies.get("refresh_token")?.value).toBe("R2");
+  });
+
+  test("o refresh da rota privada envia à API o hop confiável do X-Forwarded-For da requisição", async () => {
+    const forwarded: (string | null)[] = [];
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) !== REFRESH_URL) return new Response(null, { status: 404 });
+      forwarded.push(new Headers(init?.headers).get("x-forwarded-for"));
+      return new Response(JSON.stringify({ data: { access_token: "A2", refresh_token: "R2" } }), { status: 200 });
+    }) as typeof fetch;
+
+    await runMiddleware(
+      new NextRequest("http://app.test/patients", {
+        headers: { cookie: "refresh_token=valido", "x-forwarded-for": "198.51.100.9, 203.0.113.7" },
+      }),
+    );
+
+    expect(forwarded).toEqual(["203.0.113.7"]);
   });
 
   test("refresh indisponível ou com resposta ilegível vai para /session-unavailable com o caminho pedido sem _rsc", async () => {

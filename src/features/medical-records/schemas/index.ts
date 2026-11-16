@@ -108,10 +108,10 @@ const PRIVACY_REQUEST_CHANNELS = Object.keys(PRIVACY_REQUEST_CHANNEL_LABELS) as 
 
 export const registerPrivacyRequestSchema = z.object({
   type: z.enum(PRIVACY_REQUEST_TYPES, {
-    errorMap: () => ({ message: "Escolha o tipo de solicitação." }),
+    error: "Escolha o tipo de solicitação.",
   }),
   channel: z.enum(PRIVACY_REQUEST_CHANNELS, {
-    errorMap: () => ({ message: "Escolha o canal pelo qual o paciente fez o pedido." }),
+    error: "Escolha o canal pelo qual o paciente fez o pedido.",
   }),
   notes: z.string().trim().max(500, "A observação deve ter no máximo 500 caracteres."),
 });

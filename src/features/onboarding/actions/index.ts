@@ -1,7 +1,8 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { apiUrl } from "@/shared/lib/api-url";
+import { trustedClientIp } from "@/shared/lib/client-ip";
 import { TOO_MANY_REQUESTS } from "@/shared/lib/http-status";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
 
@@ -14,12 +15,18 @@ export type OnboardingSessionResult =
 export async function startOnboardingSessionAction(
   token: string,
 ): Promise<OnboardingSessionResult> {
+  const clientIp = trustedClientIp(await requestHeaders());
+
   let response: Response;
 
   try {
     response = await fetch(`${apiUrl()}/api/v1/onboarding/session`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
+      },
       body: JSON.stringify({ token }),
       cache: "no-store",
     });
