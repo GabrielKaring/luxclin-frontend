@@ -13,6 +13,7 @@ import { applyFieldErrors } from "../lib/fieldErrors";
 import { newPasswordSchema, type NewPasswordSchema } from "../schemas";
 import { AuthPanelHeader } from "./AuthPanelHeader";
 import { PasswordInput } from "./PasswordInput";
+import { PatientApprovalPendingNotice } from "./PatientApprovalPendingNotice";
 import { PatientLinkNotice } from "./PatientLinkNotice";
 
 const MISSING_TOKEN_MESSAGE =
@@ -43,6 +44,7 @@ export function PatientConfirmForm({ token }: Readonly<{ token: string | null }>
   const hydrated = useHydrated();
   const [pending, setPending] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [awaitingApproval, setAwaitingApproval] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [failure, setFailure] = useState<ConfirmFailure | null>(null);
   const throttle = useRetryAfterCountdown();
@@ -77,6 +79,11 @@ export function PatientConfirmForm({ token }: Readonly<{ token: string | null }>
 
     setPending(false);
 
+    if (result?.status === "pending-approval") {
+      setAwaitingApproval(true);
+      return;
+    }
+
     if (result?.status === "link-refused") {
       setRefusal(result.message);
       return;
@@ -109,6 +116,8 @@ export function PatientConfirmForm({ token }: Readonly<{ token: string | null }>
       />
     );
   }
+
+  if (awaitingApproval) return <PatientApprovalPendingNotice />;
 
   const busy = pending || completed;
 

@@ -55,7 +55,13 @@ export function buildContentSecurityPolicy(sources: Readonly<ContentSecurityPoli
       ...(sources.development ? ["'unsafe-eval'"] : []),
     ],
     ["style-src", "'self'", "'unsafe-inline'"],
-    ["img-src", "'self'", "blob:", "data:", ...present([originOf(sources.apiUrl), OBJECT_STORAGE_ORIGIN])],
+    [
+      "img-src",
+      "'self'",
+      "blob:",
+      "data:",
+      ...present([sources.development ? originOf(sources.apiUrl) : null, OBJECT_STORAGE_ORIGIN]),
+    ],
     ["font-src", "'self'"],
     [
       "connect-src",

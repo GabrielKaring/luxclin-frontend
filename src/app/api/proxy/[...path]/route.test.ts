@@ -7,14 +7,19 @@ import { sentryPrivacyOptions } from "@/shared/lib/sentry-scrub";
 
 type Envelope = Parameters<ReturnType<NonNullable<NodeOptions["transport"]>>["send"]>[0];
 
+let mockAccessToken: string | undefined;
+
 jest.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined }),
+  cookies: async () => ({
+    get: (name: string) => (name === "access_token" && mockAccessToken ? { value: mockAccessToken } : undefined),
+  }),
 }));
 
 const ORIGINAL_API_URL = process.env.API_URL;
 
 beforeEach(() => {
   process.env.API_URL = "http://api.test";
+  mockAccessToken = undefined;
   jest.resetModules();
   globalThis.fetch = jest.fn(async (input: RequestInfo | URL) =>
     String(input) === "http://api.test/api/v1/patients?q=ana"
@@ -70,7 +75,7 @@ describe("com a API inalcançável", () => {
     const request = new NextRequest("http://app.test/api/proxy/api/v1/patients?cpf=12345678900", {
       method: "POST",
       body: JSON.stringify({ name: "Ana" }),
-      headers: { "x-forwarded-for": "203.0.113.7" },
+      headers: { "x-forwarded-for": "203.0.113.7", "sec-fetch-site": "same-origin" },
     });
     return POST(request, { params: Promise.resolve({ path: ["api", "v1", "patients"] }) });
   }
@@ -148,6 +153,7 @@ describe("com a API inalcançável", () => {
         cookie: "luxclin_session=sessao-secreta",
         authorization: "Bearer segredo",
         "x-forwarded-for": "203.0.113.7",
+        "sec-fetch-site": "same-origin",
       };
 
       const response = await Sentry.withIsolationScope(async (scope) => {
@@ -267,4 +273,102 @@ test("erro 503 respondido pela API é repassado com status e corpo intactos", as
 
   expect(response.status).toBe(status);
   await expect(response.json()).resolves.toEqual(body);
+});
+
+describe("o que o proxy deixa chegar à API", () => {
+  let reached: { url: string; headers: Headers }[];
+
+  beforeEach(() => {
+    reached = [];
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      reached.push({ url: String(input), headers: new Headers(init?.headers) });
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    }) as typeof fetch;
+  });
+
+  async function call(method: string, path: string[], headers: Record<string, string> = {}) {
+    const route = await import("./route");
+    const handler = route[method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE"];
+    const request = new NextRequest(`http://app.test/api/proxy/${path.join("/")}`, {
+      method,
+      headers: { host: "app.test", "x-forwarded-for": "203.0.113.7", ...headers },
+    });
+    return handler(request, { params: Promise.resolve({ path }) });
+  }
+
+  test.each([
+    ["o health check", ["up"]],
+    ["a emissão de token do OAuth", ["oauth", "token"]],
+    ["a raiz da API sem versão", ["api", "patients"]],
+    ["outra versão da API", ["api", "v2", "patients"]],
+  ])("caminho fora de api/v1/ dá 404 sem chamar a API: %s", async (_label, path) => {
+    const response = await call("GET", path);
+
+    expect(response.status).toBe(404);
+    expect(reached).toEqual([]);
+  });
+
+  test.each([
+    ["..", ["api", "v1", "patients", "..", "..", "..", "up"]],
+    [".", ["api", "v1", ".", "me"]],
+    ["vazio", ["api", "v1", "", "me"]],
+  ])("segmento %s no caminho dá 404 sem chamar a API", async (_label, path) => {
+    const response = await call("GET", path);
+
+    expect(response.status).toBe(404);
+    expect(reached).toEqual([]);
+  });
+
+  test("escrita só passa com Sec-Fetch-Site same-origin ou, sem ele, com Origin igual ao host; o resto dá 403 sem chamar a API", async () => {
+    const refused: Record<string, string>[] = [
+      {},
+      { "sec-fetch-site": "cross-site", origin: "http://app.test" },
+      { "sec-fetch-site": "same-site", origin: "http://app.test" },
+      { "sec-fetch-site": "none" },
+      { origin: "https://evil.test" },
+      { origin: "http://app.test.evil.test" },
+      { origin: "null" },
+    ];
+    const accepted: Record<string, string>[] = [
+      { "sec-fetch-site": "same-origin" },
+      { origin: "http://app.test" },
+    ];
+
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      for (const headers of refused) {
+        const response = await call(method, ["api", "v1", "patients", "1"], headers);
+
+        expect({ method, headers, status: response.status }).toEqual({ method, headers, status: 403 });
+      }
+    }
+    expect(reached).toEqual([]);
+
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      for (const headers of accepted) {
+        const response = await call(method, ["api", "v1", "patients", "1"], headers);
+
+        expect({ method, headers, status: response.status }).toEqual({ method, headers, status: 200 });
+      }
+    }
+    expect(reached).toHaveLength(8);
+  });
+
+  test("a API recebe o IP do hop confiável como X-Forwarded-For e o Bearer do cookie, sem os headers de IP e o Authorization que o navegador mandou", async () => {
+    mockAccessToken = "token-da-sessao";
+
+    const response = await call("GET", ["api", "v1", "patients"], {
+      "x-forwarded-for": "198.51.100.9, 203.0.113.7",
+      "x-real-ip": "198.51.100.9",
+      forwarded: "for=198.51.100.9",
+      authorization: "Bearer forjado",
+    });
+
+    expect(response.status).toBe(200);
+    expect(reached).toHaveLength(1);
+    const sent = reached[0].headers;
+    expect(sent.get("x-forwarded-for")).toBe("203.0.113.7");
+    expect(sent.get("x-real-ip")).toBeNull();
+    expect(sent.get("forwarded")).toBeNull();
+    expect(sent.get("authorization")).toBe("Bearer token-da-sessao");
+  });
 });

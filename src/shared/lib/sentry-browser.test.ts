@@ -1,7 +1,7 @@
 import type { ErrorEvent } from "@sentry/nextjs";
 import { SessionExpiredError } from "@/shared/api/client";
 import { HttpLoadError, PayloadError } from "./http-error";
-import { browserBeforeSend } from "./sentry-browser";
+import { browserBeforeSend, sentryBrowserOptions } from "./sentry-browser";
 
 function abortedRequestReason(): unknown {
   const controller = new AbortController();
@@ -46,5 +46,11 @@ describe("browserBeforeSend", () => {
     expect(sent?.user).toBeUndefined();
     expect(sent?.request).toEqual({ url: "http://app.test/patients/:id" });
     expect(sent?.transaction).toBe("/patients/:id");
+  });
+});
+
+describe("sentryBrowserOptions", () => {
+  test("o navegador envia os eventos pelo túnel /monitoring da própria origem", () => {
+    expect(sentryBrowserOptions.tunnel).toBe("/monitoring");
   });
 });

@@ -11,4 +11,11 @@ describe("matcher do middleware", () => {
   test("continua interceptando rota privada", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/patients/42" })).toBe(true);
   });
+
+  test("intercepta página com ponto no caminho, para ela receber a CSP, e deixa de fora os arquivos estáticos servidos na raiz", () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: "/patients/maria.silva" })).toBe(true);
+    for (const url of ["/icon.svg?6b1e4f1d2c3a", "/apple-icon.png?6b1e4f1d2c3a", "/favicon.ico"]) {
+      expect({ url, matched: unstable_doesMiddlewareMatch({ config, url }) }).toEqual({ url, matched: false });
+    }
+  });
 });

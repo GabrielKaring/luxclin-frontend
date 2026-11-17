@@ -17,11 +17,14 @@ import {
   SESSION_UNAVAILABLE_ROUTE,
 } from "@/shared/lib/routes";
 
+const STATIC_FILE_EXTENSION =
+  /\.(?:ico|png|jpe?g|gif|webp|avif|svg|woff2?|ttf|otf|txt|xml|webmanifest|map)$/i;
+
 function shouldSkipMiddleware(pathname: string): boolean {
   return (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
-    pathname.includes(".")
+    STATIC_FILE_EXTENSION.test(pathname)
   );
 }
 
@@ -90,7 +93,7 @@ async function handleUnauthenticated(
   const { refreshToken, isPrivate } = session;
 
   if (refreshToken && isPrivate) {
-    const result = await refreshAuthTokens(refreshToken);
+    const result = await refreshAuthTokens(refreshToken, request.headers);
 
     if (result.status === "ok") {
       const response = NextResponse.redirect(request.url);

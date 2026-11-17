@@ -13,10 +13,10 @@ export const appointmentFormSchema = z.object({
 export type AppointmentForm = z.infer<typeof appointmentFormSchema>;
 
 export const createAppointmentSchema = z.object({
-  client_id: z.string().uuid(),
-  professional_id: z.string().uuid(),
-  procedure_id: z.string().uuid(),
-  room_id: z.string().uuid(),
+  client_id: z.guid(),
+  professional_id: z.guid(),
+  procedure_id: z.guid(),
+  room_id: z.guid(),
   starts_at: z.string(),
   notes: z.string().max(1000).optional(),
 });
@@ -24,9 +24,9 @@ export const createAppointmentSchema = z.object({
 export type CreateAppointmentSchema = z.infer<typeof createAppointmentSchema>;
 
 export const updateAppointmentSchema = z.object({
-  professional_id: z.string().uuid(),
-  procedure_id: z.string().uuid(),
-  room_id: z.string().uuid(),
+  professional_id: z.guid(),
+  procedure_id: z.guid(),
+  room_id: z.guid(),
   starts_at: z.string(),
   notes: z.string().max(1000).nullable(),
 });

@@ -4,7 +4,7 @@ import { createsProfile } from "../lib/roles";
 
 const roleProfileFields = {
   role: z.enum(["owner", "admin", "professional", "receptionist"], {
-    errorMap: () => ({ message: "Selecione um papel válido" }),
+    error: "Selecione um papel válido",
   }),
   is_professional: z.boolean(),
   job_title: z.string(),
@@ -21,14 +21,14 @@ function requireProfileWhenCreated(hasProfile: boolean) {
     const profile = professionalProfileSchema.safeParse(data);
     if (profile.success) return;
 
-    for (const issue of profile.error.issues) ctx.addIssue(issue);
+    for (const issue of profile.error.issues) ctx.addIssue({ ...issue });
   };
 }
 
 export const createUserSchema = z
   .object({
     name: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
-    email: z.string().email("E-mail inválido"),
+    email: z.email("E-mail inválido"),
     ...roleProfileFields,
   })
   .superRefine(requireProfileWhenCreated(false));

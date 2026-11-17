@@ -7,7 +7,7 @@ import { HALF_HOUR_PATTERN, TIMEZONE_VALUES } from "@/shared/lib/clinic-schedule
 import { STATES } from "../lib/states";
 
 export const resendInviteSchema = z.object({
-  email: z.string().min(1, "Informe o e-mail").email("E-mail inválido"),
+  email: z.string().min(1, "Informe o e-mail").regex(z.regexes.email, "E-mail inválido"),
 });
 
 export type ResendInviteSchema = z.infer<typeof resendInviteSchema>;
@@ -18,7 +18,7 @@ export const onboardingPasswordSchema = z
     password_confirmation: z.string().min(1, "Confirme a senha"),
   })
   .refine((data) => data.password === data.password_confirmation, {
-    message: "As senhas não conferem",
+    error: "As senhas não conferem",
     path: ["password_confirmation"],
   });
 
@@ -65,7 +65,7 @@ export const onboardingClinicSchema = z.object({
   district: z.string().trim().min(1, "Bairro é obrigatório").max(255, "Bairro muito longo"),
   city: z.string().trim().min(1, "Cidade é obrigatória").max(255, "Cidade muito longa"),
   state: z.enum(STATES, {
-    errorMap: () => ({ message: "Selecione o estado" }),
+    error: "Selecione o estado",
   }),
 });
 
@@ -78,14 +78,14 @@ export const onboardingClinicWithRegisteredDocumentSchema = onboardingClinicSche
 export const onboardingPreferencesSchema = z
   .object({
     timezone: z.enum(TIMEZONE_VALUES, {
-      errorMap: () => ({ message: "Selecione um fuso horário válido" }),
+      error: "Selecione um fuso horário válido",
     }),
     opening_time: z.string().regex(HALF_HOUR_PATTERN, "Selecione o horário de abertura"),
     closing_time: z.string().regex(HALF_HOUR_PATTERN, "Selecione o horário de fechamento"),
     uses_commission: z.boolean(),
   })
   .refine((data) => data.opening_time < data.closing_time, {
-    message: "O horário de abertura deve ser anterior ao de fechamento",
+    error: "O horário de abertura deve ser anterior ao de fechamento",
     path: ["closing_time"],
   });
 

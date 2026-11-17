@@ -64,16 +64,8 @@ describe("register", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  test("no runtime edge não confere API_URL nem encerra o processo", async () => {
-    setEnv("NEXT_RUNTIME", "edge");
-    setEnv("API_URL", undefined);
-
-    await expect(register()).resolves.toBeUndefined();
-    expect(exit).not.toHaveBeenCalled();
-  });
-
-  test("fora dos runtimes node e edge não confere API_URL nem inicializa o Sentry", async () => {
-    setEnv("NEXT_RUNTIME", undefined);
+  test.each([["edge"], [undefined]])("fora do runtime node (%s) não confere API_URL nem inicializa o Sentry", async (runtime) => {
+    setEnv("NEXT_RUNTIME", runtime);
     setEnv("API_URL", undefined);
     setEnv("SENTRY_DSN", DSN);
 
@@ -85,8 +77,8 @@ describe("register", () => {
 });
 
 describe("Sentry no servidor", () => {
-  test.each(["nodejs", "edge"])("no runtime %s com SENTRY_DSN vazio o Sentry não inicializa e o boot segue", async (runtime) => {
-    setEnv("NEXT_RUNTIME", runtime);
+  test("no runtime node com SENTRY_DSN vazio o Sentry não inicializa e o boot segue", async () => {
+    setEnv("NEXT_RUNTIME", "nodejs");
     setEnv("SENTRY_DSN", "");
 
     await register();
@@ -95,10 +87,10 @@ describe("Sentry no servidor", () => {
     expect(exit).not.toHaveBeenCalled();
   });
 
-  test.each(["nodejs", "edge"])(
-    "no runtime %s com SENTRY_DSN o Sentry inicializa com o DSN, sem dado pessoal e com o filtro em eventos e breadcrumbs",
-    async (runtime) => {
-      setEnv("NEXT_RUNTIME", runtime);
+  test(
+    "no runtime node com SENTRY_DSN o Sentry inicializa com o DSN, sem dado pessoal e com o filtro em eventos e breadcrumbs",
+    async () => {
+      setEnv("NEXT_RUNTIME", "nodejs");
       setEnv("SENTRY_DSN", DSN);
 
       await register();

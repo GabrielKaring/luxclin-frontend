@@ -16,6 +16,14 @@ O navegador **nunca fala com o Laravel**. Toda chamada de dados vai para o próp
 
 ```ts
 const { path } = await params;                       // params é async no Next 15
+
+if (!isAllowedPath(path)) {                              // só api/v1/..., sem segmento ".", ".." ou vazio
+  return new NextResponse(null, { status: 404 });
+}
+if (WRITE_METHODS.has(req.method) && !isSameOriginWrite(req)) {   // POST, PUT, PATCH, DELETE
+  return new NextResponse(null, { status: 403 });
+}
+
 const targetUrl = `${apiUrl()}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
 const store = await cookies();
@@ -51,6 +59,18 @@ return new NextResponse(response.body, { status: response.status, headers: respo
 
 Pontos de projeto:
 
+- **Só a API versionada passa.** O handler encaminha apenas caminhos que começam por `api/v1/`; o
+  resto (`up`, `oauth/token`, `api/patients`, `api/v2/...`) responde **404** sem chamar o backend.
+  Segmento `.`, `..` ou vazio também dá 404: o `fetch` normaliza `..` na URL, e
+  `api/v1/x/../../../up` sairia do prefixo depois da checagem.
+- **Escrita só da própria origem.** `POST`, `PUT`, `PATCH` e `DELETE` exigem
+  `Sec-Fetch-Site: same-origin`. Quando o navegador não manda esse header, vale o `Origin`, que
+  precisa ter o mesmo host do header `Host` da requisição. Qualquer outro caso (`cross-site`,
+  `same-site`, `none`, `Origin` de outro host, `Origin: null` ou nenhum dos dois) responde **403**
+  sem chamar o backend. O cookie de sessão é `SameSite=Lax` (documento 5), e esta regra fecha o que
+  sobra: um formulário de subdomínio irmão (`same-site`) e um cliente que não manda header nenhum.
+  `GET` não é conferido: leitura não muda estado, e a navegação de outra origem não lê a resposta.
+- Toda recusa (404 e 403) vem **antes** de ler o cookie e do `fetch`: o backend nunca vê a tentativa.
 - O token sai de um **cookie httpOnly** (documento 5) — o JavaScript do navegador não tem como
   lê-lo; só o servidor Next enxerga.
 - O handler é **transparente**: repassa método, query string, body (streaming com
@@ -141,16 +161,23 @@ Repassam o IP:
   `X-Forwarded-For`.
 - **O route handler do proxy**, por onde passa toda chamada do navegador: ele apaga os headers
   controláveis pelo cliente e grava `x-forwarded-for` só com o IP resolvido.
+- **A abertura da sessão do onboarding**: `startOnboardingSessionAction`
+  (`src/features/onboarding/actions/index.ts`, Server Action) lê os headers da requisição com
+  `headers()` de `next/headers` e chama `POST /api/v1/onboarding/session` com o IP em
+  `X-Forwarded-For`.
+- **A renovação de sessão**: `refreshAuthTokens(refreshToken, requestHeaders)`
+  (`src/shared/lib/auth-tokens.ts`) chama `POST /api/v1/auth/refresh` com o IP em
+  `X-Forwarded-For`. Quem chama passa os headers da própria requisição: o middleware
+  (`src/shared/lib/proxy.ts`), o `GET /api/auth/session-expired` e o
+  `POST /api/auth/refresh-token`.
 
-Os dois tiram o IP de `trustedClientIp` (`src/shared/lib/client-ip.ts`), o único lugar que decide
+Todos tiram o IP de `trustedClientIp` (`src/shared/lib/client-ip.ts`), o único lugar que decide
 qual é o IP do cliente. Quando ele devolve `null`, o header simplesmente não vai.
 
-Também falam com o backend direto do servidor, sem BFF e sem IP:
-
-- chamadas autenticadas: o `serverApi` dos server components (`src/shared/api/server.ts`), o
-  `/api/v1/me` dentro do `signInAction` e o logout do `signOutAction`. O teto delas é por usuário,
-  então a falta do IP não muda nada;
-- `onboarding/session` e `refresh`, que não repassam o IP de propósito (seção própria abaixo).
+Também falam com o backend direto do servidor, sem BFF e sem IP, as chamadas autenticadas: o
+`serverApi` dos server components (`src/shared/api/server.ts`), o `/api/v1/me` dentro do
+`signInAction` e o logout do `signOutAction`. O teto delas é por usuário, então a falta do IP não
+muda nada.
 
 ### O hop mais próximo, não o primeiro
 
@@ -194,13 +221,10 @@ lado do Laravel, com a regra do `TRUSTED_PROXIES` e a linha do nginx que acresce
 (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`), está na seção 14.6 do mesmo
 arquivo, "IP do cliente e `TRUSTED_PROXIES`". Nenhum dos dois é repetido aqui.
 
-### Caminhos que não repassam o IP, por desenho
+### O piso por IP do onboarding e do refresh
 
-`startOnboardingSessionAction` (`src/features/onboarding/actions/index.ts`, chama
-`POST /api/v1/onboarding/session`) e a renovação de sessão (`refreshAuthTokens` em
-`src/shared/lib/auth-tokens.ts`, chama `POST /api/v1/auth/refresh`) falam com o backend direto do
-servidor e **não** chamam `trustedClientIp`. Não é esquecimento: o teto principal desses dois no
-backend é pela chave do token, e é ele que segura um cliente abusivo.
+O teto principal de `onboarding/session` e de `refresh` no backend é pela chave do token; o piso
+por IP vem por baixo dele.
 
 | Rota | Limiter no backend | Teto principal | Piso por IP |
 |---|---|---|---|
@@ -208,12 +232,10 @@ backend é pela chave do token, e é ele que segura um cliente abusivo.
 | `refresh` | `token-refresh` | 30 por minuto por sessão (o refresh token) | 600 por minuto |
 
 Os números são os padrões de `config/auth.php` do backend (`credential_throttle`), ajustáveis por
-variável de ambiente. Como as duas chamadas saem do servidor Next sem `X-Forwarded-For`, o backend
-conta o piso por IP no IP do Next: **um balde único para a instalação inteira**, somando todos os
-clientes. O limiter `credential-exchange` também atende `set-password` e `reset-password`, mas
-essas duas chegam pelo BFF com o IP do cliente, e por isso o piso delas continua sendo por
-cliente. Isso é aceito: o piso por IP desses dois caminhos vale para todos os clientes juntos, e o IP não
-passa a ser repassado.
+variável de ambiente. Sem `X-Forwarded-For`, o backend contaria o piso no IP do Next, **um balde
+único para a instalação inteira**, somando todos os clientes. Por isso as duas chamadas repassam
+o IP do hop confiável, como o login, e o piso passa a ser por cliente, igual ao de `set-password` e
+`reset-password`, que chegam pelo BFF.
 
 ### O aviso `[client-ip]` no log
 
@@ -238,6 +260,21 @@ Regras do aviso:
   fila. Um motivo só sai de novo se voltar a acontecer depois que a janela venceu.
 - A linha **não traz o valor do header nem o IP**, só o motivo.
 - O motivo "interno" fica desligado fora de produção porque, rodando local, tudo é loopback.
+
+## O túnel do Sentry: `/monitoring`
+
+O SDK do navegador envia os eventos para `/monitoring` na própria origem (`tunnel` em
+`src/shared/lib/sentry-browser.ts`), e o route handler `src/app/monitoring/route.ts` repassa ao
+ingest do Sentry. Ele não é um relay aberto: só encaminha o envelope cujo DSN, no cabeçalho do
+envelope, tem o **host e o projeto** do `NEXT_PUBLIC_SENTRY_DSN`. O destino é montado a partir do
+DSN configurado (`https://<host>/api/<projeto>/envelope/`), nunca do que veio no corpo, e o corpo
+segue intacto. DSN de outro host ou projeto, envelope sem DSN, corpo que não é envelope ou o front
+sem `NEXT_PUBLIC_SENTRY_DSN` respondem **400** sem chamar o Sentry. O corpo é lido em stream até
+1 MiB (1.048.576 bytes, inclusive); acima disso a leitura para e a resposta é **413**, sem chamar
+o Sentry. O ingest tem 5 s para responder; sem resposta, ou com falha de rede, o túnel responde
+**502**. Quando o ingest responde, o status volta ao navegador com `Retry-After` e
+`X-Sentry-Rate-Limits`, que o SDK usa para segurar o envio quando há limite. O resto do túnel
+(fora do middleware, sem cookie) está no [documento 11](11-observabilidade.md#o-túnel-monitoring).
 
 ## O cliente `api()` — `src/shared/api/client.ts`
 

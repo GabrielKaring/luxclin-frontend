@@ -7,7 +7,7 @@ import { apiUrl } from "@/shared/lib/api-url";
 import { forgetIssuedTokens } from "@/shared/lib/auth-tokens";
 import { trustedClientIp } from "@/shared/lib/client-ip";
 import { COOKIE_NAMES, cookieOptions } from "@/shared/lib/session";
-import { TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
+import { ACCEPTED, TOO_MANY_REQUESTS, UNPROCESSABLE_ENTITY } from "@/shared/lib/http-status";
 import { parseRetryAfterSeconds, retryAfterOrDefault } from "@/shared/lib/throttle";
 import type { LoginSchema, NewPasswordSchema } from "../schemas";
 
@@ -101,6 +101,7 @@ async function loginDestination(accessToken: string): Promise<string> {
 
 export type ConfirmPatientRegistrationResult =
   | { status: "ok" }
+  | { status: "pending-approval" }
   | { status: "link-refused"; message: string }
   | { status: "invalid-fields"; fields: Record<string, string> }
   | { status: "throttled"; retryAfter: number }
@@ -153,6 +154,13 @@ export async function confirmPatientRegistrationAction({
   if (!response.ok) return { status: "unavailable" };
 
   const json = await response.json().catch(() => null);
+
+  if (response.status === ACCEPTED) {
+    return json?.data?.status === "pending_approval"
+      ? { status: "pending-approval" }
+      : { status: "unavailable" };
+  }
+
   const { access_token, refresh_token } = json?.data ?? {};
 
   if (!access_token || !refresh_token) return { status: "unavailable" };
