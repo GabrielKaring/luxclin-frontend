@@ -36,6 +36,23 @@ describe("shell do painel da clínica", () => {
     expect(shell).not.toHaveClass("h-screen");
   });
 
+  it("prende ao shell os elementos posicionados da página, que rolam com a área principal sem estender o documento", () => {
+    const { container } = renderLayout();
+
+    const main = screen.getByRole("main");
+
+    expect(container.firstElementChild).toHaveClass("relative");
+    expect(main).toHaveClass("relative", "overflow-auto");
+  });
+
+  it("rola o menu lateral por dentro sem repassar a rolagem para a página", () => {
+    renderLayout();
+
+    const menu = within(screen.getByRole("complementary")).getByRole("navigation");
+
+    expect(menu).toHaveClass("overflow-y-auto", "overscroll-contain");
+  });
+
   it.each([
     [["appointments.view-own"], "Meu dia"],
     [["dashboard.view", "appointments.view-own"], "Dashboard"],
