@@ -15,7 +15,7 @@ export function useClientSearch() {
   const query = useQuery<LookupOption[]>({
     queryKey: [...CLIENT_SEARCH_KEY, term],
     queryFn: async () => {
-      const params = new URLSearchParams({ search: term });
+      const params = new URLSearchParams(term ? { search: term } : { per_page: "10" });
 
       const response = await api(`/api/proxy/api/v1/clients?${params}`);
       if (!response.ok) {
@@ -26,7 +26,6 @@ export function useClientSearch() {
 
       return body.data.map((client) => ({ id: client.id, name: client.full_name }));
     },
-    enabled: term.length > 0,
     retry: (count, error) => isAutoRetryable(error) && count < 1,
   });
 
