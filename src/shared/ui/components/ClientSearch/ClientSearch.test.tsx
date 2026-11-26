@@ -91,15 +91,17 @@ describe("LuxClientSearch", () => {
       expect(screen.queryByRole("list", { name: "Pacientes encontrados" })).not.toBeInTheDocument();
     });
 
-    it("clicar numa paciente da lista inicial seleciona a paciente", async () => {
+    it("clicar numa paciente da lista inicial seleciona a paciente e mantém o foco no campo", async () => {
       const user = userEvent.setup();
       const onSelect = jest.fn();
       renderFocusable(onSelect);
+      const field = screen.getByRole("searchbox", { name: "Buscar paciente" });
 
-      await user.click(screen.getByRole("searchbox", { name: "Buscar paciente" }));
+      await user.click(field);
       await user.click(screen.getByRole("button", { name: "Bia Lima" }));
 
       expect(onSelect).toHaveBeenCalledWith(BIA);
+      expect(field).toHaveFocus();
     });
 
     it("volta quando o termo é apagado com o foco no campo", async () => {

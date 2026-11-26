@@ -213,7 +213,7 @@ Primitivas Lux\*, que carregam a identidade do produto:
 | `LuxConfirmDialog` | Diálogo de confirmação de ação destrutiva; `confirmDisabled` trava até a digitação exigida |
 | `LuxPatientIdentityCard` | Cartão de identificação do paciente no topo do prontuário e da ficha do paciente |
 | `LuxSuggestInput` | Campo com sugestões do vocabulário da clínica |
-| `LuxClientSearch` | Busca de paciente com lista de resultados clicáveis (`{id, name}`); recebe o termo, os resultados e os estados de busca por props, e é alimentado pelo `useClientSearch` |
+| `LuxClientSearch` | Busca de paciente com lista de resultados clicáveis (`{id, name}`); recebe o termo, os resultados e os estados de busca por props, e é alimentado pelo `useClientSearch`. Com o foco no campo e o campo vazio, a lista abre com os resultados recebidos; o `useClientSearch` sem termo busca as 10 primeiras pacientes (`per_page=10`) e, com termo, busca por `search` |
 | `LuxPhotoLightbox` | Ampliação de foto do antes e depois |
 | `LuxclinMark`, `LuxclinWordmark` | Símbolo e assinatura da marca |
 | `LuxclinSparkle` | Só os dois brilhos do símbolo, decorativos (`aria-hidden`), na cor do texto (`text-brand`, por exemplo). Vive em `primitives/lux-sparkle.tsx`, de onde o `LuxclinMark` tira os mesmos paths |
@@ -299,6 +299,13 @@ A barra do item ativo é posicionada em offset negativo, e o `<nav>` rola na ver
 `overflow-y: auto` promove o eixo horizontal a `auto` e o clipe acontece na padding box, o `nav`
 precisa de `-mx-2.5 px-2.5` para a barra continuar sendo pintada. Mexer no padding do `nav` sem isso
 apaga o indicador e nenhum teste percebe.
+
+A raiz do shell (`AppLayout`) e o `main` são `relative` de propósito. Um descendente
+`position: absolute` sem ancestral posicionado (o `sr-only`, o select escondido do Radix) escapa do
+`overflow-hidden` do shell `h-dvh` e estica o documento, e aí a roda sobre a sidebar rola a página
+além do shell. Pelo mesmo motivo, o `nav` da sidebar tem `overscroll-contain`: a rolagem que chega
+ao fim da lista para nele e não passa para a página. Tirar o `relative` de qualquer um dos dois ou o
+`overscroll-contain` do `nav` devolve a rolagem da página inteira.
 
 ## Layout das telas de acesso — `src/shared/ui/layout/AuthLayout/`
 
