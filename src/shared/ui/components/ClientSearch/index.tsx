@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState, type FocusEvent } from "react";
 import { Search } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Input } from "../../primitives/input";
@@ -25,12 +25,12 @@ interface LuxClientSearchProps {
 }
 
 function searchStatus(
-  term: string,
+  open: boolean,
   isSearching: boolean,
   isError: boolean,
   count: number | undefined,
 ): string {
-  if (!term) return "";
+  if (!open) return "";
   if (isSearching) return "Buscando pacientes…";
   if (isError) return "Não foi possível buscar pacientes. Tente novamente.";
   if (count === 0) return "Nenhum paciente encontrado.";
@@ -52,11 +52,18 @@ export function LuxClientSearch({
 }: Readonly<LuxClientSearchProps>) {
   const fieldId = useId();
   const statusId = `${fieldId}-status`;
-  const status = searchStatus(term, isSearching, isError, results?.length);
-  const options = term && !isSearching && !isError ? (results ?? []) : [];
+  const [focused, setFocused] = useState(false);
+  const open = Boolean(term) || focused;
+  const status = searchStatus(open, isSearching, isError, results?.length);
+  const options = open && !isSearching && !isError ? (results ?? []) : [];
+
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node && event.currentTarget.contains(next))) setFocused(false);
+  }
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5" onFocus={() => setFocused(true)} onBlur={handleBlur}>
       <Label htmlFor={fieldId}>{label}</Label>
       <div className="relative">
         <Search
@@ -95,6 +102,7 @@ export function LuxClientSearch({
                 <button
                   type="button"
                   aria-pressed={selected}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => onSelect(client)}
                   className={cn(
                     "w-full px-3 py-2 text-left text-body-sm text-neutral-800 transition-colors hover:bg-primary-50 pointer-coarse:min-h-11",

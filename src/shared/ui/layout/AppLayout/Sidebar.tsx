@@ -45,7 +45,7 @@ export function SidebarContent({
         </div>
       </div>
 
-      <nav className="-mx-2.5 flex-1 space-y-3.5 overflow-y-auto px-2.5">
+      <nav className="-mx-2.5 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-2.5">
         {groups.map((group) => (
           <div key={group.label}>
             <div className="text-h3 px-2.5 pb-2">{group.label}</div>
