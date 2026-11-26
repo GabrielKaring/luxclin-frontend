@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { LuxClientSearch } from ".";
 
 const ANA = { id: "c1", name: "Ana Souza" };
@@ -16,6 +17,32 @@ function renderSearch(results: readonly { id: string; name: string }[] | undefin
       onSelect={() => {}}
     />,
   );
+}
+
+function renderFocusable(onSelect: (client: { id: string; name: string }) => void = () => {}) {
+  const props = {
+    search: "",
+    onSearchChange: () => {},
+    term: "",
+    results: [ANA, BIA],
+    isSearching: false,
+    isError: false,
+    onSelect,
+  };
+  const view = render(
+    <>
+      <LuxClientSearch {...props} />
+      <button type="button">Fora da busca</button>
+    </>,
+  );
+  const rerenderWith = (changes: Partial<typeof props>) =>
+    view.rerender(
+      <>
+        <LuxClientSearch {...props} {...changes} />
+        <button type="button">Fora da busca</button>
+      </>,
+    );
+  return { rerenderWith };
 }
 
 describe("LuxClientSearch", () => {
@@ -43,5 +70,49 @@ describe("LuxClientSearch", () => {
       "Digite o nome do paciente",
     );
     expect(screen.getByRole("list", { name: "Pacientes encontrados" })).toBeInTheDocument();
+  });
+
+  describe("lista inicial com o campo vazio", () => {
+    it("aparece ao focar o campo e fecha quando o foco sai do bloco da busca", async () => {
+      const user = userEvent.setup();
+      renderFocusable();
+
+      expect(screen.queryByRole("list", { name: "Pacientes encontrados" })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("searchbox", { name: "Buscar paciente" }));
+
+      const list = screen.getByRole("list", { name: "Pacientes encontrados" });
+      expect(list).toHaveTextContent("Ana Souza");
+      expect(list).toHaveTextContent("Bia Lima");
+      expect(screen.getByRole("searchbox")).toHaveAccessibleDescription("2 pacientes encontrados.");
+
+      await user.click(screen.getByRole("button", { name: "Fora da busca" }));
+
+      expect(screen.queryByRole("list", { name: "Pacientes encontrados" })).not.toBeInTheDocument();
+    });
+
+    it("clicar numa paciente da lista inicial seleciona a paciente", async () => {
+      const user = userEvent.setup();
+      const onSelect = jest.fn();
+      renderFocusable(onSelect);
+
+      await user.click(screen.getByRole("searchbox", { name: "Buscar paciente" }));
+      await user.click(screen.getByRole("button", { name: "Bia Lima" }));
+
+      expect(onSelect).toHaveBeenCalledWith(BIA);
+    });
+
+    it("volta quando o termo é apagado com o foco no campo", async () => {
+      const user = userEvent.setup();
+      const { rerenderWith } = renderFocusable();
+
+      await user.click(screen.getByRole("searchbox", { name: "Buscar paciente" }));
+      rerenderWith({ search: "ana", term: "ana", results: [ANA] });
+      expect(screen.getByRole("list", { name: "Pacientes encontrados" })).not.toHaveTextContent("Bia Lima");
+
+      rerenderWith({});
+
+      expect(screen.getByRole("list", { name: "Pacientes encontrados" })).toHaveTextContent("Bia Lima");
+    });
   });
 });
